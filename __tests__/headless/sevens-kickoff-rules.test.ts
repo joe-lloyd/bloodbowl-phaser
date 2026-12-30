@@ -22,6 +22,14 @@ const scenario: Scenario = {
 const gameLog = (events: { name: string; data?: unknown }[]) =>
   events.filter((event) => event.name === GameEventNames.UI_GameLog).map((event) => event.data);
 
+const highKickAnnounced = (events: { name: string; data?: unknown }[]) =>
+  events
+    .filter((event) => event.name === GameEventNames.UI_Announce)
+    .map((event) => event.data)
+    .filter((data) => z.object({ headline: z.literal(KickoffEvent.HIGH_KICK) }).safeParse(data).success)
+    .map((data) => z.object({ subtitle: z.string() }).parse(data).subtitle)
+    .at(-1);
+
 const isOnSquare = (x: number, y: number) => (player: Player) =>
   player.gridPosition?.x === x && player.gridPosition.y === y;
 
@@ -186,20 +194,40 @@ describe("K5: High Kick", () => {
     );
   });
 
-  it("offers nothing when no receiving player is open", async () => {
+  it("tells the coaches when no receiving player is open", async () => {
     const game = new HeadlessGame({ scenario, seed: 1 });
     const receivers = game.ctx.teams[1].players;
     for (const player of receivers) player.status = PlayerStatus.PRONE;
     const { response } = await kickIn(game, { dice: [5, 2, 2, 2, 3], target: { x: 15, y: 5 }, turn: 2 });
 
     expect(response.pendingDecision?.type).not.toBe("kickoff-event");
-    expect(gameLog(response.events)).toContain("High Kick: no player is open to be placed under the ball.");
+    expect(gameLog(response.events)).toContain("High Kick: Away Team has no Open player to place under the ball.");
+    expect(highKickAnnounced(response.events)).toBe("Away Team has no Open player to place under the ball.");
   });
 
-  it("offers nothing when the ball will land in No Man's Land", async () => {
-    const { response, landing } = await kick([4, 1, 1, 2, 3], { x: 13, y: 5 });
+  it.each([
+    {
+      where: "in No Man's Land",
+      dice: [4, 1, 1, 2, 3],
+      x: 13,
+      said: "The ball lands in No Man's Land, so nobody may be placed under it.",
+    },
+    {
+      where: "on a square a player holds",
+      dice: [4, 1, 1, 2, 3],
+      x: 15,
+      said: "Human Lineman #4 already stands where the ball will land, so nobody else may be placed there.",
+    },
+    {
+      where: "off the pitch",
+      dice: [5, 2, 2, 2, 3],
+      x: 19,
+      said: "The kick is a touchback, so nobody is placed under the ball.",
+    },
+  ])("tells the coaches why nobody is placed when the ball lands $where", async ({ dice, x, said }) => {
+    const { response } = await kick(dice, { x, y: 5 });
 
     expect(response.pendingDecision?.type).not.toBe("kickoff-event");
-    expect(landing).toEqual({ x: 12, y: 5 });
+    expect(highKickAnnounced(response.events)).toBe(said);
   });
 });

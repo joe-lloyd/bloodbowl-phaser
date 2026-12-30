@@ -305,16 +305,6 @@ export abstract class BlockActivation extends BlockRerolls {
       return;
     }
 
-    if (
-      this.isBlitzBlock(attacker) &&
-      gs &&
-      !(await gs.chargeBlitzBlockSquare(attackerId))
-    ) {
-      if (attacker.status === PlayerStatus.ACTIVE) {
-        gs.finishActivation(attackerId);
-      }
-      return;
-    }
     this.frenzyExtraFor = attackerId;
     this.announce([
       {

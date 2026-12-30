@@ -52,13 +52,24 @@ export function hasPlayerActed(parts: GameParts, playerId: string): boolean {
 }
 
 export function endTurn(parts: GameParts): void {
+  if (parts.flowManager.isIdle() && !parts.decisionService.pending()) {
+    passTurn(parts);
+    return;
+  }
+  const { turn } = parts.state;
+  void whenSettled(parts).then((settled) => {
+    if (settled && parts.state.turn === turn) endTurn(parts);
+  });
+}
+
+function passTurn(parts: GameParts): void {
   if (parts.turnManager.isTurnoverInProgress()) return;
 
   const live = parts.state.activePlayer;
   if (live && takeUnsatedBloodlust(parts, live.id)) {
     parts.flowManager.add(
       new BloodlustBiteOperation(live.id, "consequences", () => {
-        parts.game.endTurn();
+        passTurn(parts);
       })
     );
     return;
@@ -67,7 +78,7 @@ export function endTurn(parts: GameParts): void {
   if (live && takeStalling(parts, live.id)) {
     parts.flowManager.add(
       new CrowdTakesActionOperation(live.id, () => {
-        parts.game.endTurn();
+        passTurn(parts);
       })
     );
     return;

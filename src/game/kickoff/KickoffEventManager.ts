@@ -212,7 +212,7 @@ export class KickoffEventManager {
   }
 
   public async coachStep(kick: KickRecord): Promise<void> {
-    if (!kick.step) this.openStep(kick);
+    if (!kick.step) await this.openStep(kick);
     else if (kick.step.stage === "choose") this.announceChoice(kick.step);
     if (!kick.step) return;
     await new Promise<void>((resolve) => {
@@ -220,9 +220,12 @@ export class KickoffEventManager {
     });
   }
 
-  private openStep(kick: KickRecord): void {
-    const choice =
-      kick.stage === "coach" ? this.eventChoice(kick) : this.highKickChoice(kick);
+  private async openStep(kick: KickRecord): Promise<void> {
+    if (kick.stage !== "coach") {
+      await this.openHighKick(kick);
+      return;
+    }
+    const choice = this.eventChoice(kick);
     if (choice) this.chooseFrom(kick, choice);
   }
 
@@ -260,36 +263,36 @@ export class KickoffEventManager {
     return this.resolving;
   }
 
-  private highKickChoice(kick: KickRecord): KickoffChoice | null {
+  private async openHighKick(kick: KickRecord): Promise<void> {
+    if (kick.resolution?.event !== KickoffEvent.HIGH_KICK) return;
     const landing = this.state.balls[0].at;
-    if (kick.resolution?.event !== KickoffEvent.HIGH_KICK || !landing) return null;
+    const refusal = this.highKickRefusal(kick, landing);
+    if (!landing || refusal) {
+      await this.showHighKickRefused(refusal ?? "The kick is a touchback, so nobody is placed under the ball.");
+      return;
+    }
+    const { x, y } = landing;
+    const teamId = this.sides(kick).receivingTeam.id;
+    this.chooseFrom(kick, { stage: "choose", event: KickoffEvent.HIGH_KICK, teamId, selectionLimit: 1, selectedPlayerIds: [], landingSquare: { x, y } });
+  }
 
+  private highKickRefusal(kick: KickRecord, landing: { x: number; y: number } | null): string | null {
+    if (!landing) return null;
     const { x, y } = landing;
     const { isTeam1Kicking, receivingTeam } = this.sides(kick);
-    if (!this.setupValidator.isInSetupZone(x, y, pairFrame(!isTeam1Kicking))) {
-      this.eventBus.emit(
-        GameEventNames.UI_GameLog,
-        "High Kick: the ball lands in No Man's Land, so no player may be placed under it."
-      );
-      return null;
-    }
-
+    if (!this.setupValidator.isInSetupZone(x, y, pairFrame(!isTeam1Kicking)))
+      return "The ball lands in No Man's Land, so nobody may be placed under it.";
     const holder = playerAt(this.seating, { x, y });
-    if (holder) {
-      this.eventBus.emit(
-        GameEventNames.UI_GameLog,
-        `High Kick: ${holder.playerName} already stands where the ball will land, so no one else may be placed there.`
-      );
-      return null;
-    }
-    if (this.eligiblePlayerIds(KickoffEvent.HIGH_KICK, receivingTeam.id).length === 0) {
-      this.eventBus.emit(
-        GameEventNames.UI_GameLog,
-        "High Kick: no player is open to be placed under the ball."
-      );
-      return null;
-    }
-    return { stage: "choose", event: KickoffEvent.HIGH_KICK, teamId: receivingTeam.id, selectionLimit: 1, selectedPlayerIds: [], landingSquare: { x, y } };
+    if (holder) return `${holder.playerName} already stands where the ball will land, so nobody else may be placed there.`;
+    return this.eligiblePlayerIds(KickoffEvent.HIGH_KICK, receivingTeam.id).length === 0
+      ? `${receivingTeam.name} has no Open player to place under the ball.`
+      : null;
+  }
+
+  private async showHighKickRefused(reason: string): Promise<void> {
+    this.eventBus.emit(GameEventNames.UI_GameLog, `${KickoffEvent.HIGH_KICK}: ${reason}`);
+    this.eventBus.emit(GameEventNames.UI_Announce, { kind: KICKOFF_RESULT, headline: KickoffEvent.HIGH_KICK, subtitle: reason });
+    await whenMomentsComplete(this.eventBus);
   }
 
   public getStep(): KickoffEventStepState | null {
