@@ -323,7 +323,7 @@ export const SKILL_CATALOG = {
     compulsory: true,
     parameterForm: null,
     description:
-      "Follows up every push unless Fend stops it, then blocks once more if the opponent is still standing next to them. Not in a Multiple Block.",
+      "Follows up every push unless Fend stops it, then blocks once more if the opponent is still standing next to them. The second block costs no movement. Not in a Multiple Block.",
   },
   Fumblerooski: {
     kind: "skill",
