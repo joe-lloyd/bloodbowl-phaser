@@ -27,6 +27,18 @@ fn bits_of(columns: Span) -> u32 {
     bits_before(columns.max.saturating_add(1)) & !bits_before(columns.min)
 }
 
+fn sideways(from: u32, over: u32) -> u32 {
+    let right = (from << 1) & over;
+    let left = (from >> 1) & over;
+    (right << 1) | (left >> 1)
+}
+
+fn forward(from: u32, over: u32) -> u32 {
+    let straight = from & over;
+    let diagonal = ((from << 1) | (from >> 1)) & over;
+    straight | (straight << 1) | (straight >> 1) | diagonal | sideways(from, over)
+}
+
 struct Columns(u32);
 
 impl Iterator for Columns {
@@ -81,6 +93,32 @@ impl SquareSet {
             *into = (around << 1) | (around >> 1) | above | below;
         }
         near
+    }
+
+    fn row(&self, y: usize) -> u32 {
+        self.rows.get(y).copied().unwrap_or_default()
+    }
+
+    fn extend_row(&mut self, y: usize, bits: u32) {
+        if let Some(row) = self.rows.get_mut(y) {
+            *row |= bits;
+        }
+    }
+
+    #[must_use]
+    pub(crate) fn leap_landings(&self, standable: &Self) -> Self {
+        let mut landed = Self::default();
+        for (y, &over) in standable.rows.iter().enumerate() {
+            let above = y.wrapping_sub(1);
+            let below = y.saturating_add(1);
+            let from_above = self.row(above);
+            let from_below = self.row(below);
+            let across = sideways(self.row(y), over);
+            landed.extend_row(above, across | forward(from_below, over));
+            landed.extend_row(y, across | sideways(from_above | from_below, over));
+            landed.extend_row(below, across | forward(from_above, over));
+        }
+        landed
     }
 
     #[must_use]

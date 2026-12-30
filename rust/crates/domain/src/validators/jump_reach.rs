@@ -61,15 +61,6 @@ impl Ground {
     }
 }
 
-fn leaps(standable: SquareSet, front: SquareSet) -> SquareSet {
-    let landings = front.iter().flat_map(|from| {
-        from.around()
-            .filter(|&over| standable.has(over))
-            .flat_map(move |over| push_back_squares(from, over))
-    });
-    landings.collect()
-}
-
 #[derive(Clone, Copy)]
 pub struct Runner<'a> {
     pub player: &'a Player,
@@ -91,7 +82,7 @@ pub fn reach_with_jumps(format: &Format, ground: &Ground, runner: Runner) -> Squ
     for _ in 0..squares {
         let jumped = standable.map_or_else(
             || ground.landings(front, start),
-            |standable| leaps(standable, front),
+            |standable| front.leap_landings(&standable),
         );
         front = (front.beside() & ground.open | landed).without(&seen);
         seen = seen | front;
@@ -105,7 +96,36 @@ pub fn reach_with_jumps(format: &Format, ground: &Ground, runner: Runner) -> Squ
 
 #[cfg(test)]
 mod tests {
+    use super::push_back_squares;
     use crate::{rules::square_set::SquareSet, square::Square, variants::Format};
+
+    fn by_square(front: SquareSet, standable: SquareSet) -> SquareSet {
+        let landings = front.iter().flat_map(|from| {
+            from.around()
+                .filter(|&over| standable.has(over))
+                .flat_map(move |over| push_back_squares(from, over))
+        });
+        landings.collect()
+    }
+
+    #[test]
+    fn leaps_match_all_takeoffs_and_directions_including_both_edges() {
+        let squares = || (0..24).flat_map(|y| (0..32).map(move |x| Square::new(x, y)));
+        for from in squares() {
+            let single = SquareSet::from_iter([from]);
+            for over in from.around() {
+                let across = SquareSet::from_iter([over]);
+                assert_eq!(
+                    single.leap_landings(&across),
+                    by_square(single, across),
+                    "{from:?} over {over:?}"
+                );
+            }
+        }
+        let front = SquareSet::from_iter(squares().filter(|s| s.x % 3 == s.y % 2));
+        let open = SquareSet::from_iter(squares().filter(|s| (s.x + s.y) % 3 != 0));
+        assert_eq!(front.leap_landings(&open), by_square(front, open));
+    }
 
     #[test]
     fn a_set_counts_every_square_of_the_pitch_once() {
