@@ -192,7 +192,7 @@ The action menu asks Rust about the position currently on screen through `Host`.
 
 For movement, Rust returns an array of integer triples. Each triple holds x, y and the cheapest cost of reaching that square. React uses the results to check targets for a Blitz or a foul. The jump search visits squares in order of movement cost and reports each square once.
 
-A headless comparison sampled every eleventh command in `random-sevens-7000`, `clumsy-gutter-7000` and `beach-bowl-7000`, starting after the first command. All 188 positions agreed with the TypeScript service. The comparison sorted squares by coordinates before checking their costs. The 9,024 movement queries returned 215,663 matching square and cost pairs. This run checked the rules used by the HUD. The browser results above predate these eight query methods.
+A headless comparison sampled every eleventh command in `random-sevens-7000`, `clumsy-gutter-7000` and `beach-bowl-7000`, starting after the first command. All 188 positions agreed with the TypeScript service. The comparison sorted squares by coordinates before checking their costs. The 9,024 movement queries returned 215,663 matching square and cost pairs. A subsequent Chromium run used the optimized WebAssembly build with these eight methods. All nine browser tests passed with retries disabled. They covered picking and moving a player, choosing block dice, pushing, the kickoff table and Charge, setup with a controller or a mouse, camera control, ending the turn and ball-carrier synchronization.
 
 ## Comparing the pitch
 

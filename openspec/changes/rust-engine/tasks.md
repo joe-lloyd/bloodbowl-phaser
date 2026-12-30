@@ -37,7 +37,8 @@
 - [x] 3.2d Verify a complete online game through the Firebase emulator, including reconnects during a decision.
 - [x] 3.3a Use native reports for detailed catalogue studies. Two complete traces matched, including player losses, skill use, luck and all 1,462 commands.
 - [x] 3.3b Use Rust for activation, movement, setup eligibility, coin toss and inducement queries on the visible position. The headless comparison matched all 188 sampled positions. See [PITCH.md](../../../rust/PITCH.md).
-- [ ] 3.3c Repeat the browser checks with the new HUD queries. Retire the TypeScript rules and coach. The HUD still uses a GameService on the mirrored state for turn and decision services and other reads. Arbitrary JavaScript observers that require a live headless game still use command replay. Replace those uses before removing the reference engine and ending the freeze.
+- [x] 3.3c Exercise the new queries in Chromium. Nine gameplay tests passed with retries disabled.
+- [ ] 3.3d Retire the TypeScript rules and coach. The HUD still uses a GameService on the mirrored state for turn and decision services and other reads. Arbitrary JavaScript observers that require a live headless game still use command replay. Replace those uses before removing the reference engine and ending the freeze.
 
 ## 4. The pitch in Rust
 

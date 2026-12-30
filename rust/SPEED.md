@@ -96,7 +96,15 @@ All eight full games matched command for command, including both Hard games. All
 
 ### Hard quick-test with custom search settings
 
-On the same Linux worker, the full quick-test command took 49.207 seconds in TypeScript and 7.145 seconds in Rust, a 6.89× speedup. This includes starting the command, bundling the worker and producing its output. The release executable was already built. Both runs reported the same four adjusted scores and kept the unit. This compares execution time. Four games cannot establish which coach plays better.
+I ran the same four games twice on the Linux worker, reversing the engine order on the second run. Wall time includes starting the command, bundling the worker and producing its output. The release executable was already built.
+
+| Run order | TypeScript | Rust | Speedup |
+| --- | ---: | ---: | ---: |
+| Rust first | 49.207 s | 7.145 s | 6.89× |
+| TypeScript first | 55.833 s | 5.031 s | 11.10× |
+| Mean wall time | 52.520 s | 6.088 s | 8.63× |
+
+Both pairs returned the same four adjusted scores and kept the unit. The second run included the later HUD and study changes. Other jobs shared the machine, so the two samples cannot isolate the effect of run order. They measure how quickly the command runs. Four games cannot establish which coach plays better.
 
 ```sh
 BB_SIM_ENGINE=rust node --import tsx scripts/coach/quick-test/run.ts --coach hard --shape 1x2 --against-shape 2x3 --games 4 --play-all --workers 1 --game-type sevens --seed 17 --out sim-results/hard-rust.json
