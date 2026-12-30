@@ -1,3 +1,5 @@
+import { RustGamePage } from "../../rust/RustGamePage";
+import { usesRustEngine } from "../../rust/engineSwitch";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { type EventBus } from "../../services/EventBus";
@@ -75,7 +77,12 @@ function MatchStopped({ message }: { message: string }) {
   );
 }
 
-export function DeathbowlPlayPage({ eventBus }: { eventBus: EventBus }) {
+export function DeathbowlPlayPage(props: { eventBus: EventBus }) {
+  if (usesRustEngine()) return <RustGamePage opponents="deathbowl" saveSlot={deathbowlSaveSlot} />;
+  return <PhaserDeathbowlMatch {...props} />;
+}
+
+function PhaserDeathbowlMatch({ eventBus }: { eventBus: EventBus }) {
   const location = useLocation();
   const [start] = useState(() => startFrom(location.state));
   const [stopped, setStopped] = useState<string | null>(null);

@@ -1,6 +1,5 @@
 import {
   asEventData,
-  loadRustModule,
   readChanges,
   readEventData,
   readFirstChanges,
@@ -9,6 +8,8 @@ import {
   type RustHosts,
 } from "../boundary/rustHost";
 import type { CompetitionContext } from "../competition/types";
+import { seatPlanOf } from "../network/seatPlan";
+import { DEATHBOWL_FORMAT } from "../game/variants/activeMatch";
 import { watchDiceFlight } from "../game/presentation/diceFlight";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import type { SeatedTeams } from "../game/seating";
@@ -38,7 +39,7 @@ export interface RustMatchStart {
   gameType?: GameType | undefined;
   venue?: Venue | undefined;
   viewer?: { company: "local" | "computer" | "online"; teamId?: string };
-  computer?: { teamId: string; difficulty: Difficulty } | undefined;
+  computer?: { humanTeamId: string; difficulty: Difficulty } | undefined;
   run?: ((match: RustMatch) => RunCommand) | undefined;
 }
 
@@ -54,7 +55,7 @@ function newMatch(start: RustMatchStart, seed: number): string {
   return JSON.stringify({
     teams,
     seed,
-    ...format,
+    ...(teams.length === 4 ? DEATHBOWL_FORMAT : format),
     startingPhase: GamePhase.SETUP,
     startingSubPhase: SubPhase.INTRO,
     paysWinnings: fixturePaysWinnings(fixture),
@@ -76,6 +77,7 @@ const openingOf = (start: RustMatchStart, seed: number): Opening =>
     : { kind: "fresh", text: newMatch(start, seed) };
 
 export class RustMatch {
+  readonly seed: number;
   readonly host: RustHost;
   readonly mirror: Mirror;
   readonly service: RustGameService;
@@ -89,12 +91,12 @@ export class RustMatch {
 
   constructor(options: { hosts: RustHosts; start: RustMatchStart; eventBus: HostEventBus }) {
     const { hosts, start, eventBus } = options;
-    const seed = start.seed ?? newSeed();
+    this.seed = start.save?.rng.initialSeed ?? start.seed ?? newSeed();
     this.eventBus = eventBus;
     this.teams = start.teams;
     this.computer = start.computer;
     this.fixture = start.save?.competition ?? start.competitionContext;
-    this.opening = openingOf(start, seed);
+    this.opening = openingOf(start, this.seed);
     this.host = hosts[this.opening.kind](this.opening.text, newSeed());
     const first = readFirstChanges(this.host.changes() ?? "{}");
     this.mirror = new Mirror({ teams: start.teams, first, eventBus: new EventBus() });
@@ -104,25 +106,30 @@ export class RustMatch {
       eventBus,
       run: start.run?.(this),
     });
-    const container = this.openContainer(start, seed);
+    const container = this.openContainer(start);
     this.mirror.follow(container.matchStats, first);
     this.formations = new Formations(eventBus, this.service);
-    const { company = "local", teamId } = start.viewer ?? {};
-    this.host.setViewer(company, teamId);
+    this.setViewer(start);
     this.host.onEvent(this.tell);
     this.host.onRest(this.refresh);
     eventBus.connect(this.host, hosts.eventNames());
     this.stopWatchingDice = watchDiceFlight((flying) => this.host.diceFlight(flying));
   }
 
-  private openContainer(start: RustMatchStart, seed: number): ServiceContainer {
+  private setViewer(start: RustMatchStart): void {
+    const { company = "local", teamId } = start.viewer ?? {};
+    if (start.computer) this.host.setViewer("computer", start.computer.humanTeamId);
+    else this.host.setViewer(company, teamId);
+  }
+
+  private openContainer(start: RustMatchStart): ServiceContainer {
     if (ServiceContainer.isInitialized()) ServiceContainer.reset();
     const bus = new ContainerBus(this.eventBus);
     const container = ServiceContainer.initialize({
       eventBus: bus,
       teams: this.teams,
       initialState: this.mirror.state,
-      seed: start.save?.rng.initialSeed ?? seed,
+      seed: this.seed,
       progressionEnabled:
         start.save?.matchStats.progressionEnabled ?? start.progressionEnabled ?? false,
       gameServiceFactory: () => this.service,
@@ -156,10 +163,7 @@ export class RustMatch {
       ...readRustSave(this.host.save(Date.now())),
       ...(this.fixture && { competition: this.fixture }),
       ...(this.computer && {
-        computer: {
-          computerTeamId: this.computer.teamId,
-          difficulty: this.computer.difficulty,
-        },
+        computer: seatPlanOf(this.teams, this.computer.humanTeamId, this.computer.difficulty),
       }),
     };
   }
@@ -171,12 +175,4 @@ export class RustMatch {
     this.host.destroy();
     if (ServiceContainer.isInitialized()) ServiceContainer.reset();
   }
-}
-
-export async function openRustMatch(
-  start: RustMatchStart,
-  eventBus: HostEventBus
-): Promise<RustMatch> {
-  const { Host: hosts } = await loadRustModule();
-  return new RustMatch({ hosts, start, eventBus });
 }

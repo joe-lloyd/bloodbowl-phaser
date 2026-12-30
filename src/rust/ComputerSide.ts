@@ -47,7 +47,7 @@ const passed = (ms: number, since: number): Promise<void> =>
 export class ComputerSide {
   private readonly match: RustMatch;
   private readonly eventBus: HostEventBus;
-  private readonly teamId: string;
+  private readonly humanTeamId: string;
   private readonly rival: RivalClient;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private thinking = false;
@@ -56,13 +56,13 @@ export class ComputerSide {
   constructor(options: {
     match: RustMatch;
     eventBus: HostEventBus;
-    teamId: string;
+    humanTeamId: string;
     level: string;
   }) {
-    const { match, eventBus, teamId, level } = options;
+    const { match, eventBus, humanTeamId, level } = options;
     this.match = match;
     this.eventBus = eventBus;
-    this.teamId = teamId;
+    this.humanTeamId = humanTeamId;
     const seed = Math.floor(Math.random() * 2 ** 31);
     this.rival = new RivalClient({ opening: match.opening, level, seed });
     match.host.onDeed(this.rival.follow);
@@ -73,8 +73,9 @@ export class ComputerSide {
     return this.thinking;
   }
 
-  owns(): boolean {
-    return ownsDecision(this.match.mirror, this.teamId);
+  owner(): string | undefined {
+    const { mirror, teams } = this.match;
+    return teams.find(({ id }) => id !== this.humanTeamId && ownsDecision(mirror, id))?.id;
   }
 
   close(): void {
@@ -96,7 +97,7 @@ export class ComputerSide {
   };
 
   private mayAct(): boolean {
-    return !this.closed && this.owns();
+    return !this.closed && this.owner() !== undefined;
   }
 
   private async think(): Promise<boolean> {
@@ -117,8 +118,10 @@ export class ComputerSide {
     const { mirror } = this.match;
     const pregame = mirror.state.pregameInducements;
     if (!pregame || pregame.complete || mirror.pending) return null;
+    const teamId = this.owner();
+    if (!teamId) return false;
     const ids = pairIds(mirror.service.getSeating());
-    const command = nextComputerPregameCommand(pregame, this.teamId, ids);
+    const command = nextComputerPregameCommand(pregame, teamId, ids);
     return command ? this.run(command) : false;
   }
 
@@ -151,11 +154,11 @@ export class ComputerSide {
     return again === "lost" ? null : again;
   }
 
-  private async play({ commands }: RivalChoice, first: Promise<number>): Promise<boolean> {
+  private async play({ commands, teamId }: RivalChoice, first: Promise<number>): Promise<boolean> {
     let still = first;
     for (const command of commands) {
       await passed(PAUSES[command.type] ?? NEXT_ACTION_MS, await still);
-      if (!this.mayAct()) return false;
+      if (this.closed || this.owner() !== teamId) return false;
       this.showIntent(command);
       if (!this.run(command)) return true;
       this.rival.accepted();

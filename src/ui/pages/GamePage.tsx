@@ -265,6 +265,6 @@ function PhaserGamePage({
 }
 
 export function GamePage(props: GamePageProps) {
-  const rust = (props.mode ?? "normal") === "normal" && usesRustEngine();
+  const rust = (props.mode ?? "normal") === "normal" && !props.teams && usesRustEngine();
   return rust ? <RustGamePage {...props} /> : <PhaserGamePage {...props} />;
 }

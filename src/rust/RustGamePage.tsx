@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { type CompetitionContext, competitionPath } from "../competition/types";
 import type { MatchSaveRepository } from "../game/persistence/MatchSaveRepository";
 import type { SeatedTeams } from "../game/seating";
+import { HudButton, Notice } from "../ui/components/componentWarehouse/HudKit";
 import { GameHUD } from "../ui/components/hud/GameHUD";
 import { LoadingScreen } from "../ui/components/hud/LoadingScreen";
 import { PitchWeather } from "../ui/components/hud/PitchWeather";
@@ -11,10 +12,10 @@ import { appSound } from "../ui/sound/SoundManager";
 import { SoundSuite } from "../ui/sound/SoundSuite";
 import { HostEventBus } from "./HostEventBus";
 import { matchStart } from "./matchStart";
-import type { RustMatch } from "./RustMatch";
 import { useRustMatch } from "./useRustMatch";
 
 interface RustGamePageProps {
+  opponents?: "computer" | "deathbowl" | undefined;
   teams?: SeatedTeams | undefined;
   progressionEnabled?: boolean | undefined;
   competitionContext?: CompetitionContext | undefined;
@@ -40,16 +41,26 @@ export function RustGamePage(props: RustGamePageProps) {
   const navigate = useNavigate();
   const [eventBus] = useState(() => new HostEventBus());
   const [start] = useState(() => matchStart(props, location.state));
-  const match = useRef<RustMatch | null>(null);
 
   useEffect(() => linkBoard(eventBus), [eventBus]);
   useSound(eventBus);
-  useRustMatch(start, eventBus, match);
+  const failed = useRustMatch(start, eventBus, props.saveSlot);
   useEffect(() => {
-    if (!start) void navigate("/");
-  }, [start, navigate]);
+    if (!start) void navigate(props.opponents === "deathbowl" ? "/deathbowl" : "/", { replace: true });
+  }, [start, navigate, props.opponents]);
 
   if (!start) return null;
+  if (failed) {
+    return (
+      <div className="hud-page flex h-full w-full flex-col items-center justify-center gap-4 px-6">
+        <Notice tone="bad" role="alert" title="The match could not start" className="w-full max-w-md">
+          The Rust engine could not open this match. Reload to try again.
+        </Notice>
+        <HudButton onClick={() => { globalThis.location.reload(); }}>Reload</HudButton>
+        <HudButton variant="ghost" onClick={() => void navigate("/")}>Back to Menu</HudButton>
+      </div>
+    );
+  }
   const fixture = start.save?.competition ?? start.competitionContext;
   return (
     <div className="w-full h-full relative">

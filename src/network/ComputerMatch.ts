@@ -1,3 +1,4 @@
+import { seatPlanOf } from "./seatPlan";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { devVenueFormat } from "../testing/devVenue";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
@@ -11,7 +12,6 @@ import { ServiceContainer } from "../services/ServiceContainer";
 import { scopeEventBus } from "../services/scopedEventBus";
 import { HeadlessGame } from "../headless/HeadlessGame";
 import {
-  type ComputerMatchSave,
   type RestoredMatchSave,
 } from "../headless/serialization";
 import {
@@ -137,16 +137,6 @@ const progressionOf = (options: ComputerMatchOptions): boolean =>
 
 
 const noop = () => undefined;
-
-const seatPlanOf = (
-  teams: SeatedTeams,
-  humanTeamId: string,
-  difficulty: string
-): ComputerMatchSave => {
-  if (teams.length === 4) return { humanTeamId, difficulty };
-  const computer = teams.find(({ id }) => id !== humanTeamId) ?? teams[1];
-  return { computerTeamId: computer.id, difficulty };
-};
 
 function kickingSide(options: ComputerMatchOptions) {
   return options.resume?.save.drive.kickingTeamId ?? options.opening?.kicking ?? null;

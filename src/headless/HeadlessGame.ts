@@ -111,6 +111,9 @@ export class HeadlessGame {
     this.firstKickingTeamId =
       options.matchSave?.drive.kickingTeamId ?? options.kickingTeamId ?? null;
     this.subscribeToAllEvents();
+    this.ctx.eventBus.on(GameEventNames.DecisionResolved, ({ type }) => {
+      if (this.pending?.type === type) this.pending = null;
+    });
 
     const restoredApothecary =
       this.ctx.gameService.getState().inducements?.pendingApothecaryDecision;
@@ -348,9 +351,6 @@ export class HeadlessGame {
         return;
       case GameEventNames.ReadyToStart:
         this.startOnReady();
-        return;
-      case GameEventNames.DecisionResolved:
-        if (this.pending?.type === data.type) this.pending = null;
         return;
       case GameEventNames.DecisionRequested: {
         if (this.pending?.type === "follow-up") {

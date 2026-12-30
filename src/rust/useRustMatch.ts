@@ -1,22 +1,28 @@
-import { type RefObject, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { loadRustModule } from "../boundary/rustHost";
 import { keepScreenAwake } from "../boundary/screenWake";
 import { startMatchDiceLog } from "../game/persistence/diceLogStore";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
-import { clearMatchSave } from "../game/persistence/MatchSaveRepository";
+import { clearMatchSave, type MatchSaveRepository } from "../game/persistence/MatchSaveRepository";
 import { getActiveOnlineMatch, setActiveOnlineMatch } from "../network/OnlineMatch";
 import { GameEventNames } from "../types/events";
 import { GamePhase } from "../types/GameState";
 import { startComputerSession } from "./computerSession";
 import type { HostEventBus } from "./HostEventBus";
-import { openRustMatch, type RustMatch, type RustMatchStart } from "./RustMatch";
+import { RustMatch, type RustMatchStart } from "./RustMatch";
 
 declare global {
   var __rustMatch: RustMatch | undefined;
 }
 
-function startLogs(match: RustMatch, eventBus: HostEventBus, resumed: boolean) {
+interface Start extends RustMatchStart {
+  saveSlot: MatchSaveRepository | undefined;
+}
+
+function startLogs(match: RustMatch, eventBus: HostEventBus, start: Start) {
   const { service, teams, mirror, host } = match;
   const autosave = new MatchAutosave(eventBus, service, () => match.capture(), {
+    ...(start.saveSlot && { repository: start.saveSlot }),
     choiceOpen: () => mirror.pending !== null || !host.isCaughtUp(),
   });
   autosave.start();
@@ -24,14 +30,14 @@ function startLogs(match: RustMatch, eventBus: HostEventBus, resumed: boolean) {
     eventBus,
     getState: () => mirror.state,
     mode: getActiveOnlineMatch()?.kind ?? "local",
-    seed: 0,
+    seed: match.seed,
     teams: [...teams],
-    resumed,
+    resumed: start.save !== undefined,
   });
   return () => {
     autosave.dispose();
     diceLog.dispose();
-    if (mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave();
+    if (mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave(start.saveSlot);
   };
 }
 
@@ -47,24 +53,22 @@ function showOn(box: HTMLElement, match: RustMatch): () => void {
 }
 
 function seatComputer(match: RustMatch, eventBus: HostEventBus, start: RustMatchStart) {
-  const { computer, viewer } = start;
-  if (!computer || viewer?.teamId === undefined) return;
-  const humanTeamId = viewer.teamId;
-  const session = startComputerSession({ match, eventBus, humanTeamId, computer });
+  if (!start.computer) return;
+  const session = startComputerSession({ match, eventBus, ...start.computer });
   setActiveOnlineMatch(session);
   return () => {
     session.close();
-    setActiveOnlineMatch(null);
+    if (getActiveOnlineMatch() === session) setActiveOnlineMatch(null);
   };
 }
 
-function run(match: RustMatch, eventBus: HostEventBus, start: RustMatchStart): () => void {
+function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void {
   const resumed = start.save !== undefined;
   Object.assign(globalThis, { __rustMatch: match });
-  const leaveComputer = seatComputer(match, eventBus, start);
-  const stopLogs = startLogs(match, eventBus, resumed);
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
+  const leaveComputer = seatComputer(match, eventBus, start);
+  const stopLogs = startLogs(match, eventBus, start);
   if (resumed) eventBus.tell(GameEventNames.GameStateRestored, match.mirror.state);
   return () => {
     leaveComputer?.();
@@ -78,28 +82,28 @@ function run(match: RustMatch, eventBus: HostEventBus, start: RustMatchStart): (
 export function useRustMatch(
   start: RustMatchStart | null,
   eventBus: HostEventBus,
-  opened: RefObject<RustMatch | null>
-): void {
+  saveSlot: MatchSaveRepository | undefined
+): boolean {
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!start) return;
     let live = true;
     let stop: (() => void) | undefined;
-    openRustMatch(start, eventBus)
-      .then((match) => {
-        if (!live) {
-          match.close();
-          return;
-        }
-        opened.current = match;
-        stop = run(match, eventBus, start);
+    loadRustModule()
+      .then(({ Host: hosts }) => {
+        if (!live) return;
+        const match = new RustMatch({ hosts, start, eventBus });
+        stop = run(match, eventBus, { ...start, saveSlot });
       })
       .catch((error: unknown) => {
+        if (!live) return;
         console.error("[Rust] the match could not start:", error);
+        setFailed(true);
       });
     return () => {
       live = false;
-      opened.current = null;
       stop?.();
     };
-  }, [start, eventBus, opened]);
+  }, [start, eventBus, saveSlot]);
+  return failed;
 }

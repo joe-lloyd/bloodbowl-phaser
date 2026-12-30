@@ -13,16 +13,16 @@ import { executeOn } from "./RustGameService";
 const COMPUTER_NAME = "Computer";
 const nothing = () => undefined;
 
-function waitingLabel({ mirror }: RustMatch, computerTeamId: string): string {
+function waitingLabel({ mirror }: RustMatch, humanTeamId: string): string {
   const { state, pending } = mirror;
   if (pending) return `${COMPUTER_NAME} is deciding…`;
   if (state.phase === GamePhase.SETUP) return `${COMPUTER_NAME} is setting up…`;
   const kickoff = kickoffTurnOf(state);
-  if (kickoff && state.turn.teamId === computerTeamId)
+  if (kickoff && state.turn.teamId !== humanTeamId)
     return `${COMPUTER_NAME} is playing ${kickoff.event}…`;
   if (state.phase === GamePhase.KICKOFF) return `${COMPUTER_NAME} is kicking off…`;
   const team = mirror.teamById(state.activeTeamId);
-  return team?.id === computerTeamId
+  return team && team.id !== humanTeamId
     ? `${possessive(COMPUTER_NAME)} turn (${team.name})…`
     : "Waiting…";
 }
@@ -31,15 +31,15 @@ export function startComputerSession(options: {
   match: RustMatch;
   eventBus: HostEventBus;
   humanTeamId: string;
-  computer: { teamId: string; difficulty: Difficulty };
+  difficulty: Difficulty;
 }): OnlineMatch {
-  const { match, eventBus, humanTeamId, computer } = options;
+  const { match, eventBus, humanTeamId, difficulty } = options;
   const { mirror, host } = match;
   const side = new ComputerSide({
     match,
     eventBus,
-    teamId: computer.teamId,
-    level: computer.difficulty,
+    humanTeamId,
+    level: difficulty,
   });
   const run = (command: HeadlessCommand) => Promise.resolve(executeOn(host, mirror, command));
   return {
@@ -48,14 +48,14 @@ export function startComputerSession(options: {
     code: "computer",
     myTeamId: humanTeamId,
     opponentName: COMPUTER_NAME,
-    coachName: (teamId) => (teamId === computer.teamId ? COMPUTER_NAME : "You"),
+    coachName: (teamId) => (teamId === humanTeamId ? "You" : COMPUTER_NAME),
     teams: match.teams,
     mayAct: () => !side.isThinking() && ownsDecision(mirror, humanTeamId),
-    waitingLabel: () => waitingLabel(match, computer.teamId),
+    waitingLabel: () => waitingLabel(match, humanTeamId),
     pendingDecision: () => mirror.pending,
     decidingTeamId: () => {
       if (!mirror.pending) return null;
-      return side.owns() ? computer.teamId : humanTeamId;
+      return side.owner() ?? humanTeamId;
     },
     run,
     sendChat: nothing,

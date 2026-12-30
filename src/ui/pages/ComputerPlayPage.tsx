@@ -1,3 +1,5 @@
+import { RustGamePage } from "../../rust/RustGamePage";
+import { usesRustEngine } from "../../rust/engineSwitch";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { EventBus } from "../../services/EventBus";
@@ -86,7 +88,12 @@ function startFrom(state: ComputerPlayState | null) {
   };
 }
 
-export function ComputerPlayPage({ eventBus }: { eventBus: EventBus }) {
+export function ComputerPlayPage(props: { eventBus: EventBus }) {
+  if (usesRustEngine()) return <RustGamePage opponents="computer" />;
+  return <PhaserComputerMatch {...props} />;
+}
+
+function PhaserComputerMatch({ eventBus }: { eventBus: EventBus }) {
   const location = useLocation();
   const navigate = useNavigate();
 
