@@ -283,6 +283,13 @@ Median milliseconds per throw on the daily driver with Node 24, 30 December 2026
 
 In a separate Chromium run, all 1,260 throws settled on the same top faces that Three.js read from their final poses. Median time including decoding was 0.3 ms. The 95th percentile was 2.6 ms and the slowest throw took 26.4 ms. In a live weather roll the page called `Host.throwTray` once. The browser also selected the middle die correctly in both a mixed throw and a three-block-dice throw.
 
-## Classic model colours
+## Updating player artwork
 
-`rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.
+When you change a roster’s models, sprite manifest, ground contact data or ball grips, rebuild the Rust catalogue from the repository root.
+
+```sh
+node --import tsx scripts/rust-parity/figures.ts
+node --import tsx scripts/rust-parity/palettes.ts
+```
+
+Commit the changed files in `rust/data/` with the artwork. The pitch reads player models and animation data from `figures.txt` and classic colours from `palettes.txt`. For a player who releases the ball from a hand or jaw, add the model to `PASS_GRIP_MODELS` in `src/game/elements/ballGrip.ts` and supply the grip coordinates. The generator records that choice for Rust.

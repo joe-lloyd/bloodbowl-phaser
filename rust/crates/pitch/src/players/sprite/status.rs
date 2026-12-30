@@ -8,17 +8,6 @@ use crate::{
 };
 
 const PASS_RELEASE_FRAME: u32 = 8;
-const NO_PASS_GRIP: [&str; 9] = [
-    "chaos_hound",
-    "fianna_fimm",
-    "fimir_lesser_daemon",
-    "fimm_warrior",
-    "skullback_spider",
-    "treemen_spite",
-    "treemen_treeman",
-    "zoat",
-    "zoat_juven",
-];
 const ACTIVATED_ALPHA: f64 = 0.55;
 const FROG_SCALE: f64 = 0.55;
 
@@ -186,8 +175,9 @@ impl PlayerSprite {
 
     #[must_use]
     pub fn pass_grip(&self) -> Option<Point> {
-        let has_grip = !NO_PASS_GRIP.contains(&self.look.model.as_str());
-        has_grip.then(|| self.grip_at(self.release_pose()))?
+        self.art
+            .has_pass_grip
+            .then(|| self.grip_at(self.release_pose()))?
     }
 
     #[must_use]

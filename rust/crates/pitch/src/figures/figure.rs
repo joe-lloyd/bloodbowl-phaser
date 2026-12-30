@@ -43,6 +43,7 @@ pub struct Figure {
     pub counts: BTreeMap<Clip, u32>,
     pub options: Vec<LookOption>,
     pub builds: Vec<Build>,
+    pub has_pass_grip: bool,
     pub grips: Sockets,
     pub female_grips: Option<Sockets>,
 }
@@ -65,6 +66,7 @@ impl Default for Figure {
             counts: BTreeMap::from(counts),
             options: Vec::new(),
             builds: Vec::new(),
+            has_pass_grip: false,
             grips: Sockets::new(),
             female_grips: None,
         }

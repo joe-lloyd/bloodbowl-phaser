@@ -117,6 +117,7 @@ fn figure(json: &Json) -> Option<Figure> {
         counts: counts(json.get("animations")),
         options: options.collect(),
         builds: builds.collect(),
+        has_pass_grip: matches!(json.get("passGrip"), Some(Json::Flag(true))),
         grips: sockets(json.get("grips")).unwrap_or_default(),
         female_grips: sockets(json.get("femaleGrips")),
     })
@@ -157,6 +158,30 @@ mod tests {
     };
 
     use super::figures;
+
+    #[test]
+    fn ninja_flings_release_the_ball_from_their_glove_or_the_statues_jaw() {
+        let figures = figures();
+        let model = |name| figures.figure(figures.model_for("Ninja Halfling", name));
+        let flings = model("Halflings");
+        let statue = model("Foo Statue");
+        let release = Pose::new(Clip::Pass, Facing::Se, 8);
+        assert!(flings.has_pass_grip);
+        assert!(statue.has_pass_grip);
+        assert!(!figures.figure("skullback_spider").has_pass_grip);
+        assert_eq!(
+            flings.ball_grip(release, Some("m")),
+            Some(Point::new(-4.5, -15.9))
+        );
+        assert_eq!(
+            flings.ball_grip(release, Some("f")),
+            Some(Point::new(-3.7, -15.7))
+        );
+        assert_eq!(
+            statue.ball_grip(release, None),
+            Some(Point::new(2.1, -18.6))
+        );
+    }
 
     #[test]
     fn nuln_and_savage_orc_use_their_own_models_and_throwing_hands() {

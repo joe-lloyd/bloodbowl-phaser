@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { z } from "zod";
 import { parseJson } from "../../src/boundary/json";
 import { SECRET_POSITION_MODELS } from "../../src/data/secretLeague/secretRosters";
+import { PASS_GRIP_MODELS } from "../../src/game/elements/ballGrip";
 
 type Sockets = Record<string, number[]>;
 
@@ -119,6 +120,7 @@ const lines = Object.entries(manifest.models).flatMap(([model, art]) => {
     options: options.map(([name, , values]) => [name, values.map(([value]) => value)]),
     bodies: Object.entries(bodies),
     landings: landingsOf(model),
+    passGrip: PASS_GRIP_MODELS.has(model) || undefined,
     grips: steps(known[model]),
     femaleGrips: steps(known[`${model}/f`]),
   };
