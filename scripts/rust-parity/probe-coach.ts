@@ -1,8 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { z } from "zod";
 import { canonical, fnv1a } from "../../src/headless/checksum";
-import { HeadlessGame, tick } from "../../src/headless/HeadlessGame";
+import { fixtureValue } from "../../src/testing/fixtureValue";
+import { settle } from "./recorder";
+import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { activateStateFormat } from "../../src/game/variants/activeMatch";
 import type { ActionType } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
@@ -48,13 +51,20 @@ import { catchRollFor } from "../../src/simulation/ai/setPieceRolls";
 import { goneWorth } from "../../src/simulation/ai/squads";
 import { DEFAULT_WEIGHTS } from "../../src/simulation/ai/weights";
 import { chooserFaces } from "../../src/simulation/ai/wrestle";
+import { readCoachLine, readProbeSave } from "./probe-recording";
 
 const buffer = new DataView(new ArrayBuffer(8));
 const w = DEFAULT_WEIGHTS;
+const removalValuesSchema = z.record(z.string(), z.number());
 
 function bits(value: number): string {
   buffer.setFloat64(0, value + 0);
   return buffer.getBigUint64(0).toString(16).padStart(16, "0");
+}
+
+function removalText(c: Context, player: FieldPlayer): string {
+  const values = removalValuesSchema.parse(c.removal(player));
+  return Object.values(values).map((value) => bits(value)).join(" ");
 }
 
 const roll = (r: RollTarget) =>
@@ -73,10 +83,10 @@ const routeText = (r: Route) =>
     bits(r.stopped ?? 0),
     squaresBeforeDice(r),
     r.path.map((s) => `${String(s.x)},${String(s.y)}`).join(" "),
-    ...r.rolls.map(roll),
+    ...r.rolls.map((target) => roll(target)),
   ].join("|");
 
-const texts = (routes: Iterable<Route>) => [...routes].map(routeText);
+const texts = (routes: Iterable<Route>) => [...routes].map((route) => routeText(route));
 
 function boardProbe(board: Board) {
   return {
@@ -122,7 +132,7 @@ function runnerProbe(c: Context, player: FieldPlayer) {
       fallCasualtyChance(player),
       joined.success,
       joined.held,
-    ].map(bits),
+    ].map((value) => bits(value)),
     counts: [threats(board, player.gridPosition), crowd(board, player.gridPosition), catchRollFor(c, player, false)].join(" "),
   };
 }
@@ -134,7 +144,7 @@ function contactProbe(c: Context, attacker: FieldPlayer, defender: FieldPlayer) 
   const { board } = c;
   const oddsText = (blitz: boolean, stage: "declared" | "relocated") => {
     const odds = projectedBlock(board, { attacker, defender, blitz }, stage);
-    return [odds.knockdown, odds.strip, odds.attackerDown].map(bits).join(" ");
+    return [odds.knockdown, odds.strip, odds.attackerDown].map((value) => bits(value)).join(" ");
   };
   const strengths = blockStrengths(board, {
     attacker: { player: attacker, at: attacker.gridPosition },
@@ -148,9 +158,9 @@ function contactProbe(c: Context, attacker: FieldPlayer, defender: FieldPlayer) 
     pair: `${attacker.id} ${defender.id}`,
     odds: [oddsText(false, "declared"), oddsText(true, "declared"), oddsText(false, "relocated")],
     strengths: `${String(strengths.attackerST)} ${String(strengths.defenderST)}`,
-    faces: [faces.pow, faces["pow-dodge"], faces.push, faces["both-down"], faces.skull].map(faceText),
+    faces: [faces.pow, faces["pow-dodge"], faces.push, faces["both-down"], faces.skull].map((face) => faceText(face)),
     frenzy: neighbours(defender.gridPosition).map((s) => bits(price(s))),
-    hurt: [casualtyChance(attacker, defender), knockdownPoints(attacker, defender), hit.breaks, hit.casualty].map(bits),
+    hurt: [casualtyChance(attacker, defender), knockdownPoints(attacker, defender), hit.breaks, hit.casualty].map((value) => bits(value)),
   };
 }
 
@@ -173,24 +183,19 @@ function probe(game: HeadlessGame, team: string) {
       .map((defender) => contactProbe(c, attacker, defender))
   );
   const uses = theirs.map((p, i) => ({ worth: toGoal(board, p.gridPosition), rate: 0.05 * (i + 1) }));
-  const teams = [team, ...board.rivals.map((seat) => seat.team.id)].map((id) => gs.getTeam(id)!);
+  const teams = [team, ...board.rivals.map((seat) => seat.team.id)].map((id) => fixtureValue(gs.getTeam(id)));
   const serious = gs.getState().seriousKnockoutIds ?? [];
   return {
     board: boardProbe(board),
-    context: [c.urgency, c.casualty, c.turnover].map(bits),
+    context: [c.urgency, c.casualty, c.turnover].map((value) => bits(value)),
     goal: `${c.goal} ${canStillScore(board, available) ? "1" : "0"}`,
     runners: Object.fromEntries(ours.map((p) => [p.id, runnerProbe(c, p)])),
     contacts,
     throws: ours.map((p) => throwProbe(c, p)),
-    removals: theirs.map((p) => Object.values(c.removal(p)).map(bits).join(" ")),
-    teams: teams.map((t) => [lossScale(c, t.id), goneWorth(t, serious, { thisHalf: 0.5, nextHalf: 1 })].map(bits).join(" ")),
+    removals: theirs.map((p) => removalText(c, p)),
+    teams: teams.map((t) => [lossScale(c, t.id), goneWorth(t, serious, { thisHalf: 0.5, nextHalf: 1 })].map((value) => bits(value)).join(" ")),
     hold: bits(holdWorth({ now: 5, later: uses, turns: 3, held: 2 })),
   };
-}
-
-interface Line {
-  c: unknown;
-  d?: { team: string };
 }
 
 interface Asked {
@@ -199,21 +204,45 @@ interface Asked {
   full: boolean;
 }
 
+function appendProbe({
+  game,
+  place,
+  line,
+  every,
+  seen,
+  full,
+  output,
+}: {
+  game: HeadlessGame;
+  place: number;
+  line: ReturnType<typeof readCoachLine>;
+  every: number;
+  seen: number;
+  full: boolean;
+  output: string[];
+}): number {
+  const playing = game.ctx.gameService.getState().phase === GamePhase.PLAY;
+  if (!line.d || !playing) return seen;
+  const selected = seen % every === 0;
+  const nextSeen = seen + 1;
+  if (!selected) return nextSeen;
+  const found = probe(game, line.d.team);
+  const sum = fnv1a(canonical(found));
+  output.push(JSON.stringify({ at: place, sum, ...(full && { probe: found }) }));
+  return nextSeen;
+}
+
 async function probeMatch(file: string, { out, every, full }: Asked): Promise<number> {
   const [first, ...rest] = gunzipSync(fs.readFileSync(file)).toString("utf8").trimEnd().split("\n");
-  const game = new HeadlessGame({ matchSave: JSON.parse(first ?? "").save, lazySnapshots: true });
+  const game = new HeadlessGame({ matchSave: readProbeSave(first ?? ""), lazySnapshots: true });
   activateStateFormat(game.ctx.gameService.getState());
   const lines: string[] = [];
   let seen = 0;
   for (const [place, text] of rest.entries()) {
-    const line: Line = JSON.parse(text);
-    const playing = game.ctx.gameService.getState().phase === GamePhase.PLAY;
-    if (line.d && playing && seen++ % every === 0) {
-      const found = probe(game, line.d.team);
-      lines.push(JSON.stringify({ at: place, sum: fnv1a(canonical(found)), ...(full && { probe: found }) }));
-    }
+    const line = readCoachLine(text);
+    seen = appendProbe({ game, place, line, every, seen, full, output: lines });
     await game.execute(line.c);
-    for (let i = 0; i < 4; i++) await tick();
+    await settle();
   }
   fs.writeFileSync(path.join(out, path.basename(file)), gzipSync(`${lines.join("\n")}\n`));
   return lines.length;

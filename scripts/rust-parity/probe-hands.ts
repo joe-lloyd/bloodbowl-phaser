@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { z } from "zod";
+import { parseJson } from "../../src/boundary/json";
 import { GameplayInteractionController } from "../../src/game/controllers/interaction/GameplayInteractionController";
 import type {
   InteractionMarker,
@@ -15,12 +17,14 @@ import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
 import { type HeadlessGame, tick } from "../../src/headless/HeadlessGame";
 import { enumerateLegalActions } from "../../src/headless/legalActions";
 import type { HeadlessCommand, PendingDecision } from "../../src/headless/protocol";
-import type { EventBus } from "../../src/services/EventBus";
-import { GameEventNames } from "../../src/types/events";
+import type { IEventBus } from "../../src/services/EventBus";
+import { type ActionType, type AllEvents, GameEventNames } from "../../src/types/events";
 import type { Player } from "../../src/types/Player";
 import { getSkill, SkillType } from "../../src/types/Skills";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { activationRolling } from "../../src/game/rules/awaitingDeclaration";
-import { loaded } from "./recorder";
+import { loaded, settle } from "./recorder";
+import { readHandsLine, readProbeSave } from "./probe-recording";
 
 interface Square {
   x: number;
@@ -39,7 +43,7 @@ interface Sketch {
 }
 
 const at = ({ x, y }: Square) => `${String(x)},${String(y)}`;
-const all = (squares: readonly Square[]) => squares.map(at).join(" ");
+const all = (squares: readonly Square[]) => squares.map((square) => at(square)).join(" ");
 const roll = (r: { type: string; target: number; square: Square; reroll?: unknown }) =>
   `${r.type} ${String(r.target)} ${at(r.square)} ${r.reroll ? "1" : "0"}`;
 const step = (s: Square & { over?: Square; reckless?: boolean }) =>
@@ -52,7 +56,7 @@ function sketchPitch(sketch: Sketch): InteractionPitch {
   const marker: InteractionMarker = { destroy: () => undefined, setName: () => marker };
   return {
     worldToGrid: (x, y) => ({ x, y }),
-    getPixelPosition: (x, y) => ({ x, y }) as ReturnType<InteractionPitch["getPixelPosition"]>,
+    getPixelPosition: (x, y) => ({ x, y }),
     highlightSquare: (square, color, options) => {
       draw(`mark${options?.crowd ? " crowd" : ""} ${at(square)} ${String(color)}`);
       return marker;
@@ -63,11 +67,11 @@ function sketchPitch(sketch: Sketch): InteractionPitch {
     clearPassVisualization: () => { draw("clear passes"); },
     clearLayer: (name) => { draw(`clear ${name}`); },
     highlightHoverSquare: (x, y, focus) => { draw(`hover ${at({ x, y })} ${String(focus)}`); },
-    drawMovementPath: (route, rolls = [], left = 0) => {
-      draw(`path ${route.map(step).join(" ")}`, rolls.map(roll).join(" "), String(left));
+    drawMovementPath: (route, rolls, left = 0) => {
+      draw(`path ${route.map((item) => step(item)).join(" ")}`, rolls.map((item) => roll(item)).join(" "), String(left));
     },
     drawJumpTargets: ({ from, landings, hovered }) => {
-      const fan = landings.map(({ dest, rolls }) => `${at(dest)}(${rolls.map(roll).join(" ")})`);
+      const fan = landings.map(({ dest, rolls }) => `${at(dest)}(${rolls.map((item) => roll(item)).join(" ")})`);
       draw(`jump ${at(from)}`, fan.join(" "), hovered ? at(hovered) : "-");
     },
     drawRangeOverlay: (reachable) => { draw(`range ${all(reachable)}`); },
@@ -107,39 +111,18 @@ function sceneOf(game: HeadlessGame, sketch: Sketch): InteractionScene {
   };
 }
 
-type Told = (data: any) => unknown;
-const whole: Told = (data) => data;
+const whole = (data: unknown): unknown => data;
+const squareSchema = z.object({ x: z.number(), y: z.number() });
 
-const TOLD: readonly [string, Told][] = [
-  [GameEventNames.PlayerSelected, ({ player }) => player?.id],
-  [GameEventNames.UI_ShowPlayerInfo, ({ id }) => id],
-  [GameEventNames.UI_HidePlayerInfo, whole],
-  [GameEventNames.UI_TargetRollPreview, (data) => data && { ...data, anchor: undefined }],
-  [GameEventNames.UI_RoutePreview, whole],
-  [GameEventNames.UI_PassAimed, whole],
-  [GameEventNames.UI_ActionPlan, whole],
-  [GameEventNames.UI_UpdateActionSteps, whole],
-  [GameEventNames.ActionModeChanged, whole],
-  [GameEventNames.PlayerMovedInAction, whole],
-  [GameEventNames.Camera_ChooseNextPlayer, whole],
-  [GameEventNames.UI_RequestConfirmation, whole],
-  [GameEventNames.UI_RollBlockDice, whole],
-  [GameEventNames.UI_Notification, whole],
-  [
-    GameEventNames.UI_BlockDialog,
-    ({ attackerId, defenderId, analysis }) => ({ attackerId, defenderId, dice: analysis.diceCount, uphill: analysis.isUphill }),
-  ],
-];
-
-const plain = (value: unknown): unknown =>
-  value === undefined
-    ? null
-    : JSON.parse(
-        JSON.stringify(value, (key: string, inner: unknown) => {
-          const square = inner as Square | undefined;
-          return key === "square" && square ? { x: square.x, y: square.y } : inner;
-        })
-      );
+const plain = (value: unknown): unknown => {
+  if (value === undefined) return null;
+  const text = JSON.stringify(value, (key: string, inner: unknown) => {
+    if (key !== "square") return inner;
+    const square = squareSchema.safeParse(inner);
+    return square.success ? square.data : inner;
+  });
+  return parseJson(text, z.unknown());
+};
 
 const CLEARED: Readonly<Record<string, readonly string[]>> = {
   highlights: ["mark", "zones", "range", "sprints"],
@@ -167,23 +150,49 @@ const LASTING: ReadonlySet<string> = new Set([
   GameEventNames.UI_ActionPlan,
   GameEventNames.UI_UpdateActionSteps,
 ]);
+const QUICK_ACTIONS = new Set(["hover", "leave", "drag"]);
+
+const lineSums = (logs: readonly string[][]) => logs.map((items) => fnv1a(items.join("\n")));
 
 class Picture {
   private readonly shown = new Map<string, string>();
   private readonly lit = new Set<string>();
 
+  private clear(group: string): void {
+    const cleared = CLEARED[group] ?? [];
+    for (const gone of cleared) this.shown.delete(gone);
+  }
+
   private draw(line: string): string | null {
-    const [word = "", second = ""] = line.split(" ");
-    if (word === "clear") for (const gone of CLEARED[second] ?? []) this.shown.delete(gone);
-    else if (word === "light") this.lit.add(second);
-    else if (word === "unlight") this.lit.delete(second);
-    else if (word === "mark") this.shown.set("mark", `${this.shown.get("mark") ?? ""};${line}`);
-    else if (word !== "tell") {
-      if (word === "path") this.shown.delete("jump");
-      this.shown.set(word, line);
-    } else if (LASTING.has(second)) this.shown.set(second, line);
-    else if (!PASSING.has(second)) return line;
+    const [word = "", second = ""] = line.split(" ", 2);
+    if (word === "clear") {
+      this.clear(second);
+      return null;
+    }
+    if (word === "light") {
+      this.lit.add(second);
+      return null;
+    }
+    if (word === "unlight") {
+      this.lit.delete(second);
+      return null;
+    }
+    if (word === "mark") {
+      this.shown.set("mark", `${this.shown.get("mark") ?? ""};${line}`);
+      return null;
+    }
+    if (word === "tell") return this.drawTell(second, line);
+    if (word === "path") this.shown.delete("jump");
+    this.shown.set(word, line);
     return null;
+  }
+
+  private drawTell(second: string, line: string): string | null {
+    if (LASTING.has(second)) {
+      this.shown.set(second, line);
+      return null;
+    }
+    return PASSING.has(second) ? null : line;
   }
 
   after(lines: readonly string[]): string[] {
@@ -214,14 +223,13 @@ function some<T>(items: readonly T[], count: number, draw: Draw): T[] {
   return picked;
 }
 
-function replyTo(pending: PendingDecision, place: number): HeadlessCommand | null {
+type ActionPending = Exclude<
+  PendingDecision,
+  { type: "reroll" | "reaction" | "bite-target" | "interception" | "apothecary" | "inducement-choice" }
+>;
+
+function replyForAction(pending: ActionPending): HeadlessCommand {
   switch (pending.type) {
-    case "reroll": return { type: "use-reroll", accept: place % 2 === 0 };
-    case "reaction": return { type: "use-reaction", accept: place % 2 === 0 };
-    case "bite-target": return null;
-    case "interception": return { type: "choose-interception", ...(pending.candidates[0] && { playerId: pending.candidates[0].playerId }) };
-    case "apothecary": return { type: "use-apothecary", accept: false };
-    case "inducement-choice": return { type: "choose-inducement" };
     case "foul-assists": return { type: "choose-foul-assists", count: pending.available };
     case "reserve-move": return { type: "keep-reserves" };
     case "cross-assist": return { type: "lend-assists", toAttacker: [], toDefender: [] };
@@ -230,7 +238,22 @@ function replyTo(pending: PendingDecision, place: number): HeadlessCommand | nul
     case "follow-up": return { type: "choose-follow-up", followUp: false };
     case "touchback": return { type: "touchback", playerId: "" };
     case "kickoff-event": return { type: "kickoff-skip" };
+    default: {
+      const exhaustive: never = pending;
+      return exhaustive;
+    }
   }
+}
+
+function replyTo(pending: PendingDecision, place: number): HeadlessCommand | null {
+  if (pending.type === "reroll") return { type: "use-reroll", accept: place % 2 === 0 };
+  if (pending.type === "reaction") return { type: "use-reaction", accept: place % 2 === 0 };
+  if (pending.type === "bite-target") return null;
+  if (pending.type === "interception")
+    return { type: "choose-interception", ...(pending.candidates[0] && { playerId: pending.candidates[0].playerId }) };
+  if (pending.type === "apothecary") return { type: "use-apothecary", accept: false };
+  if (pending.type === "inducement-choice") return { type: "choose-inducement" };
+  return replyForAction(pending);
 }
 
 class Board {
@@ -243,14 +266,16 @@ class Board {
   private isRacing = false;
   private readonly sketch: Sketch;
   private readonly draw: Draw;
-  private readonly bus: EventBus;
-  private seen: Record<string, any> = {};
+  private readonly bus: IEventBus;
+  private readonly observed = new Set<string>();
+  private confirmation: AllEvents[typeof GameEventNames.UI_RequestConfirmation] | undefined;
+  private actionPlan: AllEvents[typeof GameEventNames.UI_ActionPlan] = null;
   private replies = 0;
 
   constructor(save: unknown, draw: Draw) {
     this.draw = draw;
     this.game = loaded(save);
-    this.bus = this.game.ctx.eventBus as EventBus;
+    this.bus = this.game.ctx.eventBus;
     const state = this.game.ctx.gameService.getState();
     this.sketch = { lines: [], lights: kickoffTurnOf(state) === null };
     this.controller = new GameplayInteractionController({
@@ -261,15 +286,45 @@ class Board {
       movementValidator: new MovementValidator(),
     });
     this.watchForRaces();
+    this.watchEvents();
+  }
+
+  private watchEvents(): void {
     this.bus.on(GameEventNames.TurnStarted, () => { this.controller.deselectPlayer(); });
-    for (const name of [GameEventNames.ActionMustBeRedeclared, GameEventNames.RazzleDazzleSecondAction])
-      this.bus.on(name as never, () => { this.seen[name] = true; });
-    for (const [name, shorten] of TOLD)
-      this.bus.on(name as never, (data: unknown) => {
-        this.seen[name] = data;
-        const told = data === undefined || data === null ? data : shorten(data);
-        this.sketch.lines.push(`tell ${name} ${canonical(plain(told))}`);
-      });
+    this.bus.on(GameEventNames.ActionMustBeRedeclared, () => { this.observed.add(GameEventNames.ActionMustBeRedeclared); });
+    this.bus.on(GameEventNames.RazzleDazzleSecondAction, () => { this.observed.add(GameEventNames.RazzleDazzleSecondAction); });
+    this.tell(GameEventNames.PlayerSelected, ({ player }) => player?.id);
+    this.tell(GameEventNames.UI_ShowPlayerInfo, ({ id }) => id);
+    this.tell(GameEventNames.UI_HidePlayerInfo, whole);
+    this.tell(GameEventNames.UI_TargetRollPreview, (data) => data && { ...data, anchor: undefined });
+    this.tell(GameEventNames.UI_RoutePreview, whole);
+    this.tell(GameEventNames.UI_PassAimed, whole);
+    this.tell(GameEventNames.UI_ActionPlan, whole, (data) => { this.actionPlan = data; });
+    this.tell(GameEventNames.UI_UpdateActionSteps, whole);
+    this.tell(GameEventNames.ActionModeChanged, whole);
+    this.tell(GameEventNames.PlayerMovedInAction, whole);
+    this.tell(GameEventNames.Camera_ChooseNextPlayer, whole);
+    this.tell(GameEventNames.UI_RequestConfirmation, whole, (data) => { this.confirmation = data; });
+    this.tell(GameEventNames.UI_RollBlockDice, whole);
+    this.tell(GameEventNames.UI_Notification, whole);
+    this.tell(GameEventNames.UI_BlockDialog, ({ attackerId, defenderId, analysis }) => ({
+      attackerId,
+      defenderId,
+      dice: analysis.diceCount,
+      uphill: analysis.isUphill,
+    }));
+  }
+
+  private tell<Name extends keyof AllEvents>(
+    name: Name,
+    shorten: (data: AllEvents[Name]) => unknown,
+    capture?: (data: AllEvents[Name]) => void,
+  ): void {
+    this.bus.on(name, (data) => {
+      if (capture) capture(data);
+      const told = data === undefined ? data : shorten(data);
+      this.sketch.lines.push(`tell ${name} ${canonical(plain(told))}`);
+    });
   }
 
   private watchForRaces(): void {
@@ -288,7 +343,7 @@ class Board {
     };
   }
 
-  private perform(input: Input): void | Promise<unknown> {
+  private perform(input: Input): Promise<unknown> | undefined {
     const { controller } = this;
     switch (input[0]) {
       case "press": controller.handlePointerDown({ worldX: input[1], worldY: input[2] }, false); return;
@@ -297,34 +352,21 @@ class Board {
       case "drag": controller.dragRouteTo({ worldX: input[1], worldY: input[2] }); return;
       case "leave": controller.leavePitch(); return;
       case "escape": controller.deselectPlayer(); return;
-      case "send": this.bus.emit(input[1] as never, (input[2] ?? undefined) as never); return;
+      case "send": Reflect.apply(this.bus.emit, this.bus, [input[1], input[2] ?? undefined]); return;
       case "command": return this.game.execute(input[1]);
     }
   }
 
   private async settle(ticks: number): Promise<void> {
     for (let i = 0; i < ticks; i++) await tick();
-    if (GameEventNames.ActionMustBeRedeclared in this.seen || GameEventNames.RazzleDazzleSecondAction in this.seen)
+    if (this.observed.has(GameEventNames.ActionMustBeRedeclared) || this.observed.has(GameEventNames.RazzleDazzleSecondAction))
       await new Promise((resolve) => setTimeout(resolve, 60));
     for (let i = 0; i < 60 && this.controller.isBusy && !this.game.pendingDecision(); i++)
       await new Promise((resolve) => setTimeout(resolve, 1));
   }
 
-  async put(...input: Input): Promise<void> {
-    const lines: string[] = [];
-    this.sketch.lines = lines;
-    this.seen = {};
-    this.isRacing = false;
-    const done = this.perform(input);
-    const quick = input[0] === "hover" || input[0] === "leave" || input[0] === "drag";
-    if (done) await done;
-    if (!quick) await this.settle(6);
-    if (!quick) lines.push(`state ${stateChecksum(this.game)}`);
-    this.asks.push(this.game.pendingDecision() !== null);
-    this.races.push(this.isRacing);
-    this.inputs.push(input);
-    this.logs.push(lines);
-    const asked = this.seen[GameEventNames.UI_RequestConfirmation];
+  private async answer(): Promise<void> {
+    const asked = this.confirmation;
     if (asked) {
       const confirmed = this.draw(3) > 0;
       await this.put("send", GameEventNames.UI_ConfirmationResult, { actionId: asked.actionId, confirmed });
@@ -334,8 +376,27 @@ class Board {
     if (reply) await this.put("command", reply);
   }
 
-  asked(name: string): any {
-    return this.seen[name];
+  async put(...input: Input): Promise<void> {
+    const lines: string[] = [];
+    this.sketch.lines = lines;
+    this.confirmation = undefined;
+    this.actionPlan = null;
+    this.observed.clear();
+    this.isRacing = false;
+    const done = this.perform(input);
+    const quick = QUICK_ACTIONS.has(input[0]);
+    if (done) await done;
+    if (!quick) await this.settle(6);
+    if (!quick) lines.push(`state ${stateChecksum(this.game)}`);
+    this.asks.push(this.game.pendingDecision() !== null);
+    this.races.push(this.isRacing);
+    this.inputs.push(input);
+    this.logs.push(lines);
+    await this.answer();
+  }
+
+  plan(): AllEvents[typeof GameEventNames.UI_ActionPlan] {
+    return this.actionPlan;
   }
 
   close(): void {
@@ -360,16 +421,23 @@ const HANDY: readonly SkillType[] = [
 ];
 
 function teachAll(game: HeadlessGame, draw: Draw): void {
-  for (const player of game.ctx.teams.flatMap((team) => team.players)) {
-    for (const type of some(HANDY, 1 + draw(3), draw))
+  const players = game.ctx.teams.flatMap((team) => team.players);
+  for (const player of players) {
+    const skills = some(HANDY, 1 + draw(3), draw);
+    for (const type of skills)
       if (player.skills.every((known) => known.type !== type)) player.skills.push(getSkill(type));
     if (draw(5) === 0) player.stats = { ...player.stats, MA: 1 + draw(4) };
     if (draw(12) === 0) player.veteran = true;
   }
 }
 
-const squaresOf = (players: readonly Player[]) =>
-  players.flatMap((player) => (player.gridPosition ? [{ ...player.gridPosition }] : []));
+const squaresOf = (players: readonly Player[]): Square[] => {
+  const squares: Square[] = [];
+  for (const player of players) {
+    if (player.gridPosition) squares.push({ ...player.gridPosition });
+  }
+  return squares;
+};
 
 class Hands {
   private readonly board: Board;
@@ -414,8 +482,7 @@ class Hands {
   }
 
   private async pickEveryFinish(): Promise<void> {
-    const plan = this.board.asked(GameEventNames.UI_ActionPlan);
-    const options: { pick: string }[] = plan?.choice?.options ?? [];
+    const options = this.board.plan()?.choice?.options ?? [];
     for (const { pick } of options.slice(1))
       await this.board.put("send", GameEventNames.UI_PickFinish, { pick });
   }
@@ -423,7 +490,7 @@ class Hands {
   private async tryStep(player: Player): Promise<void> {
     const steps: { id: string; half?: string }[] = this.board.controller.actionSteps;
     const ids = [...steps.map(({ id }) => id), ...(this.draw(2) === 0 ? ["jump"] : []), "fumblerooski"];
-    const stepId = ids[this.draw(ids.length)];
+    const stepId = fixtureValue(ids[this.draw(ids.length)]);
     await this.board.put("send", GameEventNames.UI_StepSelected, { stepId });
     await this.look(player);
   }
@@ -450,42 +517,47 @@ class Hands {
     }
   }
 
-  async act(player: Player, action: string, more: object): Promise<void> {
+  async act(player: Player, action: ActionType, more: ActionMore): Promise<void> {
     await this.board.put("send", GameEventNames.UI_ActionSelected, { playerId: player.id, action, ...more });
     await this.look(player);
     await this.tryStep(player);
     await this.aim(player);
     const last = this.draw(4);
     if (last === 0) {
-      await this.board.put("send", GameEventNames.UI_GoMovePlan, null);
+      await this.board.put("send", GameEventNames.UI_GoMovePlan, undefined);
       return;
     }
-    if (last < 3) await this.board.put("send", GameEventNames.UI_ClearMovePlan, null);
+    if (last < 3) await this.board.put("send", GameEventNames.UI_ClearMovePlan, undefined);
     await this.aim(player);
-    await this.board.put("send", GameEventNames.UI_ClearMovePlan, null);
-    await this.board.put("send", GameEventNames.UI_CancelAction, null);
+    await this.board.put("send", GameEventNames.UI_ClearMovePlan, undefined);
+    await this.board.put("send", GameEventNames.UI_CancelAction, undefined);
     await this.board.put("leave");
+  }
+
+  private choicesFor(player: Player) {
+    const legal = enumerateLegalActions({ ctx: this.board.game.ctx, pending: this.board.game.pendingDecision() });
+    const entry = legal.players.find(({ playerId }) => playerId === player.id);
+    const choices: ActionChoice[] = (entry?.actions ?? []).map((action) => ({ action, more: {} }));
+    const replacements = entry?.replacementActions ?? [];
+    for (const replacement of replacements)
+      if (replacement.blitz) choices.push({ action: "blitz", more: { blockReplacement: replacement.blockReplacement } });
+    if (choices.some(({ action }) => action === "throwTeamMate"))
+      choices.push({ action: "throwTeamMate", more: { teamMateMode: "kick" } });
+    choices.push({ action: "move", more: { half: this.draw(2) === 0 ? "jump" : "standup" } });
+    return some(choices, 3, this.draw);
   }
 
   async play(player: Player): Promise<void> {
     await this.press(player.gridPosition);
     await this.look(player);
     if (this.draw(3) === 0) await this.drag(player);
-    const legal = enumerateLegalActions({ ctx: this.board.game.ctx, pending: this.board.game.pendingDecision() });
-    const entry = legal.players.find(({ playerId }) => playerId === player.id);
-    const choices = (entry?.actions ?? []).map((action) => ({ action: String(action), more: {} as object }));
-    for (const replacement of entry?.replacementActions ?? [])
-      if (replacement.blitz) choices.push({ action: "blitz", more: { blockReplacement: replacement.blockReplacement } });
-    if (choices.some(({ action }) => action === "throwTeamMate"))
-      choices.push({ action: "throwTeamMate", more: { teamMateMode: "kick" } });
-    choices.push({ action: "move", more: { half: this.draw(2) === 0 ? "jump" : "standup" } });
-    for (const { action, more } of some(choices, 3, this.draw)) {
+    for (const { action, more } of this.choicesFor(player)) {
       if (this.service.hasPlayerActed(player.id)) break;
       if (this.board.controller.selectedPlayerId !== player.id) await this.press(player.gridPosition);
       await this.act(player, action, more);
     }
     await this.board.put(this.draw(2) === 0 ? "escape" : "leave");
-    if (this.draw(4) === 0) await this.board.put("send", GameEventNames.UI_EndActivation, null);
+    if (this.draw(4) === 0) await this.board.put("send", GameEventNames.UI_EndActivation, undefined);
   }
 
   async playAll(): Promise<void> {
@@ -508,6 +580,21 @@ interface Asked {
   full: boolean;
 }
 
+interface AppendBoardProbe {
+  game: HeadlessGame;
+  file: string;
+  place: number;
+  full: boolean;
+  lines: string[];
+}
+
+type ActionMore = Omit<Partial<AllEvents[typeof GameEventNames.UI_ActionSelected]>, "action" | "playerId">;
+
+interface ActionChoice {
+  action: ActionType;
+  more: ActionMore;
+}
+
 function boardOf(game: HeadlessGame, seed: string, wild: boolean): unknown {
   const save = plain(game.matchSave());
   if (!wild) return save;
@@ -527,39 +614,42 @@ async function probe(save: unknown, seed: string) {
   return board;
 }
 
+async function appendBoardProbe({ game, file, place, full, lines }: AppendBoardProbe): Promise<number> {
+  const seed = `${path.basename(file)}-${String(place)}`;
+  const save = boardOf(game, seed, lines.length % 2 === 1);
+  const board = await probe(save, seed);
+  const picture = new Picture();
+  const pictures = board.logs.map((log) => picture.after(log));
+  lines.push(JSON.stringify({
+    at: place,
+    save,
+    inputs: board.inputs,
+    asks: board.asks,
+    races: board.races,
+    states: board.logs.map((log) => log.findLast((line) => line.startsWith("state")) ?? ""),
+    sums: lineSums(board.logs),
+    settled: lineSums(pictures),
+    ...(full && { logs: board.logs, pictures }),
+  }));
+  return board.inputs.length;
+}
+
 async function probeMatch(file: string, { out, every, full }: Asked): Promise<[number, number]> {
   const [first, ...rest] = gunzipSync(fs.readFileSync(file)).toString("utf8").trimEnd().split("\n");
-  const game = loaded(JSON.parse(first ?? "").save);
+  const game = loaded(readProbeSave(first ?? ""));
   const lines: string[] = [];
   let seen = 0;
   let inputs = 0;
   for (const [place, text] of rest.entries()) {
-    const line: { c: HeadlessCommand; do?: string } = JSON.parse(text);
+    const line = readHandsLine(text);
     if (line.do) break;
     const state = game.ctx.gameService.getState();
     const open = isTurnRunning(state) && !game.pendingDecision() && game.isAtRest();
     if (open && seen++ % every === every - 1) {
-      const seed = `${path.basename(file)}-${String(place)}`;
-      const save = boardOf(game, seed, lines.length % 2 === 1);
-      const board = await probe(save, seed);
-      inputs += board.inputs.length;
-      const picture = new Picture();
-      const pictures = board.logs.map((log) => picture.after(log));
-      const sums = (texts: string[][]) => texts.map((lines) => fnv1a(lines.join("\n")));
-      lines.push(JSON.stringify({
-        at: place,
-        save,
-        inputs: board.inputs,
-        asks: board.asks,
-        races: board.races,
-        states: board.logs.map((log) => log.findLast((line) => line.startsWith("state")) ?? ""),
-        sums: sums(board.logs),
-        settled: sums(pictures),
-        ...(full && { logs: board.logs, pictures }),
-      }));
+      inputs += await appendBoardProbe({ game, file, place, full, lines });
     }
     await game.execute(line.c);
-    for (let i = 0; i < 4; i++) await tick();
+    await settle();
   }
   fs.writeFileSync(path.join(out, path.basename(file)), gzipSync(`${lines.join("\n")}\n`));
   return [lines.length, inputs];
