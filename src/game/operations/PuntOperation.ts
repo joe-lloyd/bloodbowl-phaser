@@ -20,7 +20,7 @@ import { DIRS, templateOffset, toCardinalIndex } from "./throwInTemplate";
 import {
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 
 const PUNT_PRESENTATION_TIMEOUT_MS = 1500;
 

@@ -31,7 +31,7 @@ import { isSecuringBall } from "../rules/secureBall";
 import {
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 import {
   type MovementDeps,
   type Square,

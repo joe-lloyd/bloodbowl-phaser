@@ -1,5 +1,5 @@
 import { waitForDice } from "../presentation/diceWatch";
-import { presentCrowdAttack } from "../presentation/presentationGate";
+import { presentCrowdAttack } from "../core/presentationGate";
 import { type BallId, ballOnSquare, restingBall } from "@/game/rules/balls";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";

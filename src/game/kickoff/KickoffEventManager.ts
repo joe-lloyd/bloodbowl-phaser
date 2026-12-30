@@ -7,7 +7,7 @@ import {
   awaitCoach,
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 import { whenMomentsComplete } from "../presentation/momentQueue";
 import { DIE_LANDING_TIMEOUT_MS, DiceWatch } from "../presentation/diceWatch";
 import { type IEventBus } from "../../services/EventBus";

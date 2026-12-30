@@ -20,7 +20,7 @@ import { holdPitchExits } from "../presentation/pitchExitQueue";
 import {
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 
 const FLIGHT_PRESENTATION_TIMEOUT_MS = 12_000;
 const CRASH_IMPACT_MS = 350;

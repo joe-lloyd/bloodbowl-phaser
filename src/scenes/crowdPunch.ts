@@ -49,10 +49,16 @@ function drawOrc(scene: GameScene) {
   return { orc, figure };
 }
 
-function punch(scene: GameScene, victim: Victim, side: CrowdSide, push: Pushed): Promise<void> {
+interface Scuffle {
+  victim: Victim;
+  side: CrowdSide;
+  into: Pushed["into"];
+}
+
+function punch(scene: GameScene, { victim, side, into }: Scuffle): Promise<void> {
   const { outward, toCrowd } = side;
   const spot = (distance: number) =>
-    scene.pitch.getPixelPosition(push.into.x + outward.x * distance, push.into.y + outward.y * distance);
+    scene.pitch.getPixelPosition(into.x + outward.x * distance, into.y + outward.y * distance);
   const land = () => {
     scene.eventBus.emit(GameEventNames.UI_PitchCue, "contact");
     starburst(scene, { x: victim.x, y: victim.y + victim.getHeadOffset() * FACE_HEIGHT }, PLAYER_DEPTH + victim.y + 60);
@@ -93,7 +99,7 @@ async function attack(scene: GameScene, push: Pushed | undefined): Promise<void>
   const side = crowdSideOf(push.exitSquare, push.into);
   const { x, y } = push.into;
   scene.cameraController.keepInView([push.exitSquare, { x: x + side.outward.x, y: y + side.outward.y }]);
-  await punch(scene, victim, side, push);
+  await punch(scene, { victim, side, into: push.into });
 }
 
 export function subscribeCrowdPunch(scene: GameScene): void {

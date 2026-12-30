@@ -36,7 +36,7 @@ export interface CrowdSide {
   toPitch: OrcFacing;
 }
 
-export interface OrcPose {
+interface OrcPose {
   frame: string;
   distance: number;
   alpha: number;

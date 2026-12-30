@@ -1,11 +1,13 @@
-import { type IEventBus } from "../../services/EventBus";
 import {
   type DelayProvider,
+  type FlowContext,
   waitAtMost,
   waitForCoach,
-} from "../core/GameFlowManager";
+} from "./GameFlowManager";
 import { GameEventNames } from "../../types/events";
 import type { BallFlight } from "../../types/gameEvents/kickoff";
+
+type IEventBus = FlowContext["eventBus"];
 
 const presentationIds = { counter: 0 };
 
