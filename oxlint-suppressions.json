@@ -3412,9 +3412,6 @@
     }
   },
   "src/network/OwnershipGate.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
     "unicorn-js/prefer-includes-over-repeated-comparisons": {
       "count": 1
     }

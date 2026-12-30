@@ -8,6 +8,7 @@ import {
   type RustHosts,
 } from "../boundary/rustHost";
 import type { CompetitionContext } from "../competition/types";
+import type { GamePosition } from "../network/LockstepSession";
 import { seatPlanOf } from "../network/seatPlan";
 import { DEATHBOWL_FORMAT } from "../game/variants/activeMatch";
 import { watchDiceFlight } from "../game/presentation/diceFlight";
@@ -16,7 +17,7 @@ import { fixturePaysWinnings } from "../game/rules/winnings";
 import type { SeatedTeams } from "../game/seating";
 import type { GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
-import { startingFormat } from "../game/variants/startingFormat";
+import { seededRandom, startingFormat } from "../game/variants/startingFormat";
 import type { MatchSave } from "../headless/serialization";
 import type { Difficulty } from "../simulation/ai/difficulty";
 import { EventBus, type GameEventMap } from "../services/EventBus";
@@ -34,6 +35,7 @@ import { RustGameService, type RunCommand } from "./RustGameService";
 export interface RustMatchStart {
   teams: SeatedTeams;
   save?: MatchSave | undefined;
+  onlineSave?: GamePosition | undefined;
   seed?: number | undefined;
   startingScore?: Readonly<Record<string, number>> | undefined;
   forecast?: Weather | undefined;
@@ -55,7 +57,8 @@ const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 function newMatch(start: RustMatchStart, seed: number): string {
   const { competitionContext: fixture, teams } = start;
   const { format } = startingFormat(
-    fixture ? { gameType: fixture.gameType } : { gameType: start.gameType, venue: start.venue }
+    fixture ? { gameType: fixture.gameType } : { gameType: start.gameType, venue: start.venue },
+    start.viewer?.company === "online" ? seededRandom(seed) : undefined
   );
   return JSON.stringify({
     teams,
@@ -78,19 +81,22 @@ export interface Opening {
   text: string;
 }
 
-const openingOf = (start: RustMatchStart, seed: number): Opening =>
-  start.save
-    ? { kind: "resume", text: JSON.stringify(start.save) }
+function openingOf(start: RustMatchStart, seed: number): Opening {
+  const save = start.save ?? start.onlineSave;
+  return save
+    ? { kind: "resume", text: JSON.stringify(save) }
     : { kind: "fresh", text: newMatch(start, seed) };
+}
 
 export class RustMatch {
+  readonly start: RustMatchStart;
   readonly seed: number;
   readonly host: RustHost;
   readonly mirror: Mirror;
   readonly service: RustGameService;
   readonly teams: SeatedTeams;
   readonly opening: Opening;
-  private readonly eventBus: HostEventBus;
+  readonly eventBus: HostEventBus;
   private readonly formations: Formations;
   private readonly stopWatchingDice: () => void;
   private readonly fixture: CompetitionContext | undefined;
@@ -98,7 +104,8 @@ export class RustMatch {
 
   constructor(options: { hosts: RustHosts; start: RustMatchStart; eventBus: HostEventBus }) {
     const { hosts, start, eventBus } = options;
-    this.seed = start.save?.rng.initialSeed ?? start.seed ?? newSeed();
+    this.start = start;
+    this.seed = start.save?.rng.initialSeed ?? start.onlineSave?.rng.initialSeed ?? start.seed ?? newSeed();
     this.eventBus = eventBus;
     this.teams = start.teams;
     this.computer = start.computer;

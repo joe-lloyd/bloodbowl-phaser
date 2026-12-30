@@ -24,6 +24,15 @@ const ownPlayers = (players: unknown, mirror: Mirror): unknown[] =>
 
 const withSpend: Revive = (data, { state }) => ({ ...data, spend: state.turn.spend });
 
+const CLEARED_WITH_NULL = new Set<keyof GameEventMap>([
+  GameEventNames.UI_RoutePreview,
+  GameEventNames.UI_TargetRollPreview,
+  GameEventNames.UI_ActionPlan,
+  GameEventNames.UI_PassAimed,
+  GameEventNames.UI_PresentMoment,
+  GameEventNames.UI_PitchSpeaker,
+]);
+
 const REVIVALS = new Map<keyof GameEventMap, Revive>([
   [GameEventNames.PlayerStatusChanged, ownPlayer],
   [GameEventNames.UI_StartWeather, withTeams("team1", "team2")],
@@ -53,6 +62,7 @@ const REVIVALS = new Map<keyof GameEventMap, Revive>([
 ]);
 
 export function revive(event: keyof GameEventMap, data: unknown, mirror: Mirror): unknown {
+  if (data === undefined && CLEARED_WITH_NULL.has(event)) return null;
   if (event === GameEventNames.GameStateRestored) return mirror.state;
   if (event === GameEventNames.UI_ShowPlayerInfo) return mirror.playerById(data);
   const revival = REVIVALS.get(event);

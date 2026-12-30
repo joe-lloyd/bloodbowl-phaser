@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { EventBus } from "../../services/EventBus";
 import { GamePage } from "./GamePage";
+import { loadRustModule } from "../../boundary/rustHost";
+import { HostEventBus } from "../../rust/HostEventBus";
+import { usesRustEngine } from "../../rust/engineSwitch";
+import type { RustMatch } from "../../rust/RustMatch";
+import { createRustOnlineMatch } from "../../rust/lockstep";
+import { RustGamePage } from "../../rust/RustGamePage";
 import { useAuth } from "../hooks/useAuth";
 import {
   seedFor,
@@ -20,6 +26,7 @@ import {
   createOnlineMatch,
   setActiveOnlineMatch,
   type OnlineMatch,
+  type CreateMatchOptions,
 } from "../../network/OnlineMatch";
 import { type OnlineMatchMenuProps } from "../components/hud/GameHUD";
 import { rememberFixturePartner } from "../../social/fixturePartner";
@@ -39,7 +46,21 @@ interface OnlinePlayPageProps {
   eventBus: EventBus;
 }
 
-export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
+function openPhaserMatch(options: CreateMatchOptions) {
+  return { match: createOnlineMatch(options), board: undefined };
+}
+
+async function matchFactory(eventBus: EventBus) {
+  if (eventBus instanceof HostEventBus) {
+    const { Host } = await loadRustModule();
+    return (options: CreateMatchOptions) => createRustOnlineMatch({ ...options, eventBus }, Host);
+  }
+  return openPhaserMatch;
+}
+
+export function OnlinePlayPage({ eventBus: pageBus }: OnlinePlayPageProps) {
+  const [eventBus] = useState(() => usesRustEngine() ? new HostEventBus() : pageBus);
+  const [board, setBoard] = useState<RustMatch>();
   const { code } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -75,8 +96,9 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         rememberFixturePartner(loaded, user.uid);
 
         const seed = await seedFor(loaded);
+        const create = await matchFactory(eventBus);
         if (cancelled) return;
-        const created = createOnlineMatch({
+        const { match: created, board: opened } = create({
           lobby: loaded,
           user,
           eventBus,
@@ -87,6 +109,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         });
         matchRef.current = created;
         setActiveOnlineMatch(created);
+        setBoard(opened);
         setMatch(created);
         setResumed(!!loaded.snapshot);
       } catch (error_) {
@@ -199,7 +222,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
 
   return (
     <div className="w-full h-full relative">
-      <GamePage
+      {board ? <RustGamePage connected={board} onlineMenu={onlineMenu} /> : <GamePage
         eventBus={eventBus}
         mode="normal"
         teams={match.teams}
@@ -207,7 +230,7 @@ export function OnlinePlayPage({ eventBus }: OnlinePlayPageProps) {
         competitionContext={lobby?.competitionContext}
         onlineMenu={onlineMenu}
         resumed={resumed}
-      />
+      />}
       <MatchBanner
         match={match}
         eventBus={eventBus}

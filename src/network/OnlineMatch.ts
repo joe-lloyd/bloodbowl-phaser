@@ -25,7 +25,10 @@ import { GamePhase, SubPhase } from "../types/GameState";
 import { type Team } from "../types/Team";
 import { type SeatedTeams } from "../game/seating";
 import { type Player } from "../types/Player";
-import { LockstepSession } from "./LockstepSession";
+import { type GamePosition, type LockstepEngine, LockstepSession } from "./LockstepSession";
+import { MatchStats } from "../game/progression/MatchStats";
+import { EventBus } from "../services/EventBus";
+import { RNGService } from "../services/rng/RNGService";
 import { type DelayProvider } from "../game/core/GameFlowManager";
 import { FirestoreTransport } from "./FirestoreTransport";
 import { type Transport } from "./transport";
@@ -161,7 +164,19 @@ function isValidStepPrompt(
   );
 }
 
-interface CreateMatchOptions {
+interface OnlineBoard {
+  engine: LockstepEngine;
+  close(): void;
+}
+
+interface BoardStart {
+  teams: [Team, Team];
+  onlineSave: GamePosition | undefined;
+  viewer: { company: "online"; teamId: string };
+  run: () => (command: HeadlessCommand) => Promise<CommandResponse>;
+}
+
+export interface CreateMatchOptions {
   lobby: LobbyDoc;
   user: AuthUser;
   eventBus: IEventBus;
@@ -169,6 +184,7 @@ interface CreateMatchOptions {
   seed: number;
 
   transport?: Transport;
+  openBoard?: (start: BoardStart) => OnlineBoard;
 
   computer?: Pick<ComputerCoachOptions, "coach" | "pace">;
 
@@ -232,13 +248,25 @@ function routeOf({ lobby: { code, hostUid, guestUid }, user: { uid } }: CreateMa
 }
 
 function restoreLobbyTeams(saved: LobbyDoc, teams: Team[]): void {
-    for (const team of teams) {
-      const roster = saved.resume?.teams?.find(
-        (record) => record.id === team.id
-      );
-      if (roster) restoreTeam(team, roster);
-    }
- }
+  for (const team of teams) {
+    const roster = saved.resume?.teams?.find((record) => record.id === team.id);
+    if (roster) restoreTeam(team, roster);
+  }
+}
+
+function onlinePosition({ lobby, seed }: CreateMatchOptions, teams: [Team, Team]): GamePosition | undefined {
+  const { snapshot, resume, settings } = lobby;
+  if (!snapshot) return;
+  restoreLobbyTeams(lobby, teams);
+  applySnapshotToTeams(snapshot, teams);
+  return {
+    snapshot: lobby.competitionContext ? { ...snapshot, competition: true } : snapshot,
+    teams,
+    pending: null,
+    rng: resume?.rng ?? new RNGService(seed).captureState(),
+    matchStats: resume?.matchStats ?? new MatchStats(new EventBus(), teams, settings.progressionEnabled).captureState(),
+  };
+}
 
 function startingState(
   lobby: LobbyDoc,
@@ -342,9 +370,9 @@ class OnlineSession {
   private readonly eventBus: ReturnType<typeof scopeEventBus>;
   private readonly sides: ReturnType<typeof lobbySides>;
   private readonly transport: Transport;
-  private readonly container: ServiceContainer;
+  private readonly board: OnlineBoard | undefined;
   private readonly engine: GameService;
-  private readonly game: HeadlessGame;
+  private readonly game: HeadlessGame | LockstepEngine;
   private readonly session: LockstepSession;
   private readonly subscriptions: (() => void)[];
   private computerCoach: ReturnType<typeof createComputerCoach> | null = null;
@@ -360,20 +388,11 @@ class OnlineSession {
     this.eventBus = scopeEventBus(options.eventBus);
     this.sides = lobbySides(options.lobby, options.user);
     this.transport = options.transport ?? new FirestoreTransport(routeOf(options));
-    const { team1, team2 } = this.sides;
-    const { saved, initialState } = startingState(
-      options.lobby,
-      [team1, team2],
-      options.seed
-    );
+    const saved = options.lobby.snapshot ? options.lobby : null;
     const resume = resumeParts(saved);
-    this.container = this.initializeServices(initialState, resume);
-    this.engine = this.container.engineGameService;
-    this.game = new HeadlessGame({
-      ctx: { eventBus: this.eventBus, gameService: this.engine, rng: this.container.rngService,
-        teams: [team1, team2], seed: options.seed, matchStats: this.container.matchStats },
-      kickingTeamId: resume.kickingTeamId,
-    });
+    this.board = this.openBoard();
+    this.game = this.board?.engine ?? this.openHeadless(resume);
+    this.engine = this.game.ctx.gameService;
     this.session = this.createSession(resume.commands.applied);
     void this.session.replaySaved(resume.commands.replay);
     void this.session.sendHello();
@@ -384,6 +403,32 @@ class OnlineSession {
     ];
     this.match = this.finishMatch();
     this.startComputer(saved !== null);
+  }
+
+  private openBoard(): OnlineBoard | undefined {
+    const { openBoard } = this.options;
+    if (!openBoard) return;
+    const { team1, team2, myTeamId } = this.sides;
+    const teams: [Team, Team] = [team1, team2];
+    return openBoard({
+      teams,
+      onlineSave: onlinePosition(this.options, teams),
+      viewer: { company: "online", teamId: myTeamId },
+      run: () => (command) => this.runOwn(command),
+    });
+  }
+
+  private openHeadless(resume: ReturnType<typeof resumeParts>): HeadlessGame {
+    const { team1, team2 } = this.sides;
+    const teams: [Team, Team] = [team1, team2];
+    const { seed, lobby } = this.options;
+    const { initialState } = startingState(lobby, teams, seed);
+    const container = this.initializeServices(initialState, resume);
+    return new HeadlessGame({
+      ctx: { eventBus: this.eventBus, gameService: container.engineGameService,
+        rng: container.rngService, teams, seed, matchStats: container.matchStats },
+      kickingTeamId: resume.kickingTeamId,
+    });
   }
 
   private initializeServices(initialState: ReturnType<typeof startingState>["initialState"], resume: ReturnType<typeof resumeParts>) {
@@ -505,11 +550,12 @@ class OnlineSession {
   };
 
   private startComputer(resuming: boolean): void {
-    if (!this.options.computer) return;
+    const game = this.game;
+    if (!this.options.computer || !(game instanceof HeadlessGame)) return;
     const { myTeamId, team1 } = this.sides;
     this.computerCoach = createComputerCoach({
-      ...this.options.computer, game: this.game, eventBus: this.eventBus, computerTeamId: myTeamId,
-      mayAct: () => this.match.mayAct() && computerOwnsDecision(this.game, myTeamId, team1.id),
+      ...this.options.computer, game, eventBus: this.eventBus, computerTeamId: myTeamId,
+      mayAct: () => this.match.mayAct() && computerOwnsDecision(game, myTeamId, team1.id),
       run: (command) => {
         if (command.type === "declare-action") void this.session.sendSelection(command.playerId);
         else if (command.type === "end-activation" || command.type === "end-turn") void this.session.sendSelection(null);
@@ -592,6 +638,7 @@ class OnlineSession {
     this.eventBus.detach();
     this.session.close();
     this.transport.close();
+    this.board?.close();
     void this.session.whenIdle().finally(() => { this.eventBus.dispose(); });
     if (activeMatch.current === this.match) setActiveOnlineMatch(null);
   }

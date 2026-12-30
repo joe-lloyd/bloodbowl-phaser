@@ -40,7 +40,7 @@ export class NetworkedGameService implements IGameService {
     this.eventBus = eventBus;
   }
 
-  private send(command: HeadlessCommand): void {
+  protected send(command: HeadlessCommand): void {
     void this.run(command).catch((error: unknown) => {
       this.reportFailure(command, error);
     });

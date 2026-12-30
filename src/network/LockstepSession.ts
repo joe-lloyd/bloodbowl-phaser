@@ -31,6 +31,7 @@ import {
 import { type Transport } from "./transport";
 import { type StepPrompt } from "../types/events";
 import {
+  type OwnershipGame,
   checkOwnership,
   gateContextOf,
   refusalOnceQuiet,
@@ -38,9 +39,21 @@ import {
 
 const CONFIRM_AFTER_MS = 2000;
 
+export type GamePosition = Omit<LockstepState, "applied" | "replay" | "checksum">;
+
+export interface LockstepEngine extends OwnershipGame {
+  execute(command: HeadlessCommand): Promise<CommandResponse>;
+  checksum(): string;
+  isAtRest(): boolean;
+  isSuspended(): boolean;
+  captureOnline(): GamePosition;
+  restoreOnline(position: GamePosition): Promise<void>;
+  withoutPacing<T>(work: () => Promise<T>): Promise<T>;
+}
+
 export interface LockstepSessionOptions {
   transport: Transport;
-  game: HeadlessGame;
+  game: HeadlessGame | LockstepEngine;
 
   selfId: string;
   myTeamId: string;
@@ -65,7 +78,7 @@ export interface LockstepSessionOptions {
 
 export function restoreEngine(
   game: HeadlessGame,
-  state: Omit<LockstepState, "applied" | "replay">
+  state: GamePosition
 ): void {
   const { gameService, rng, matchStats } = game.ctx;
   const [team1, team2] = pairTeams(pairSeating(gameService.getSeating()));
@@ -82,6 +95,31 @@ export function restoreEngine(
   rng.restoreState(state.rng);
   matchStats.restoreState(state.matchStats);
   game.adoptPending(state.pending);
+}
+
+function forSession(game: HeadlessGame | LockstepEngine): LockstepEngine {
+  if ("captureOnline" in game) return game;
+  return {
+    ctx: game.ctx,
+    execute: (command) => game.execute(command),
+    snapshot: () => game.snapshot(),
+    pendingDecision: () => game.pendingDecision(),
+    isAtRest: () => game.isAtRest(),
+    isSuspended: () => game.isSuspended(),
+    checksum: () => stateChecksum(game),
+    captureOnline: () => ({
+      snapshot: game.snapshot(),
+      teams: [...pairTeams(pairSeating(game.ctx.gameService.getSeating()))],
+      pending: game.pendingDecision(),
+      rng: game.ctx.rng.captureState(),
+      matchStats: game.ctx.matchStats.captureState(),
+    }),
+    restoreOnline: (position) => {
+      restoreEngine(game, position);
+      return Promise.resolve();
+    },
+    withoutPacing,
+  };
 }
 
 export class LockstepSession {
@@ -103,9 +141,9 @@ export class LockstepSession {
 
   private atRest: LockstepState | null = null;
 
-  private readonly options: LockstepSessionOptions;
+  private readonly options: Omit<LockstepSessionOptions, "game"> & { game: LockstepEngine };
   constructor(options: LockstepSessionOptions) {
-    this.options = options;
+    this.options = { ...options, game: forSession(options.game) };
     this.applied = options.appliedCommands ?? 0;
     this.logFrom = this.applied;
     this.unsubscribe = options.transport.subscribe((envelope) => {
@@ -161,7 +199,7 @@ export class LockstepSession {
         await whenEngineQuiet();
         await this.send({
           kind: "settled",
-          payload: { applied: this.applied, checksum: stateChecksum(this.options.game) },
+          payload: { applied: this.applied, checksum: this.options.game.checksum() },
         });
       });
     }, this.options.confirmAfterMs ?? CONFIRM_AFTER_MS);
@@ -178,7 +216,7 @@ export class LockstepSession {
       payload: {
         protocolVersion: PROTOCOL_VERSION,
         applied: this.applied,
-        checksum: stateChecksum(this.options.game),
+        checksum: this.options.game.checksum(),
       },
     });
   }
@@ -209,18 +247,14 @@ export class LockstepSession {
         replay: this.log
           .slice(this.atRest.applied - this.logFrom)
           .map((entry) => entry.command),
-        checksum: stateChecksum(game),
+        checksum: game.checksum(),
       };
     }
     return {
-      snapshot: game.snapshot(),
-      teams: [...pairTeams(pairSeating(game.ctx.gameService.getSeating()))],
-      pending: game.pendingDecision(),
-      rng: game.ctx.rng.captureState(),
-      matchStats: game.ctx.matchStats.captureState(),
+      ...game.captureOnline(),
       applied: this.applied,
       replay: [],
-      checksum: stateChecksum(game),
+      checksum: game.checksum(),
     };
   }
 
@@ -342,7 +376,7 @@ export class LockstepSession {
       return;
     }
     if (this.applied > applied) return;
-    const now = stateChecksum(this.options.game);
+    const now = this.options.game.checksum();
     if (now !== checksum) {
       this.desync(
         `after command ${String(applied)}: ${now} here, ${checksum} there`
@@ -392,7 +426,7 @@ export class LockstepSession {
     const start = from - this.logFrom;
     const ranFromSameState =
       start === this.log.length
-        ? checksum === stateChecksum(this.options.game)
+        ? checksum === this.options.game.checksum()
         : this.log[start]?.before === checksum;
     if (start < 0 || !ranFromSameState) return this.sendResync();
     await this.send({
@@ -423,7 +457,7 @@ export class LockstepSession {
     expected?: string
   ): Promise<void> {
     const { game } = this.options;
-    const refused = await withoutPacing(async () => {
+    const refused = await game.withoutPacing(async () => {
       for (const command of commands) {
         await whenEngineQuiet();
         const before = this.aboutToRun();
@@ -438,7 +472,7 @@ export class LockstepSession {
       this.desync(`catch-up ${refused.type} refused here`);
       return;
     }
-    const now = stateChecksum(game);
+    const now = game.checksum();
     if (expected && now !== expected) {
       console.warn(`[Lockstep] resync led to ${now}, ${expected} there`);
       this.options.onDesync?.(`resync led to ${now}, ${expected} there`);
@@ -453,14 +487,14 @@ export class LockstepSession {
     if (
       game.isSuspended() &&
       state.applied + state.replay.length === this.applied &&
-      state.checksum === stateChecksum(game)
+      state.checksum === game.checksum()
     ) {
       this.awaitingResync = false;
       this.awaitingCatchUp = false;
       this.options.onResynced?.();
       return;
     }
-    restoreEngine(game, state);
+    await game.restoreOnline(state);
     this.resetAppliedState(state.applied);
     await this.runMissed(state.replay, state.checksum);
   }
@@ -477,8 +511,9 @@ export class LockstepSession {
   private aboutToRun(): string {
     clearTimeout(this.confirming);
     const { game } = this.options;
-    if (game.isAtRest()) this.atRest = structuredClone(this.captureState());
-    return stateChecksum(game);
+    if (!game.isAtRest()) return game.checksum();
+    this.atRest = structuredClone(this.captureState());
+    return this.atRest.checksum;
   }
 
   private record(before: string, command: HeadlessCommand): void {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { GamePosition } from "../network/LockstepSession";
 import type { GameEventMap } from "../services/EventBus";
 import type { GameSnapshot, MatchSave } from "../headless/serialization";
 import type { HeadlessCommand, LegalActions, PendingDecision } from "../headless/protocol";
@@ -30,6 +31,7 @@ export interface RustHost {
   legalActions(playerId?: string): string;
   checksum(): string;
   pending(): string | undefined;
+  isSuspended(): boolean;
   isAtRest(): boolean;
   isCaughtUp(): boolean;
   caughtUp(): Promise<void>;
@@ -92,6 +94,7 @@ const choiceSchema = z.object({
   label: z.string(),
   note: z.string().nullable(),
 });
+const positionSchema = z.custom<GamePosition>(isRecord);
 const changesSchema = z.custom<HostChanges>(isRecord);
 const firstSchema = z.custom<FirstChanges>(isRecord);
 const legalSchema = z.custom<LegalActions>(isRecord);
@@ -117,6 +120,8 @@ export function loadRustModule(): Promise<RustModule> {
   return loading.module;
 }
 
+export const readOnlineState = (text: string): GamePosition => parseJson(text, positionSchema);
+export const readHostCommand = (text: string): HeadlessCommand => parseJson(text, commandSchema);
 export const readChanges = (text: string): HostChanges => parseJson(text, changesSchema);
 export const readFirstChanges = (text: string): FirstChanges => parseJson(text, firstSchema);
 export const readReply = (text: string) => parseJson(text, replySchema);

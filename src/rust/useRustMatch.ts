@@ -21,23 +21,24 @@ interface Start extends RustMatchStart {
 
 function startLogs(match: RustMatch, eventBus: HostEventBus, start: Start) {
   const { service, teams, mirror, host } = match;
+  const local = start.viewer?.company !== "online";
   const autosave = new MatchAutosave(eventBus, service, () => match.capture(), {
     ...(start.saveSlot && { repository: start.saveSlot }),
     choiceOpen: () => mirror.pending !== null || !host.isCaughtUp(),
   });
-  autosave.start();
+  if (local) autosave.start();
   const diceLog = startMatchDiceLog({
     eventBus,
     getState: () => mirror.state,
     mode: getActiveOnlineMatch()?.kind ?? "local",
     seed: match.seed,
     teams: [...teams],
-    resumed: start.save !== undefined,
+    resumed: match.opening.kind === "resume",
   });
   return () => {
     autosave.dispose();
     diceLog.dispose();
-    if (!start.keepsFullTime && mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave(start.saveSlot);
+    if (local && !start.keepsFullTime && mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave(start.saveSlot);
   };
 }
 
@@ -63,7 +64,7 @@ function seatComputer(match: RustMatch, eventBus: HostEventBus, start: RustMatch
 }
 
 function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void {
-  const resumed = start.save !== undefined;
+  const resumed = match.opening.kind === "resume";
   Object.assign(globalThis, { __rustMatch: match });
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
@@ -74,7 +75,7 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
     leaveComputer?.();
     stopLogs();
     leave?.();
-    match.close();
+    if (start.viewer?.company !== "online") match.close();
     Object.assign(globalThis, { __rustMatch: undefined });
   };
 }
@@ -82,8 +83,9 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
 export function useRustMatch(
   start: RustMatchStart | null,
   eventBus: HostEventBus,
-  saveSlot: MatchSaveRepository | undefined
+  place: { saveSlot?: MatchSaveRepository | undefined; connected?: RustMatch }
 ): boolean {
+  const { saveSlot, connected } = place;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!start) return;
@@ -92,7 +94,7 @@ export function useRustMatch(
     loadRustModule()
       .then(({ Host: hosts }) => {
         if (!live) return;
-        const match = new RustMatch({ hosts, start, eventBus });
+        const match = connected ?? new RustMatch({ hosts, start, eventBus });
         stop = run(match, eventBus, { ...start, saveSlot });
       })
       .catch((error: unknown) => {
@@ -104,6 +106,6 @@ export function useRustMatch(
       live = false;
       stop?.();
     };
-  }, [start, eventBus, saveSlot]);
+  }, [start, eventBus, saveSlot, connected]);
   return failed;
 }

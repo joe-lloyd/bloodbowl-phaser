@@ -1,4 +1,4 @@
-import { readReply, type RustHost } from "../boundary/rustHost";
+import { readHostCommand, readReply, type RustHost } from "../boundary/rustHost";
 import type { CommandResponse, HeadlessCommand } from "../headless/protocol";
 import { serializeGameState } from "../headless/serialization";
 import { NetworkedGameService } from "../network/NetworkedGameService";
@@ -26,6 +26,7 @@ export function executeOn(host: RustHost, mirror: Mirror, command: HeadlessComma
 
 export class RustGameService extends NetworkedGameService {
   private readonly host: RustHost;
+  private readonly online: boolean;
   private readonly mirror: Mirror;
 
   constructor(options: {
@@ -41,15 +42,18 @@ export class RustGameService extends NetworkedGameService {
       pendingDecision: () => mirror.pending,
       eventBus,
     });
+    this.online = run !== undefined;
+    if (run) host.onCommand((text) => { this.send(readHostCommand(text)); });
     this.host = host;
     this.mirror = mirror;
   }
 
   override beginMatch: IGameService["beginMatch"] = () => {
-    this.host.beginMatch();
+    if (!this.online) this.host.beginMatch();
   };
 
   override tossCoin(): string {
+    if (this.online) return super.tossCoin();
     const winner = this.host.tossCoin();
     if (winner === undefined) throw new Error("The match cannot toss a coin now");
     return winner;

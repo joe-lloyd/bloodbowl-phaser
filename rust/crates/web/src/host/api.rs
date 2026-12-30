@@ -328,6 +328,12 @@ impl Host {
         Some(canonical(&pending.to_json(&game.names())))
     }
 
+    #[wasm_bindgen(js_name = isSuspended)]
+    #[must_use]
+    pub fn is_suspended(&self) -> bool {
+        self.show.read_engine(Engine::is_suspended)
+    }
+
     #[wasm_bindgen(js_name = isAtRest)]
     #[must_use]
     pub fn is_at_rest(&self) -> bool {

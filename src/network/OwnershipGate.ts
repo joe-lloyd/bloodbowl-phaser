@@ -1,6 +1,6 @@
 import { isCommandOf } from "./commandKinds";
 import { whenEngineQuiet } from "../game/core/GameFlowManager";
-import { HeadlessGame } from "../headless/HeadlessGame";
+import type { HeadlessGame } from "../headless/HeadlessGame";
 import {
   type CommandResponse,
   DECISION_REPLIES,
@@ -259,8 +259,12 @@ export function checkOwnership(
   );
 }
 
+export interface OwnershipGame extends Pick<HeadlessGame, "pendingDecision" | "snapshot"> {
+  ctx: Pick<HeadlessGame["ctx"], "gameService">;
+}
+
 export function gateContextOf(
-  game: HeadlessGame,
+  game: OwnershipGame,
   hostTeamId: string
 ): GateContext {
   const gameService = game.ctx.gameService;
@@ -283,7 +287,7 @@ export function gateContextOf(
 }
 
 export async function refusalOnceQuiet(options: {
-  game: HeadlessGame;
+  game: OwnershipGame;
   command: HeadlessCommand;
   senderTeamId: string;
   hostTeamId: string;

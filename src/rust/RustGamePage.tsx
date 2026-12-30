@@ -4,7 +4,7 @@ import { type CompetitionContext, competitionPath } from "../competition/types";
 import type { MatchSaveRepository } from "../game/persistence/MatchSaveRepository";
 import type { SeatedTeams } from "../game/seating";
 import { HudButton, Notice } from "../ui/components/componentWarehouse/HudKit";
-import { GameHUD } from "../ui/components/hud/GameHUD";
+import { GameHUD, type OnlineMatchMenuProps } from "../ui/components/hud/GameHUD";
 import { LoadingScreen } from "../ui/components/hud/LoadingScreen";
 import { PitchWeather } from "../ui/components/hud/PitchWeather";
 import { linkBoard } from "../ui/pad/boardLink";
@@ -12,10 +12,12 @@ import { appSound } from "../ui/sound/SoundManager";
 import { SoundSuite } from "../ui/sound/SoundSuite";
 import { HostEventBus } from "./HostEventBus";
 import { matchStart } from "./matchStart";
-import type { RustMatchStart } from "./RustMatch";
+import type { RustMatch, RustMatchStart } from "./RustMatch";
 import { useRustMatch } from "./useRustMatch";
 
 interface RustGamePageProps {
+  connected?: RustMatch;
+  onlineMenu?: OnlineMatchMenuProps | undefined;
   opening?: RustMatchStart;
   hostBus?: HostEventBus;
   opponents?: "computer" | "deathbowl" | undefined;
@@ -42,12 +44,12 @@ function useSound(eventBus: HostEventBus): void {
 export function RustGamePage(props: RustGamePageProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [eventBus] = useState(() => props.hostBus ?? new HostEventBus());
-  const [start] = useState(() => props.opening ?? matchStart(props, location.state));
+  const [eventBus] = useState(() => props.connected?.eventBus ?? props.hostBus ?? new HostEventBus());
+  const [start] = useState(() => props.connected?.start ?? props.opening ?? matchStart(props, location.state));
 
   useEffect(() => linkBoard(eventBus), [eventBus]);
   useSound(eventBus);
-  const failed = useRustMatch(start, eventBus, props.saveSlot);
+  const failed = useRustMatch(start, eventBus, props);
   useEffect(() => {
     if (!start) void navigate(props.opponents === "deathbowl" ? "/deathbowl" : "/", { replace: true });
   }, [start, navigate, props.opponents]);
@@ -71,6 +73,7 @@ export function RustGamePage(props: RustGamePageProps) {
       <PitchWeather eventBus={eventBus} />
       <GameHUD
         eventBus={eventBus}
+        {...(props.onlineMenu && { onlineMenu: props.onlineMenu })}
         driveTask={props.driveTask}
         saveSlot={props.saveSlot}
         {...(props.panel === undefined ? {} : { sandboxPanel: props.panel })}
