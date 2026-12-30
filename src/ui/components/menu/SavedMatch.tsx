@@ -52,7 +52,7 @@ export default function SavedMatchCard({
         data-testid="resume-local-match"
       >
         <span className="mn-saved-team">
-          <RosterLineup roster={save.homeRoster} flip animate />
+          <RosterLineup roster={save.homeRoster} animate />
           <strong>{save.homeTeamName}</strong>
         </span>
         <span className="mn-score">
@@ -62,7 +62,7 @@ export default function SavedMatchCard({
           {oneOfTwo && <small>{SAVED_AT.format(save.savedAt)}</small>}
         </span>
         <span className="mn-saved-team">
-          <RosterLineup roster={save.awayRoster} animate />
+          <RosterLineup roster={save.awayRoster} flip animate />
           <strong>{save.awayTeamName}</strong>
         </span>
         <span className="sr-only">
