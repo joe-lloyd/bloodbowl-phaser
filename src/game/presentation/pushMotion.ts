@@ -6,6 +6,8 @@ export interface PushBody {
   posed: boolean;
 }
 
+export type StaggerEnd = "status" | "standing" | "felled";
+
 export const BARGE_MS = 520;
 export const BARGE_CONTACT_MS = 290;
 export const STAGGER_MS = 460;

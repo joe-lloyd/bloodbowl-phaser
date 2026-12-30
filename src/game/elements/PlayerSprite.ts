@@ -23,7 +23,7 @@ import {
 } from "../presentation/dodgeMotion";
 import { idlePhase, prefersReducedMotion } from "../presentation/motion";
 import {
-  BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody, type StaggerEnd,
 } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
@@ -68,8 +68,6 @@ const SINE_IN_OUT = "Sine.easeInOut";
 export const PLAYER_DEPTH = 100;
 
 const RAISED_DEPTH = 10_000;
-
-export type StaggerEnd = "status" | "standing" | "felled";
 
 export class PlayerSprite extends Phaser.GameObjects.Container implements Carrier {
   private player: Player;
@@ -659,15 +657,11 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     });
   }
 
-  private fallsFromShove(end: StaggerEnd): boolean {
-    if (end !== "status") return end === "felled";
-    return this.isDown() || playerBoxOf(this.player) !== "pitch";
-  }
-
   public animateStagger(to: { x: number; y: number }, end: StaggerEnd = "status"): Promise<void> {
     const from = { x: this.x, y: this.y };
     const lying = this.anim === "fall";
-    const felled = !lying && this.fallsFromShove(end);
+    const leftDown = end === "status" ? this.isDown() || playerBoxOf(this.player) !== "pitch" : end === "felled";
+    const felled = !lying && leftDown;
     if (!lying) {
       this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
       this.play("idle");
