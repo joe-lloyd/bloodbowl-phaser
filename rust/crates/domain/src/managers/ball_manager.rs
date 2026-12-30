@@ -7,7 +7,7 @@ use crate::{
         kickoff_controller::{CalculateKickDestinationArgs, calculate_kick_destination},
     },
     events::{
-        BallFlight, BallHitWall, BallKicked, BallScattered, BallThrownIn, Event,
+        BallFlight, BallHitWall, BallKicked, BallScattered, BallThrownIn, CrowdTakesBall, Event,
         KickoffAirbornePositionChanged, KickoffBallLanding, KickoffSequenceCompleted, PhaseChanged,
         PlayerMoved, SkillTriggered, TouchbackAwarded,
     },
@@ -550,7 +550,35 @@ fn thrown_direction(m: &mut Match, from: Square) -> Flow<Square> {
     })
 }
 
+fn aside(m: &Match, what: &str, from: Square) -> String {
+    let Square { x, y } = from;
+    format!("{what}-{}-{x}-{y}", m.presentations)
+}
+
+fn show_crowd_taking_ball(m: &mut Match, from: Square) {
+    let presentation = aside(m, "crowd-takes-ball", from);
+    let taken = CrowdTakesBall {
+        from,
+        presentation: presentation.clone(),
+    };
+    m.show_only(Event::CrowdTakesBall(taken), presentation);
+}
+
+fn show_thrown_out(m: &mut Match, from: Square, to: Square) {
+    let presentation = aside(m, "thrown-out", from);
+    let flight = BallFlight {
+        kind: "throw-in".into(),
+        from: Some(from),
+        via: Vec::new(),
+        to,
+        presentation: presentation.clone(),
+    };
+    m.show_only(Event::BallFlight(flight), presentation);
+}
+
 fn crowd_throw_in(m: &mut Match, from: Square, ball: BallId) -> Flow {
+    place_ball(m, ball, None)?;
+    show_crowd_taking_ball(m, from);
     let dir = thrown_direction(m, from)?;
     let distance = throw_in_distance(m)?;
     let steps = distance.saturating_sub(1);
@@ -560,7 +588,8 @@ fn crowd_throw_in(m: &mut Match, from: Square, ball: BallId) -> Flow {
         return place_thrown_in(m, ball, BallThrownIn { from, to, distance });
     }
     let last_in = last_square_in(&m.format, LastSquareInArgs { from, dir, steps });
-    if let Some(wall) = leaves_by_wall(&m.format, last_in, Some(last_in.plus(dir))) {
+    let beyond = last_in.plus(dir);
+    if let Some(wall) = leaves_by_wall(&m.format, last_in, Some(beyond)) {
         return ricochet(
             m,
             (last_in, wall),
@@ -571,6 +600,7 @@ fn crowd_throw_in(m: &mut Match, from: Square, ball: BallId) -> Flow {
             },
         );
     }
+    show_thrown_out(m, from, beyond);
     m.emit(Event::Notification("Thrown out again!".into()))?;
     crowd_throw_in(m, last_in, ball)
 }

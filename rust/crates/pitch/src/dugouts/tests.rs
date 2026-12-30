@@ -8,10 +8,11 @@ use domain::{
 
 use super::Dugouts;
 use crate::{
+    ball::Ball,
     camera::CameraController,
+    crowd::CrowdGang,
     ground::Scenery,
     iso::grid_point_to_pixel,
-    players::CrowdGang,
     rig::{Art2d, Rig, player},
     stage::Node,
 };
@@ -71,7 +72,8 @@ fn kickoff_at_the_edge() -> Rig {
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
     Dugouts::install(&rig.show, &scenery, &rig.players);
-    CrowdGang::install(&rig.players, &camera);
+    let ball = Ball::new(&rig.show, &rig.pitch, &rig.players);
+    CrowdGang::install(&rig.players, &ball, &camera);
     rig.change(|game| {
         game.phase = Phase::Kickoff;
         game.players[0].at = None;

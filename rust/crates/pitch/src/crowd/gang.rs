@@ -1,25 +1,25 @@
-mod poses;
-#[cfg(test)]
-mod tests;
-
 use alloc::{format, rc::Rc};
 use domain::events::{CrowdAttacks, Event, PitchCue, PlayerPushedIntoCrowd};
 
-use super::{PLAYER_DEPTH, PlayerSprite, Players};
+use super::{
+    side::{LOOSE_BALL, Side, Spot},
+    thugs::{BRAWL_MS, ELF, GANG, GOBLIN, ORC, Thug},
+};
 use crate::{
+    ball::Ball,
     camera::CameraController,
     ground::CrewRoom,
+    players::{PLAYER_DEPTH, PlayerSprite, Players},
     show::{Missing, Show, on},
     stage::{Ease, Node, Prop, Size, Stage, Star, Stroke, TextureId, Tween},
     tasks::Stopped,
 };
-use poses::{BRAWL_MS, ELF, GANG, GOBLIN, ORC, Side, Spot, Thug};
 
 const SHOVED: Spot = Spot::new(0.9, 0.0);
 const PUNCHED: Spot = Spot::new(0.25, -0.35);
 const KICKED: Spot = Spot::new(0.2, -0.55);
 
-fn draw(stage: &Stage, texture: TextureId, scale: f64) -> (Node, Node) {
+pub(super) fn draw(stage: &Stage, texture: TextureId, scale: f64) -> (Node, Node) {
     let actor = stage.container(stage.world());
     let shadow = stage.ellipse(actor, Size::new(40.0, 16.0));
     stage.set_position(shadow, 0.0, 1.0);
@@ -77,11 +77,12 @@ fn starburst(stage: &Stage, victim: &PlayerSprite, (size, height): (f64, f64)) {
 
 pub(crate) struct CrowdGang {
     players: Rc<Players>,
+    ball: Rc<Ball>,
     camera: Rc<CameraController>,
 }
 
 impl CrowdGang {
-    pub(crate) fn install(players: &Rc<Players>, camera: &Rc<CameraController>) {
+    pub(crate) fn install(players: &Rc<Players>, ball: &Rc<Ball>, camera: &Rc<CameraController>) {
         let show = &players.show;
         if !show.device().has_reduced_motion {
             for thug in GANG {
@@ -93,6 +94,7 @@ impl CrowdGang {
         }
         let gang = Rc::new(Self {
             players: Rc::clone(players),
+            ball: Rc::clone(ball),
             camera: Rc::clone(camera),
         });
         on!(show, Handlers, Event::CrowdAttacks(call) => gang.start(call));
@@ -120,12 +122,13 @@ impl CrowdGang {
         push: PlayerPushedIntoCrowd,
     ) -> Result<(), Stopped> {
         let show = &self.players.show;
-        if show.device().has_reduced_motion || !victim.can_stagger() {
-            return Ok(());
-        }
         show.playback().dice().landed().await;
         victim.motion().await;
         let side = Side::of(show.seen().format.layout, push.exit_square, push.into);
+        if show.device().has_reduced_motion || !victim.can_stagger() {
+            self.ball.fall_into_crowd(side.at(LOOSE_BALL));
+            return Ok(());
+        }
         self.camera.keep_in_view(&side.edges(push.exit_square));
         for thug in GANG {
             animate(show, side, thug);
@@ -149,6 +152,7 @@ impl CrowdGang {
         punch.await;
         show.tell(&Event::PitchCue(PitchCue::Contact));
         starburst(stage, &victim, (1.0, 0.8));
+        self.ball.fall_into_crowd(side.at(LOOSE_BALL));
         self.camera.shake(140.0, 0.005);
         Rc::clone(&victim).animate_stagger(side.at(PUNCHED)).await?;
         kick.await;

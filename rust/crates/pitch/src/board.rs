@@ -8,13 +8,14 @@ use crate::{
     board_input::Table,
     callouts::Callouts,
     camera::CameraController,
+    crowd,
     dugouts::Dugouts,
     freeze::Freeze,
     ground::{Pitch, Scenery},
     interaction::Interaction,
     match_camera::{MatchCamera, Scene},
     phases::Phases,
-    players::{CrowdGang, Players},
+    players::Players,
     show::Show,
     walls::Walls,
 };
@@ -64,7 +65,7 @@ impl Board {
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
-        CrowdGang::install(&players, &camera);
+        crowd::install(&players, &ball, &camera);
         Callouts::install(show, &players, &camera);
         Phases::install(show);
         MatchCamera::follow(

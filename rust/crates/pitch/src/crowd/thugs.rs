@@ -1,44 +1,16 @@
-use alloc::{format, string::String};
-use domain::{square::Square, variants::Layout};
-
+use super::side::{Side, Spot};
 use crate::{
     figures::Facing,
-    iso::grid_point_to_pixel,
-    maths::{floor, lerp, whole},
+    maths::{floor, whole},
     stage::Point,
 };
+use alloc::{format, string::String};
 
 const RUN: &[u8] = &[0, 2, 4, 6, 8, 10, 12, 14, 16, 18];
 const CHEER: &[u8] = &[0, 3, 6, 9, 12, 15, 18];
 const RUN_MS: f64 = 560.0;
 const LEAVE_MS: f64 = 2900.0;
 pub(super) const BRAWL_MS: f64 = LEAVE_MS + RUN_MS;
-
-#[derive(Clone, Copy)]
-pub(super) struct Side {
-    into: Square,
-    outward: Square,
-    along: Square,
-}
-
-#[derive(Clone, Copy)]
-pub(super) struct Spot {
-    along: f64,
-    out: f64,
-}
-
-impl Spot {
-    pub(super) const fn new(along: f64, out: f64) -> Self {
-        Self { along, out }
-    }
-
-    fn between(self, to: Self, share: f64) -> Self {
-        Self::new(
-            lerp(self.along, to.along, share),
-            lerp(self.out, to.out, share),
-        )
-    }
-}
 
 pub(super) struct Thug {
     pub(super) name: &'static str,
@@ -118,82 +90,13 @@ pub(super) const GOBLIN: Thug = Thug {
 
 pub(super) const GANG: [&Thug; 3] = [&ELF, &ORC, &GOBLIN];
 
-fn toward_middle(at: i8, length: i8) -> i8 {
-    if i16::from(at) * 2 < i16::from(length) {
-        1
-    } else {
-        -1
-    }
-}
-
-impl Side {
-    pub(super) fn of(layout: &Layout, from: Square, into: Square) -> Self {
-        let across = Square::new(from.x, into.y);
-        let direction = into.minus(from).direction();
-        let (outward, along) = if layout.is_inside(across) {
-            (
-                Square::new(direction.x, 0),
-                Square::new(0, toward_middle(into.y, layout.rows)),
-            )
-        } else {
-            (
-                Square::new(0, direction.y),
-                Square::new(toward_middle(into.x, layout.cols), 0),
-            )
-        };
-        Self {
-            into,
-            outward,
-            along,
-        }
-    }
-
-    pub(super) const fn edges(self, exit: Square) -> [Square; 3] {
-        let outer = self.into.plus(self.outward);
-        [
-            exit,
-            outer.minus(self.along),
-            outer.plus(self.along).plus(self.along),
-        ]
-    }
-
-    fn offset(self, spot: Spot) -> Point {
-        let axis = |along, out| f64::from(along) * spot.along + f64::from(out) * spot.out;
-        Point::new(
-            axis(self.along.x, self.outward.x),
-            axis(self.along.y, self.outward.y),
-        )
-    }
-
-    pub(super) fn at(self, spot: Spot) -> Point {
-        let offset = self.offset(spot);
-        grid_point_to_pixel(
-            f64::from(self.into.x) + 0.5 + offset.x,
-            f64::from(self.into.y) + 0.5 + offset.y,
-        )
-    }
-
-    pub(super) fn facing(self, toward: Spot) -> Facing {
-        let step = self.offset(toward);
-        if step.x > 0.0 {
-            Facing::E
-        } else if step.x < 0.0 {
-            Facing::W
-        } else if step.y > 0.0 {
-            Facing::S
-        } else {
-            Facing::N
-        }
-    }
-}
-
 pub(super) struct Pose {
     pub(super) frame: String,
     pub(super) at: Point,
     pub(super) alpha: f64,
 }
 
-fn looped(frames: &[u8], elapsed: f64, frame_ms: f64) -> u8 {
+pub(super) fn looped(frames: &[u8], elapsed: f64, frame_ms: f64) -> u8 {
     let count = usize::try_from(whole(floor(elapsed / frame_ms))).unwrap_or_default();
     frames
         .get(count % frames.len())
@@ -201,7 +104,7 @@ fn looped(frames: &[u8], elapsed: f64, frame_ms: f64) -> u8 {
         .unwrap_or_default()
 }
 
-fn frame(clip: &str, facing: Facing, index: u8) -> String {
+pub(super) fn frame(clip: &str, facing: Facing, index: u8) -> String {
     format!("{clip}/{}/{index}", facing.word())
 }
 

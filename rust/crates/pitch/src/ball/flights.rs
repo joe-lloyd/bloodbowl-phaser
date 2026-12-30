@@ -15,7 +15,7 @@ use domain::{
 
 use super::{
     keeper::Ball,
-    sprite::{BallSprite, CARRIED_HEIGHT, Flight, Landing},
+    sprite::{BallSprite, CARRIED_HEIGHT, Flight, Landing, Style},
 };
 use crate::{
     ground::Leave,
@@ -28,18 +28,7 @@ use crate::{
 
 const HANG_HEIGHT: f64 = 9.0;
 const SKY_HEIGHT: f64 = 9.0;
-const CROWD_HEIGHT: f64 = 2.0;
 const FUMBLE_REST_MS: f64 = 150.0;
-const OUTWARD: [(i8, i8); 8] = [
-    (0, -1),
-    (0, 1),
-    (-1, 0),
-    (1, 0),
-    (-1, -1),
-    (1, -1),
-    (-1, 1),
-    (1, 1),
-];
 
 struct Pass<'a> {
     flight: &'a PassAttempted,
@@ -179,6 +168,8 @@ impl Flights {
     fn listen_to_places(self: &Rc<Self>) {
         let show = &self.ball.show;
         let this = Rc::clone(self);
+        on!(show, Board, Event::PlayerPushedIntoCrowd(push) => this.ball.go_with(push.player));
+        let this = Rc::clone(self);
         on!(show, Board, Event::RefreshBoard | Event::GameStateRestored(_) => {
             this.ball.reconcile();
         });
@@ -254,39 +245,60 @@ impl Flights {
         });
     }
 
-    async fn fly(self: &Rc<Self>, flight: &BallFlight) {
-        let Ball { show, pitch, .. } = &*self.ball;
-        let dice = show.playback().dice();
-        dice.landed().await;
-        pitch.mark_ball_landing(flight.to);
-        let mut from = flight.from.unwrap_or(flight.to);
-        if flight.kind == "drop" {
-            self.ball.place(from, SKY_HEIGHT);
-        } else if self.ball.sprite().is_none() {
-            from = self.crowd_beside(from);
-            self.ball.place(from, CROWD_HEIGHT);
-        }
-        let Some(ball) = self.ball.sprite() else {
-            return;
-        };
-        for stop in flight.via.iter().chain([&flight.to]) {
-            let at = pitch.get_pixel_position(*stop);
-            let leg = leg(&flight.kind, at, span((from, *stop)));
-            self.track(None, leg.duration);
-            ball.fly_to(leg).await;
-            from = *stop;
-        }
-        pitch.clear_ball_landing(Leave::Landed);
-        ball.bounce().await;
+    fn comes_back(&self, flight: &BallFlight) -> bool {
+        is_on_pitch(&self.ball.show.seen().format, flight.to)
     }
 
-    fn crowd_beside(&self, square: Square) -> Square {
-        let game = self.ball.show.seen();
-        let around = OUTWARD.map(|(x, y)| square.plus(Square::new(x, y)));
-        let mut outside = around
-            .into_iter()
-            .filter(|beside| !is_on_pitch(&game.format, *beside));
-        outside.next().unwrap_or(square)
+    async fn fly(self: &Rc<Self>, flight: &BallFlight) {
+        let Ball { show, pitch, .. } = &*self.ball;
+        show.playback().dice().landed().await;
+        let comes_back = self.comes_back(flight);
+        if comes_back {
+            pitch.mark_ball_landing(flight.to);
+        }
+        let first = pitch.get_pixel_position(*flight.via.first().unwrap_or(&flight.to));
+        let style = self.ball.thrown_by_crowd(first).await;
+        let Some(ball) = self.taking_off(flight) else {
+            return;
+        };
+        self.fly_legs(&ball, flight, style).await;
+        if comes_back {
+            pitch.clear_ball_landing(Leave::Landed);
+            ball.bounce().await;
+        }
+    }
+
+    async fn fly_legs(&self, ball: &Rc<BallSprite>, flight: &BallFlight, first: Style) {
+        let mut style = first;
+        let mut from = flight.from.unwrap_or(flight.to);
+        for stop in flight.via.iter().chain([&flight.to]) {
+            let at = self.ball.pitch.get_pixel_position(*stop);
+            let leg = leg(&flight.kind, at, span((from, *stop)));
+            let duration = leg.duration * style.time;
+            let apex = leg.apex * style.apex;
+            self.track(None, duration);
+            ball.fly_to(Flight {
+                duration,
+                apex,
+                ..leg
+            })
+            .await;
+            style = Style::PLAIN;
+            from = *stop;
+        }
+    }
+
+    fn taking_off(&self, flight: &BallFlight) -> Option<Rc<BallSprite>> {
+        if !self.comes_back(flight) {
+            return self.ball.in_crowd();
+        }
+        self.ball.back_on_pitch();
+        if flight.kind == "drop" {
+            self.ball.place(flight.to, SKY_HEIGHT);
+        } else if self.ball.sprite().is_none() {
+            self.ball.place(flight.from.unwrap_or(flight.to), 0.0);
+        }
+        self.ball.sprite()
     }
 
     fn pass(self: &Rc<Self>, pass: &Pass) {

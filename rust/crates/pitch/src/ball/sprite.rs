@@ -1,6 +1,8 @@
 use alloc::{boxed::Box, rc::Rc};
 use core::cell::{Cell, RefCell};
 
+use domain::events::{Event, PitchCue};
+
 use crate::{
     ground::loose_ball_tile,
     maths::{hypot, square_root},
@@ -15,6 +17,7 @@ pub(super) const CARRIED_HEIGHT: f64 = 1.0;
 
 const UP_PER_METRE: f64 = -21.650_635_094_610_966;
 const REST_Y: f64 = -4.0;
+const LYING_HEIGHT: f64 = 0.02;
 const HIGH: f64 = 2.5;
 const HIGH_DEPTH: f64 = 5000.0;
 const SPIN: f64 = 0.25;
@@ -56,6 +59,19 @@ impl Flight {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Style {
+    pub(crate) time: f64,
+    pub(crate) apex: f64,
+}
+
+impl Style {
+    pub(crate) const PLAIN: Self = Self {
+        time: 1.0,
+        apex: 1.0,
+    };
+}
+
 struct Path {
     from: Cell<Point>,
     from_height: f64,
@@ -74,7 +90,7 @@ struct Flying {
 
 type Holder = RefCell<Option<Rc<PlayerSprite>>>;
 
-pub(super) struct BallSprite {
+pub(crate) struct BallSprite {
     show: Show,
     node: Node,
     ball: Node,
@@ -143,7 +159,7 @@ impl BallSprite {
         self.node
     }
 
-    pub(super) fn position(&self) -> Point {
+    pub(crate) fn position(&self) -> Point {
         self.stage().position(self.node)
     }
 
@@ -155,7 +171,7 @@ impl BallSprite {
         self.stage().is_alive(self.node)
     }
 
-    pub(super) fn carrier(&self) -> Option<Rc<PlayerSprite>> {
+    pub(crate) fn carrier(&self) -> Option<Rc<PlayerSprite>> {
         self.holder.borrow().clone()
     }
 
@@ -187,7 +203,7 @@ impl BallSprite {
         crate::playback::when_finished(self.landing.borrow().clone())
     }
 
-    pub(super) fn settled(&self) -> Drawing {
+    pub(crate) fn settled(&self) -> Drawing {
         let motion = |held: &Holder| held.borrow().as_ref().map(|held| held.motion());
         let motions = [motion(&self.holder), motion(&self.bound)];
         let arrived = self.arrived();
@@ -451,6 +467,26 @@ impl BallSprite {
         self.trail.end_flight();
         self.settle(false);
         landed.fire();
+    }
+
+    pub(crate) fn hop_into_crowd(self: &Rc<Self>, to: Point) -> Moment {
+        self.show.tell(&Event::PitchCue(PitchCue::Bounce));
+        self.fly_to(Flight {
+            end_height: LYING_HEIGHT,
+            ..Flight::new(to, 420.0, 1.3)
+        })
+    }
+
+    pub(crate) fn hop_to_hand(self: &Rc<Self>, at: Point, hand: Point) -> Moment {
+        self.fly_to(Flight {
+            end_height: (hand.y - REST_Y) / UP_PER_METRE,
+            ..Flight::new(Point::new(at.x + hand.x, at.y), 140.0, 0.3)
+        })
+    }
+
+    pub(crate) fn hold(&self, at: Point, hand: Point) {
+        self.set_position(Point::new(at.x + hand.x, at.y));
+        self.set_height((hand.y - REST_Y) / UP_PER_METRE);
     }
 
     pub(super) fn bounce(self: &Rc<Self>) -> Moment {

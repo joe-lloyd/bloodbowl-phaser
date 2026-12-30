@@ -5,9 +5,9 @@ use domain::{
     commands::DeploymentRole,
     dice::Dice,
     engine::Engine,
-    events::RouteRollKind,
+    events::{Event, RouteRollKind},
     game::{Match, Voice},
-    managers::dump_off::dump_off_target,
+    managers::{ball_manager::throw_in, dump_off::dump_off_target},
     reel::{Beat, Said},
     restore::restore,
     rules::{
@@ -26,6 +26,7 @@ use domain::{
     skills::contexts::CatchOrigin,
     square::Square,
     state::{
+        moves::ThrowIn,
         player::Player,
         words::{MatchType, Status, Venue, Weather},
     },
@@ -301,6 +302,50 @@ fn presentation_waits_are_ordered_and_bound_to_the_latest_shown_action() {
             Said::Beat(Beat::Coach { id: next }),
         ]
     );
+}
+
+fn shown(engine: &mut Engine) -> Vec<(String, bool)> {
+    let mut seen = Vec::new();
+    for shot in engine.take_shots() {
+        let is_off = shot.game.balls.iter().all(|ball| ball.at.is_none());
+        match shot.said {
+            Said::Event(Event::CrowdTakesBall(taken)) => seen.push((taken.presentation, is_off)),
+            Said::Event(Event::BallFlight(flight)) => seen.push((flight.presentation, is_off)),
+            Said::Beat(Beat::Shown { id, .. }) => seen.push((id, is_off)),
+            Said::Event(_) | Said::Beat(_) => {}
+        }
+    }
+    seen
+}
+
+fn thrown_in(save: &Match, seed: i64) -> Option<Vec<(String, bool)>> {
+    let mut engine = Engine::new(save.clone());
+    engine.game.voice = Voice::Showing;
+    engine.game.dice = Dice::new(seed);
+    let flight = ThrowIn {
+        ball: 0,
+        toward: None,
+        is_kickoff: false,
+    };
+    throw_in(&mut engine.game, Square::new(1, 0), flight).ok()?;
+    let mut told = engine.game.log.iter().map(Event::name);
+    (!told.any(|name| name == "crowdTakesBall")).then(|| shown(&mut engine))
+}
+
+#[test]
+fn the_crowd_is_shown_taking_the_ball_before_every_throw_and_the_record_stays_as_it_was() {
+    let save = start("sevens-7000.jsonl.gz").unwrap();
+    let flights = (1..40).map(|seed| thrown_in(&save, seed).unwrap());
+    let flights: Vec<_> = flights.collect();
+    for seen in &flights {
+        let moments = seen.chunks(2).count();
+        assert!(moments >= 2 && moments.is_multiple_of(2));
+        for (place, moment) in seen.chunks(2).enumerate() {
+            assert_eq!(moment[0].0, moment[1].0);
+            assert_eq!(moment[0].1, place + 1 < moments);
+        }
+    }
+    assert!(flights.iter().any(|seen| seen.len() > 4));
 }
 
 #[test]

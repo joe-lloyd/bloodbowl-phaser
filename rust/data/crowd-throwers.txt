@@ -1,0 +1,451 @@
+dwarf run/n/0 -38.2 -40.8
+dwarf run/n/4 -30.3 -45.1
+dwarf run/n/8 7.6 -62.7
+dwarf run/n/12 11.3 -60.7
+dwarf run/n/16 -22.9 -37.2
+dwarf run/e/0 7.3 -56.3
+dwarf run/e/4 28.8 -45.8
+dwarf run/e/8 48.7 -34.6
+dwarf run/e/12 48.8 -30.7
+dwarf run/e/16 30 -33.7
+dwarf run/s/0 38.2 -33.5
+dwarf run/s/4 30.3 -16.3
+dwarf run/s/8 -7.6 -14.1
+dwarf run/s/12 -11.3 -11.9
+dwarf run/s/16 22.9 -7.2
+dwarf run/w/0 -7.3 -18.1
+dwarf run/w/4 -28.8 -15.5
+dwarf run/w/8 -48.7 -42.2
+dwarf run/w/12 -48.8 -41.9
+dwarf run/w/16 -30 -10.8
+dwarf pass/s/3 41.1 -34.4
+dwarf pass/s/5 52.5 -64.1
+dwarf pass/s/7 36.9 -45.3
+dwarf pass/s/8 -6.5 -49.3
+dwarf pass/s/10
+dwarf pass/s/12
+dwarf pass/s/14
+dwarf pass/s/17
+dwarf pass/se/3 46.9 -52.6
+dwarf pass/se/5 31.2 -81.5
+dwarf pass/se/7 44.6 -62.2
+dwarf pass/se/8 25.6 -53.3
+dwarf pass/se/10
+dwarf pass/se/12
+dwarf pass/se/14
+dwarf pass/se/17
+dwarf pass/e/3 25.2 -67.5
+dwarf pass/e/5 -8.4 -86.2
+dwarf pass/e/7 26.1 -76.8
+dwarf pass/e/8 42.6 -67.4
+dwarf pass/e/10
+dwarf pass/e/12
+dwarf pass/e/14
+dwarf pass/e/17
+dwarf pass/ne/3 -11.3 -70.4
+dwarf pass/ne/5 -43.1 -75.5
+dwarf pass/ne/7 -7.7 -80.7
+dwarf pass/ne/8 34.7 -83.5
+dwarf pass/ne/10
+dwarf pass/ne/12
+dwarf pass/ne/14
+dwarf pass/ne/17
+dwarf pass/n/3 -41.1 -59.6
+dwarf pass/n/5 -52.5 -55.7
+dwarf pass/n/7 -36.9 -71.4
+dwarf pass/n/8 6.5 -92
+dwarf pass/n/10
+dwarf pass/n/12
+dwarf pass/n/14
+dwarf pass/n/17
+dwarf pass/nw/3 -46.9 -41.4
+dwarf pass/nw/5 -31.2 -38.4
+dwarf pass/nw/7 -44.6 -54.5
+dwarf pass/nw/8 -25.6 -88
+dwarf pass/nw/10
+dwarf pass/nw/12
+dwarf pass/nw/14
+dwarf pass/nw/17
+dwarf pass/w/3 -25.2 -26.4
+dwarf pass/w/5 8.4 -33.7
+dwarf pass/w/7 -26.1 -39.9
+dwarf pass/w/8 -42.6 -73.9
+dwarf pass/w/10
+dwarf pass/w/12
+dwarf pass/w/14
+dwarf pass/w/17
+dwarf pass/sw/3 11.3 -23.6
+dwarf pass/sw/5 43.1 -44.3
+dwarf pass/sw/7 7.7 -36.1
+dwarf pass/sw/8 -34.7 -57.9
+dwarf pass/sw/10
+dwarf pass/sw/12
+dwarf pass/sw/14
+dwarf pass/sw/17
+dwarf pass/n/0 -15.9 -43
+dwarf pass/e/0 32.2 -34.9
+dwarf pass/s/0 15.9 -10.9
+dwarf pass/w/0 -32.2 -19
+dwarf cheer/s/0
+dwarf cheer/s/3
+dwarf cheer/s/6
+dwarf cheer/s/9
+dwarf cheer/s/12
+dwarf cheer/s/15
+dwarf cheer/s/18
+darkElf run/n/0 -20.4 -52.9
+darkElf run/n/4 -11.7 -52
+darkElf run/n/8 17.8 -78.4
+darkElf run/n/12 17.1 -77.9
+darkElf run/n/16 -7.4 -56.5
+darkElf run/e/0 6.7 -59.7
+darkElf run/e/4 24.9 -45.4
+darkElf run/e/8 33.2 -52.9
+darkElf run/e/12 32.8 -53
+darkElf run/e/16 26.2 -47
+darkElf run/s/0 20.4 -46.2
+darkElf run/s/4 11.7 -27.1
+darkElf run/s/8 -17.8 -45.2
+darkElf run/s/12 -17.1 -45.1
+darkElf run/s/16 7.4 -30.2
+darkElf run/w/0 -6.7 -39.4
+darkElf run/w/4 -24.9 -33.7
+darkElf run/w/8 -33.2 -70.7
+darkElf run/w/12 -32.8 -70
+darkElf run/w/16 -26.2 -39.7
+darkElf pass/s/0 -3.2 -34
+darkElf pass/s/2 9 -38.5
+darkElf pass/s/3 25.6 -50.1
+darkElf pass/s/5 38.2 -71.2
+darkElf pass/s/7 21.2 -56.6
+darkElf pass/s/8 -14.8 -66.2
+darkElf pass/s/10
+darkElf pass/s/12
+darkElf pass/s/14
+darkElf pass/s/17
+darkElf pass/se/0 11.7 -35.8
+darkElf pass/se/2 23.2 -45.2
+darkElf pass/se/3 30.5 -61.7
+darkElf pass/se/5 22.1 -83.7
+darkElf pass/se/7 29.5 -67.1
+darkElf pass/se/8 8.3 -64.8
+darkElf pass/se/10
+darkElf pass/se/12
+darkElf pass/se/14
+darkElf pass/se/17
+darkElf pass/e/0 19.8 -42.3
+darkElf pass/e/2 23.9 -54.9
+darkElf pass/e/3 17.4 -71.6
+darkElf pass/e/5 -6.9 -86.8
+darkElf pass/e/7 20.5 -77.5
+darkElf pass/e/8 26.6 -72
+darkElf pass/e/10
+darkElf pass/e/12
+darkElf pass/e/14
+darkElf pass/e/17
+darkElf pass/ne/0 16.2 -49.8
+darkElf pass/ne/2 10.5 -62.1
+darkElf pass/ne/3 -5.8 -74.1
+darkElf pass/ne/5 -31.9 -78.8
+darkElf pass/ne/7 -0.5 -81.6
+darkElf pass/ne/8 29.3 -83.6
+darkElf pass/ne/10
+darkElf pass/ne/12
+darkElf pass/ne/14
+darkElf pass/ne/17
+darkElf pass/n/0 3.2 -53.8
+darkElf pass/n/2 -9 -62.4
+darkElf pass/n/3 -25.6 -67.5
+darkElf pass/n/5 -38.2 -64.3
+darkElf pass/n/7 -21.2 -77.1
+darkElf pass/n/8 14.8 -92.7
+darkElf pass/n/10
+darkElf pass/n/12
+darkElf pass/n/14
+darkElf pass/n/17
+darkElf pass/nw/0 -11.7 -52
+darkElf pass/nw/2 -23.2 -55.7
+darkElf pass/nw/3 -30.5 -55.9
+darkElf pass/nw/5 -22.1 -51.8
+darkElf pass/nw/7 -29.5 -66.6
+darkElf pass/nw/8 -8.3 -94.1
+darkElf pass/nw/10
+darkElf pass/nw/12
+darkElf pass/nw/14
+darkElf pass/nw/17
+darkElf pass/w/0 -19.8 -45.5
+darkElf pass/w/2 -23.9 -46
+darkElf pass/w/3 -17.4 -46
+darkElf pass/w/5 6.9 -48.7
+darkElf pass/w/7 -20.5 -56.3
+darkElf pass/w/8 -26.6 -86.9
+darkElf pass/w/10
+darkElf pass/w/12
+darkElf pass/w/14
+darkElf pass/w/17
+darkElf pass/sw/0 -16.2 -38
+darkElf pass/sw/2 -10.5 -38.8
+darkElf pass/sw/3 5.8 -43.6
+darkElf pass/sw/5 31.9 -56.7
+darkElf pass/sw/7 0.5 -52.1
+darkElf pass/sw/8 -29.3 -75.3
+darkElf pass/sw/10
+darkElf pass/sw/12
+darkElf pass/sw/14
+darkElf pass/sw/17
+troll run/n/0 -66.1 -74.6
+troll run/n/4 -45.1 -80.2
+troll run/n/8 28.1 -113.5
+troll run/n/12 36 -108.9
+troll run/n/16 -30.4 -71.3
+troll run/e/0 27.7 -93.8
+troll run/e/4 64.4 -70.6
+troll run/e/8 90 -54.4
+troll run/e/12 91.3 -45.2
+troll run/e/16 64.9 -54
+troll run/s/0 66.1 -46.9
+troll run/s/4 45.1 -15.8
+troll run/s/8 -28.1 -23.4
+troll run/s/12 -36 -17.6
+troll run/s/16 30.4 -6.4
+troll run/w/0 -27.7 -27.7
+troll run/w/4 -64.4 -25.5
+troll run/w/8 -90 -82.5
+troll run/w/12 -91.3 -81.3
+troll run/w/16 -64.9 -23.6
+troll pass/n/0 -35.6 -65.7
+troll pass/n/2 -41.5 -83.3
+troll pass/n/3 -72.6 -114.2
+troll pass/n/5 -105.1 -122.2
+troll pass/n/7 -62.1 -150.4
+troll pass/n/8 38.8 -186.9
+troll pass/n/10
+troll pass/n/12
+troll pass/e/0 54.3 -56.3
+troll pass/e/2 71.1 -68.5
+troll pass/e/3 68.5 -116.3
+troll pass/e/5 1.8 -173.8
+troll pass/e/7 73 -145
+troll pass/e/8 91.2 -121.9
+troll pass/e/10
+troll pass/e/12
+troll pass/s/0 35.6 -11.4
+troll pass/s/2 41.5 -12.2
+troll pass/s/3 72.6 -45.7
+troll pass/s/5 105.1 -120.4
+troll pass/s/7 62.1 -77.4
+troll pass/s/8 -38.8 -95.7
+troll pass/s/10
+troll pass/s/12
+troll pass/w/0 -54.3 -20.7
+troll pass/w/2 -71.1 -27
+troll pass/w/3 -68.5 -43.7
+troll pass/w/5 -1.8 -68.7
+troll pass/w/7 -73 -82.8
+troll pass/w/8 -91.2 -160.7
+troll pass/w/10
+troll pass/w/12
+troll fall/s/0
+troll fall/s/2
+troll fall/s/4
+troll fall/s/6
+troll fall/s/8
+troll fall/s/10
+troll fall/s/12
+troll fall/s/15
+halfling run/n/0 -12.8 -37.4
+halfling run/n/4 -6.9 -42.6
+halfling run/n/8 5.8 -44.1
+halfling run/n/12 7.9 -43.8
+halfling run/n/16 -4.4 -37.4
+halfling run/e/0 27.8 -30
+halfling run/e/4 31.8 -30.2
+halfling run/e/8 34 -24.3
+halfling run/e/12 34.3 -22.7
+halfling run/e/16 31.4 -24
+halfling run/s/0 12.8 -9.7
+halfling run/s/4 6.9 -10.8
+halfling run/s/8 -5.8 -10.2
+halfling run/s/12 -7.9 -9.5
+halfling run/s/16 4.4 -6.1
+halfling run/w/0 -27.8 -17.1
+halfling run/w/4 -31.8 -23.2
+halfling run/w/8 -34 -30
+halfling run/w/12 -34.3 -30.6
+halfling run/w/16 -31.4 -19.6
+halfling pass/s/0 -2.2 -9.6
+halfling pass/s/2 12.4 -12.9
+halfling pass/s/3 28.6 -21.1
+halfling pass/s/5 41 -37.3
+halfling pass/s/7 29.6 -30.3
+halfling pass/s/8 -1.7 -34.2
+halfling pass/s/10
+halfling pass/s/12
+halfling pass/se/0 19.2 -13.1
+halfling pass/se/2 30 -21.6
+halfling pass/se/3 35.9 -34.4
+halfling pass/se/5 29.9 -52
+halfling pass/se/7 36.7 -44.1
+halfling pass/se/8 25 -39
+halfling pass/se/10
+halfling pass/se/12
+halfling pass/e/0 29.4 -23.2
+halfling pass/e/2 30 -34.1
+halfling pass/e/3 22.2 -46.4
+halfling pass/e/5 1.3 -58.4
+halfling pass/e/7 22.4 -56.3
+halfling pass/e/8 37.1 -51.9
+halfling pass/e/10
+halfling pass/e/12
+halfling pass/ne/0 22.4 -33.9
+halfling pass/ne/2 12.5 -42.9
+halfling pass/ne/3 -4.5 -50.1
+halfling pass/ne/5 -28.1 -52.9
+halfling pass/ne/7 -5.1 -59.9
+halfling pass/ne/8 27.4 -65.2
+halfling pass/ne/10
+halfling pass/ne/12
+halfling pass/n/0 2.2 -39
+halfling pass/n/2 -12.4 -42.9
+halfling pass/n/3 -28.6 -43.3
+halfling pass/n/5 -41 -38.6
+halfling pass/n/7 -29.6 -52.7
+halfling pass/n/8 1.7 -71.3
+halfling pass/n/10
+halfling pass/n/12
+halfling pass/nw/0 -19.2 -35.5
+halfling pass/nw/2 -30 -34.1
+halfling pass/nw/3 -35.9 -29.9
+halfling pass/nw/5 -29.9 -23.9
+halfling pass/nw/7 -36.7 -39
+halfling pass/nw/8 -25 -66.4
+halfling pass/nw/10
+halfling pass/nw/12
+halfling pass/w/0 -29.4 -25.4
+halfling pass/w/2 -30 -21.7
+halfling pass/w/3 -22.2 -17.9
+halfling pass/w/5 -1.3 -17.5
+halfling pass/w/7 -22.4 -26.7
+halfling pass/w/8 -37.1 -53.5
+halfling pass/w/10
+halfling pass/w/12
+halfling pass/sw/0 -22.4 -14.7
+halfling pass/sw/2 -12.5 -12.9
+halfling pass/sw/3 4.5 -14.2
+halfling pass/sw/5 28.1 -23
+halfling pass/sw/7 5.1 -23.1
+halfling pass/sw/8 -27.4 -40.2
+halfling pass/sw/10
+halfling pass/sw/12
+halfling fall/n/0
+halfling fall/n/2
+halfling fall/n/4
+halfling fall/n/6
+halfling fall/n/8
+halfling fall/n/10
+halfling fall/n/12
+halfling fall/n/15
+halfling fall/e/0
+halfling fall/e/2
+halfling fall/e/4
+halfling fall/e/6
+halfling fall/e/8
+halfling fall/e/10
+halfling fall/e/12
+halfling fall/e/15
+halfling fall/s/0
+halfling fall/s/2
+halfling fall/s/4
+halfling fall/s/6
+halfling fall/s/8
+halfling fall/s/10
+halfling fall/s/12
+halfling fall/s/15
+halfling fall/w/0
+halfling fall/w/2
+halfling fall/w/4
+halfling fall/w/6
+halfling fall/w/8
+halfling fall/w/10
+halfling fall/w/12
+halfling fall/w/15
+goblin run/n/0
+goblin run/n/4
+goblin run/n/8
+goblin run/n/12
+goblin run/n/16
+goblin run/e/0
+goblin run/e/4
+goblin run/e/8
+goblin run/e/12
+goblin run/e/16
+goblin run/s/0
+goblin run/s/4
+goblin run/s/8
+goblin run/s/12
+goblin run/s/16
+goblin run/w/0
+goblin run/w/4
+goblin run/w/8
+goblin run/w/12
+goblin run/w/16
+goblin cheer/n/0
+goblin cheer/n/3
+goblin cheer/n/6
+goblin cheer/n/9
+goblin cheer/n/12
+goblin cheer/n/15
+goblin cheer/n/18
+goblin cheer/e/0
+goblin cheer/e/3
+goblin cheer/e/6
+goblin cheer/e/9
+goblin cheer/e/12
+goblin cheer/e/15
+goblin cheer/e/18
+goblin cheer/s/0
+goblin cheer/s/3
+goblin cheer/s/6
+goblin cheer/s/9
+goblin cheer/s/12
+goblin cheer/s/15
+goblin cheer/s/18
+goblin cheer/w/0
+goblin cheer/w/3
+goblin cheer/w/6
+goblin cheer/w/9
+goblin cheer/w/12
+goblin cheer/w/15
+goblin cheer/w/18
+goblin kick/n/0
+goblin kick/n/1
+goblin kick/n/2
+goblin kick/n/3
+goblin kick/n/4
+goblin kick/n/5
+goblin kick/n/6
+goblin kick/n/7
+goblin kick/e/0
+goblin kick/e/1
+goblin kick/e/2
+goblin kick/e/3
+goblin kick/e/4
+goblin kick/e/5
+goblin kick/e/6
+goblin kick/e/7
+goblin kick/s/0
+goblin kick/s/1
+goblin kick/s/2
+goblin kick/s/3
+goblin kick/s/4
+goblin kick/s/5
+goblin kick/s/6
+goblin kick/s/7
+goblin kick/w/0
+goblin kick/w/1
+goblin kick/w/2
+goblin kick/w/3
+goblin kick/w/4
+goblin kick/w/5
+goblin kick/w/6
+goblin kick/w/7

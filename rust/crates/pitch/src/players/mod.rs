@@ -2,8 +2,6 @@ mod actions;
 mod board_events;
 mod boxes;
 mod cast;
-mod crowd_gang;
-pub(crate) use crowd_gang::CrowdGang;
 mod effects;
 mod follow_up;
 mod hit_area;
