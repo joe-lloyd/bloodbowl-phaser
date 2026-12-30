@@ -89,7 +89,8 @@ impl Tween {
     fn goal(mut self, goal: Goal) -> Self {
         if goal.prop == Prop::Scale {
             let along = |prop: Prop| Goal { prop, ..goal };
-            self.goals.extend([along(Prop::ScaleX), along(Prop::ScaleY)]);
+            self.goals
+                .extend([along(Prop::ScaleX), along(Prop::ScaleY)]);
         } else {
             self.goals.push(goal);
         }
@@ -204,7 +205,9 @@ impl Track {
         let delta = self.count_down(timing, delta);
         match self.phase {
             Phase::Ready => {
-                let shown = self.node.map_or(0.0, |node| nodes.value(node, self.goal.prop));
+                let shown = self
+                    .node
+                    .map_or(0.0, |node| nodes.value(node, self.goal.prop));
                 self.start = self.goal.from.unwrap_or(shown);
                 self.value = self.start;
                 self.elapsed = 0.0;
@@ -426,7 +429,11 @@ impl Timeline {
 
     pub(super) fn advance(&mut self, at: (usize, f64), nodes: &mut Nodes) -> News {
         let (index, delta) = at;
-        let Some(play) = self.0.get_mut(index).filter(|play| play.playing.is_running()) else {
+        let Some(play) = self
+            .0
+            .get_mut(index)
+            .filter(|play| play.playing.is_running())
+        else {
             return News::default();
         };
         let Some(act) = play.acts.get_mut(play.current) else {
@@ -460,7 +467,11 @@ impl Timeline {
     }
 
     pub(super) fn finish(&mut self, index: usize) -> Ending {
-        let Some(play) = self.0.get_mut(index).filter(|play| play.playing.is_running()) else {
+        let Some(play) = self
+            .0
+            .get_mut(index)
+            .filter(|play| play.playing.is_running())
+        else {
             return Ending::default();
         };
         let Some(act) = play.acts.get_mut(play.current) else {

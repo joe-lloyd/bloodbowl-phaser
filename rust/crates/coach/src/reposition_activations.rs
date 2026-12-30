@@ -9,7 +9,7 @@ use domain::{
 pub use crate::role_squares::{RoleSquare, role_squares};
 use crate::{
     activation::{Activation, Intent, Role, Tier},
-    activation_context::{Context, Goal, gamble, tier_for},
+    activation_context::{Context, Goal, tier_for},
     board::{BallView, FieldPlayer, can_carry, carrier_of, distance, first_ball, standing},
     cells::{Cells, Rows, key},
     feeding::move_feeding_cost,

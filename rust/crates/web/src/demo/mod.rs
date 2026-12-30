@@ -143,7 +143,9 @@ fn silhouette(stage: &Stage) {
     stage.set_texture(shape, second, &frame);
     stage.set_tint_fill(shape, AWAY_SHIRT);
     stage.set_scroll_factor(shape, 0.9);
-    let head = stage.frame_info(second, &frame).map_or(0.0, |info| info.offset.y);
+    let head = stage
+        .frame_info(second, &frame)
+        .map_or(0.0, |info| info.offset.y);
     let at = square(19.0, 12.5);
     stage.set_position(shape, at.x, at.y - head);
 }
@@ -168,7 +170,7 @@ fn count_on_screen(stage: &Stage, counts: &Rc<Counts>) {
     });
 }
 
-async fn stream(stage: Stage, screen: Rc<Screen>, art: Art) {
+async fn stream(stage: Stage, screen: Rc<Screen>, art: Art) -> ! {
     let Art { page, pixels, info } = art;
     screen.stream_pixels(page, pixels.clone()).await;
     stage.add_texture("checkers", info);

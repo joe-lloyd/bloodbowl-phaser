@@ -78,7 +78,9 @@ fn paint(width: u32, height: u32) -> Vec<u8> {
     for y in 0..height {
         for x in 0..width {
             let cell = y / CELL.1 * POSES + x / CELL.0;
-            let blobs = usize::try_from(cell).ok().and_then(|cell| figures.get(cell));
+            let blobs = usize::try_from(cell)
+                .ok()
+                .and_then(|cell| figures.get(cell));
             let at = Point::new(f64::from(x % CELL.0) + 0.5, f64::from(y % CELL.1) + 0.5);
             pixels.extend(pixel(blobs.map_or(&[], |blobs| blobs), at));
         }
@@ -90,10 +92,7 @@ fn trimmed_frame(clip: u32, pose: u32) -> FrameInfo {
     let corner = |cell: u32, length: u32| f64::from(cell * length + MARGIN);
     let cut = Rect::new(
         Point::new(corner(pose, CELL.0), corner(clip, CELL.1)),
-        Size::new(
-            f64::from(CELL.0 - 2 * MARGIN),
-            f64::from(CELL.1 - MARGIN),
-        ),
+        Size::new(f64::from(CELL.0 - 2 * MARGIN), f64::from(CELL.1 - MARGIN)),
     );
     let name = CLIPS.get(usize::try_from(clip).unwrap_or(0)).unwrap_or(&"");
     FrameInfo {

@@ -56,7 +56,12 @@ fn corners(frame: &Frame) -> Vec<String> {
     frame
         .vertices
         .chunks(FLOATS_PER_VERTEX)
-        .map(|vertex| format!("{:.2} {:.2} {:.3} {:.3}", vertex[0], vertex[1], vertex[2], vertex[3]))
+        .map(|vertex| {
+            format!(
+                "{:.2} {:.2} {:.3} {:.3}",
+                vertex[0], vertex[1], vertex[2], vertex[3]
+            )
+        })
         .collect()
 }
 
@@ -67,7 +72,10 @@ fn picture(stage: &Stage) -> TextureInfo {
         frames: vec![FrameInfo {
             offset: Point::new(4.0, 2.0),
             size: Size::new(40.0, 20.0),
-            ..FrameInfo::whole("stand", Rect::new(Point::new(10.0, 5.0), Size::new(20.0, 10.0)))
+            ..FrameInfo::whole(
+                "stand",
+                Rect::new(Point::new(10.0, 5.0), Size::new(20.0, 10.0)),
+            )
         }],
     }
 }
@@ -100,7 +108,8 @@ fn a_tween_waits_goes_back_and_starts_again() {
     assert_eq!(
         seen_x(&stage, node, 12),
         [
-            "0.0", "0.0", "5.0", "15.0", "25.0", "15.0", "5.0", "15.0", "25.0", "15.0", "5.0", "5.0"
+            "0.0", "0.0", "5.0", "15.0", "25.0", "15.0", "5.0", "15.0", "25.0", "15.0", "5.0",
+            "5.0"
         ]
     );
     assert!(!playing.is_running());
@@ -196,7 +205,14 @@ fn a_counter_reports_each_step_and_a_stopped_one_says_so() {
     let waiting = playing.clone();
     stage.spawn(async move {
         let end = waiting.await;
-        note(&ends, if end == Err(Stopped) { "stopped" } else { "done" });
+        note(
+            &ends,
+            if end == Err(Stopped) {
+                "stopped"
+            } else {
+                "done"
+            },
+        );
     });
     stage.step(TICK);
     stage.step(TICK);
@@ -385,14 +401,23 @@ fn a_point_on_the_screen_leads_to_the_same_point_in_the_world() {
     camera.set_zoom(2.5);
     camera.centre_on(Point::new(1000.0, 600.0));
     let middle = camera.world_point(Point::new(200.0, 150.0));
-    assert_eq!((middle.x.to_string(), middle.y.to_string()), ("1000".into(), "600".into()));
+    assert_eq!(
+        (middle.x.to_string(), middle.y.to_string()),
+        ("1000".into(), "600".into())
+    );
     let at = camera.world_point(Point::new(300.0, 50.0));
-    assert_eq!((at.x.to_string(), at.y.to_string()), ("1040".into(), "560".into()));
+    assert_eq!(
+        (at.x.to_string(), at.y.to_string()),
+        ("1040".into(), "560".into())
+    );
     let mark = stage.rectangle(stage.world(), Size::new(4.0, 4.0));
     stage.set_fill_style(mark, 0, 1.0);
     stage.set_origin(mark, 0.0, 0.0);
     stage.set_position(mark, at.x, at.y);
-    assert_eq!(corners(&stage.frame().unwrap())[0], "300.00 50.00 0.000 0.000");
+    assert_eq!(
+        corners(&stage.frame().unwrap())[0],
+        "300.00 50.00 0.000 0.000"
+    );
 }
 
 #[test]

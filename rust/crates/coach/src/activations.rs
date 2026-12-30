@@ -53,7 +53,7 @@ fn own_plan(c: &Context, mate: &FieldPlayer) -> f64 {
 
 fn carrier_moves(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
     let mut plans = carrier_activations(c, player);
-    plans.extend(fumblerooski_activations(c, player, |mate| own_plan(c, mate)));
+    plans.extend(fumblerooski_activations(c, player, &|mate| own_plan(c, mate)));
     plans
 }
 
@@ -78,7 +78,7 @@ fn carrier_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec
 
 fn field_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
     let can = |action| actions.contains(&action);
-    let mut plans = pickup_options(c, player, actions);
+    let mut plans: Vec<Activation> = pickup_option(c, player, actions).into_iter().collect();
     plans.extend(pickup_launches(c, player));
     if can(Action::Block) {
         plans.extend(block_activations(c, player));
@@ -110,16 +110,11 @@ fn for_player(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Acti
     plans
 }
 
-fn pickup_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
+fn pickup_option(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Option<Activation> {
     let known = [Action::Move, Action::Blitz, Action::Handoff].into_iter().find(|action| actions.contains(action));
-    let Some(action) = known else {
-        return Vec::new();
-    };
-    let mut plans = pickup_activation(c, player);
-    for plan in plans.iter_mut().filter(|_| action != Action::Move) {
-        plan.action = action;
-    }
-    plans
+    let action = known?;
+    let plan = pickup_activation(c, player)?;
+    Some(if action == Action::Move { plan } else { Activation { action, ..plan } })
 }
 
 #[derive(Clone)]
@@ -130,7 +125,7 @@ pub struct ActivationsArgs<'a> {
     pub skill_plans: bool,
 }
 
-fn best_per_plan(plans: impl Iterator<Item = Activation>) -> Vec<Activation> {
+fn best_per_plan(plans: Vec<Activation>) -> Vec<Activation> {
     let mut best: Vec<(PlanIdentity, Activation)> = Vec::new();
     for plan in plans {
         let identity = plan_identity(&plan);
@@ -152,16 +147,18 @@ pub fn activations(args: &ActivationsArgs) -> Vec<Activation> {
     if args.board.balls.is_single() {
         return activations_on(args.clone());
     }
-    let on_focus = |board: Rc<Board<'_>>| {
-        let plans = activations_on(ActivationsArgs { board: Rc::clone(&board), ..args.clone() });
-        plans.into_iter().filter(move |plan| !holds_other_ball(&board, plan.player.id))
-    };
-    best_per_plan(ball_focuses(&args.board).into_iter().flat_map(on_focus))
+    let mut plans = Vec::new();
+    for board in ball_focuses(&args.board) {
+        let own = activations_on(ActivationsArgs { board: Rc::clone(&board), ..args.clone() });
+        plans.extend(own.into_iter().filter(|plan| !holds_other_ball(&board, plan.player.id)));
+    }
+    best_per_plan(plans)
 }
 
 fn extra_plans(c: &Context, plans: &[Activation], turn: &Turn) -> Vec<Activation> {
     let carrier = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us);
-    let mut extras = carrier.map_or_default(|carrier| deep_receiver_activations(c, carrier));
+    let deep = carrier.and_then(|carrier| deep_receiver_activations(c, carrier));
+    let mut extras: Vec<Activation> = deep.into_iter().collect();
     extras.extend(assist_activations(c, plans));
     extras.extend(hit_feeding_support(c, plans, |player| turn_left(turn, player)));
     extras.extend(feeding_support_activations(c));
@@ -183,7 +180,7 @@ fn activations_on(args: ActivationsArgs) -> Vec<Activation> {
 
 fn alone_plans<'b>(c: &'b Context, actor: Option<PlayerId>) -> Vec<Alone<'b>> {
     let ready = c.board.ours().iter().filter(|player| Some(player.id) != actor);
-    let alone = |player| {
+    let alone = |player: &'b FieldPlayer| {
         let actions = c.available.get(player.id)?;
         Some(Alone { player, plans: for_player(&for_activation(c, player, 0.0), player, actions) })
     };
@@ -260,7 +257,7 @@ fn hit_markers_first(c: &Context, mut plans: Vec<Activation>) -> Vec<Activation>
 }
 
 fn free_run(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
-    let mut plans = pickup_activation(c, player);
+    let mut plans: Vec<Activation> = pickup_activation(c, player).into_iter().collect();
     plans.extend(reposition_activation(c, player, &role_squares(c)));
     plans
 }
@@ -324,7 +321,7 @@ fn continuation_options(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activa
         Action::Block => block_activations(c, player),
         Action::Handoff if is_carrying => handoff_continuation(c, player),
         Action::Pass if is_carrying => pass_plans(c, player),
-        Action::Handoff | Action::Pass => pickup_activation(c, player),
+        Action::Handoff | Action::Pass => pickup_activation(c, player).into_iter().collect(),
         Action::Foul => foul_activations(c, player),
         Action::Punt if is_carrying => punt_activations(c, player),
         Action::Punt
@@ -375,12 +372,12 @@ pub fn continuation_plans(args: &ContinuationPlansArgs) -> Vec<Activation> {
     let against = args.board.game.active.as_ref().and_then(|active| active.against);
     let boards = continuation_boards(&args.board, args.player.id);
     let is_only = boards.len() == 1;
-    let on_board = |board| {
-        let plans = continuation_on(&ContinuationPlansArgs { board, ..args.clone() });
-        plans.into_iter().filter(|plan| aims_at(against, plan))
-    };
-    let plans = boards.into_iter().flat_map(on_board);
-    if is_only { plans.collect() } else { best_per_plan(plans) }
+    let mut plans = Vec::new();
+    for board in boards {
+        plans.extend(continuation_on(&ContinuationPlansArgs { board, ..args.clone() }));
+    }
+    plans.retain(|plan| aims_at(against, plan));
+    if is_only { plans } else { best_per_plan(plans) }
 }
 
 fn continuation_context<'a>(args: &ContinuationPlansArgs<'a>) -> Context<'a> {

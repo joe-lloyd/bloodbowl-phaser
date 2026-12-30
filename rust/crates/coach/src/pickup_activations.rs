@@ -126,7 +126,11 @@ pub fn pickup_score_value(c: &Context, player: &FieldPlayer) -> f64 {
 }
 
 #[must_use]
-pub fn pickup_activation(c: &Context, player: &FieldPlayer) -> Option<Activation> {
+pub fn pickup_activation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
+    pickup_plan(c, player).into_iter().collect()
+}
+
+fn pickup_plan(c: &Context, player: &FieldPlayer) -> Option<Activation> {
     let ball = loose_ball(&c.board).filter(|_| can_carry(player))?;
     let route = c.routes(player).get(ball).cloned()?;
     let point = c.w.point * f64::from(points_for(PointsReason::PickUp));

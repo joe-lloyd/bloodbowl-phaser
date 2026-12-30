@@ -360,12 +360,12 @@ fn deep_receiver(c: &Context, carrier: &FieldPlayer, mate: &FieldPlayer) -> Opti
 }
 
 #[must_use]
-pub fn deep_receiver_activations(c: &Context, carrier: &FieldPlayer) -> Option<Activation> {
+pub fn deep_receiver_activations(c: &Context, carrier: &FieldPlayer) -> Vec<Activation> {
     if !c.available.allows(carrier.id, Action::Pass) {
-        return None;
+        return Vec::new();
     }
     let plans = ball_mates(c, carrier).filter_map(|mate| deep_receiver(c, carrier, mate));
-    plans.reduce(|best, plan| if plan.value > best.value { plan } else { best })
+    plans.reduce(|best, plan| if plan.value > best.value { plan } else { best }).into_iter().collect()
 }
 
 #[derive(Clone)]

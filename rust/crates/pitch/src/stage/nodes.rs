@@ -285,7 +285,8 @@ impl Nodes {
 
     pub(super) fn put(&mut self, node: Node, change: (Prop, f64)) {
         let (prop, value) = change;
-        let is_known = Some(value.to_bits()) == self.get(node).map(|body| body.value(prop).to_bits());
+        let is_known =
+            Some(value.to_bits()) == self.get(node).map(|body| body.value(prop).to_bits());
         if is_known && prop != Prop::Scale {
             return;
         }
@@ -307,7 +308,8 @@ impl Nodes {
 
     fn sort_later(&mut self, node: Node) {
         let parent = self.get(node).and_then(|body| body.parent);
-        let Some((parent, body)) = parent.and_then(|parent| Some((parent, self.edit(parent)?))) else {
+        let Some((parent, body)) = parent.and_then(|parent| Some((parent, self.edit(parent)?)))
+        else {
             return;
         };
         if !body.is_unsorted {

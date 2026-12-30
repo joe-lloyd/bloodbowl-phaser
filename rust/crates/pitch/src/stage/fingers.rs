@@ -134,13 +134,18 @@ impl Field<'_> {
         let child = children.find_map(|child| self.topmost(*child, aim, &inside));
         child.or_else(|| {
             let moved = inside.scroll_factor - 1.0;
-            let at = Point::new(aim.at.x + aim.scroll.x * moved, aim.at.y + aim.scroll.y * moved);
+            let at = Point::new(
+                aim.at.x + aim.scroll.x * moved,
+                aim.at.y + aim.scroll.y * moved,
+            );
             is_hit(body, inside.matrix.undo(at)).then_some(node)
         })
     }
 
     fn world_point(&self, at: Point) -> Point {
-        self.cameras.get(WORLD).map_or(at, |eye| eye.world_point(at))
+        self.cameras
+            .get(WORLD)
+            .map_or(at, |eye| eye.world_point(at))
     }
 
     fn beside(&self, node: Node, at: Point) -> Point {
@@ -197,7 +202,10 @@ impl Finger {
                 let to = Point::new(held.x - grip.x, held.y - grip.y);
                 (ContactKind::Drag(to), node)
             }),
-            Press::Up => self.drag.take().map(|drag| (ContactKind::DragEnd, drag.node)),
+            Press::Up => self
+                .drag
+                .take()
+                .map(|drag| (ContactKind::DragEnd, drag.node)),
             Press::Down | Press::Wheel(_) | Press::Leave => None,
         }
     }

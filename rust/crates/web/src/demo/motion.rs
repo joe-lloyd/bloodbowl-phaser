@@ -34,7 +34,11 @@ async fn walk(stage: Stage, player: Rc<Player>, home: (f64, f64)) -> Result<(), 
         for (x, y) in steps {
             let to = square(home.0 + x, home.1 + y);
             let is_left = to.x < stage.position(player.node).x;
-            let flip = if is_left { Flip::Mirrored } else { Flip::AsDrawn };
+            let flip = if is_left {
+                Flip::Mirrored
+            } else {
+                Flip::AsDrawn
+            };
             stage.set_flip_x(player.sprite, flip);
             let step = Tween::of(player.node).to(Prop::X, to.x).to(Prop::Y, to.y);
             stage.tween(step.duration(STEP_MS)).await?;
@@ -111,7 +115,12 @@ async fn passes(stage: Stage, landed: Moment) -> Result<(), Stopped> {
         stage.set_position(tile, to.x, to.y);
         stage.set_depth(tile, 6.0);
         stage.set_scale(tile, 0.7);
-        stage.tween(Tween::of(tile).to(Prop::Scale, 1.0).duration(320.0).ease(Ease::BackOut));
+        stage.tween(
+            Tween::of(tile)
+                .to(Prop::Scale, 1.0)
+                .duration(320.0)
+                .ease(Ease::BackOut),
+        );
         fly(&stage, ball, (from, to)).await?;
         landed.fire();
         let leave = Tween::of(tile).to(Prop::Alpha, 0.0).to(Prop::Scale, 1.7);
