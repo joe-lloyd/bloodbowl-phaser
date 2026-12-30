@@ -7,8 +7,8 @@ test("Name a team with a controller: jump to a section, clear the name, type a n
   await page.getByTestId("roster-choice-Human").click();
   await pad.wake();
   await pad.bumpTo(page.getByLabel("Go to section"));
-  await pad.press("a");
   const sections = page.getByTestId("pad-options");
+  await pad.openWithA(sections);
   await pad.bumpTo(sections.getByRole("button", { name: "Details" }));
   await pad.pressWhile("a", sections);
   await expect(page).toHaveURL(/#details$/);
@@ -22,8 +22,7 @@ test("Name a team with a controller: jump to a section, clear the name, type a n
   };
 
   await pad.bumpTo(name);
-  await pad.press("a");
-  await expect(keyboard).toBeVisible();
+  await pad.openWithA(keyboard);
   await pad.holdUntil("x", () => expect(name).toHaveValue(""));
   await press("G");
   await press("o");
@@ -37,12 +36,7 @@ test("Name a team with a controller: jump to a section, clear the name, type a n
   await expect(name).toHaveValue("Go On");
   await expect(name).toHaveAttribute("data-pad-focus", "");
 
-  await expect
-    .poll(async () => {
-      if (!(await keyboard.isVisible())) await pad.press("a");
-      return keyboard.isVisible();
-    })
-    .toBe(true);
+  await pad.openWithA(keyboard);
   await page.keyboard.press("1");
   await expect(keyboard).toBeHidden();
   await page.keyboard.press("2");

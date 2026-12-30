@@ -10,17 +10,16 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 const drawnSquares = (page: Page) =>
   page.evaluate<string[]>(`(() => {
     const scene = ${PITCH_SCENE};
-    return [...scene.playerSprites.values()]
-      .filter((sprite) => sprite.visible)
-      .map((sprite) => scene.pitch.worldToGrid(sprite.x, sprite.y))
+    return scene.teams.flatMap(team => team.players.map(p => scene.player(p.id)))
+      .filter((sprite) => sprite.visible && !sprite.benched)
+      .map((sprite) => ({ x: sprite.tileX, y: sprite.tileY }))
       .map(({ x, y }) => x + "," + y);
   })()`);
 
 const markedSquare = (page: Page) =>
   page.evaluate<{ x: number; y: number }>(`(() => {
     const scene = ${PITCH_SCENE};
-    const { x, y } = scene.children.list.find(({ name }) => name === "pad_marker");
-    return scene.pitch.worldToGrid(x, y);
+    return scene.marker();
   })()`);
 
 async function shot(page: Page, name: string): Promise<void> {
@@ -105,7 +104,7 @@ test.describe("with animations on", () => {
     await pad.press("a");
     await rollBlock(page, pad);
     await expect(page.getByTestId("push-choice-prompt")).toBeVisible();
-    await expect.poll(() => page.evaluate(`(${PITCH_SCENE}).sys.isPaused()`)).toBe(true);
+    await expect.poll(() => page.evaluate(`(${PITCH_SCENE}).paused()`)).toBe(true);
     await expect.poll(() => markedSquare(page)).toEqual({ x: 10, y: 5 });
     await shot(page, "before-the-step");
     await pad.press("down", "right");
@@ -198,8 +197,10 @@ test("Set up with a controller: carry a player from the bench to the pitch, and 
 
   const theirBench = () =>
     page.evaluate<string>(`(() => {
-      const [, theirs] = (${PITCH_SCENE}).dugouts.values();
-      return theirs.occupants().map(({ sprite }) => sprite.x + "," + sprite.y).join(" ");
+      const scene = ${PITCH_SCENE};
+      return scene.teams[1].players.map(p => scene.player(p.id))
+        .filter(p => p.visible && p.benched)
+        .map(p => p.x + "," + p.y).join(" ");
     })()`);
 
   await pad.wake();

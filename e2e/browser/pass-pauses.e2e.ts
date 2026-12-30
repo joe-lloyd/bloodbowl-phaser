@@ -8,20 +8,20 @@ test("Play a turn: pause a pass over the interceptor, then hold the dropped catc
   await app.pitch.waitForCameraToSettle();
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
-    const ball = scene.ballSprite;
     const at = (x, y) => {
-      const spot = scene.pitch.getPixelPosition(x, y);
+      const ball = scene.ball();
+      const spot = scene.square(x, y);
       return Math.hypot(ball.x - spot.x, ball.y - spot.y) < 1;
     };
     window.__passStops = [];
     window.eventBus.on("ui:pitchCue", cue => window.__passStops.push(cue));
-    scene.events.on("pause", () => {
+    scene.onPause(() => {
       window.__passStops.push({
         square: [4, 7, 10].find(x => at(x, 5)),
-        aboveHead: ball.altitude > 2,
+        aboveHead: scene.ball().altitude > 2,
       });
     });
-    window.__bounceFinished = () => at(10, 6) && ball.altitude === 0;
+    window.__bounceFinished = () => at(10, 6) && scene.ball().altitude === 0;
   })()`);
 
   await app.pitch.clickPlayer("team1:0");

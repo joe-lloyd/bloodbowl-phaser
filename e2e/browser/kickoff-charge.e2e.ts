@@ -13,6 +13,11 @@ test("Kick off: after a Charge! the lone charger acts, then the receiving team p
   await expect(charge).toBeVisible({ timeout: 30_000 });
 
   await app.pitch.clickPlayer("team1:2");
+  await expect(charge).toBeEnabled();
+  await app.pitch.clickPlayer("team1:2");
+  await expect(charge).toBeDisabled();
+  await app.pitch.clickPlayer("team1:2");
+  await expect(charge).toBeEnabled();
   await charge.click();
   await app.pitch.clickPlayer("team1:2");
   await expect(app.hud.actionMenu()).toBeVisible({ timeout: 10_000 });
