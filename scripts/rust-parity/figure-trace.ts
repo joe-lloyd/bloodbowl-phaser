@@ -1,4 +1,5 @@
 import { appearanceOf } from "../../src/game/names/playerIdentity";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { gridToPixel } from "../../src/game/elements/GridUtils";
 import { dodgeDuration, dodgeEase, dodgeFrame, spillFacing, swingFrame, swingReach, SWING_MS } from "../../src/game/presentation/dodgeMotion";
 import { jumpDuration, jumpPose } from "../../src/game/presentation/jumpMotion";
@@ -59,6 +60,6 @@ show("looks", ["p-1", "player-7", "Grim", "x"].map((id) => {
   const appearance = appearanceOf(player, "Human");
   return String(lookTextureKey({ model: "human_lineman", appearance, colors }));
 }));
-const frames = matchFrameNames(layeredArt("human_lineman")!);
+const frames = matchFrameNames(fixtureValue(layeredArt("human_lineman")));
 show("names", [String(frames.length), frames[0] ?? "", frames.at(-1) ?? ""]);
 show("grips", [ballGrip("career_ash", "idle/s/3"), ballGrip("simyin_gorilla", "run/ne/7"), ballGrip("hung_lineman", "pass/e/8", "f"), ballGrip("hung_lineman", "pass/e/8", "m")].map((grip) => JSON.stringify(grip)));

@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { z } from "zod";
+import { parseJson } from "../../src/boundary/json";
 import { SECRET_POSITION_MODELS } from "../../src/data/secretLeague/secretRosters";
 
 type Sockets = Record<string, number[]>;
@@ -24,30 +26,62 @@ interface Manifest {
 
 const elements = "src/game/elements";
 const presentation = "src/game/presentation";
-const read = <T>(path: string): T => JSON.parse(fs.readFileSync(path, "utf8")) as T;
-const manifest = read<Manifest>(`${presentation}/spriteManifest.json`);
-const landings = read<Record<string, unknown>>(`${presentation}/groundContact.json`);
+const socketsSchema = z.record(z.string(), z.array(z.number()));
+const stringArraySchema = z.string().array();
+const gripFilesSchema = z.record(z.string(), socketsSchema);
+const optionPairSchema = z.tuple([z.string(), z.string()]);
+const layeredOptionSchema = z.tuple([z.string(), z.string(), optionPairSchema.array()]);
+const layeredOptionsSchema = layeredOptionSchema.array();
+const bodySchema = z.record(z.string(), stringArraySchema);
+const positionModelsSchema = z.record(z.string(), z.string());
+const positionsSchema = z.record(z.string(), positionModelsSchema);
+const paletteSchema = z.union([
+  z.literal("smooth"),
+  z.looseObject({ prefinished: z.boolean().exactOptional() }),
+]);
+const layeredSchema = z.looseObject({
+  density: z.number(),
+  options: layeredOptionsSchema,
+  bodies: bodySchema,
+  palette: paletteSchema,
+}).exactOptional();
+const modelSchema = z.looseObject({
+  frame: z.number(),
+  anchor: z.tuple([z.number(), z.number()]),
+  animations: z.record(z.string(), z.number()),
+  layered: layeredSchema,
+});
+const manifestSchema: z.ZodType<Manifest> = z.looseObject({
+  models: z.record(z.string(), modelSchema),
+  positions: positionsSchema,
+});
+const read = <Value>(file: string, schema: z.ZodType<Value>): Value =>
+  parseJson(fs.readFileSync(file, "utf8"), schema);
+const manifest = read(`${presentation}/spriteManifest.json`, manifestSchema);
+const landings = read(`${presentation}/groundContact.json`, z.record(z.string(), z.unknown()));
 
 const snake = (name: string) => name.replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 const MODEL_OF: Record<string, string> = { skullback: "skullback_spider" };
+const tenths = (values: number[]) => values.map((value) => Math.round(value * 10));
 
 function grips(): Record<string, Sockets> {
   const files = fs.readdirSync(elements);
   const many = files.filter((file) => file.endsWith("Grips.json"));
   const single = files.filter((file) => file.endsWith("Grip.json"));
-  return Object.assign(
-    {},
-    ...many.map((file) => read(`${elements}/${file}`)),
-    ...single.map((file) => {
-      const name = file.replace("Grip.json", "");
-      return { [MODEL_OF[name] ?? snake(name)]: read(`${elements}/${file}`) };
-    })
-  ) as Record<string, Sockets>;
+  const found: Record<string, Sockets> = {};
+  for (const file of many) {
+    const gripsByModel = read(`${elements}/${file}`, gripFilesSchema);
+    Object.assign(found, gripsByModel);
+  }
+  for (const file of single) {
+    const name = file.replace("Grip.json", "");
+    found[MODEL_OF[name] ?? snake(name)] = read(`${elements}/${file}`, socketsSchema);
+  }
+  return found;
 }
 
 function steps(sockets: Sockets | undefined) {
-  if (!sockets) return undefined;
-  const tenths = (values: number[]) => values.map((value) => Math.round(value * 10));
+  if (!sockets) return;
   return Object.fromEntries(
     Object.entries(sockets).map(([clip, values]) => {
       const all = tenths(values);
@@ -64,8 +98,10 @@ function idleFps(palette: "smooth" | Palette): number {
 function landingsOf(model: string) {
   const found: Record<string, Record<string, unknown>> = {};
   for (const [key, landing] of Object.entries(landings)) {
-    const [owner, body, clip] = key.split("/") as [string, string, string];
-    if (owner === model) (found[body] ??= {})[clip] = landing;
+    const [owner, body, clip] = key.split("/", 3);
+    if (owner !== model) continue;
+    if (!body || !clip) throw new TypeError(`Invalid ground contact key ${key}`);
+    (found[body] ??= {})[clip] = landing;
   }
   return found;
 }
@@ -86,7 +122,7 @@ const lines = Object.entries(manifest.models).flatMap(([model, art]) => {
     grips: steps(known[model]),
     femaleGrips: steps(known[`${model}/f`]),
   };
-  return [`${model}\t${JSON.stringify(figure)}`];
+  return `${model}\t${JSON.stringify(figure)}`;
 });
 const positions = Object.fromEntries(
   Object.entries({ ...manifest.positions, ...SECRET_POSITION_MODELS }).map(([roster, models]) => [
