@@ -8,7 +8,6 @@ use coach::{
     rng::CoachRng,
 };
 use domain::{
-    commands::{Command, Move},
     engine::Engine,
     game::Match,
     ids::TeamId,
@@ -76,16 +75,6 @@ fn kicking_team(game: &Match) -> Option<TeamId> {
     teams.find(|team| Some(*team) != game.active_team)
 }
 
-fn routed(command: &Command, path: Option<&Vec<domain::commands::MoveStep>>) -> Command {
-    match (command, path) {
-        (Command::Move(walk), Some(path)) => Command::Move(Move {
-            path: path.clone(),
-            ..walk.clone()
-        }),
-        _ => command.clone(),
-    }
-}
-
 impl Seat {
     fn point(&self) -> DecisionPoint {
         let game = &self.engine.game;
@@ -125,7 +114,7 @@ impl Seat {
         let names = game.names();
         let commands = candidate
             .commands()
-            .map(|command| routed(command, choice.path.as_ref()).to_json(&names))
+            .map(|command| choice.routed(command).to_json(&names))
             .collect();
         let told = Record::from([
             ("teamId".to_owned(), point.team.to_json(&names)),
