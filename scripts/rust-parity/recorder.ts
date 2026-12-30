@@ -5,6 +5,7 @@ import { HeadlessGame, tick } from "../../src/headless/HeadlessGame";
 import type { MatchSave } from "../../src/headless/serialization";
 import { restoreEngine } from "../../src/network/LockstepSession";
 import { applyScenario } from "../../src/game/applyScenario";
+import { getDriveEffects } from "../../src/game/kickoff/driveEffects";
 import type { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
 import { type MatchFormat, activateStateFormat, withMatchFormat } from "../../src/game/variants/activeMatch";
 import type { MatchType } from "../../src/game/variants/gameTypes";
@@ -75,7 +76,9 @@ function scenarioState(start: Start, scenario: Scenario): GameState {
   const [home, away] = seatedTeams(start.teams);
   if (start.gameType === undefined || start.venue === undefined) return applyScenario(scenario, home, away);
   const format = { gameType: start.gameType, venue: start.venue } as MatchFormat;
-  return { ...withMatchFormat(format, () => applyScenario(scenario, home, away)), ...format };
+  const state = { ...withMatchFormat(format, () => applyScenario(scenario, home, away)), ...format };
+  getDriveEffects(state);
+  return state;
 }
 
 function openingState(start: Start): GameState {
@@ -247,8 +250,8 @@ function stateParts(game: HeadlessGame) {
 
 const NOT_AT_REST = "-";
 
-function restingSum(game: HeadlessGame): string {
-  return game.isAtRest() ? fnv1a(canonical({ ...(matchSaveOf(game) as object), savedAt: 0 })) : NOT_AT_REST;
+function restingSave(game: HeadlessGame): object | undefined {
+  return game.isAtRest() ? { ...(matchSaveOf(game) as object), savedAt: 0 } : undefined;
 }
 
 async function legalSum(game: HeadlessGame): Promise<string> {
@@ -297,6 +300,7 @@ export class Recorder {
     }
     const sent = this.sent.splice(0);
     const events = EVENTLESS.has(entry.do) ? [] : sent;
+    const saved = restingSave(game);
     this.lines.push(
       JSON.stringify({
         ...(entry.do !== undefined && { do: entry.do }),
@@ -306,10 +310,10 @@ export class Recorder {
         s: stateChecksum(game),
         e: fnv1a(canonical(events)),
         l: await legalSum(game),
-        m: restingSum(game),
+        m: saved === undefined ? NOT_AT_REST : fnv1a(canonical(saved)),
         ...(game.isSuspended() && { u: true }),
         ...(entry.d !== undefined && { d: entry.d }),
-        ...(this.full && { state: stateParts(game), events }),
+        ...(this.full && { state: stateParts(game), saved, events }),
       })
     );
     return refusal;

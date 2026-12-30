@@ -217,7 +217,10 @@ function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
   activateMatchFormat(scene.format);
   const kicking = rng.pick(["team1", "team2"] as const);
   const teams = ["team1", "team2"].map((id) => wildTeam(rng, id, (roster) => createLineupTeam(roster, id, 0xcc0000)));
-  for (const team of teams) delete team.club;
+  for (const team of teams) {
+    delete team.club;
+    delete team.advancementMode;
+  }
   const rosters = { team1: RosterName.HUMAN, team2: RosterName.HUMAN };
   const scenario = playgroundScenario({ scene, kicking, rosters, players: null });
   const landing = playgroundLanding(scenario, kicking);
@@ -319,13 +322,21 @@ const RELOAD_SHARE = 0.03;
 const RELOAD_QUESTION_SHARE = 0.25;
 const QUESTION_SHARE = 0.04;
 
+function mayReloadQuestion(game: HeadlessGame): boolean {
+  const { gameService, teams } = game.ctx;
+  const { kick } = gameService.getState();
+  const isKickInFlight = kick !== undefined && kick.stage !== "landed";
+  const isLatched = gameService.captureTurnManagerState().turnoverInProgress;
+  return game.pendingDecision()?.type === "apothecary" && teams.length === 2 && !isLatched && !isKickInFlight;
+}
+
 function interlude(game: HeadlessGame, rng: CoachRng): Entry | null {
-  const isTurnover = game.ctx.gameService.captureTurnManagerState().turnoverInProgress;
-  const isAsked = game.pendingDecision()?.type === "apothecary" && !isTurnover;
+  const isAsked = mayReloadQuestion(game);
   if (isAsked && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
   if (rng.next() < QUESTION_SHARE) return questionLine(game, rng);
   if (!game.isAtRest() || rng.next() >= RELOAD_SHARE) return null;
-  return rng.int(2) === 0 ? { do: "reload", c: matchSaveOf(game) } : { do: "resync", c: onlineStateOf(game) };
+  const isOnlineMatch = game.ctx.teams.length === 2 && rng.int(2) === 0;
+  return isOnlineMatch ? { do: "resync", c: onlineStateOf(game) } : { do: "reload", c: matchSaveOf(game) };
 }
 
 function interrupted(coach: Coach, tape: Tape, rng: CoachRng): Coach {
