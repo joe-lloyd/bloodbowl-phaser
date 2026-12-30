@@ -109,6 +109,13 @@ export function subscribeCrowdPunch(scene: GameScene): void {
     const teamId = scene.gameService.getPlayerById(push.playerId)?.teamId;
     if (teamId !== undefined) scene.dugouts.get(teamId)?.inCrowd.add(push.playerId);
   });
+  scene.subscribe(GameEventNames.PlayerStatusChanged, (player) => {
+    if (!scene.dugouts.get(player.teamId)?.inCrowd.has(player.id)) return;
+    const settled = DiceWatch.shared(scene.eventBus)
+      .landed()
+      .then(() => scene.playerSprites.get(player.id)?.motion);
+    scene.reconcilePlayerLocation(player.id, { kind: "status", settled });
+  });
   scene.subscribe(GameEventNames.CrowdAttacks, ({ playerId, presentationId }) => {
     const push = pushes.get(playerId);
     pushes.delete(playerId);
