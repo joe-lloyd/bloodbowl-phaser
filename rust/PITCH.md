@@ -212,6 +212,25 @@ The solver advances at 120 Hz with gravity, angular motion, friction, restitutio
 
 Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The default Phaser route loads Cannon on demand.
 
+### Measuring a throw
+
+After building the browser files, run `node --import tsx scripts/rust-parity/tray.mjs` on a test machine. This times 100 throws per group in each simulator and checks the final pose against the mesh normals. Rust uses visual seeds 0 through 99. Cannon uses its usual random launches. Both runs use the same groups of dice with independent trajectories. Timing includes decoding the Rust poses and excludes drawing and sound.
+
+Median milliseconds per throw on the daily driver with Node 24, 30 December 2026.
+
+| Dice | Rust in WebAssembly | Cannon |
+| --- | ---: | ---: |
+| One D6 | 0.11 | 0.82 |
+| One D8 | 0.11 | 0.79 |
+| One D16 | 0.17 | 1.74 |
+| Two D6s | 0.22 | 1.55 |
+| Three block dice | 0.38 | 2.46 |
+| D6, D8 and D16 | 0.62 | 3.69 |
+| Six D6s | 1.17 | 7.17 |
+| Two each of D6, D8 and D16 | 2.36 | 12.88 |
+
+In a separate Chromium run, all 1,260 throws settled on the same top faces that Three.js read from their final poses. Median time including decoding was 0.3 ms. The 95th percentile was 2.6 ms and the slowest throw took 26.4 ms. In a live weather roll the page called `Host.throwTray` once. The browser also selected the middle die correctly in both a mixed throw and a three-block-dice throw.
+
 ## Classic model colours
 
 `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.
