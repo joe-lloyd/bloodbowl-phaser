@@ -335,6 +335,24 @@ fn a_sprite_in_a_turned_container_lands_where_phaser_puts_it() {
 }
 
 #[test]
+fn flattening_an_odd_sized_image_keeps_its_texels_on_whole_pixels() {
+    let stage = stage();
+    let page = stage.new_page((3171, 2225), Filter::Nearest);
+    let texture = stage.add_texture("ground", TextureInfo::image(page));
+    let root = stage.container(stage.world());
+    let image = stage.image(root, texture);
+    stage.set_origin(image, 0.0, 0.0);
+    stage.set_position(image, -1351.0, -1115.0);
+    let area = Rect::new(Point::new(-1351.0, -1115.0), Size::new(3171.0, 2225.0));
+    let (flattened, _) = stage.flatten(root, area);
+    let layers = stage.take_flattenings();
+    assert_eq!(layers[0].page, flattened);
+    let vertices = corners(&layers[0].frame);
+    assert_eq!(vertices[0], "0.00 0.00 0.000 0.000");
+    assert_eq!(vertices[2], "3171.00 2225.00 1.000 1.000");
+}
+
+#[test]
 fn colors_are_multiplied_by_the_alpha_of_every_parent() {
     let stage = stage();
     let texture = stage.add_texture("player", picture(&stage));

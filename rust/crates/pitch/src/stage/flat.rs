@@ -17,7 +17,7 @@ impl Stage {
         let view = Rect::new(Point::default(), Size::new(area.width, area.height));
         let mut eye = Eye::new(node, view);
         eye.is_rounding = false;
-        eye.scroll = Point::new(area.x, area.y);
+        eye.scroll = eye.matrix().apply(Point::new(area.x, area.y));
         let done = Moment::new();
         let page = self.change(|world| {
             let [width, height] =
