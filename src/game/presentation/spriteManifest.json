@@ -71822,6 +71822,189 @@
    },
    "ppu": 25
   },
+  "nuln_blunderbuss": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "f": [
+      "base"
+     ],
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ],
+       [
+        "f",
+        "Female"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "nuln_catcher": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "f": [
+      "base"
+     ],
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ],
+       [
+        "f",
+        "Female"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "nuln_lineman": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "f": [
+      "base"
+     ],
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ],
+       [
+        "f",
+        "Female"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "nuln_pigeon_bomber": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "nuln_steam_tank": {
+   "anchor": [
+    192,
+    240
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "run": 20
+   },
+   "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
   "nurgled_great_unclean_one": {
    "anchor": [
     256,
@@ -80486,6 +80669,154 @@
     "run": 20
    },
    "frame": 384,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "savage_orc_blitzer": {
+   "anchor": [
+    256,
+    320
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 512,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "savage_orc_blocker": {
+   "anchor": [
+    256,
+    320
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 512,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "savage_orc_lineman": {
+   "anchor": [
+    256,
+    320
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 512,
+   "layered": {
+    "bodies": {
+     "f": [
+      "base"
+     ],
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [
+     [
+      "body",
+      "Body",
+      [
+       [
+        "m",
+        "Male"
+       ],
+       [
+        "f",
+        "Female"
+       ]
+      ]
+     ]
+    ],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "savage_river_troll": {
+   "anchor": [
+    256,
+    320
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 512,
+   "layered": {
+    "bodies": {
+     "m": [
+      "base"
+     ]
+    },
+    "density": 2,
+    "options": [],
+    "palette": "smooth"
+   },
+   "ppu": 25
+  },
+  "savage_troglodyte": {
+   "anchor": [
+    256,
+    320
+   ],
+   "animations": {
+    "block": 16,
+    "cheer": 21,
+    "fall": 16,
+    "idle": 78,
+    "pass": 18,
+    "run": 20
+   },
+   "frame": 512,
    "layered": {
     "bodies": {
      "m": [

@@ -1,4 +1,4 @@
-import { ballGrip, careerModels } from "./ballGrip";
+import { ballGrip, PASS_GRIP_MODELS } from "./ballGrip";
 import { dodgeImpact } from "./dodgeImpact";
 import { BallTrail } from "./BallTrail";
 import { LEAN, STEP_MS, leanStep, returnStep } from "./stride";
@@ -43,22 +43,6 @@ const FPS: Record<Exclude<Animation, "idle">, number> = {
 };
 
 const PASS_RELEASE_FRAME = 8;
-const PASS_GRIP_MODELS = new Set([
-  "bhagar_bone_giant", "bhagar_bone_giant_catcher", ...careerModels, "clan_mordkin_warp_runners", "dryad_oak", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
-  "elementalair_earth", "elementalair_water", "elementalair_fire", "elementalair_incarnate",
-  "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
-  "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
-  "elementalwater_water", "elementalwater_earth", "elementalwater_fire", "elementalwater_air", "elementalwater_incarnate",
-  "engineers_ballzooka", "engineers_bombardier", "engineers_engineer", "engineers_kicker", "engineers_runner",
-  "eonir_kithband", "eonir_strider", "eonir_treekin", "ethereal_banshee", "ethereal_cairn_wraith", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa", "isha_sister", "isha_naiad", "great_sylph", "sprite",
-  "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
-  "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
-  "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk", "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
-  "nurgled_nurgling", "nurgled_plaguebearer", "nurgled_great_unclean_one",
-  "rasetra_kroq_ra", "rasetra_skeleton", "rasetra_throw_ra", "saurus_skeleton", "slann_frog_blitzer", "slann_frog_catcher", "slann_kroxigor", "slann_lineman",
-  "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
-  "von_carstein_thrall", "von_carstein_vampire", "werewolf_lineman", "werewolf_raker",
-]);
 const ONE_SHOT: ReadonlySet<Animation> = new Set(["fall", "block", "pass"]);
 
 const CHEER_JUMPS = 3;
