@@ -101,7 +101,7 @@ fn unpacked(file: &Path) -> Result<String, String> {
     String::from_utf8(output.stdout).map_err(told(file))
 }
 
-fn text_of(file: &Path) -> Result<String, String> {
+pub fn text_of(file: &Path) -> Result<String, String> {
     if file.extension().is_some_and(|extension| extension == "gz") {
         return unpacked(file);
     }

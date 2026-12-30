@@ -42,7 +42,10 @@ struct NoLetters;
 
 impl Fonts for NoLetters {
     fn height(&self, _font: &Font) -> FontHeight {
-        FontHeight { ascent: 0.0, descent: 0.0 }
+        FontHeight {
+            ascent: 0.0,
+            descent: 0.0,
+        }
     }
 
     fn width(&self, _font: &Font, _text: &str) -> f64 {
@@ -99,7 +102,13 @@ fn step_text(step: RouteStep) -> String {
 }
 
 fn roll_text(roll: RouteRoll) -> String {
-    format!("{} {} {} {}", roll.kind, roll.target, at(roll.square), u8::from(roll.can_reroll))
+    format!(
+        "{} {} {} {}",
+        roll.kind,
+        roll.target,
+        at(roll.square),
+        u8::from(roll.can_reroll)
+    )
 }
 
 fn rolls_text(rolls: &[RouteRoll]) -> String {
@@ -181,12 +190,18 @@ impl InteractionPitch for Sketch {
 
     fn draw_movement_path(&self, path: &[RouteStep], rolls: &[RouteRoll], movement_left: i32) {
         let path = joined(path.iter().copied().map(step_text));
-        self.draw(format!("path {path} | {} | {movement_left}", rolls_text(rolls)));
+        self.draw(format!(
+            "path {path} | {} | {movement_left}",
+            rolls_text(rolls)
+        ));
     }
 
     fn draw_jump_targets(&self, fan: &JumpFan) {
         let landings = fan.landings.iter();
-        let landings = joined(landings.map(|landing| format!("{}({})", at(landing.square), rolls_text(&landing.rolls))));
+        let landings = joined(
+            landings
+                .map(|landing| format!("{}({})", at(landing.square), rolls_text(&landing.rolls))),
+        );
         let hovered = fan.hovered.map_or_else(|| "-".to_owned(), at);
         self.draw(format!("jump {} | {landings} | {hovered}", at(fan.from)));
     }
@@ -204,7 +219,9 @@ impl InteractionPitch for Sketch {
     }
 
     fn draw_pass_zones(&self, zones: &[(Square, PassType)]) {
-        let zones = zones.iter().map(|(square, kind)| format!("{}:{kind}", at(*square)));
+        let zones = zones
+            .iter()
+            .map(|(square, kind)| format!("{}:{kind}", at(*square)));
         self.draw(format!("reach {}", joined(zones)));
     }
 
@@ -213,12 +230,25 @@ impl InteractionPitch for Sketch {
         self.draw(format!("throw {} {} {kind}", at(from), at(to)));
     }
 
-    fn draw_intercept_zone(&self, (from, to): (Square, Square), zone: &[Square], threats: &[Square]) {
-        self.draw(format!("band {} {} | {} | {}", at(from), at(to), all(zone), all(threats)));
+    fn draw_intercept_zone(
+        &self,
+        (from, to): (Square, Square),
+        zone: &[Square],
+        threats: &[Square],
+    ) {
+        self.draw(format!(
+            "band {} {} | {} | {}",
+            at(from),
+            at(to),
+            all(zone),
+            all(threats)
+        ));
     }
 
     fn draw_interception_rolls(&self, rolls: &[(Square, i32)]) {
-        let rolls = rolls.iter().map(|(square, target)| format!("{} {target}", at(*square)));
+        let rolls = rolls
+            .iter()
+            .map(|(square, target)| format!("{} {target}", at(*square)));
         self.draw(format!("cuts {}", joined(rolls)));
     }
 
@@ -273,13 +303,20 @@ fn without(json: Json, key: &str) -> Json {
 
 fn shortened(event: &Event, names: &Names) -> Json {
     if let Event::PlayerSelected(selected) = event {
-        return selected.player.as_ref().map(|player| player.id).to_json(names);
+        return selected
+            .player
+            .as_ref()
+            .map(|player| player.id)
+            .to_json(names);
     }
     if let Event::BlockDialog(dialog) = event {
         return Json::Record(Record::from([
             ("attackerId".to_owned(), dialog.attacker.to_json(names)),
             ("defenderId".to_owned(), dialog.defender.to_json(names)),
-            ("dice".to_owned(), Json::Whole(dialog.analysis.dice_count.into())),
+            (
+                "dice".to_owned(),
+                Json::Whole(dialog.analysis.dice_count.into()),
+            ),
             ("uphill".to_owned(), Json::Flag(dialog.analysis.is_uphill)),
         ]));
     }
@@ -330,7 +367,10 @@ impl Picture {
 
     fn draw(&mut self, line: &str) -> Option<String> {
         let mut words = line.split(' ');
-        let (word, second) = (words.next().unwrap_or_default(), words.next().unwrap_or_default());
+        let (word, second) = (
+            words.next().unwrap_or_default(),
+            words.next().unwrap_or_default(),
+        );
         match word {
             "clear" => self.clear(second),
             "light" => {
@@ -347,7 +387,7 @@ impl Picture {
             "tell" if LASTING.contains(&second) => {
                 self.shown.insert(second.to_owned(), line.to_owned());
             }
-            "tell" => return Some(line.to_owned()).filter(|_| !PASSING.contains(&second)),
+            "tell" => return (!PASSING.contains(&second)).then(|| line.to_owned()),
             _ => {
                 self.clear(if word == "path" { "path" } else { "" });
                 self.shown.insert(word.to_owned(), line.to_owned());
@@ -359,7 +399,11 @@ impl Picture {
     fn after(&mut self, lines: &[String]) -> Vec<String> {
         let mut once: Vec<String> = lines.iter().filter_map(|line| self.draw(line)).collect();
         once.sort();
-        if self.shown.get("playerSelected").is_some_and(|line| line.ends_with(" null")) {
+        if self
+            .shown
+            .get("playerSelected")
+            .is_some_and(|line| line.ends_with(" null"))
+        {
             self.shown.remove("ui:updateActionSteps");
         }
         let mut shown: Vec<String> = self.shown.values().cloned().collect();
@@ -377,16 +421,27 @@ struct Hands {
 }
 
 fn number_at(input: &Json, place: usize) -> Result<i32, String> {
-    let number = input.list().and_then(|words| words.get(place)).and_then(Json::whole);
-    number.and_then(|number| i32::try_from(number).ok()).ok_or_else(|| format!("no number in {input:?}"))
+    let number = input
+        .list()
+        .and_then(|words| words.get(place))
+        .and_then(Json::whole);
+    number
+        .and_then(|number| i32::try_from(number).ok())
+        .ok_or_else(|| format!("no number in {input:?}"))
 }
 
 fn point_of(input: &Json) -> Result<Point, String> {
-    Ok(grid_to_pixel(Square::of(number_at(input, 1)?, number_at(input, 2)?)))
+    Ok(grid_to_pixel(Square::of(
+        number_at(input, 1)?,
+        number_at(input, 2)?,
+    )))
 }
 
 fn word_at(input: &Json, place: usize) -> Result<&str, String> {
-    let word = input.list().and_then(|words| words.get(place)).and_then(Json::text);
+    let word = input
+        .list()
+        .and_then(|words| words.get(place))
+        .and_then(Json::text);
     word.ok_or_else(|| format!("no word in {input:?}"))
 }
 
@@ -396,18 +451,37 @@ fn is_quick(input: &Json) -> Result<bool, String> {
 
 impl Hands {
     fn new(save: &Json) -> Result<Self, String> {
-        let game = restore(save, Rulebook { calls: &CALLS, library: library() })?;
+        let game = restore(
+            save,
+            Rulebook {
+                calls: &CALLS,
+                library: library(),
+            },
+        )?;
         let (names, is_lit) = (game.names(), kickoff_turn_of(&game).is_none());
         let show = Show::new(Setting {
             stage: Stage::new(Rc::new(NoLetters), Size::new(1000.0, 800.0)),
-            engine: Engine::new(Match { voice: Voice::Showing, ..game }),
+            engine: Engine::new(Match {
+                voice: Voice::Showing,
+                ..game
+            }),
             files: Rc::new(NoFiles),
             seed: 1,
         });
         show.playback().set_pace(Pace::Skipped);
         let lines = Lines::default();
-        let sketch = || Sketch { lines: Rc::clone(&lines), names: names.clone(), is_lit };
-        let interaction = Interaction::on(&show, Ports { pitch: Rc::new(sketch()), scene: Rc::new(sketch()) });
+        let sketch = || Sketch {
+            lines: Rc::clone(&lines),
+            names: names.clone(),
+            is_lit,
+        };
+        let interaction = Interaction::on(
+            &show,
+            Ports {
+                pitch: Rc::new(sketch()),
+                scene: Rc::new(sketch()),
+            },
+        );
         show.playback().start();
         show.step(0.0);
         lines.take();
@@ -415,23 +489,38 @@ impl Hands {
         show.set_page(move |event| {
             if TOLD.contains(&event.name()) {
                 let data = canonical(&shortened(event, &known));
-                diary.borrow_mut().push(format!("tell {} {data}", event.name()));
+                diary
+                    .borrow_mut()
+                    .push(format!("tell {} {data}", event.name()));
             }
         });
-        Ok(Self { show, interaction, lines, names })
+        Ok(Self {
+            show,
+            interaction,
+            lines,
+            names,
+        })
     }
 
     fn send(&self, input: &Json) -> Result<(), String> {
-        let data = input.list().and_then(|words| words.get(2)).unwrap_or(&Json::Null);
+        let data = input
+            .list()
+            .and_then(|words| words.get(2))
+            .unwrap_or(&Json::Null);
         let name = word_at(input, 1)?;
-        let event = Event::read((name, data), &self.names)?.ok_or_else(|| format!("no event {name}"))?;
+        let event =
+            Event::read((name, data), &self.names)?.ok_or_else(|| format!("no event {name}"))?;
         self.show.tell(&event);
         Ok(())
     }
 
     fn command(&self, input: &Json) -> Result<(), String> {
-        let command = input.list().and_then(|words| words.get(1)).unwrap_or(&Json::Null);
-        self.show.command(&Command::from_json(command, &self.names)?);
+        let command = input
+            .list()
+            .and_then(|words| words.get(1))
+            .unwrap_or(&Json::Null);
+        self.show
+            .command(&Command::from_json(command, &self.names)?);
         Ok(())
     }
 
@@ -467,11 +556,22 @@ impl Hands {
 
 fn first_difference(wanted: &[&str], found: &[String]) -> String {
     let count = wanted.len().max(found.len());
-    let line = |place: usize| (wanted.get(place).copied(), found.get(place).map(String::as_str));
-    let differs = (0..count).map(|place| (place, line(place))).find(|(_, (one, other))| one != other);
+    let line = |place: usize| {
+        (
+            wanted.get(place).copied(),
+            found.get(place).map(String::as_str),
+        )
+    };
+    let differs = (0..count)
+        .map(|place| (place, line(place)))
+        .find(|(_, (one, other))| one != other);
     differs.map_or_default(|(place, (one, other))| {
         let missing = "(nothing)";
-        format!("line {place}\n  ts   {}\n  rust {}", one.unwrap_or(missing), other.unwrap_or(missing))
+        format!(
+            "line {place}\n  ts   {}\n  rust {}",
+            one.unwrap_or(missing),
+            other.unwrap_or(missing)
+        )
     })
 }
 
@@ -520,11 +620,18 @@ impl Board<'_> {
     }
 
     fn tell(&self, (place, input): (usize, &Json), (key, lines): (&str, &[String])) {
-        let command = self.json.get("at").and_then(Json::whole).unwrap_or_default();
+        let command = self
+            .json
+            .get("at")
+            .and_then(Json::whole)
+            .unwrap_or_default();
         let wanted = texts_at(self.json, key, place);
         let what = wanted.map_or_default(|wanted| first_difference(&wanted, lines));
         let input = canonical(input);
-        say(&format!("DIFFERENT {} command {command} input {place} {input} {key}: {what}", self.name));
+        say(&format!(
+            "DIFFERENT {} command {command} input {place} {input} {key}: {what}",
+            self.name
+        ));
     }
 
     fn tell_both(&self, place: usize, lines: &[String]) {
@@ -536,23 +643,33 @@ impl Board<'_> {
         }
     }
 
+    fn matches_input(
+        &self,
+        tally: &mut Tally,
+        (place, is_quick): (usize, bool),
+        (lines, settled): (&[String], &[String]),
+    ) -> bool {
+        let count = if self.is_same("sums", place, lines) {
+            &mut tally.exact
+        } else if !is_quick && self.is_same("settled", place, settled) {
+            &mut tally.settled
+        } else if self.is_same_question(place, lines) {
+            &mut tally.asked
+        } else {
+            return false;
+        };
+        *count = count.saturating_add(1);
+        true
+    }
+
     fn compare(&self, tally: &mut Tally) -> Result<(), String> {
         let hands = Hands::new(self.json.get("save").ok_or("no save")?)?;
         let mut picture = Picture::default();
         for (place, input) in self.list("inputs")?.iter().enumerate() {
             let lines = hands.put(input)?;
             let settled = picture.after(&lines);
-            if self.is_same("sums", place, &lines) {
-                tally.exact = tally.exact.saturating_add(1);
-                continue;
-            }
             let is_quick = is_quick(input)?;
-            if !is_quick && self.is_same("settled", place, &settled) {
-                tally.settled = tally.settled.saturating_add(1);
-                continue;
-            }
-            if self.is_same_question(place, &lines) {
-                tally.asked = tally.asked.saturating_add(1);
+            if self.matches_input(tally, (place, is_quick), (&lines, &settled)) {
                 continue;
             }
             if self.flag_at("races", place) {
@@ -560,7 +677,11 @@ impl Board<'_> {
                 break;
             }
             tally.different = tally.different.saturating_add(1);
-            let shown = if is_quick { ("logs", lines.as_slice()) } else { ("pictures", settled.as_slice()) };
+            let shown = if is_quick {
+                ("logs", lines.as_slice())
+            } else {
+                ("pictures", settled.as_slice())
+            };
             self.tell((place, input), shown);
             self.tell_both(place, &lines);
             break;
@@ -571,10 +692,16 @@ impl Board<'_> {
 }
 
 fn compare_file(file: &Path, tally: &mut Tally) -> Result<(), String> {
-    let name = file.file_stem().map_or_default(|name| name.to_string_lossy().into_owned());
+    let name = file
+        .file_stem()
+        .map_or_default(|name| name.to_string_lossy().into_owned());
     for json in read_lines(file)? {
         tally.boards = tally.boards.saturating_add(1);
-        Board { name: &name, json: &json }.compare(tally)?;
+        Board {
+            name: &name,
+            json: &json,
+        }
+        .compare(tally)?;
     }
     Ok(())
 }
@@ -588,9 +715,20 @@ pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
             is_broken = true;
         }
     }
-    let Tally { boards, exact, settled, asked, raced, different } = tally;
+    let Tally {
+        boards,
+        exact,
+        settled,
+        asked,
+        raced,
+        different,
+    } = tally;
     say(&format!(
         "{boards} boards: {exact} inputs the same line for line, {settled} the same once the engine rests, {asked} the same state while it asks, {raced} boards end where TypeScript moves before its engine is done, {different} boards differ"
     ));
-    if different == 0 && raced == 0 && !is_broken { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    if different == 0 && raced == 0 && !is_broken {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }
