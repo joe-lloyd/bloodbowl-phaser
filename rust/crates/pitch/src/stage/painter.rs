@@ -159,10 +159,10 @@ impl Brush<'_> {
     }
 
     fn placed(&self, body: &Body, scale: Point, (above, inside): (&Above, &Above)) -> Matrix {
-        let at = if self.eye.is_rounding {
-            Point::new(floor(body.at.x), floor(body.at.y))
-        } else {
-            body.at
+        let at = match (self.eye.is_rounding, body.parent) {
+            (false, _) => body.at,
+            (true, Some(parent)) if parent == self.eye.root => self.eye.on_pixel(body.at),
+            (true, _) => Point::new(floor(body.at.x), floor(body.at.y)),
         };
         let local = Matrix::placed(&Place {
             at,

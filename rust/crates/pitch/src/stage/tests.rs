@@ -369,6 +369,25 @@ fn a_fitted_stadium_uses_the_same_vertex_positions_as_phaser() {
 }
 
 #[test]
+fn a_world_label_snaps_to_stadium_pixels_and_a_child_label_to_local_pixels() {
+    let stage = stage();
+    let camera = stage.camera();
+    camera.set_rounding(true);
+    camera.set_pixel_origin(Point::new(-100.25, -20.25));
+    camera.set_zoom(0.5);
+    let title = stage.text(stage.world(), "Crew", &TextStyle::default());
+    let holder = stage.container(stage.world());
+    let child = stage.text(holder, "Coach", &TextStyle::default());
+    for label in [title, child] {
+        stage.set_position(label, 200.8, 150.8);
+    }
+    stage.step(TICK);
+    let vertices = corners(&stage.frame().unwrap());
+    assert_eq!(vertices[0], "200.50 150.50 0.000 0.000");
+    assert_eq!(vertices[6], "200.12 150.12 0.000 0.000");
+}
+
+#[test]
 fn flattening_an_odd_sized_image_keeps_its_texels_on_whole_pixels() {
     let stage = stage();
     let page = stage.new_page((3171, 2225), Filter::Nearest);

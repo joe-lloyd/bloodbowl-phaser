@@ -319,10 +319,14 @@ impl Eye {
         }
     }
 
+    pub(super) fn on_pixel(&self, at: Point) -> Point {
+        let Point { x, y } = self.pixel_origin;
+        Point::new(floor(at.x - x) + x, floor(at.y - y) + y)
+    }
+
     fn settle(&mut self) {
         if self.is_rounding {
-            let Point { x, y } = self.pixel_origin;
-            self.scroll = Point::new(floor(self.scroll.x - x) + x, floor(self.scroll.y - y) + y);
+            self.scroll = self.on_pixel(self.scroll);
         }
         self.scroll = self.inside(self.scroll);
     }
