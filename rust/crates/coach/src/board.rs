@@ -23,7 +23,7 @@ use crate::{
     cells::{Cells, Key, Rows, key},
     desk::{Desk, Ground},
     helpers::Helpers,
-    zones::{Zones, marks_of},
+    zones::{Marks, Zones, marks_of},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +108,7 @@ pub struct Board<'a> {
     pub memo: Drawer,
     everyone: Rc<[FieldPlayer]>,
     our_count: usize,
-    marks: Rc<Cells<u8>>,
+    marks: Rc<Marks>,
     occupant: Cells<u8>,
     zones: OnceCell<Rc<Zones>>,
     helpers: OnceCell<Rc<Helpers>>,
@@ -258,7 +258,7 @@ impl Board<'_> {
     pub fn with_less_marks_near(&self, at: Square) -> Self {
         let mut marks = (*self.marks).clone();
         for near in self.ground.open.near(key(at)) {
-            marks.put(near, marks.at(near).wrapping_sub(1));
+            marks.take_one(near);
         }
         Self { marks: Rc::new(marks), zones: OnceCell::new(), ..self.clone() }
     }

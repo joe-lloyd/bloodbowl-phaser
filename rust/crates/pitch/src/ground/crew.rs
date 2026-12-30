@@ -50,7 +50,7 @@ const fn art(model: &'static str, (frame, x, y): (f64, f64, f64), beats: (u32, u
     }
 }
 
-const CREW: [CrewArt; 16] = [
+const CREW: [CrewArt; 17] = [
     art("sideline_apothecary", (98.0, 49.0, 81.0), (63, 75)),
     art("sideline_cheerleader", (126.0, 63.0, 116.0), (54, 90)),
     art("sideline_coach", (94.0, 47.0, 78.0), (60, 72)),
@@ -67,6 +67,7 @@ const CREW: [CrewArt; 16] = [
     art("sideline_fan_orcs_1", (106.0, 53.0, 94.0), (63, 75)),
     art("sideline_fan_orcs_2", (110.0, 55.0, 99.0), (63, 75)),
     art("sideline_medic", (178.0, 89.0, 116.0), (1, 0)),
+    art("sideline_medic_1", (174.0, 87.0, 112.0), (1, 0)),
 ];
 
 fn supporters(roster: &str) -> Option<&'static str> {

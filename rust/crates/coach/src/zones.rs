@@ -21,12 +21,44 @@ pub enum Leaving {
     Jump,
 }
 
+#[derive(Clone, Default)]
+pub struct Marks {
+    counts: Cells<u8>,
+    marked: Rows,
+}
+
+impl Marks {
+    #[must_use]
+    pub fn at(&self, cell: Key) -> u8 {
+        self.counts.at(cell)
+    }
+
+    #[must_use]
+    pub const fn marked(&self) -> &Rows {
+        &self.marked
+    }
+
+    pub fn add(&mut self, cell: Key) {
+        self.counts.count(cell);
+        self.marked.insert(cell);
+    }
+
+    pub fn take_one(&mut self, cell: Key) {
+        let left = self.counts.at(cell).wrapping_sub(1);
+        self.counts.put(cell, left);
+        if left == 0 {
+            self.marked.remove(cell);
+        } else {
+            self.marked.insert(cell);
+        }
+    }
+}
+
 pub struct Zones {
-    pub marks: Rc<Cells<u8>>,
+    pub marks: Rc<Marks>,
     pub entering: Cells<i8>,
     pub markers: Cells<u8>,
     pub standing: Cells<u8>,
-    pub marked: Rows,
     pub tails: Rows,
     pub tackled: Rows,
     pub dives: Rows,
@@ -36,11 +68,11 @@ pub struct Zones {
 }
 
 #[must_use]
-pub fn marks_of(ground: &Ground, theirs: &[FieldPlayer]) -> Cells<u8> {
-    let mut marks = Cells::default();
+pub fn marks_of(ground: &Ground, theirs: &[FieldPlayer]) -> Marks {
+    let mut marks = Marks::default();
     for opponent in theirs.iter().filter(|opponent| opponent.has_tackle_zone()) {
         for near in ground.open.near(key(opponent.at)) {
-            marks.count(near);
+            marks.add(near);
         }
     }
     marks
@@ -48,13 +80,12 @@ pub fn marks_of(ground: &Ground, theirs: &[FieldPlayer]) -> Cells<u8> {
 
 impl Zones {
     #[must_use]
-    pub fn of(marks: &Rc<Cells<u8>>, theirs: &[FieldPlayer]) -> Self {
+    pub fn of(marks: &Rc<Marks>, theirs: &[FieldPlayer]) -> Self {
         let mut zones = Self {
             marks: Rc::clone(marks),
-            entering: marks.signed(),
+            entering: marks.counts.signed(),
             markers: Cells::default(),
             standing: Cells::default(),
-            marked: Rows::default(),
             tails: Rows::default(),
             tackled: Rows::default(),
             dives: Rows::default(),
@@ -77,9 +108,6 @@ impl Zones {
         for step in [-33, -32, -31, -1, 1, 31, 32, 33] {
             let near = home.plus(step);
             self.standing.count(near);
-            if self.marks.at(near) > 0 {
-                self.marked.insert(near);
-            }
             if is_titchy {
                 self.entering.put(near, self.entering.at(near).wrapping_sub(1));
             } else {

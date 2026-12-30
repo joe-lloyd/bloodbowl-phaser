@@ -410,7 +410,7 @@ impl Interaction {
     fn mate_throw_refusal(&self, ending: &Ending) -> Option<String> {
         let (game, from) = (ending.game, ending.actor.at);
         let mate = self.picked_mate(game).and_then(|mate| mate.at);
-        if !from.zip(mate).is_some_and(|(from, at)| from.distance(at) <= 1) {
+        if from.zip(mate).is_none_or(|(from, at)| from.distance(at) > 1) {
             return Some("The route has to end next to the team-mate.".into());
         }
         let aim = ending.finish.at;

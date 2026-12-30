@@ -144,7 +144,7 @@ impl Interaction {
         }));
     }
 
-    async fn attack_instead_of_block(self: Rc<Self>, contact: Contact, with: BlockReplacement) {
+    fn attack_instead_of_block(&self, contact: Contact, with: BlockReplacement) {
         let game = self.show.live();
         let pair = game.find(contact.attacker).zip(game.find(contact.target));
         let Some((attacker, target)) = pair else {
@@ -157,8 +157,7 @@ impl Interaction {
                 target.name()
             ));
         }
-        let command = attack(Some(with), contact.attacker, contact.target);
-        self.run_then_deselect(command).await;
+        self.act(&attack(Some(with), contact.attacker, contact.target));
     }
 
     async fn preview_after_roll(&self, contact: Contact) {
@@ -190,7 +189,7 @@ impl Interaction {
         }
         let declared = declaration_of(&game, contact.attacker);
         if let Some(with) = declared.replacement {
-            return self.attack_instead_of_block(contact, with).await;
+            return self.attack_instead_of_block(contact, with);
         }
         if declared.action == Some(Action::Move) {
             return self.notify("Cannot Block during Move action (need Blitz)");

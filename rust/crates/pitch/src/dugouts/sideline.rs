@@ -4,6 +4,7 @@ use core::cell::Cell;
 use domain::{
     events::{Event, RefereeCall},
     ids::{PlayerId, TeamId},
+    state::words::SubPhase,
 };
 
 use super::dugout::{Dugout, Surroundings};
@@ -66,15 +67,21 @@ impl Dugouts {
     }
 
     fn follow_placement(&self) {
-        let team = placing_team(&self.show);
-        let before = self.placing.replace(team);
-        if before != team
-            && let Some(dugout) = before.and_then(|team| self.dugout_of(team))
-        {
-            dugout.close_placement();
-        }
-        if let Some(dugout) = team.and_then(|team| self.dugout_of(team)) {
+        let team = placing_team(&self.show).or(self.placing.get());
+        self.placing.set(team);
+        let Some(dugout) = team.and_then(|team| self.dugout_of(team)) else {
+            return;
+        };
+        let is_setting_up = matches!(
+            self.show.seen().sub_phase,
+            Some(SubPhase::SetupKicking | SubPhase::SetupReceiving)
+        );
+        if placing_team(&self.show).is_some() {
             dugout.open_placement();
+        } else if is_setting_up {
+            dugout.dim();
+        } else {
+            dugout.end_placement();
         }
     }
 }
@@ -84,7 +91,7 @@ impl Boxes for Dugouts {
         for dugout in &self.sides {
             dugout.refresh();
         }
-        if self.placing.get().is_some() {
+        if placing_team(&self.show).is_some() {
             self.follow_placement();
         }
     }

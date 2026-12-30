@@ -65,6 +65,20 @@ fn has_arrived(game: &Match, player: PlayerId, end: Square) -> bool {
     is_there && is_still_acting(game, player)
 }
 
+fn finish_target(game: &Match, finish: PlanFinish) -> Option<Click> {
+    let Some(target) = finish.target else {
+        return Some(Click {
+            square: finish.at,
+            player: game.player_at(finish.at).map(|player| player.id),
+        });
+    };
+    let square = game.find(target)?.at?;
+    Some(Click {
+        square,
+        player: Some(target),
+    })
+}
+
 impl Interaction {
     fn refuses_target(&self, game: &Match, click: Click) -> bool {
         let find = |player: Option<PlayerId>| player.and_then(|player| game.find(player));
@@ -337,33 +351,19 @@ impl Interaction {
         }
     }
 
-    fn finish_target(&self, game: &Match, finish: PlanFinish) -> Option<Click> {
-        let Some(target) = finish.target else {
-            return Some(Click {
-                square: finish.at,
-                player: game.player_at(finish.at).map(|player| player.id),
-            });
-        };
-        let square = game.find(target)?.at?;
-        Some(Click {
-            square,
-            player: Some(target),
-        })
-    }
-
-    async fn finish_planned(self: &Rc<Self>, player: PlayerId, finish: PlanFinish) {
+    async fn finish_planned(&self, player: PlayerId, finish: PlanFinish) {
         self.clear_roll_previews();
         let game = self.show.live();
         let from = game.find(player).and_then(|player| player.at);
         let is_reached = |click: &Click| {
             !finish.kind.needs_contact() || from.is_some_and(|from| from.is_beside(click.square))
         };
-        let click = self.finish_target(&game, finish).filter(is_reached);
+        let click = finish_target(&game, finish).filter(is_reached);
         let Some(click) = click else {
             let why = "The target moved out of reach. Pick a new one.";
             return self.stop_plan(player, why);
         };
-        Rc::clone(self).finish_with(finish, click).await;
+        self.finish_with(finish, click).await;
     }
 
     fn ready_to_go(&self) -> Option<PlayerId> {
@@ -384,7 +384,7 @@ impl Interaction {
         Some(player)
     }
 
-    async fn run_plan(self: &Rc<Self>, plan: RunningPlan) {
+    async fn run_plan(&self, plan: RunningPlan) {
         let player = plan.player;
         if !self.declare_planned(player).await
             || (!plan.route.is_empty() && !self.walk_planned(&plan).await)
@@ -405,7 +405,7 @@ impl Interaction {
         self.spawn(async move { this.go_plan().await });
     }
 
-    pub(super) async fn go_plan(self: &Rc<Self>) {
+    pub(super) async fn go_plan(&self) {
         let Some(player) = self.ready_to_go() else {
             return;
         };

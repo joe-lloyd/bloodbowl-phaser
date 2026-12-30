@@ -151,7 +151,7 @@ impl Interaction {
         }));
     }
 
-    fn is_on_grid(&self, square: Square, margin: i32) -> bool {
+    pub(super) fn is_on_grid(&self, square: Square, margin: i32) -> bool {
         let layout = self.show.live().format.layout;
         let is_within = |at: i32, size: i8| at >= -margin && at < i32::from(size) + margin;
         is_within(square.column(), layout.cols) && is_within(square.row(), layout.rows)
@@ -213,7 +213,7 @@ impl Interaction {
         }
     }
 
-    pub(crate) fn leave_pitch(&self) {
+    pub fn leave_pitch(&self) {
         if self.hovered.take().is_none() {
             return;
         }

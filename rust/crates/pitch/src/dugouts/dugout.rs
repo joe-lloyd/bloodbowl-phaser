@@ -297,7 +297,13 @@ impl Dugout {
         }
     }
 
-    pub(super) fn close_placement(&self) {
+    pub(super) fn end_placement(&self) {
+        for sprite in self.sprites() {
+            sprite.set_hit_area(PLAYER_HIT_AREA);
+        }
+    }
+
+    pub(super) fn dim(&self) {
         for sprite in self.sprites() {
             sprite.set_hit_area(NO_HIT_AREA);
             self.show().stage().set_alpha(sprite.node(), DIMMED);

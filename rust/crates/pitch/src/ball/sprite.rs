@@ -335,6 +335,12 @@ impl BallSprite {
         Point::new(at.x, at.y + ball.y)
     }
 
+    #[cfg(test)]
+    pub(super) fn shown_at(&self) -> Point {
+        let (at, ball) = (self.position(), self.stage().position(self.ball));
+        Point::new(at.x + ball.x, at.y + ball.y)
+    }
+
     fn path_of(&self, flight: &Flight) -> Rc<Path> {
         let is_held = self.holder.borrow().is_some();
         let delay = if is_held { flight.release } else { 0.0 };

@@ -7,3 +7,6 @@ mod routes;
 mod sideline;
 
 pub use sideline::Dugouts;
+
+#[cfg(test)]
+mod tests;

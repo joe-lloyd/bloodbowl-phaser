@@ -185,27 +185,28 @@ mod tests {
     use super::{detour, is_segment_clear};
     use crate::stage::Point;
 
-    #[test]
-    fn a_walk_goes_round_what_stands_in_the_way() {
+    fn way_round(ends: [(f64, f64); 2]) -> Vec<String> {
         let terrain = Format::of(None, Some(Venue::GutterStreet)).layout;
-        let obstacle = terrain.obstacles[0].area;
-        let (x, y) = (
-            f64::from(obstacle.columns.min) + 0.5,
-            f64::from(obstacle.rows.min) + 0.5,
+        let [from, to] = ends.map(Point::from);
+        assert!(!is_segment_clear(terrain, (from, to)));
+        let around = detour(terrain, (from, to)).unwrap();
+        let told = around.iter().map(|at| format!("{:.2} {:.2}", at.x, at.y));
+        told.collect()
+    }
+
+    #[test]
+    fn a_walk_goes_round_a_market_stall() {
+        assert_eq!(
+            way_round([(3.5, 3.5), (11.5, 3.5)]),
+            ["3.50 1.50", "10.50 1.50", "11.50 3.50"]
         );
-        let ends = (Point::new(x - 2.0, y), Point::new(x + 2.0, y));
-        assert!(!is_segment_clear(terrain, ends));
-        let around = detour(terrain, ends).unwrap();
-        let told: Vec<String> = around
-            .iter()
-            .map(|at| format!("{:.1} {:.1}", at.x - x, at.y - y))
-            .collect();
-        assert!(told.len() > 1, "{told:?}");
-        assert_eq!(told.last().unwrap(), "2.0 0.0");
-        let from = [ends.0].into_iter().chain(around.iter().copied());
-        assert!(
-            from.zip(around.iter())
-                .all(|(from, to)| is_segment_clear(terrain, (from, *to)))
+    }
+
+    #[test]
+    fn a_walk_goes_round_a_barricade() {
+        assert_eq!(
+            way_round([(9.5, 7.5), (13.5, 7.5)]),
+            ["10.50 6.50", "10.50 5.50", "11.50 5.50", "13.50 7.50"]
         );
     }
 }

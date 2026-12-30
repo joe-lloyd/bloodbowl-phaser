@@ -1,12 +1,13 @@
 mod candidates;
 mod coaching;
 mod coverage;
+mod hands;
 mod probe;
 mod replay;
 
 use std::{path::PathBuf, process::ExitCode};
 
-const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim coverage <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim coach <recording.jsonl>...\n       sim coach-crew <recording.jsonl>...\n       sim bench-coach <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...";
+const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim coverage <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim coach <recording.jsonl>...\n       sim coach-crew <recording.jsonl>...\n       sim bench-coach <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...\n       sim hands <probe.jsonl>...";
 
 const WORKERS: usize = 3;
 
@@ -33,6 +34,9 @@ fn main() -> ExitCode {
         }
         Some((command, [folder, files @ ..])) if command == "probe" && !files.is_empty() => {
             probe::compare_all(folder.as_ref(), &files.iter().map(PathBuf::from).collect::<Vec<_>>())
+        }
+        Some((command, files)) if command == "hands" && !files.is_empty() => {
+            hands::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
         }
         _ => {
             replay::say(USAGE);

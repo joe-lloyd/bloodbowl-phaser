@@ -45,6 +45,12 @@ fn replacement_of(chosen: &ActionSelected) -> Option<BlockReplacement> {
         .or_else(|| BlockReplacement::from_word(chosen.action.word()))
 }
 
+fn is_same_turn(before: &Match, now: &Match) -> bool {
+    now.active_team == before.active_team
+        && now.turn.number == before.turn.number
+        && now.turn.is_half2 == before.turn.is_half2
+}
+
 impl Interaction {
     fn steps_for(&self, entry: Entry) -> Vec<PlanStep> {
         let kicks = entry.action == Action::ThrowTeamMate && self.kicker.get() == Some(entry.player);
@@ -327,12 +333,9 @@ impl Interaction {
         }
         self.deselect_player();
         let game = self.show.live();
-        let is_same_turn = game.active_team == before.active_team
-            && game.turn.number == before.turn.number
-            && game.turn.is_half2 == before.turn.is_half2;
         let is_free = game.active.is_none() || !self.is_local();
         if let Some(team) = game.active_team
-            && is_same_turn
+            && is_same_turn(&before, &game)
             && is_free
             && is_turn_running(&game)
         {
@@ -458,9 +461,12 @@ impl Interaction {
         let is_own_turn = before.active_team == Some(player.team);
         self.release_previous_player(player);
         self.deselect_player();
+        let game = self.show.live();
+        if !is_same_turn(&before, &game) {
+            return;
+        }
         self.selected.set(Some(id));
         self.scene.highlight_player(id, SELECTED);
-        let game = self.show.live();
         self.tell_selected(game.find(id));
         let resumed = game
             .active_as(id)

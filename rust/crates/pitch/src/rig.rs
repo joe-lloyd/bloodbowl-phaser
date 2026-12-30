@@ -53,23 +53,20 @@ impl Fonts for NoLetters {
     }
 }
 
-struct NoFiles;
+struct Shelf(Stage);
 
-fn missing<T: 'static>() -> Arrival<T> {
-    Box::pin(async { Err(Missing) })
-}
-
-impl Files for NoFiles {
+impl Files for Shelf {
     fn json(&self, _path: &str) -> Arrival<Json> {
-        missing()
+        Box::pin(async { Ok(Json::Record([].into())) })
     }
 
     fn bytes(&self, _path: &str) -> Arrival<Rc<[u8]>> {
-        missing()
+        Box::pin(async { Err(Missing) })
     }
 
-    fn picture(&self, _path: &str, _filter: Filter) -> Arrival<Page> {
-        missing()
+    fn picture(&self, _path: &str, filter: Filter) -> Arrival<Page> {
+        let page = self.0.new_page((8, 8), filter);
+        Box::pin(async move { Ok(page) })
     }
 
     fn pixels(&self, _page: Page, _rgba: &[u8]) -> Moment {
@@ -209,9 +206,9 @@ impl Rig {
     pub(crate) fn new(spots: &[Spot], extras: Art2d) -> Self {
         let stage = Stage::new(Rc::new(NoLetters), Size::new(1000.0, 800.0));
         let show = Show::new(Setting {
-            stage,
+            stage: stage.clone(),
             engine: Engine::new(game(spots)),
-            files: Rc::new(NoFiles),
+            files: Rc::new(Shelf(stage)),
             seed: 1,
         });
         show.set_figures(Figures::new(Positions::new(), load));

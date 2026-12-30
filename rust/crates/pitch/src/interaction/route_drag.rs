@@ -6,11 +6,11 @@ use super::{controller::Interaction, state::PLANNED_MOVE};
 use crate::{camera::Answer, iso::pixel_to_grid, stage::Point};
 
 impl Interaction {
-    pub(crate) fn start_route_drag(self: &Rc<Self>, at: Point) -> Answer {
-        let owner = Some(pixel_to_grid(at))
-            .filter(|_| self.show.playback().is_caught_up())
-            .and_then(|square| self.route_owner_at(square));
-        let Some(owner) = owner else {
+    pub fn start_route_drag(self: &Rc<Self>, at: Point) -> Answer {
+        if !self.show.playback().is_caught_up() {
+            return Answer::Declined;
+        }
+        let Some(owner) = self.route_owner_at(pixel_to_grid(at)) else {
             return Answer::Declined;
         };
         if self.selected.get() != Some(owner) {
@@ -35,7 +35,10 @@ impl Interaction {
         Answer::Declined
     }
 
-    pub(crate) fn drag_route_to(&self, at: Point) {
-        self.drag_route(pixel_to_grid(at));
+    pub fn drag_route_to(&self, at: Point) {
+        let square = pixel_to_grid(at);
+        if self.is_on_grid(square, 0) {
+            self.drag_route(square);
+        }
     }
 }
