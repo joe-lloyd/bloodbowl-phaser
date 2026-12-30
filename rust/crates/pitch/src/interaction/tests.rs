@@ -2,7 +2,7 @@ use alloc::{format, rc::Rc, string::String, vec, vec::Vec};
 use core::cell::RefCell;
 
 use domain::{
-    commands::Command,
+    commands::{ChooseBlockResult, ChooseFollowUp, Command},
     dice::Dice,
     events::{
         ActionPlan, ActionSelected, ConfirmationResult, Event, FinishPick, PickFinish, PlanStage,
@@ -10,6 +10,7 @@ use domain::{
     },
     game::{Match, Voice},
     ids::{PlayerId, TeamId},
+    managers::block_manager::preview_block,
     skill::{Known, Skill},
     square::Square,
     state::{
@@ -23,7 +24,9 @@ use domain::{
 use super::Interaction;
 use crate::{
     camera::Answer,
+    freeze::Freeze,
     iso::grid_to_pixel,
+    phases::Phases,
     playback::Pace,
     rig::{Art2d, Rig, Spot, player},
     show::{Company, Deed, Rank, Viewer},
@@ -326,6 +329,29 @@ fn a_blitz_walks_to_the_defender_and_rolls_the_block() {
     });
     assert_eq!(rolled, Some((player(1), 1)));
     assert_eq!(hands.place_of(0), Some(at((8, 4))));
+}
+
+#[test]
+fn refreshing_the_blitz_preview_after_the_roll_does_not_keep_the_pitch_frozen() {
+    let hands = Hands::on(&[(OURS, (11, 7)), (THEIRS, (10, 7))], |game| {
+        game.players[0].stats.st = 4;
+        game.dice = Dice::new(69);
+    });
+    let show = &hands.rig.show;
+    let _guard = Freeze::new(show);
+    Phases::install(show);
+    hands.act(0, Action::Blitz);
+    hands.press((10, 7));
+    hands.go();
+    show.rehearse(|game| preview_block(game, player(0), player(1)));
+    show.command(&Command::ChooseBlockResult(ChooseBlockResult { index: 0 }));
+    hands.press((9, 7));
+    assert!(matches!(show.live().pending, Some(Pending::FollowUp(_))));
+    assert_eq!(show.stage().speed(), 0.0);
+    show.command(&Command::ChooseFollowUp(ChooseFollowUp { follow_up: true }));
+    hands.wait();
+    assert_eq!(hands.place_of(0), Some(at((10, 7))));
+    assert!((show.stage().speed() - 1.0).abs() < f64::EPSILON);
 }
 
 #[test]
