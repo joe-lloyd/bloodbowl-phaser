@@ -27,7 +27,10 @@ use domain::{
 
 use crate::{command_settle::Selection, replay::say};
 
+mod audit;
 pub(crate) mod play;
+mod report;
+mod scene;
 pub(crate) mod simulate;
 
 struct Follower {

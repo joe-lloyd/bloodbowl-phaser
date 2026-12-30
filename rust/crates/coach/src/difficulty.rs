@@ -12,7 +12,7 @@ use crate::{
     retained_plan::RetainedPlan,
     rng::CoachRng,
     search::{
-        Declaring, HARD, LEGEND, Round, Search, SearchBudget, TimeBank, answer_options,
+        Declaring, Effort, HARD, LEGEND, Round, Search, SearchBudget, TimeBank, answer_options,
         declare_options, openings_of,
     },
     weight_file::WeightFile,
@@ -89,6 +89,13 @@ impl Coach {
         Self {
             budget: self.budget.map(SearchBudget::without_deadline),
             ..self
+        }
+    }
+
+    pub fn set_effort(&mut self, effort: Effort) {
+        if let Some(budget) = &mut self.budget {
+            budget.pair = effort;
+            budget.arena = effort;
         }
     }
 

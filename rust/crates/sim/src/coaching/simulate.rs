@@ -2,6 +2,7 @@ use std::{
     io::{self, Read as _},
     process::ExitCode,
     rc::Rc,
+    time::Instant,
 };
 
 use boundary::{canonical, fnv1a, library, parse};
@@ -14,18 +15,19 @@ use coach::{
     playouts::{Clock, StoppedClock},
     random::random_coach,
     rng::CoachRng,
+    search::{Effort, HARD},
     weight_file::parse_weight_file,
 };
 use domain::{
     commands::{Command, StartSetup},
-    game::Match,
+    game::{Match, Voice},
     ids::TeamId,
     json::{Json, Record},
     state::words::Phase,
     wire::{Wire as _, field},
 };
 
-use super::Follower;
+use super::{Follower, report::Report};
 use crate::replay::say;
 
 pub(super) enum Player {
@@ -78,11 +80,14 @@ pub(super) struct Simulation {
     clock: Rc<dyn Clock>,
     kicker: Option<TeamId>,
     commands: usize,
+    report: Option<Report>,
 }
 
 impl Simulation {
     pub(super) fn new(mut follower: Follower, players: Vec<Player>, seed: i64) -> Self {
-        follower.engine.hush();
+        if follower.engine.game.voice != Voice::Showing {
+            follower.engine.hush();
+        }
         let seed = u32::try_from(seed.rem_euclid(1_i64 << 32)).unwrap_or_default();
         Self {
             follower,
@@ -91,6 +96,7 @@ impl Simulation {
             clock: Rc::new(StoppedClock),
             kicker: None,
             commands: 0,
+            report: None,
         }
     }
 
@@ -120,12 +126,20 @@ impl Simulation {
             engine: &self.follower.engine,
             point,
         };
-        Ok(player.choose(table, (&mut self.rng, &self.clock)))
+        let started = Instant::now();
+        let choice = player.choose(table, (&mut self.rng, &self.clock));
+        if let Some(report) = &mut self.report {
+            report.thought(point.team, started.elapsed());
+        }
+        Ok(choice)
     }
 
     pub(super) fn advance(&mut self, route: Route) -> Result<Option<CoachChoice>, String> {
         let mut point = self.follower.point();
         if point.candidates.is_empty() {
+            if let Some(report) = &mut self.report {
+                report.empty(self.follower.selection.refused.len());
+            }
             return Ok(None);
         }
         let choice = self.choice(&mut point)?;
@@ -133,6 +147,9 @@ impl Simulation {
             .candidates
             .get(choice.index)
             .ok_or("coach chose a missing candidate")?;
+        if let Some(report) = &mut self.report {
+            report.begin(&self.follower.engine.game, (&point, candidate));
+        }
         self.follower.choose(&point, choice.index);
         for command in candidate.commands() {
             let planned;
@@ -143,14 +160,28 @@ impl Simulation {
                     &planned
                 }
             };
-            let reply = self.follower.engine.execute(issued);
-            self.commands += 1;
-            self.follower.settle(issued, &reply);
-            if reply.refusal.is_some() {
+            if self.issue(issued) {
                 break;
             }
         }
         Ok(Some(choice))
+    }
+
+    fn issue(&mut self, issued: &Command) -> bool {
+        let before = self
+            .report
+            .as_ref()
+            .map(|_| self.follower.engine.game.clone());
+        let reply = self.follower.engine.execute(issued);
+        if let (Some(report), Some(prior)) = (&mut self.report, before) {
+            report.command(
+                (&prior, &mut self.follower.engine),
+                (issued, reply.refusal.as_ref()),
+            );
+        }
+        self.commands += 1;
+        self.follower.settle(issued, &reply);
+        reply.refusal.is_some()
     }
 
     fn record(&mut self, limit: usize) -> Result<Json, String> {
@@ -167,10 +198,14 @@ impl Simulation {
             choices.push(Json::List(row));
         }
         let checksum = fnv1a(&canonical(&self.game().whole_state()));
-        Ok(Json::Record(Record::from([
+        let mut result = Record::from([
             ("choices".into(), Json::List(choices)),
             ("checksum".into(), Json::Text(checksum)),
-        ])))
+        ]);
+        if let Some(report) = self.report.take() {
+            result.insert("report".into(), report.finish(self.game()));
+        }
+        Ok(Json::Record(result))
     }
 }
 
@@ -181,16 +216,45 @@ fn has_toss(point: &DecisionPoint) -> bool {
         .any(|c| matches!(c.command, Command::CoinFlip(_)))
 }
 
+fn effort(shape: &Json) -> Result<Effort, String> {
+    let samples = shape
+        .get("samples")
+        .and_then(Json::whole)
+        .and_then(|n| usize::try_from(n).ok())
+        .filter(|&n| n > 0)
+        .ok_or("Hard needs a positive sample count")?;
+    let options = if let Some(value) = shape.get("options") {
+        value
+            .whole()
+            .and_then(|n| usize::try_from(n).ok())
+            .filter(|&n| n >= 2)
+            .ok_or("Hard needs two or more plays")?
+    } else {
+        HARD.pair.options
+    };
+    Ok(Effort { samples, options })
+}
+
 fn read_player(json: &Json) -> Result<Player, String> {
     let level = json
         .get("level")
         .and_then(Json::text)
         .ok_or("missing coach level")?;
-    Player::read(level, json.get("weights"))
+    let mut player = Player::read(level, json.get("weights"))?;
+    if let Some(shape) = json.get("shape") {
+        let ("hard", Player::Planner(coach)) = (level, &mut player) else {
+            return Err("only Hard accepts a search shape".into());
+        };
+        coach.set_effort(effort(shape)?);
+    }
+    Ok(player)
 }
 
 fn opening(json: &Json) -> Result<Follower, String> {
     let mut follower = Follower::from_save(json.get("save").ok_or("missing save")?)?;
+    if json.get("report").is_some() {
+        follower.engine.game.voice = Voice::Showing;
+    }
     for purchase in json
         .get("purchases")
         .and_then(Json::list)
@@ -234,6 +298,9 @@ fn simulate(json: &Json) -> Result<Json, String> {
         .get("kicker")
         .map(|key| TeamId::from_json(key, &game.game().names()))
         .transpose()?;
+    if let Some(mode) = json.get("report").and_then(Json::text) {
+        game.report = Some(Report::new(mode == "training"));
+    }
     game.record(limit)
 }
 
