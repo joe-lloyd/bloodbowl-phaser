@@ -91,7 +91,12 @@ fn hired(pool: &Weak<RefCell<Pool>>, id: u32) -> Result<Hand, JsValue> {
     let (hearing, failing) = (Weak::clone(pool), Weak::clone(pool));
     let hear = Closure::<dyn FnMut(MessageEvent)>::new(move |event: MessageEvent| {
         if let Some(pool) = hearing.upgrade() {
-            take_answer(&pool, id, event.data());
+            let answer = event.data();
+            if answer.as_bool() == Some(false) {
+                lose_hand(&pool, id);
+            } else {
+                take_answer(&pool, id, answer);
+            }
         }
     });
     let fail = Closure::<dyn FnMut(Event)>::new(move |_| {
@@ -193,6 +198,9 @@ impl Pool {
             self.last_id += 1;
             let Ok(hand) = hired(me, self.last_id) else {
                 self.is_broken = true;
+                for waiting in self.queue.drain(..) {
+                    waiting.reply.give(JsValue::NULL);
+                }
                 return;
             };
             self.hands.push(hand);

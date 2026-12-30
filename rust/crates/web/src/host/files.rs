@@ -16,8 +16,10 @@ use screen::Screen;
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::{Blob, ImageBitmap, Response};
 
-use super::{arrival::Answered, painters::{Painters, Wake}};
-
+use super::{
+    arrival::Answered,
+    painters::{Painters, Wake},
+};
 
 pub(super) struct Depot {
     pub(super) stage: Stage,
@@ -111,8 +113,8 @@ impl Shelf {
         let (heights, pixels) = (Array::from(&parts.get(1)), Array::from(&parts.get(2)));
         let (mut pages, mut shown) = (Vec::new(), Vec::new());
         for (height, pixels) in heights.iter().zip(pixels.iter()) {
-            let size = (width, side(&height)?);
-            let page = self.0.stage.new_page(size, Filter::Linear);
+            let dimensions = (width, side(&height)?);
+            let page = self.0.stage.new_page(dimensions, Filter::Linear);
             shown.push(screen.stream_pixels(page, pixels.dyn_into().ok()?));
             pages.push(page);
         }
@@ -166,10 +168,10 @@ impl Files for Shelf {
     fn paint(&self, job: &PaintJob) -> Option<Arrival<Painted>> {
         let wake = Rc::clone(&self.0.wake.borrow());
         let reply = self.0.painters.order(job, wake)?;
-        let shelf = self.clone();
+        let depot = self.clone();
         Some(Box::pin(async move {
             reply.arrived.clone().await;
-            shelf.put_up(&reply.take()).ok_or(Missing)
+            depot.put_up(&reply.take()).ok_or(Missing)
         }))
     }
 

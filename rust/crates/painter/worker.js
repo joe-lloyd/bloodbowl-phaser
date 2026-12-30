@@ -1,3 +1,8 @@
 import start, { serve } from "./painter.js";
 
-start().then(serve);
+try {
+  await start();
+  serve();
+} catch {
+  self.postMessage(false);
+}
