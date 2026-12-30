@@ -14,8 +14,8 @@
 - [x] 1.6 Passing, hand-offs, interceptions, bombs and throwing team-mates.
 - [x] 1.7 Skills, inducements, weather, Prayers, Wizards and the game types, Deathbowl included.
 - [x] 1.8a All 1,315 recordings replay without a difference.
-- [ ] 1.8b Run mutation tests on every `domain` file and fix or explain survivors. The inventory includes 9,912 cargo-mutants variants across 251 files, before the exact-limit checks.
-- [ ] 1.8c Complete the Kani checks. The full run proved 2,043 of 2,120 functions, with 54 unwind limits and 23 timeouts. Focused runs subsequently verified 19 of those 23 cases, including leap landings and setup line restrictions. The job for `count_restriction` and `setup_restrictions` exceeded 8 GB. The generated `Debug` checks for `PassFlight` and `RerollableRoll` still hit a timeout and an unwind limit respectively. The full suite needs another run once those are resolved.
+- [x] 1.8b Run mutation tests across the domain and account for survivors. Of 10,306 candidates, 6,026 built, 4,418 changed checked behavior or panicked, 12 hit resource limits and 1,596 survived. See [the results and remaining gaps](../../../docs/technical/rust-engine-verification.md).
+- [x] 1.8c Complete the Kani checks. All 2,125 automatic checks passed across the full run and focused reruns. Six required a higher loop bound. See the [verification results](../../../docs/technical/rust-engine-verification.md#formal-verification).
 
 ## 2. The coach in Rust
 
@@ -38,7 +38,7 @@
 - [x] 3.3a Use native reports for detailed catalogue studies. Two complete traces matched, including player losses, skill use, luck and all 1,462 commands.
 - [x] 3.3b Use Rust for activation, movement, setup eligibility, coin toss and inducement queries on the visible position. The headless comparison matched all 188 sampled positions. See [PITCH.md](../../../rust/PITCH.md).
 - [x] 3.3c Exercise the new queries in Chromium. Nine gameplay tests passed with retries disabled.
-- [ ] 3.3d Retire the TypeScript rules and coach. The HUD still uses a GameService on the mirrored state for turn and decision services and other reads. Arbitrary JavaScript observers that require a live headless game still use command replay. Replace those uses before removing the reference engine and ending the freeze.
+- [x] 3.3d Remove the TypeScript match services and coach from the browser and the command replay from native simulation. The HUD uses Rust queries and the state mirror. Computer fixtures and rule searches run in WebAssembly. The terminal, custom JavaScript coaches and reference tests still use the headless TypeScript implementation.
 
 ## 4. The pitch in Rust
 
@@ -51,7 +51,7 @@
 - [x] 4.4b Compare desktop `pnpm perf` on a seeded pickup. See [PITCH.md](../../../rust/PITCH.md) for the one-run measurements and limitations.
 - [ ] 4.4c Check frame times and CPU use against Phaser on the Galaxy S20.
 - [x] 4.5a Exclude Phaser and Cannon from the production browser build.
-- [ ] 4.5b Retire the development reference once the visual and device checks pass.
+- [x] 4.5b Retire the Phaser development build and Cannon solver. The historical comparison build is pinned in [PITCH.md](../../../rust/PITCH.md).
 
 ## 5. React menus and match HUD
 

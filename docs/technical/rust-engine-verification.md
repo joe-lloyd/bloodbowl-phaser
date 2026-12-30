@@ -98,3 +98,41 @@ those documented here.
 ```sh
 cargo xtask mutate crates/domain/src/rules/pass_path.rs
 ```
+
+## Formal verification
+
+Kani 0.69.0 verified all 2,125 unique automatic checks in the
+[per-function results](rust-domain-proofs.tsv.gz). This covers the checks Kani
+can generate for domain functions with supported input types. It cannot
+establish that every game rule matches the rulebook.
+
+The earlier run ended with 54 loop limits and 23 timeouts. The domain now
+checks a pass against the pitch area directly and separates setup decisions
+from the text shown to players. The unused generated `Debug` implementation
+for the temporary `PassFlight` structure was removed. These changes affected
+which functions Kani could check.
+
+The results combine three runs, matched by full Rust function name.
+
+- At loop bound 26, 2,118 of 2,124 checks passed. Six exceeded the bound.
+- At bound 100, those same six passed. Five check debug formatting and one
+  checks equality of two square sets.
+- After `path_enters` switched from a pair of spans to the pitch `Area`,
+  Kani could generate a check for it. Both that check and the repeated
+  `axis_window` check passed at bound 26. The total counts `axis_window` once.
+
+From `rust/`, run `cargo xtask prove` to check the six longer loops at bound
+100 and the remaining functions at 26. Each check has a 240-second timeout.
+Both groups must finish with nonempty results and zero failures. Exceeding
+a loop bound now fails the command.
+
+## Match and browser checks
+
+The release simulator reproduced all 1,315 recorded games and all 263,041
+recorded coach choices after the pass geometry change. The production web
+build contained 1,212 modules in 85 chunks. The module list contained no
+legacy TypeScript match services, JavaScript coach, Phaser or Cannon.
+
+Fourteen Chromium scenarios passed across two runs. The first run exposed a
+Deathbowl layout error. After the fix, the focused rerun loaded the correct
+pitch, restored a saved match and completed a round with three computer teams.
