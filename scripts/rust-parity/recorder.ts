@@ -330,4 +330,3 @@ export class Recorder {
     fs.writeFileSync(file, gzipSync(`${this.lines.join("\n")}\n`));
   }
 }
-

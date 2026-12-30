@@ -164,10 +164,12 @@ The host paints in workers when `Files::paint` returns an arrival. The default r
 fn paint(&self, job: &PaintJob) -> Option<Arrival<Painted>>
 ```
 
-1. Call `paintInRust(job.look, job.files, job.extras)` from `src/boundary/rustPainters.ts`. It gives `{ width, heights, pages, names, rects }`.
-2. For each page, take `stage.new_page((width, height), Filter::Linear)` and give its `Uint8Array` to `screen.stream_pixels(page, pixels)`.
-3. Return `Painted { pages, shown, names, rects }`, where `shown` holds the moments of step 2.
+The browser host in `crates/web/src/host/painters.rs` sends the look, layers and extras to up to three workers. It leaves one CPU free when possible. The host in `files.rs` streams each returned page into the screen and tracks when the texture is ready to draw. It falls back to painting locally if a worker fails. Idle workers terminate when the queue drains.
 
-`rustPainters.ts` starts at most three workers and ends them when no look waits, because WebAssembly memory never shrinks. Call `stopPainting()` when the match ends.
+## Running the browser build
 
-`painter` is built like `web`, into `public/rust/painter.js` and `public/rust/painter_bg.wasm`. `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.
+From `rust/`, run `cargo xtask web` on a build machine. It builds the game and painter with the locked dependencies, runs the pinned wasm-bindgen and Binaryen tools and copies the five browser files into `public/rust/`. Those files are generated and stay out of Git.
+
+Open the app with `?engine=rust` and start a local or computer match. The switch is opt-in. The React page still owns the menus and match HUD. The build does not publish the site.
+
+`rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.

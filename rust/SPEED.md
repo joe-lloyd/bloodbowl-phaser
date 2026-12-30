@@ -51,3 +51,18 @@ After step 2 the search for routes takes a fifth of the time of Hard, and alloca
 ## Measure it again
 
 `sim bench-coach <recording>...` times the native coach. `sim coach` compares every choice with the recording, and `sim coach-crew` does the same with the search split over three workers that get the match as JSON.
+
+## Playing a single match
+
+From `rust/` on a build machine, build the release simulator and start from the first save in a recording.
+
+```sh
+cargo build --locked --release -p sim
+target/release/sim play recordings/beach-bowl-7000.jsonl.gz planner
+```
+
+`play` uses the chosen coach for every team and prints the final score and decision count. It accepts `random`, `standard`, `planner`, `hard` and `legend`. The last four also accept a weights JSON file after the coach name. Use `sim weight-bounds <name>` to check a weight's range. The simulator plays without a wall-clock deadline and never starts training.
+
+## Replaying a change
+
+`sim replay recordings/*.jsonl.gz` checks the rules against the committed matches. `sim coverage` takes the same files and reports which rules they exercise. A coach comparison needs recordings from `scripts/rust-parity/record-coach.sh`. A pointer comparison needs the output of `scripts/rust-parity/probe-hands.ts`. Use `--full` when generating input traces to include the event and drawing logs in a failure report. Run `sim hands <trace.jsonl.gz>...` on those traces. It reports exact inputs, equivalent pictures after playback, and matching game states while a decision is open separately. A difference or a race in the reference controller fails the run.
