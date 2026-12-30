@@ -1,4 +1,4 @@
-use crate::{ground::iso::TILE_HEIGHT, show::ScreenRect};
+use crate::{iso::TILE_HEIGHT, show::ScreenRect};
 
 const TILES_DOWN_THE_SCREEN: f64 = 12.0;
 const CLOSEST: f64 = 2.4;

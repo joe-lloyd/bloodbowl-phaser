@@ -319,13 +319,16 @@ impl Engine {
         Ok(Some(suspended.step))
     }
 
-    pub fn play(&mut self, command: &Command, replies: &Rc<dyn Replies>) -> Result<(), String> {
-        let pending = self.game.pending.as_ref();
-        if let Some(reason) = gate(pending, command) {
-            return Err(reason);
+    pub fn play(&mut self, command: &Command, replies: &Rc<dyn Replies>) -> Option<String> {
+        let refusal = gate(self.game.pending.as_ref(), command);
+        if refusal.is_some() {
+            return refusal;
         }
-        let asked = match pending.cloned() {
-            Some(pending) => self.rewound(&pending, command)?,
+        let asked = match self.game.pending.clone() {
+            Some(pending) => match self.rewound(&pending, command) {
+                Ok(asked) => asked,
+                Err(reason) => return Some(reason),
+            },
             None => None,
         };
         if asked.is_none() {
@@ -336,8 +339,6 @@ impl Engine {
             Some(step) => step.take(&mut self.game),
             None => dispatch(&mut self.game, command),
         };
-        settled(&mut self.game, &outcome)
-            .refusal
-            .map_or(Ok(()), Err)
+        settled(&mut self.game, &outcome).refusal
     }
 }

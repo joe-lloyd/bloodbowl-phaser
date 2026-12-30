@@ -27,7 +27,8 @@ pub(super) struct Placement {
     players: Rc<Players>,
 }
 
-fn placing_team(show: &Show) -> Option<TeamId> {
+#[must_use]
+pub fn placing_team(show: &Show) -> Option<TeamId> {
     let game = show.seen();
     let is_placing = game.phase == Phase::Setup
         && matches!(
@@ -93,6 +94,9 @@ impl Placement {
     fn handle(&self, sprite: &PlayerSprite, kind: ContactKind) {
         match kind {
             ContactKind::Over => self.show.tell(&Event::ShowPlayerInfo(sprite.id())),
+            ContactKind::Down if sprite.is_benched() => {
+                self.show.tell(&Event::ShowPlayerInfo(sprite.id()));
+            }
             ContactKind::Out => self.show.tell(&Event::HidePlayerInfo),
             ContactKind::DragStart => self.show.stage().set_depth(sprite.node(), DRAGGED_DEPTH),
             ContactKind::Drag(to) => sprite.set_position(to),

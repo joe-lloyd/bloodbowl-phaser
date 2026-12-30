@@ -407,6 +407,15 @@ async function finish(tape: Tape, rng: CoachRng): Promise<void> {
   await tape.do({ do: "spp", c: conceding });
 }
 
+const MOST_OPEN_QUESTIONS = 20;
+
+async function answerOpenQuestions(game: HeadlessGame): Promise<void> {
+  for (let asked = 0; asked < MOST_OPEN_QUESTIONS && game.isSuspended(); asked++) {
+    const { candidates } = await enumerateDecision(game, null);
+    for (const command of candidates[0]?.commands ?? []) await game.execute(command);
+  }
+}
+
 interface Performance {
   start: Start;
   entries: Entry[];
@@ -439,6 +448,7 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
   if (suite.kind === "wild") await buyInducements(game, rng, (command) => game.execute(command));
   if (line) {
     await tape.do({ do: "hold", c: { inventory: [] } });
+    await answerOpenQuestions(game);
     await tape.do({ do: "rehearse", c: line });
   }
   try {

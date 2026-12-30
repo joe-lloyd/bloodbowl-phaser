@@ -12,7 +12,7 @@ pub enum JumpStyle {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct JumpPose {
+pub(crate) struct JumpPose {
     pub progress: f64,
     pub lift: f64,
     pub squash: f64,
@@ -80,7 +80,7 @@ fn arch(share: f64) -> f64 {
 }
 
 #[must_use]
-pub fn jump_style_of(player: &Player) -> JumpStyle {
+pub(crate) fn jump_style_of(player: &Player) -> JumpStyle {
     if player.has(Skill::Pogo) {
         JumpStyle::Pogo
     } else if player.has(Skill::Leap) {
@@ -91,7 +91,7 @@ pub fn jump_style_of(player: &Player) -> JumpStyle {
 }
 
 #[must_use]
-pub fn jump_duration(style: JumpStyle) -> f64 {
+pub(crate) fn jump_duration(style: JumpStyle) -> f64 {
     let motion = motion_of(style);
     let in_the_air: f64 = motion.bounces.iter().map(|bounce| bounce.ms).sum();
     motion.crouch_ms + in_the_air + LAND_MS
@@ -114,7 +114,7 @@ fn bounce_pose(bounce: Bounce, share: f64, tilt: f64) -> JumpPose {
 }
 
 #[must_use]
-pub fn jump_pose(style: JumpStyle, elapsed: f64) -> JumpPose {
+pub(crate) fn jump_pose(style: JumpStyle, elapsed: f64) -> JumpPose {
     let motion = motion_of(style);
     let still = JumpPose {
         progress: 0.0,

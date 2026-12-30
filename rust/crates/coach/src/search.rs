@@ -12,7 +12,7 @@ use crate::{
     board::Board,
     candidates::Candidate,
     plan_steps::{available_actions, declaration_index},
-    playouts::{Job, Opening, Position},
+    playouts::{Job, Opening, Position, Time},
     razzle_choices::{RazzleArgs, RazzlePick, best_razzle},
     rng::{CoachRng, sample_seed},
     weights::Weights,
@@ -144,7 +144,7 @@ fn razzled(asked: &Declaring, picks: &[Pick]) -> Option<SearchOption> {
     let own: Vec<RazzlePick> =
         picks.iter().map(|pick| RazzlePick { activation: &pick.activation, index: pick.index }).collect();
     let best = best_razzle(args, &own)?;
-    let picked = picks.iter().find(|pick| core::ptr::eq(&*pick.activation, best.activation))?;
+    let picked = picks.iter().find(|pick| core::ptr::eq(Rc::as_ptr(&pick.activation), best.activation))?;
     Some(SearchOption { index: best.index, activation: Some(Rc::clone(&picked.activation)), cost: best.cost })
 }
 
@@ -279,7 +279,7 @@ impl Search {
         }
     }
 
-    pub fn take(&mut self, rows: &[Vec<f64>], is_late: bool) {
+    pub fn take(&mut self, rows: &[Vec<f64>], time: Time) {
         let Some(round) = self.round.take() else {
             return;
         };
@@ -290,22 +290,22 @@ impl Search {
         }
         match self.stage {
             Stage::Probe if rows.iter().all(|row| is_tied(row)) => {}
-            Stage::Probe => self.go_on(0, is_late),
-            Stage::Later(number) => self.narrow(number, is_late),
+            Stage::Probe => self.go_on(0, time),
+            Stage::Later(number) => self.narrow(number, time),
         }
     }
 
-    fn narrow(&mut self, number: u32, is_late: bool) {
+    fn narrow(&mut self, number: u32, time: Time) {
         self.alive = self.contenders();
         if self.alive.len() == 2 && number > 0 {
             self.settle();
         } else {
-            self.go_on(number.saturating_add(1), is_late);
+            self.go_on(number.saturating_add(1), time);
         }
     }
 
-    fn go_on(&mut self, number: u32, is_late: bool) {
-        if self.alive.len() <= 1 || is_late {
+    fn go_on(&mut self, number: u32, time: Time) {
+        if self.alive.len() <= 1 || time == Time::Up {
             self.settle();
             return;
         }
@@ -313,7 +313,7 @@ impl Search {
         self.stage = Stage::Later(number);
         self.open_round(if number == 0 { first } else { self.samples.saturating_mul(2) });
         if self.round.as_ref().is_some_and(|round| round.seeds.is_empty()) {
-            self.take(&[], is_late);
+            self.take(&[], time);
         }
     }
 }

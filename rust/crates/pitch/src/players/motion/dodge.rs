@@ -8,8 +8,8 @@ use crate::{
     stage::Point,
 };
 
-pub const CONTACT_MS: f64 = 190.0;
-pub const SWING_MS: f64 = 490.0;
+pub(crate) const CONTACT_MS: f64 = 190.0;
+pub(crate) const SWING_MS: f64 = 490.0;
 
 const FALL_TIMES: [f64; 7] = [72.0, 120.0, 163.0, 205.0, 252.0, 304.0, 371.0];
 const FALL_MS: f64 = 490.0;
@@ -27,7 +27,7 @@ pub struct DodgeMotion {
 }
 
 #[derive(Clone)]
-pub struct DodgeBody {
+pub(crate) struct DodgeBody {
     pub art: Rc<Figure>,
     pub facing: Facing,
     pub is_smooth: bool,
@@ -82,7 +82,7 @@ fn dodge_duration(height: f64) -> f64 {
 }
 
 #[must_use]
-pub fn dodge_ease(motion: &DodgeMotion, share: f64) -> f64 {
+pub(crate) fn dodge_ease(motion: &DodgeMotion, share: f64) -> f64 {
     let contact = CONTACT_MS / motion.duration;
     if share <= contact {
         let started = share / contact;
@@ -97,7 +97,7 @@ pub fn dodge_ease(motion: &DodgeMotion, share: f64) -> f64 {
 }
 
 #[must_use]
-pub fn spill_facing(from: Point, to: Point, body: &DodgeBody) -> Facing {
+pub(crate) fn spill_facing(from: Point, to: Point, body: &DodgeBody) -> Facing {
     let facing = if body.is_smooth {
         facing_for_step(from, to)
     } else {
@@ -107,7 +107,7 @@ pub fn spill_facing(from: Point, to: Point, body: &DodgeBody) -> Facing {
 }
 
 #[must_use]
-pub fn dodge_frame(body: &DodgeBody, motion: &DodgeMotion, elapsed: f64) -> Pose {
+pub(crate) fn dodge_frame(body: &DodgeBody, motion: &DodgeMotion, elapsed: f64) -> Pose {
     if !motion.has_failed {
         return body.slip(elapsed / motion.duration);
     }
@@ -125,7 +125,7 @@ pub fn dodge_frame(body: &DodgeBody, motion: &DodgeMotion, elapsed: f64) -> Pose
 }
 
 #[must_use]
-pub fn swing_frame(body: &DodgeBody, elapsed: f64) -> Pose {
+pub(crate) fn swing_frame(body: &DodgeBody, elapsed: f64) -> Pose {
     let swung = elapsed - SWING_WAIT_MS;
     let index = index_of(swung / SWING_POSE_MS);
     if body.is_smooth && swung >= 0.0 && index < SWING_POSES {
@@ -136,7 +136,7 @@ pub fn swing_frame(body: &DodgeBody, elapsed: f64) -> Pose {
 }
 
 #[must_use]
-pub fn swing_reach(elapsed: f64) -> f64 {
+pub(crate) fn swing_reach(elapsed: f64) -> f64 {
     let peak = if elapsed < CONTACT_MS {
         elapsed / CONTACT_MS
     } else {

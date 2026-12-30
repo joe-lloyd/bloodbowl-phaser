@@ -174,3 +174,6 @@ fn pieces<'a>(
         .filter_map(|(index, spot)| piece(index, *spot))
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

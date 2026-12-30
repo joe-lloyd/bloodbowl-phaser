@@ -35,8 +35,8 @@ pub use kickoff::{
 };
 pub use match_events::{
     ActionModeChanged, ActionMustBeRedeclared, ActionResolved, ActivationRollPassed,
-    AwardedTouchdownAssigned, CameraChooseNextPlayer, CameraReset, CameraShowTeam,
-    CameraState, CameraStateChanged, CameraTrackBall, CoinFlip, DecisionResolved, DodgeStep, DriveEndReason,
+    AwardedTouchdownAssigned, CameraChooseNextPlayer, CameraReset, CameraShowTeam, CameraState,
+    CameraStateChanged, CameraTrackBall, CoinFlip, DecisionResolved, DodgeStep, DriveEndReason,
     DriveEnded, FollowUpData, GameStateChanged, MvpAwarded, PhaseChanged, PitchCue,
     PlacementInvalid, PlayerMoved, PlayerMovedInAction, PlayerPlaced, PlayerSelected,
     PlayerStepHeld, PlayerStepStarted, PlayerStoodUp, PlayersSwapped, PointsAwarded, PointsReason,

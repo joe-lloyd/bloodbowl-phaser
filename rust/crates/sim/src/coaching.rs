@@ -179,6 +179,7 @@ fn follow(file: &Path, mut watch: impl FnMut(&Follower, &Asked, CoachRng) -> Res
 }
 
 struct Side {
+    level: Level,
     coach: Coach,
     clock: Rc<dyn Clock>,
     crews: Vec<Crew>,
@@ -187,6 +188,7 @@ struct Side {
 impl Side {
     fn new(level: Level, workers: usize) -> Self {
         Self {
+            level,
             coach: Coach::new(level).without_deadline(),
             clock: Rc::new(StoppedClock),
             crews: (0..workers).map(|_| Crew::default()).collect(),
@@ -198,6 +200,9 @@ impl Side {
         if self.crews.is_empty() {
             return Ok(self.coach.choose(table, rng, &self.clock));
         }
+        let plan = self.coach.carry_plan();
+        self.coach = Coach::new(self.level).without_deadline();
+        self.coach.adopt_plan(plan);
         let mut thinking = match self.coach.begin(table, rng, &self.clock) {
             Thought::Chosen(choice) => return Ok(choice),
             Thought::Searching(thinking) => thinking,
@@ -212,7 +217,7 @@ impl Side {
             let replies: Vec<_> =
                 shares.iter().zip(&mut self.crews).map(|(jobs, crew)| crew.score(jobs, &deadline)).collect();
             let rows = gathered(round, &replies);
-            thinking.search.take(&rows, deadline.is_past());
+            thinking.search.take(&rows, deadline.time());
         }
         Ok(self.coach.finish(table, *thinking, &self.clock))
     }

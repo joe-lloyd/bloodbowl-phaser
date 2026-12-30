@@ -1,21 +1,22 @@
 use alloc::{borrow::ToOwned as _, format, string::String, vec::Vec};
 
 use domain::{
-    commands::{Command, DeclareAction, Pass, SpecialAction, ThrowTeammate},
+    commands::{Command, DeclareAction, MoveStep, Pass, SpecialAction, ThrowTeammate},
     ids::PlayerId,
     square::Square,
     state::words::{Status, TeamMateMode},
 };
 
 use crate::{
-    activations::{Activation, Intent, Role, aims_at},
     activation::Throw,
+    activations::{Activation, Intent, Role, aims_at},
     available::ListedActions,
     board::FieldPlayer,
     bomb_activations::bomb_step,
     candidates::{Candidate, CandidateKind},
     chance::{RollKind, RollTarget},
     replacement_activations::{declared_replacement, is_replacement_step, replacement_note},
+    routes::Route,
 };
 
 const fn roll_name(kind: RollKind) -> &'static str {
@@ -132,12 +133,12 @@ fn place_of(candidates: &[Candidate], test: impl Fn(&Command) -> bool) -> Option
 }
 
 fn movement_step(candidates: &[Candidate], player: PlayerId, next: Square) -> Option<usize> {
-    place_of(candidates, |command| match command {
-        Command::Move(step) => {
-            let is_next = |only: &[domain::commands::MoveStep]| matches!(only, [to] if Square::of(to.x, to.y) == next);
-            step.player == player && is_next(&step.path)
+    let is_next = |only: &[MoveStep]| matches!(only, [to] if Square::of(to.x, to.y) == next);
+    place_of(candidates, |command| {
+        if let Command::Move(step) = command {
+            return step.player == player && is_next(&step.path);
         }
-        other => matches!(other, Command::Jump(jump) if jump.player == player && Square::of(jump.x, jump.y) == next),
+        matches!(command, Command::Jump(jump) if jump.player == player && Square::of(jump.x, jump.y) == next)
     })
 }
 
@@ -226,7 +227,7 @@ fn drop_step(candidates: &[Candidate], player: PlayerId, aim: Square) -> Option<
 #[must_use]
 pub fn next_step(candidates: &[Candidate], plan: &Activation) -> Option<usize> {
     let player = plan.player.id;
-    if let Some(next) = plan.intent.route().and_then(crate::routes::Route::first_step) {
+    if let Some(next) = plan.intent.route().and_then(Route::first_step) {
         return movement_step(candidates, player, next);
     }
     if let Some(target) = plan.intent.target() {

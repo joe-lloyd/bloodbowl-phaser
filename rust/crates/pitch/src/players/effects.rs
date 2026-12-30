@@ -5,7 +5,7 @@ use crate::{
 
 const FLECKS: [f64; 4] = [-11.0, -6.0, 8.0, 13.0];
 
-pub fn throw_gesture(stage: &Stage, figure: Node, direction: f64) {
+pub(crate) fn throw_gesture(stage: &Stage, figure: Node, direction: f64) {
     let turn = |angle: f64, ms: f64| Tween::of(figure).to(Prop::Angle, angle).duration(ms);
     stage.chain(alloc::vec![
         turn(direction * 16.0, 130.0).ease(Ease::SineOut),
@@ -13,7 +13,7 @@ pub fn throw_gesture(stage: &Stage, figure: Node, direction: f64) {
     ]);
 }
 
-pub fn kick_gesture(stage: &Stage, figure: Node, direction: f64) {
+pub(crate) fn kick_gesture(stage: &Stage, figure: Node, direction: f64) {
     let turn = |angle: f64, ms: f64| Tween::of(figure).to(Prop::Angle, angle).duration(ms);
     stage.chain(alloc::vec![
         turn(-direction * 8.0, 90.0).ease(Ease::SineOut),
@@ -22,7 +22,7 @@ pub fn kick_gesture(stage: &Stage, figure: Node, direction: f64) {
     ]);
 }
 
-pub fn glint(stage: &Stage, at: Point, depth: f64) {
+pub(crate) fn glint(stage: &Stage, at: Point, depth: f64) {
     let flash = stage.graphics(stage.world());
     stage.set_position(flash, at.x, at.y);
     stage.set_depth(flash, depth);
@@ -45,7 +45,7 @@ pub fn glint(stage: &Stage, at: Point, depth: f64) {
     stage.tween(fade.then_destroy());
 }
 
-pub fn kick_up_turf(stage: &Stage, feet: Point, (spread, depth): (f64, f64)) {
+pub(crate) fn kick_up_turf(stage: &Stage, feet: Point, (spread, depth): (f64, f64)) {
     for dx in FLECKS {
         let fleck = stage.ellipse(stage.world(), Size::new(3.0, 1.8));
         stage.set_position(fleck, feet.x + dx, feet.y);

@@ -304,7 +304,9 @@ export class Recorder {
     }
     const sent = this.sent.splice(0);
     const events = EVENTLESS.has(entry.do) ? [] : sent;
+    const sum = stateChecksum(game);
     const saved = restingSave(game);
+    const state = this.full ? stateParts(game) : undefined;
     const legal = await legalNow(game);
     this.lines.push(
       JSON.stringify({
@@ -312,13 +314,13 @@ export class Recorder {
         c: entry.c,
         ok: refusal === undefined,
         ...(refusal !== undefined && { r: refusal }),
-        s: stateChecksum(game),
+        s: sum,
         e: fnv1a(canonical(events)),
         l: fnv1a(canonical(legal)),
         m: saved === undefined ? NOT_AT_REST : fnv1a(canonical(saved)),
         ...(game.isSuspended() && { u: true }),
         ...(entry.d !== undefined && { d: entry.d }),
-        ...(this.full && { state: stateParts(game), saved, legal, events }),
+        ...(this.full && { state, saved, legal, events }),
       })
     );
     return refusal;

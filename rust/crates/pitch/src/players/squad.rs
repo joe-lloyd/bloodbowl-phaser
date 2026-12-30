@@ -15,9 +15,8 @@ use domain::{
 };
 
 use super::{
-    bench::Bench,
+    boxes::{Boxes, TakeOff},
     cast::Cast,
-    dugouts::{Dugouts, TakeOff},
     sprite::{PlayerSprite, Stance},
 };
 use crate::{
@@ -37,7 +36,7 @@ pub struct Players {
     pub(super) pitch: Rc<Pitch>,
     pub(super) cast: Rc<Cast>,
     sprites: RefCell<BTreeMap<PlayerId, Rc<PlayerSprite>>>,
-    dugouts: RefCell<Weak<dyn Dugouts>>,
+    boxes: RefCell<Option<Weak<dyn Boxes>>>,
     raised: Cell<Option<PlayerId>>,
     remote: Cell<Option<PlayerId>>,
 }
@@ -61,27 +60,31 @@ fn all_of(motions: Vec<Drawing>) -> Drawing {
 
 impl Players {
     pub(super) fn gather(show: &Show, art: &Rc<Art>, pitch: &Rc<Pitch>) -> Rc<Self> {
-        let cast = Cast::new(show, art);
-        let bench: Rc<dyn Dugouts> = Bench::new(show, pitch, &cast);
         Rc::new(Self {
             show: show.clone(),
             pitch: Rc::clone(pitch),
-            cast,
+            cast: Cast::new(show, art),
             sprites: RefCell::default(),
-            dugouts: RefCell::new(Rc::downgrade(&bench)),
+            boxes: RefCell::default(),
             raised: Cell::default(),
             remote: Cell::default(),
         })
     }
 
-    pub fn set_dugouts(&self, dugouts: &Rc<dyn Dugouts>) {
-        self.dugouts.replace(Rc::downgrade(dugouts));
+    pub fn set_boxes(&self, boxes: &Rc<dyn Boxes>) {
+        self.boxes.replace(Some(Rc::downgrade(boxes)));
+        boxes.refresh();
     }
 
-    fn tell_dugouts(&self, tell: impl FnOnce(&dyn Dugouts)) {
-        let dugouts = self.dugouts.borrow().upgrade();
-        if let Some(dugouts) = dugouts {
-            tell(dugouts.as_ref());
+    #[must_use]
+    pub const fn cast(&self) -> &Rc<Cast> {
+        &self.cast
+    }
+
+    fn tell_boxes(&self, tell: impl FnOnce(&dyn Boxes)) {
+        let boxes = self.boxes.borrow().as_ref().and_then(Weak::upgrade);
+        if let Some(boxes) = boxes {
+            tell(boxes.as_ref());
         }
     }
 
@@ -130,7 +133,7 @@ impl Players {
     }
 
     pub fn refresh_dugouts(&self) {
-        self.tell_dugouts(|dugouts| dugouts.refresh());
+        self.tell_boxes(|boxes| boxes.refresh());
         self.place_players_on_pitch();
     }
 
@@ -162,7 +165,7 @@ impl Players {
             sprite.update_status();
             sprite.set_activated(game.turn.activated.contains(id));
         }
-        self.tell_dugouts(|dugouts| dugouts.refresh());
+        self.tell_boxes(|boxes| boxes.refresh());
     }
 
     pub(super) fn settle_player(&self, id: PlayerId, settled: Task) {
@@ -190,9 +193,9 @@ impl Players {
                 departure.await;
                 gone.get()
             });
-            self.tell_dugouts(|dugouts| dugouts.arrive_from(id, leaving));
+            self.tell_boxes(|boxes| boxes.arrive_from(id, leaving));
         }
-        self.tell_dugouts(|dugouts| dugouts.refresh());
+        self.tell_boxes(|boxes| boxes.refresh());
     }
 
     pub fn raise_player_at(&self, at: Point) {
@@ -263,13 +266,11 @@ impl Players {
         sprites
     }
 
-    #[must_use]
     pub fn settled_on(&self, square: Square) -> Drawing {
         let sprites = self.sprites_on(square);
         all_of(sprites.iter().map(|sprite| sprite.motion()).collect())
     }
 
-    #[must_use]
     pub fn drawn(&self) -> Drawing {
         let sprites = self.sprites();
         all_of(sprites.iter().map(|sprite| sprite.motion()).collect())

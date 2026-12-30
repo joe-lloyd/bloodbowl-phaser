@@ -98,7 +98,10 @@ impl PlayerSprite {
         let Some(to) = path.last().copied() else {
             return Ok(());
         };
-        let trail = Rc::clone(self.trail.get_or_init(|| BallTrail::new(&self.show)));
+        let trail = Rc::clone(
+            self.trail
+                .get_or_init(|| Rc::new(BallTrail::new(&self.show))),
+        );
         self.set_flying(true);
         let from = self.position();
         let tumble = Tumble {

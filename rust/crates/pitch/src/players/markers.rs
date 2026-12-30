@@ -1,5 +1,5 @@
 use crate::{
-    ground::iso::grid_point_to_pixel,
+    iso::grid_point_to_pixel,
     stage::{Font, Node, Paint, Point, Size, Stage, Stroke, TextStyle},
 };
 
@@ -13,14 +13,14 @@ const CARRIER: u32 = 0x00ff_c83a;
 const WHITE: u32 = 0x00ff_ffff;
 const FROG_LINE: u32 = 0x0014_532d;
 
-pub struct Rings {
+pub(crate) struct Rings {
     pub carrier: Node,
     pub turn: Node,
     pub selection: Node,
     pub remote_selection: Node,
 }
 
-pub struct Markers {
+pub(crate) struct Markers {
     pub distracted: Node,
     pub frog: Node,
     pub carrier_badge: Node,
@@ -51,7 +51,7 @@ fn ring(stage: &Stage, parent: Node, (grown, stroke): (f64, Stroke)) -> Node {
 
 impl Rings {
     #[must_use]
-    pub fn new(stage: &Stage, owner: Node) -> Self {
+    pub(crate) fn new(stage: &Stage, owner: Node) -> Self {
         let shadow = stage.ellipse(owner, Size::new(44.0, 18.0));
         stage.set_fill_style(shadow, 0, 0.35);
         let carrier = tile_outline(stage, owner, CARRIER);
@@ -142,7 +142,7 @@ fn stunned(stage: &Stage, owner: Node) -> Node {
 
 impl Markers {
     #[must_use]
-    pub fn new(stage: &Stage, owner: Node) -> Self {
+    pub(crate) fn new(stage: &Stage, owner: Node) -> Self {
         Self {
             distracted: distracted(stage, owner),
             frog: frog(stage, owner),
@@ -151,7 +151,7 @@ impl Markers {
         }
     }
 
-    pub fn move_to_head(&self, stage: &Stage, head_y: f64) {
+    pub(crate) fn move_to_head(&self, stage: &Stage, head_y: f64) {
         stage.set_y(self.distracted, head_y - 12.0);
         stage.set_y(self.frog, head_y + 4.0);
         stage.set_y(self.carrier_badge, head_y - 18.0);

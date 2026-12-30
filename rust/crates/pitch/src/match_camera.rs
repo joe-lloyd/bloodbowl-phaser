@@ -21,7 +21,9 @@ use domain::{
 
 use crate::{
     camera::{CameraController, FIT_MS, MOVE_MS, TEAM_MS},
-    ground::{Ball, Grounds, iso::grid_to_pixel},
+    ball::Ball,
+    ground::Grounds,
+    iso::grid_to_pixel,
     interaction::Interaction,
     players::Players,
     show::{Show, on},
@@ -162,7 +164,7 @@ impl MatchCamera {
         let sprite = |player| self.scene.players.sprite(player);
         let target: Option<Node> = match player {
             Some(player) => sprite(player).map(|sprite| sprite.node()),
-            None => Some(self.scene.ball.node()),
+            None => self.scene.ball.node(),
         };
         if let Some(target) = target {
             self.scene.camera.follow(target);

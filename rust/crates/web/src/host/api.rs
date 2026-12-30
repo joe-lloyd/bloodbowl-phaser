@@ -3,7 +3,7 @@ use std::{
     rc::Rc,
 };
 
-use boundary::{canonical, fnv1a, parse};
+use boundary::{canonical, fnv1a};
 use domain::{
     commands::Command,
     engine::Engine,
@@ -17,7 +17,7 @@ use domain::{
 use js_sys::{Function, Promise};
 use pitch::{
     freeze::Dice,
-    ground::iso::grid_to_pixel,
+    iso::grid_to_pixel,
     playback::{Pace, Sprites},
     show::{Company, Outcome, Setting, Show, Viewer},
     stage::{Size, Stage},
@@ -30,6 +30,7 @@ use super::{
     create::{fresh, resumed, resynced},
     files::{Depot, Shelf},
     promise::promise,
+    text::{deed_text, failed, read},
     told::Told,
     window::{Opening, Window},
 };
@@ -42,14 +43,6 @@ pub struct Host {
     window: OnceCell<Window>,
     told: RefCell<Told>,
     is_closed: Cell<bool>,
-}
-
-fn failed(reason: impl AsRef<str>) -> JsValue {
-    js_sys::Error::new(reason.as_ref()).into()
-}
-
-fn read(text: &str) -> Result<Json, JsValue> {
-    parse(text).map_err(failed)
 }
 
 fn answer(outcome: Outcome) -> String {
@@ -78,6 +71,7 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
         files: Rc::new(Shelf(Rc::clone(&depot))),
         seed,
     });
+    show.set_figures(boundary::figures());
     Ok(Host {
         show,
         depot,
@@ -126,6 +120,16 @@ impl Host {
             let data = data.map_or(JsValue::UNDEFINED, |data| canonical(&data).into());
             let told = call.call2(&JsValue::NULL, &event.name().into(), &data);
             debug_assert!(told.is_ok(), "The page listens without failing");
+        });
+    }
+
+    #[wasm_bindgen(js_name = onDeed)]
+    pub fn on_deed(&self, call: Function) {
+        let show = self.show.clone();
+        self.show.set_witness(move |deed| {
+            let deed = deed_text(deed, &show.live().names());
+            let told = call.call1(&JsValue::NULL, &deed.into());
+            debug_assert!(told.is_ok(), "The page takes a deed without failing");
         });
     }
 

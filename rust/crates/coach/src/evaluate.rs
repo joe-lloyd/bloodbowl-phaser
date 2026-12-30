@@ -44,7 +44,7 @@ fn count<'p>(players: impl Iterator<Item = &'p Player>, test: impl Fn(&Player) -
     f64::from(players.map(|player| i32::from(test(player))).sum::<i32>())
 }
 
-fn count_on<'b>(players: &'b [FieldPlayer], test: impl Fn(&FieldPlayer) -> bool) -> f64 {
+fn count_on(players: &[FieldPlayer], test: impl Fn(&FieldPlayer) -> bool) -> f64 {
     f64::from(players.iter().map(|player| i32::from(test(player))).sum::<i32>())
 }
 

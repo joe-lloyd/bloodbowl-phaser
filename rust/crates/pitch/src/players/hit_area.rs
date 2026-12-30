@@ -1,5 +1,5 @@
 use crate::{
-    ground::iso::grid_point_to_pixel,
+    iso::grid_point_to_pixel,
     stage::{HitArea, Point, Rect, Size},
 };
 

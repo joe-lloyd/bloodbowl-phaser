@@ -171,7 +171,7 @@ fn ending(candidates: &[Candidate]) -> Option<CoachChoice> {
     candidates.iter().position(is_end).map(at)
 }
 
-fn named<'w, K>(known: Option<&'w Vec<(K, Vec<Override>)>>, is_wanted: impl Fn(&K) -> bool) -> Option<&'w [Override]> {
+fn named<K>(known: Option<&Vec<(K, Vec<Override>)>>, is_wanted: impl Fn(&K) -> bool) -> Option<&[Override]> {
     known?.iter().find(|(name, _)| is_wanted(name)).map(|(_, own)| own.as_slice())
 }
 

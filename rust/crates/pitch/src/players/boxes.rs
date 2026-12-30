@@ -13,7 +13,7 @@ pub struct TakeOff {
 
 pub type Leaving = Pin<Box<dyn Future<Output = Option<TakeOff>>>>;
 
-pub trait Dugouts {
+pub trait Boxes {
     fn refresh(&self);
 
     fn arrive_from(&self, player: PlayerId, leaving: Leaving);

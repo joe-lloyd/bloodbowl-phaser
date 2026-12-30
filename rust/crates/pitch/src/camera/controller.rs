@@ -18,7 +18,8 @@ use super::{
     phone::{phone_area, phone_zoom},
 };
 use crate::{
-    ground::{Grounds, iso::grid_to_pixel},
+    ground::Grounds,
+    iso::grid_to_pixel,
     maths::{floor, whole},
     show::{Panels, ScreenRect, Show},
     stage::{Ease, Glide, Node, Playing, Point, Rect, Size},
@@ -30,7 +31,7 @@ pub const FIT_MS: f64 = 420.0;
 pub const TEAM_MS: f64 = 650.0;
 pub(super) const REFRAME_MS: f64 = 350.0;
 
-pub(super) const BACKGROUND: u32 = 0x0014_1a17;
+pub(super) const BACKGROUND: u32 = 0x000b_0805;
 const HANDOFF_MS: f64 = 1250.0;
 const FOLLOW_MS: f64 = 400.0;
 const FOLLOW_SHARE: f64 = 0.08;

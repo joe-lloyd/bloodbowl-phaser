@@ -10,6 +10,8 @@ use crate::{
 const SQUARE_PX: f64 = 70.0;
 const HALF_W: f64 = SQUARE_PX * FRAC_1_SQRT_2;
 const HALF_H: f64 = HALF_W / 2.0;
+pub const UP_PER_METRE: f64 = -21.650_635_094_610_966;
+pub const TILE_WIDTH: f64 = 2.0 * HALF_W;
 pub const TILE_HEIGHT: f64 = 2.0 * HALF_H;
 
 #[must_use]

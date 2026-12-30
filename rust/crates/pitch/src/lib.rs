@@ -3,12 +3,16 @@
 extern crate alloc;
 
 pub mod art;
+pub mod ball;
 pub mod board;
+pub mod callouts;
 pub mod camera;
+pub mod dugouts;
 pub mod figures;
 pub mod freeze;
 pub mod ground;
 pub mod interaction;
+pub mod iso;
 pub mod match_camera;
 pub mod maths;
 pub mod phases;
@@ -17,3 +21,7 @@ pub mod players;
 pub mod show;
 pub mod stage;
 pub mod tasks;
+pub mod walls;
+
+#[cfg(test)]
+mod rig;

@@ -24,11 +24,11 @@ use crate::{
     ground::Pitch,
     players::Players,
     show::{Outcome, Show, on},
-    stage::{Contact, ContactKind, Paint},
+    stage::{Contact, ContactKind},
 };
 
-const REACH: Paint = Paint::new(0x0044_ff44, 0.28);
-const PUSHES: Paint = Paint::new(0x00ff_8844, 0.5);
+const REACH: u32 = 0x0044_ff44;
+const PUSHES: u32 = 0x00ff_8844;
 const ESCAPE: &str = "Escape";
 
 pub struct Interaction {
@@ -110,7 +110,7 @@ impl Interaction {
         let this = Rc::clone(self);
         on!(show, Gameplay, Event::SelectPushDirection(asked) => {
             this.pitch.clear_highlights();
-            this.pitch.highlight_squares(&asked.valid_directions, PUSHES);
+            this.highlight(&asked.valid_directions, PUSHES);
         });
         let this = Rc::clone(self);
         on!(
@@ -122,6 +122,12 @@ impl Interaction {
         );
         let this = Rc::clone(self);
         on!(show, Gameplay, Event::DecisionResolved(_) => this.pitch.clear_highlights());
+    }
+
+    fn highlight(&self, squares: &[Square], color: u32) {
+        for square in squares {
+            self.pitch.highlight_square(*square, color);
+        }
     }
 
     fn for_active(&self, command: impl Fn(PlayerId) -> Command) {
@@ -334,7 +340,7 @@ impl Interaction {
         if let Some(player) = game.find(player).filter(|_| game.phase == Phase::Play) {
             let reach = get_available_movements(&game, player, MoveReach::Walk);
             let squares: Vec<Square> = reach.into_iter().map(|reached| reached.square).collect();
-            self.pitch.highlight_squares(&squares, REACH);
+            self.highlight(&squares, REACH);
         }
     }
 

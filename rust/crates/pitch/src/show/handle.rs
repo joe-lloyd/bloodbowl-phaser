@@ -39,6 +39,13 @@ pub enum Outcome {
     Later,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub enum Deed {
+    Command(Command),
+    BeginMatch,
+    TossCoin,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Motion {
     Moving,
@@ -55,6 +62,7 @@ pub struct Setting {
 type Page = Rc<dyn Fn(&Event)>;
 type Desk = Rc<dyn Fn(&Command)>;
 type Rest = Rc<dyn Fn()>;
+type Witness = Rc<dyn Fn(&Deed)>;
 type EachFrame = Rc<dyn Fn(f64) -> Motion>;
 type Draws = Rc<dyn Fn() -> Drawing>;
 type Hands = Rc<dyn Fn(&Contact)>;
@@ -70,6 +78,7 @@ struct Theatre {
     page: RefCell<Option<Page>>,
     desk: RefCell<Option<Desk>>,
     rests: RefCell<Option<Rest>>,
+    witness: RefCell<Option<Witness>>,
     frames: RefCell<Vec<EachFrame>>,
     draws: RefCell<Vec<Draws>>,
     contacts: RefCell<Vec<Hands>>,
@@ -181,6 +190,7 @@ impl Show {
             page: RefCell::default(),
             desk: RefCell::default(),
             rests: RefCell::default(),
+            witness: RefCell::default(),
             frames: RefCell::default(),
             draws: RefCell::default(),
             motion: Cell::new(Motion::Moving),
@@ -230,15 +240,25 @@ impl Show {
 
     #[must_use]
     pub fn execute(&self, command: &Command) -> Outcome {
+        self.witness(&Deed::Command(command.clone()));
         outcome_of(self.change_engine(|engine| engine.execute(command)))
     }
 
     pub fn begin_match(&self) -> Outcome {
+        self.witness(&Deed::BeginMatch);
         outcome_of(self.change_engine(Engine::begin_match))
     }
 
     pub fn toss_coin(&self) -> Option<TeamId> {
+        self.witness(&Deed::TossCoin);
         self.change_engine(Engine::toss_coin)
+    }
+
+    fn witness(&self, deed: &Deed) {
+        let witness = self.0.witness.borrow().clone();
+        if let Some(witness) = witness {
+            witness(deed);
+        }
     }
 
     fn change_engine<T>(&self, change: impl FnOnce(&mut Engine) -> T) -> T {
@@ -362,6 +382,10 @@ impl Show {
         self.0.desk.replace(Some(Rc::new(desk)));
     }
 
+    pub fn set_witness(&self, witness: impl Fn(&Deed) + 'static) {
+        self.0.witness.replace(Some(Rc::new(witness)));
+    }
+
     pub fn set_rest(&self, rest: impl Fn() + 'static) {
         self.0.rests.replace(Some(Rc::new(rest)));
     }
@@ -413,7 +437,8 @@ impl Show {
         let is_still = self.0.motion.get() == Motion::Still || self.0.stage.speed() == 0.0;
         is_still
             && self.0.keyboard.is_resting()
-            && self.0.playback.is_resting() && self.0.stage.is_resting()
+            && self.0.playback.is_resting()
+            && self.0.stage.is_resting()
     }
 
     pub fn close(&self) {
@@ -422,6 +447,7 @@ impl Show {
         self.0.page.take();
         self.0.desk.take();
         self.0.rests.take();
+        self.0.witness.take();
         self.0.frames.borrow_mut().clear();
         self.0.draws.borrow_mut().clear();
         self.0.contacts.borrow_mut().clear();
