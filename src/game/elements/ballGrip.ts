@@ -25,6 +25,7 @@ import lumbria from "./lumbriaGrips.json";
 import lybaras from "./lybarasGrips.json";
 import malal from "./malalGrips.json";
 import nautican from "./nauticanGrips.json";
+import ninjafling from "./ninjaflingGrips.json";
 import nippon from "./nipponGrips.json";
 import nuln from "./nulnGrips.json";
 import nurgled from "./nurgledGrips.json";
@@ -57,6 +58,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "eonir_kithband", "eonir_strider", "eonir_treekin", "ethereal_banshee", "ethereal_cairn_wraith", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa", "isha_sister", "isha_naiad", "great_sylph", "sprite",
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
   "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
+  "kamikaze_halfling", "ninjafling_foo_statue", "ninjafling_halfling", "ninjafling_komusubi", "ninjafling_ninja",
   "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk", "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
   "nuln_blunderbuss", "nuln_catcher", "nuln_lineman", "nuln_pigeon_bomber",
   "nurgled_nurgling", "nurgled_plaguebearer", "nurgled_great_unclean_one",
@@ -94,6 +96,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...lybaras,
   ...malal,
   ...nautican,
+  ...ninjafling,
   ...nippon,
   ...nuln,
   ...nurgled,
