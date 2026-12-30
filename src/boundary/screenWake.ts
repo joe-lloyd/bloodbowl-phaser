@@ -1,4 +1,4 @@
-export interface ScreenWake {
+interface ScreenWake {
   dispose(): void;
 }
 

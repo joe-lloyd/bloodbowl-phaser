@@ -31,9 +31,3 @@ export function warmFiles(urls: readonly string[]): void {
   }
   while (lanes.running < LANES && queue.length > 0) void runLane();
 }
-
-export function stopWarming(): void {
-  for (const url of queue.splice(0)) warmed.delete(url);
-  lanes.stop.abort();
-  lanes.stop = new AbortController();
-}

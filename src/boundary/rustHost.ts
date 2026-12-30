@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { GamePosition } from "../network/LockstepSession";
 import type { GameEventMap } from "../services/EventBus";
 import type { GameSnapshot, MatchSave } from "../headless/serialization";
-import type { HeadlessCommand, LegalActions, PendingDecision } from "../headless/protocol";
+import type { HeadlessCommand, PendingDecision } from "../headless/protocol";
 import type { MatchStatsSnapshot } from "../game/progression/MatchStats";
 import type { TurnManagerState } from "../game/managers/TurnManager";
 import type { MoveReach } from "../game/validators/jumpReach";
@@ -129,7 +129,6 @@ const positionSchema = z.custom<GamePosition>(isRecord);
 const changesSchema = z.custom<HostChanges>(isRecord);
 const firstSchema = z.custom<FirstChanges>(isRecord);
 const offerSchema = z.custom<InducementOffer>(isRecord);
-const legalSchema = z.custom<LegalActions>(isRecord);
 const shownSchema = z.object({
   snapshot: z.custom<GameSnapshot>(isRecord),
   pending: z.custom<PendingDecision>(isRecord).nullish(),
@@ -166,7 +165,6 @@ export const readFirstChanges = (text: string): FirstChanges => parseJson(text, 
 export const readReply = (text: string) => parseJson(text, replySchema);
 export const readRivalChoice = (text: string): RivalChoice => parseJson(text, choiceSchema);
 export const readOffer = (text: string): InducementOffer => parseJson(text, offerSchema);
-export const readLegalActions = (text: string): LegalActions => parseJson(text, legalSchema);
 export const readRustSave = (text: string): MatchSave => parseMatchSave(text);
 
 export function readMoves(values: Int32Array) {
