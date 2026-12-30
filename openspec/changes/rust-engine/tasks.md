@@ -26,8 +26,11 @@
 
 ## 3. The live match on the Rust engine
 
-- [ ] 3.1 One typed bridge from the page to the engine: commands, events, queries.
-- [ ] 3.2 Local, computer, Career, league and online matches use it. Saves and online checksums unchanged.
+- [x] 3.1 Use one typed bridge for commands, events and queries from the page to the engine.
+- [x] 3.2a Open local and computer matches on the opt-in Rust route, including the dedicated Deathbowl save slot.
+- [x] 3.2b Run Career drives, league fixtures and the closing cup on the bridge. Check their results and save slots on resume.
+- [x] 3.2c Play and resume online matches over the existing protocol. The mixed browser check uses an in-memory transport, checks a stale client and compares a full replay.
+- [ ] 3.2d Verify a complete online game through the Firebase emulator, including reconnects during a decision.
 - [ ] 3.3 Delete the TypeScript rules and coach. The freeze ends.
 
 ## 4. The pitch in Rust
@@ -38,10 +41,9 @@
 - [ ] 4.4 Same pictures as Phaser on the visual suite, and no slower on `pnpm perf` and on the S20.
 - [ ] 4.5 Remove Phaser.
 
-## 5. Menus
+## 5. React menus and match HUD
 
-- [ ] 5.1 Dioxus app shell with routes, styles and the bridge to Firebase, sound and the service worker.
-- [ ] 5.2 Team building, teams, leagues and cups.
-- [ ] 5.3 The match HUD.
-- [ ] 5.4 Career.
-- [ ] 5.5 Remove React.
+- [x] 5.1 Keep the menus, team builder, competitions and Career screens in React.
+- [x] 5.2 Measure synchronous callback time and state transfers during a browser match.
+- [x] 5.3 Deliver changes with events and verify that the HUD stays in sync during play and on resume, including full time with no active team.
+- [ ] 5.4 Profile rendering and input on the Galaxy S20.

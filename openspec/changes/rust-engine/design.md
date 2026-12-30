@@ -83,11 +83,15 @@ The template builds for size. `coach` and `domain` build for speed in the worker
 
 ### One source for rosters and skills
 
-Rosters, skills and Star Players become JSON files that both languages read. While the menus are TypeScript, neither side copies the other's tables.
+Rosters, skills and Star Players become JSON files that both languages read. The TypeScript menus and the Rust engine share those tables.
 
-### Menus last, in Dioxus
+### React menus and HUD
 
-The owner asked on 30 December to port everything, so the menus move too, after the match. `egui` draws a page as one canvas. The menus would lose real text fields on phones, screen readers, browser zoom and text selection, and 455 test queries that find controls by name. Dioxus keeps real HTML and the existing styles, so the pages can move one at a time and look the same. Firebase, the service worker and the browser's audio stay behind a thin TypeScript layer, because they have no Rust library for the browser.
+Keep the existing HTML controls, routing, accessibility, browser integration and styles. Rust owns the live rules, coach, input and drawing. The page submits commands and displays the position the player can currently see. Playback can trail the live match while the dice roll.
+
+Measure the cost of the bridge in a working match. Take one snapshot when the HUD attaches. After that, send changed fields with the events that need them and flush any remaining changes when playback rests. Keep the camera, pointer motion, animation frames and sprite batches in Rust. Loading a save or rejoining a network game can still require a complete snapshot.
+
+The profiler in `scripts/rust-parity/bridge.mjs` counts crossings and measures synchronous callback time. Check browser rendering separately before drawing conclusions about frame rate. Revisit the UI framework if profiling shows that the UI itself prevents the game from meeting its performance goals.
 
 ### A freeze while there are two engines
 

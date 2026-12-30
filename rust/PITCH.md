@@ -12,7 +12,7 @@ The TypeScript scenes, pitch elements, camera, touch and click code are the spec
 | Screen | `screen` | WebGL2, pointer events, canvas text |
 | Player art | `pitch::art`, `painter` | Unpacks `.layer` files and paints them in team colours. `painter` is the small module the workers load |
 | Host | `web` | Owns the engine, the pitch and the screen. Talks to the page |
-| Page | TypeScript, later Dioxus | HUD, menus, sound, saving, online play |
+| Page | React and TypeScript | HUD, menus, sound, saving, online transport |
 
 ## The log and its beats
 
@@ -40,7 +40,7 @@ Playback walks through the log: it sets the shown match to the copy, tells the e
 
 ## Events in both directions
 
-- Every event of the engine goes to the board first, in the order the TypeScript scene subscribes, then to the page as `{name, data}`.
+- Every event goes to the board first, then to the page as `(name, data, changes)`. The page applies the changed fields before it notifies the HUD. Clear events for previews and prompts use `null` on the page. A signal with no payload, such as a board refresh, uses `undefined`.
 - The page sends its own events back (`ui:actionSelected`, `ui:rerollResponse`, `ui:pickFinish` and so on) through the host. They reach the same listeners.
 - What the TypeScript scene emits for the HUD (`ui:routePreview`, `ui:updateActionSteps`, camera events) the pitch sends to the page with the same names and data.
 - `gameService.movePlayer(..)` and every other call that changes the match becomes a `Command` through `show.command(..)`. Queries are domain functions on `show.live()`.
@@ -170,7 +170,7 @@ The browser host in `crates/web/src/host/painters.rs` sends the look, layers and
 
 From `rust/`, run `cargo xtask web` on a build machine. It builds the game and painter with the locked dependencies, runs the pinned wasm-bindgen and Binaryen tools and copies the five browser files into `public/rust/`. Those files are generated and stay out of Git.
 
-Open the app with `?engine=rust` and start a local or computer match. The switch is opt-in. The React page still owns the menus and match HUD. The build does not publish the site.
+Open the app with `?engine=rust` to use the Rust board in local, computer, Deathbowl, Career and online matches. Put the switch on the opening URL again after a reload. The React page owns the menus and match HUD. The build does not publish the site.
 
 ## Measuring the page bridge
 
@@ -186,5 +186,24 @@ Play through setup and a few turns. Run `bridge.report()` in the same tab. Reloa
 - `calls.onEvent` measures synchronous delivery to the HUD, including parsing changes, updating the visible state and notifying subscribers. Rust has already prepared the payload when this timer starts. A React render can finish later.
 - `calls.attachedUpdates` counts the state payloads attached to events. An empty payload means the position is unchanged. `calls.onRest` covers the remaining updates after playback catches up.
 - `callbacksPerActiveFrame` groups callback times between animation frames. It excludes drawing, layout, worker time and idle frames. Use a browser performance recording to measure a complete frame.
+
+### Desktop measurement on 30 December 2026
+
+One full computer match in Chromium on the daily driver ran for 528 seconds and ended 0–2. The HUD requested the initial state once. Of 2,545 events, 712 carried changes. Another 93 updates arrived as playback came to rest. Saving and checksum requests are separate from HUD refreshes.
+
+| Synchronous work | Median | 95th percentile | 99th percentile | Longest |
+| --- | ---: | ---: | ---: | ---: |
+| One event callback | 0.1 ms | 0.5 ms | 3.8 ms | 21.1 ms |
+| All callbacks between animation frames with activity | 0.4 ms | 3.4 ms | 10.7 ms | 23.3 ms |
+
+This run establishes the cost of synchronous listeners on one desktop. Mobile rendering, input latency and occasional slow callbacks still need a browser trace.
+
+## Checking online saves
+
+With the generated browser files in place and the development server running on a browser test machine, run `node scripts/rust-parity/online.mjs http://127.0.0.1:5173` from the repository root. Supply the actual port. The check opens separate Chromium tabs for the TypeScript and Rust boards, replays a saved online game over local transports and compares their protocol version, command count, checksum and final phase with each other and the recording. It uses no Firebase lobby.
+
+The separate browser check on 30 December played the opening between a Rust host and a TypeScript guest, switched the guest to Rust using the saved position and rejoined after a placement. A guest with the wrong score then received a full resync. The two clients agreed after both kinds of reconnect.
+
+## Classic model colours
 
 `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.

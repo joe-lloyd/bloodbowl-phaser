@@ -1,5 +1,3 @@
-// Load this module on the team selection page, before the match creates its host.
-// Timings include synchronous listeners. React may render after a listener returns.
 const samples = new Map();
 const frames = [];
 let frameTime = 0;
@@ -79,7 +77,7 @@ export function report() {
   };
 }
 
-const { Host } = await import(/* @vite-ignore */ new URL("/rust/web.js", location.href).href);
+const { Host } = await import(new URL("/rust/web.js", location.href).href);
 for (const name of ["onEvent", "onRest", "onDeed"]) listen(Host.prototype, name);
 for (const name of ["changes", "save", "send", "execute", "legalActions", "checksum", "onlineState"]) {
   measure(Host.prototype, name);

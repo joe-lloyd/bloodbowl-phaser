@@ -16,7 +16,7 @@ Measured on 29 December 2026, before planning:
 - The computer coach in Rust, making the same choice from the same seed.
 - **BREAKING** for developers: once the Rust engine runs the live match, the TypeScript rules and coach are deleted. One engine remains.
 - A Rust pitch drawn through WebGL2 replaces Phaser. Phaser leaves `package.json`.
-- The menus move from React to Dioxus last, once the match runs in Rust.
+- React keeps the menus and match HUD. Measure how much work crosses the WebAssembly boundary in a live match.
 
 ## Capabilities
 
