@@ -469,7 +469,7 @@ impl BallSprite {
         landed.fire();
     }
 
-    pub(crate) fn hop_into_crowd(self: &Rc<Self>, to: Point) -> Moment {
+    pub(super) fn hop_into_crowd(self: &Rc<Self>, to: Point) -> Moment {
         self.show.tell(&Event::PitchCue(PitchCue::Bounce));
         self.fly_to(Flight {
             end_height: LYING_HEIGHT,

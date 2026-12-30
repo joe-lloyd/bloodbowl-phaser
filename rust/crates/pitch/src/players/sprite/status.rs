@@ -199,6 +199,11 @@ impl PlayerSprite {
         ))
     }
 
+    #[cfg(test)]
+    pub(crate) fn is_marked_as_carrier(&self) -> bool {
+        self.stage().is_visible(self.markers.carrier_badge)
+    }
+
     pub fn set_carrying_ball(&self, is_carrying: bool) {
         self.stage().set_visible(self.rings.carrier, is_carrying);
         self.stage()

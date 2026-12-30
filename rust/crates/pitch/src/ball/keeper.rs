@@ -170,7 +170,7 @@ impl Ball {
         self.bring_nearest_forward(self.pitch.get_pixel_position(first.square));
     }
 
-    fn mark_carriers(&self) {
+    pub(super) fn mark_carriers(&self) {
         let carriers = self.sprites().filter_map(|sprite| sprite.carrier());
         let carriers: Vec<PlayerId> = carriers.map(|carrier| carrier.id()).collect();
         self.players.mark_carriers(&carriers);

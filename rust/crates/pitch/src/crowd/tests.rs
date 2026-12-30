@@ -217,8 +217,11 @@ impl Stand {
 #[test]
 fn the_ball_stays_in_sight_from_the_push_until_the_crowd_throws_it_back() {
     let stand = Stand::with_a_carrier_pushed_out();
+    let victim = stand.rig.players.sprite(player(0)).unwrap();
     stand.run(20);
+    assert!(victim.is_marked_as_carrier());
     stand.take(Square::new(5, 0), "taken");
+    assert!(!victim.is_marked_as_carrier());
     let (held, _) = stand.ball.pose().unwrap();
     assert!(pixel_to_grid(held).y < 0);
 

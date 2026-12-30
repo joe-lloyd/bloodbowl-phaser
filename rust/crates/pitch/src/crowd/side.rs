@@ -15,7 +15,7 @@ pub(super) struct Spot {
     pub(super) out: f64,
 }
 
-pub(super) const LOOSE_BALL: Spot = Spot::new(-0.15, 0.75);
+pub(super) const LOOSE_BALL: Spot = Spot::new(-0.35, 0.35);
 
 impl Spot {
     pub(super) const fn new(along: f64, out: f64) -> Self {

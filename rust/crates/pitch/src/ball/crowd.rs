@@ -7,7 +7,7 @@ use super::{
     sprite::{BallSprite, Style},
     stands::Thrower,
 };
-use crate::stage::Point;
+use crate::{stage::Point, tasks::Moment};
 
 const CROWD_HEIGHT: f64 = 2.0;
 const OUTWARD: [(i8, i8); 8] = [
@@ -56,8 +56,14 @@ impl Ball {
     pub(crate) fn fall_into_crowd(&self, to: Point) {
         let ball = self.stands.ball.borrow().clone();
         if let Some(ball) = ball.filter(|ball| ball.carrier().is_some()) {
-            ball.hop_into_crowd(to);
+            self.drop_in_crowd(&ball, to);
         }
+    }
+
+    pub(crate) fn drop_in_crowd(&self, ball: &Rc<BallSprite>, to: Point) -> Moment {
+        let landed = ball.hop_into_crowd(to);
+        self.mark_carriers();
+        landed
     }
 
     pub(crate) fn leave_pitch(&self, into: Square) -> Rc<BallSprite> {

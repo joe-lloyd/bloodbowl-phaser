@@ -92,7 +92,7 @@ impl CrowdThrowers {
         let format = self.show.seen().format;
         let side = Side::of(format.layout, from, into);
         if ball.carrier().is_some() || is_on_pitch(&format, pixel_to_grid(ball.position())) {
-            ball.hop_into_crowd(side.at(LOOSE_BALL)).await;
+            self.ball.drop_in_crowd(&ball, side.at(LOOSE_BALL)).await;
         }
         let stage = self.show.stage();
         let mut ready = [fan, &GOBLIN]
