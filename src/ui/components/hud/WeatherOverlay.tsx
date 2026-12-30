@@ -61,8 +61,10 @@ function WeatherDialog({
   const weather = gameService.getState().weather;
 
   const roll = () => {
-    for (const team of [teams.team1, teams.team2])
-      gameService.readyForWeather(team.id);
+    for (const team of [teams.team1, teams.team2]) {
+      if (!gameService.getState().weatherReady?.includes(team.id))
+        gameService.readyForWeather(team.id);
+    }
   };
 
   return (
