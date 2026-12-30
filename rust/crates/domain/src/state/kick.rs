@@ -82,17 +82,11 @@ impl Kick {
 
     #[must_use]
     pub const fn turn(&self) -> Option<&KickoffTurn> {
-        match &self.step {
-            Some(KickStep::Play(turn)) => Some(turn),
-            Some(KickStep::Choose(_)) | None => None,
-        }
+        if let Some(KickStep::Play(turn)) = &self.step { Some(turn) } else { None }
     }
 
     #[must_use]
     pub const fn choice(&self) -> Option<&KickoffChoice> {
-        match &self.step {
-            Some(KickStep::Choose(choice)) => Some(choice),
-            Some(KickStep::Play(_)) | None => None,
-        }
+        if let Some(KickStep::Choose(choice)) = &self.step { Some(choice) } else { None }
     }
 }

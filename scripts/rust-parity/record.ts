@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { HeadlessCommand } from "../../src/headless/protocol";
@@ -19,10 +20,9 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { runMatch, seededFormat } from "../../src/simulation/runMatch";
 import type { InducementInventoryEntry } from "../../src/types/Inducements";
 import { RosterName } from "../../src/types/Team";
-import { recordHarvested } from "./harvested";
+import { type Harvested, recordHarvested } from "./harvested";
 import {
   type DecisionLine,
-  type Deed,
   type Entry,
   gameFrom,
   loaded,
@@ -37,10 +37,10 @@ import {
 import {
   afterMatch,
   buyInducements,
-  formationLine,
   KICKOFF_TABLE_EVENTS,
   mischievous,
   namedFormat,
+  questionLine,
   wildArena,
   wildStart,
   wildTeam,
@@ -224,42 +224,59 @@ function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
   };
 }
 
+type Commit = HeadlessGame["ctx"]["gameService"]["commitInducements"];
+
 class Tape {
   readonly entries: Entry[] = [];
-  private readonly decisions = new Map<number, DecisionLine>();
   readonly game: HeadlessGame;
+  private readonly decisions = new Map<number, DecisionLine>();
+  private current: HeadlessGame;
   private isBusy = false;
 
   constructor(game: HeadlessGame) {
-    this.game = game;
-    const execute = game.execute.bind(game);
-    game.execute = async (command: unknown) => {
-      const asked = command as HeadlessCommand;
-      if (!QUERIES.has(asked.type)) this.add({ c: structuredClone(asked) });
-      this.isBusy = true;
-      const response = await execute(command);
-      this.isBusy = false;
-      return response;
-    };
-    const { gameService } = game.ctx;
-    const commit = gameService.commitInducements.bind(gameService);
-    gameService.commitInducements = (profile, budgets, inventory: InducementInventoryEntry[]) => {
-      if (!this.isBusy) this.add({ do: "hold", c: { inventory: structuredClone(inventory) } });
-      commit(profile, budgets, inventory);
-    };
+    this.current = game;
+    this.watchPurchases();
+    const execute = (command: unknown) => this.execute(command);
+    this.game = new Proxy(game, {
+      get: (_, key) => {
+        if (key === "execute") return execute;
+        const value: unknown = Reflect.get(this.current, key, this.current);
+        return typeof value === "function" ? (value.bind(this.current) as unknown) : value;
+      },
+    });
   }
 
-  private add(entry: Entry): void {
-    this.entries.push(entry);
+  private watchPurchases(): void {
+    const { gameService } = this.current.ctx;
+    const commit = gameService.commitInducements.bind(gameService);
+    const watched: Commit = (profile, budgets, inventory: InducementInventoryEntry[]) => {
+      if (!this.isBusy) this.entries.push({ do: "hold", c: { inventory: structuredClone(inventory) } });
+      commit(profile, budgets, inventory);
+    };
+    gameService.commitInducements = watched;
+  }
+
+  private async execute(command: unknown): ReturnType<HeadlessGame["execute"]> {
+    const asked = command as HeadlessCommand;
+    if (!QUERIES.has(asked.type)) this.entries.push({ c: structuredClone(asked) });
+    this.isBusy = true;
+    const response = await this.current.execute(command);
+    this.isBusy = false;
+    return response;
   }
 
   decide(line: DecisionLine): void {
     this.decisions.set(this.entries.length, line);
   }
 
-  async do(deed: Deed, c: unknown): Promise<void> {
-    this.add({ do: deed, c });
-    await perform(this.game, { do: deed, c });
+  async do(entry: Entry): Promise<void> {
+    this.entries.push(entry);
+    this.isBusy = true;
+    const { game } = await perform(this.current, entry);
+    this.isBusy = false;
+    if (game === this.current) return;
+    this.current = game;
+    this.watchPurchases();
   }
 
   told(): Entry[] {
@@ -268,6 +285,30 @@ class Tape {
       return d === undefined ? entry : { ...entry, d };
     });
   }
+}
+
+const RELOAD_SHARE = 0.03;
+const RELOAD_QUESTION_SHARE = 0.5;
+const QUESTION_SHARE = 0.04;
+
+function interlude(game: HeadlessGame, rng: CoachRng): Entry | null {
+  const pending = game.pendingDecision();
+  if (pending?.type === "apothecary" && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
+  if (rng.next() < QUESTION_SHARE) return questionLine(game, rng);
+  if (!game.isAtRest() || rng.next() >= RELOAD_SHARE) return null;
+  return rng.int(2) === 0 ? { do: "reload", c: matchSaveOf(game) } : { do: "resync", c: onlineStateOf(game) };
+}
+
+function interrupted(coach: Coach, tape: Tape, rng: CoachRng): Coach {
+  return {
+    name: coach.name,
+    ...(coach.carryPlan && { carryPlan: coach.carryPlan.bind(coach) }),
+    async choose(context) {
+      const entry = interlude(tape.game, rng);
+      if (entry) await tape.do(entry);
+      return coach.choose(context);
+    },
+  };
 }
 
 async function playFourSeats(game: HeadlessGame, coach: Coach, seed: number, maxCommands: number): Promise<void> {
@@ -307,7 +348,8 @@ const isWild = ({ kind }: Suite): boolean => kind !== "lineups" && kind !== "are
 function coachFor(suite: Suite, match: Planned, tape: Tape, full: boolean): Coach {
   const named = makeCoach(suite.coach, []);
   const clumsy = suite.clumsy ? clumsyCoach(named, tape.entries, match.seed) : named;
-  const wild = isWild(suite) ? mischievous(clumsy, createCoachRng(match.seed ^ ~WILD_SALT), MISCHIEF_SHARE) : clumsy;
+  const rng = createCoachRng(match.seed ^ ~WILD_SALT);
+  const wild = isWild(suite) ? interrupted(mischievous(clumsy, rng, MISCHIEF_SHARE), tape, rng) : clumsy;
   return watchedCoach(wild, full, (line) => {
     tape.decide(line);
   });
@@ -319,10 +361,10 @@ async function finish(tape: Tape, rng: CoachRng): Promise<void> {
   if (phase !== GamePhase.GAME_OVER) return;
   await afterMatch(game, rng, (command) => game.execute(command));
   const conceding = result?.concedingTeamId === undefined ? {} : { concedingTeamId: result.concedingTeamId };
-  await tape.do("summary", summaryOf(game));
-  await tape.do("spp", conceding);
-  await tape.do("summary", summaryOf(game));
-  await tape.do("spp", conceding);
+  await tape.do({ do: "summary", c: summaryOf(game) });
+  await tape.do({ do: "spp", c: conceding });
+  await tape.do({ do: "summary", c: summaryOf(game) });
+  await tape.do({ do: "spp", c: conceding });
 }
 
 interface Performance {
@@ -353,28 +395,16 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
   const { game } = tape;
   const coach = coachFor(suite, match, tape, full);
   const isArena = start.teams.length === 4;
-  if (isArena) await tape.do("begin", {});
+  if (isArena) await tape.do({ do: "begin", c: {} });
   if (suite.kind === "wild") await buyInducements(game, rng, (command) => game.execute(command));
   if (line) {
-    await tape.do("hold", { inventory: [] });
-    await tape.do("rehearse", line);
+    await tape.do({ do: "hold", c: { inventory: [] } });
+    await tape.do({ do: "rehearse", c: line });
   }
   if (isArena) await playFourSeats(game, coach, match.seed, suite.maxCommands ?? DEATHBOWL_COMMANDS);
   else await playPair(suite, match, game, coach);
   if (isWild(suite)) await finish(tape, rng);
   return { start, entries: tape.told(), last: stateChecksum(game) };
-}
-
-const RELOAD_SHARE = 0.03;
-const RELOAD_QUESTION_SHARE = 0.5;
-
-function interlude(game: HeadlessGame, rng: CoachRng): Entry | null {
-  const pending = game.pendingDecision();
-  if (pending?.type === "apothecary" && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
-  if (!game.isAtRest() || rng.next() >= RELOAD_SHARE) return null;
-  const formation = rng.int(3) === 0 ? null : formationLine(game, rng);
-  if (formation) return formation;
-  return rng.int(2) === 0 ? { do: "reload", c: matchSaveOf(game) } : { do: "resync", c: onlineStateOf(game) };
 }
 
 async function fromFirstCommand(start: Start, entries: Entry[], full: boolean): Promise<Recorder> {
@@ -391,33 +421,29 @@ async function recordMatch(suite: Suite, index: number, out: string, full: boole
   if (!match) throw new Error(`${suite.label} has no match ${String(index)}`);
   const { start, entries, last } = await performed(suite, match, full);
   const recorder = isWild(suite) ? new Recorder(gameFrom(start), start, full) : await fromFirstCommand(start, entries, full);
-  const rng = createCoachRng(match.seed ^ 0x9e3779b9);
-  for (const entry of entries) {
-    const extra = isWild(suite) ? interlude(recorder.game, rng) : null;
-    if (extra) await recorder.record(extra);
-    await recorder.record(entry.do === "summary" ? { ...entry, c: summaryOf(recorder.game) } : entry);
-  }
-  if (!isWild(suite) && stateChecksum(recorder.game) !== last)
+  for (const entry of entries) await recorder.record(entry);
+  if (stateChecksum(recorder.game) !== last)
     process.stdout.write(`DRIFTED ${suite.label} ${String(match.seed)}\n`);
   recorder.write(path.join(out, `${suite.label}-${String(match.seed)}.jsonl.gz`));
   return entries.length;
 }
 
 const USAGE = `Usage: tsx scripts/rust-parity/record.ts <out folder> [--suite <label>] [--from <n>] [--games <n>] [--full]
-       tsx scripts/rust-parity/record.ts <out folder> --harvest <folder> [--part <n> --parts <n>]`;
+       tsx scripts/rust-parity/record.ts <out folder> --harvest <file> [--part <n> --parts <n>]`;
 
 function option(argv: readonly string[], name: string): string | undefined {
   const at = argv.indexOf(name);
   return at === -1 ? undefined : argv[at + 1];
 }
 
-async function recordHarvest(folder: string, out: string, argv: readonly string[]): Promise<void> {
+async function recordHarvest(file: string, out: string, argv: readonly string[]): Promise<void> {
   const parts = Number(option(argv, "--parts") ?? 1);
   const part = Number(option(argv, "--part") ?? 1);
-  const files = fs.readdirSync(folder).filter((name) => name.endsWith(".json.gz")).sort();
-  for (const [index, name] of files.entries()) {
+  const cases = gunzipSync(fs.readFileSync(file)).toString().trimEnd().split("\n");
+  for (const [index, line] of cases.entries()) {
     if (index % parts !== part - 1) continue;
-    for (const dice of ["as played", 11, 22] as const) await recordHarvested(path.join(folder, name), out, dice);
+    const harvested = JSON.parse(line) as Harvested;
+    for (const dice of ["as played", 11, 22] as const) await recordHarvested(harvested, out, dice);
   }
 }
 

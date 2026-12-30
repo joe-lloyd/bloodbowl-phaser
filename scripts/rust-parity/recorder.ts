@@ -34,7 +34,9 @@ export interface Start {
   progressionEnabled?: boolean;
 }
 
-export type Deed = "begin" | "hold" | "rehearse" | "dice" | "reload" | "load" | "resync" | "formation" | "summary" | "spp";
+type Question = "formation" | "path" | "legal" | "summary";
+
+export type Deed = "begin" | "hold" | "rehearse" | "dice" | "reload" | "load" | "resync" | "spp" | Question;
 
 export interface DecisionLine {
   team: string;
@@ -161,7 +163,13 @@ function award(game: HeadlessGame, { concedingTeamId }: { concedingTeamId?: stri
   game.ctx.matchStats.applySpp([...game.ctx.teams], concedingTeamId);
 }
 
+const asks = () => undefined;
+
 const DEEDS: Record<Exclude<Deed, "reload" | "load">, (game: HeadlessGame, c: never) => void> = {
+  formation: asks,
+  path: asks,
+  legal: asks,
+  summary: asks,
   begin: (game) => {
     game.ctx.gameService.beginMatch();
   },
@@ -171,8 +179,6 @@ const DEEDS: Record<Exclude<Deed, "reload" | "load">, (game: HeadlessGame, c: ne
   resync: (game, state: Parameters<typeof restoreEngine>[1]) => {
     restoreEngine(game, structuredClone(state));
   },
-  formation: () => undefined,
-  summary: () => undefined,
   spp: award,
 };
 
@@ -249,7 +255,16 @@ async function legalSum(game: HeadlessGame): Promise<string> {
   return fnv1a(canonical(legalActions));
 }
 
-const EVENTLESS: ReadonlySet<Deed | undefined> = new Set<Deed>(["reload", "load", "resync", "dice", "formation", "summary"]);
+const EVENTLESS: ReadonlySet<Deed | undefined> = new Set<Deed>([
+  "reload",
+  "load",
+  "resync",
+  "dice",
+  "formation",
+  "path",
+  "legal",
+  "summary",
+]);
 
 export class Recorder {
   private readonly lines: string[] = [];
@@ -291,6 +306,7 @@ export class Recorder {
         e: fnv1a(canonical(events)),
         l: await legalSum(game),
         m: restingSum(game),
+        ...(game.isSuspended() && { u: true }),
         ...(entry.d !== undefined && { d: entry.d }),
         ...(this.full && { state: stateParts(game), events }),
       })

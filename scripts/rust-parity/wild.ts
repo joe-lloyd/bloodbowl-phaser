@@ -2,13 +2,22 @@ import { inducementCatalog } from "../../src/game/inducements/catalog";
 import { KICKOFF_TABLES } from "../../src/game/kickoff/kickoffTables";
 import { FormationManager } from "../../src/game/managers/FormationManager";
 import { weatherTableRows } from "../../src/game/rules/weather";
-import { fieldSavedFormation } from "../../src/game/setup/savedFormation";
+import { fieldSavedFormation, squaresToSave } from "../../src/game/setup/savedFormation";
 import { seatOf } from "../../src/game/seating";
 import { canBeSetUp } from "../../src/game/rules/setupAvailability";
-import { type ActiveFormat, DEATHBOWL_FORMAT, SEVENS_FORMAT, withMatchFormat } from "../../src/game/variants/activeMatch";
+import {
+  activeLayout,
+  type ActiveFormat,
+  DEATHBOWL_FORMAT,
+  SEVENS_FORMAT,
+  withMatchFormat,
+} from "../../src/game/variants/activeMatch";
 import { gameTypeRules } from "../../src/game/variants/gameTypeRules";
 import type { GameType } from "../../src/game/variants/gameTypes";
+import { MovementValidator } from "../../src/game/validators/MovementValidator";
+import { canonical, fnv1a } from "../../src/headless/checksum";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
+import { enumerateLegalActions } from "../../src/headless/legalActions";
 import { stabilizeIds } from "../../src/headless/createHeadlessGame";
 import type { HeadlessCommand } from "../../src/headless/protocol";
 import { enumerateDecision } from "../../src/simulation/candidates";
@@ -321,12 +330,13 @@ function savedSquares(team: Team, rng: CoachRng, isTeam1: boolean): SavedPositio
   });
 }
 
-export function formationLine(game: HeadlessGame, rng: CoachRng): Entry | null {
+function formationLine(game: HeadlessGame, rng: CoachRng): Entry | null {
   const { gameService, teams } = game.ctx;
   const state = gameService.getState();
   if (teams.length !== 2 || state.phase !== GamePhase.SETUP || !state.setup) return null;
   const team = rng.pick(teams);
-  const saved = savedSquares(team, rng, team === teams[0]);
+  const isTeam1 = team === teams[0];
+  const saved = savedSquares(team, rng, isTeam1);
   const positions = fieldSavedFormation({
     saved,
     team,
@@ -334,7 +344,54 @@ export function formationLine(game: HeadlessGame, rng: CoachRng): Entry | null {
     frame: seatOf(gameService.getSeating(), team.id).frame,
     kicking: state.setup.kickingTeamId === team.id,
   });
-  return { do: "formation", c: { teamId: team.id, saved, positions } };
+  const named = rng.pick([...new FormationManager().getBuiltInFormations(isTeam1).map(({ name }) => name), "My own"]);
+  const defaults = new FormationManager().getDefaultFormation(isTeam1).map(({ x, y }) => ({ x, y }));
+  return {
+    do: "formation",
+    c: {
+      teamId: team.id,
+      saved,
+      positions,
+      toSave: squaresToSave(team),
+      defaults,
+      zone: gameService.getSetupZone(team.id),
+      named,
+      isBuiltIn: new FormationManager().isBuiltIn(named),
+    },
+  };
+}
+
+function pathLine(game: HeadlessGame, rng: CoachRng): Entry | null {
+  const { gameService, teams } = game.ctx;
+  const onPitch = teams.flatMap(({ players }) => players).filter(({ gridPosition }) => gridPosition);
+  if (onPitch.length === 0) return null;
+  const player = rng.pick(onPitch);
+  const target = { x: rng.int(activeLayout().cols), y: rng.int(activeLayout().rows) };
+  const movementUsed = rng.int(4);
+  const found = new MovementValidator().findPath({
+    player,
+    targetX: target.x,
+    targetY: target.y,
+    opponents: gameService.getOpponents(player.teamId).filter(({ gridPosition }) => gridPosition),
+    teammates: gameService.getTeammates(player.id),
+    movementUsed,
+  });
+  const { valid, path, cost, rolls } = found;
+  return {
+    do: "path",
+    c: { playerId: player.id, target, movementUsed, valid, path, cost, rolls: rolls.map((roll) => ({ ...roll })) },
+  };
+}
+
+function legalLine(game: HeadlessGame, rng: CoachRng): Entry {
+  const { players } = rng.pick(game.ctx.teams);
+  const playerId = game.ctx.gameService.getState().activePlayer?.id ?? rng.pick(players).id;
+  const legal = enumerateLegalActions({ ctx: game.ctx, pending: game.pendingDecision(), focusPlayerId: playerId });
+  return { do: "legal", c: { playerId, sum: fnv1a(canonical(JSON.parse(JSON.stringify(legal)))) } };
+}
+
+export function questionLine(game: HeadlessGame, rng: CoachRng): Entry | null {
+  return rng.pick([formationLine, pathLine, legalLine])(game, rng);
 }
 
 export const KICKOFF_TABLE_EVENTS = Object.entries(KICKOFF_TABLES).flatMap(([table, rolls]) =>

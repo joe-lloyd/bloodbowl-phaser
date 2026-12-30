@@ -3,7 +3,7 @@ use alloc::{format, vec::Vec};
 pub use crate::game::Rulebook;
 use crate::{
     dice::Dice,
-    game::{Library, Match},
+    game::{Library, Match, with_optional_state},
     ids::{PlayerId, TeamId},
     json::{Json, Record},
     square::Square,
@@ -127,7 +127,6 @@ fn read_frame(game: &mut Match, from: &Source) -> Read<()> {
     game.sub_phase = from.maybe("subPhase")?;
     game.active_team = from.maybe("activeTeamId")?;
     game.score = from.need("score")?;
-    game.points = from.maybe("points")?;
     game.is_knockout = from.flag("knockout")?;
     game.pays_winnings = from.flag("paysWinnings")?;
     game.is_competition = from.flag("competition")?;
@@ -135,34 +134,19 @@ fn read_frame(game: &mut Match, from: &Source) -> Read<()> {
     game.balls = saved_balls(from)?;
     game.active = from.maybe("activePlayer")?;
     game.setup = from.maybe("setup")?;
-    game.kick = from.maybe("kick")?;
-    game.result = from.maybe("result")?;
     Ok(())
 }
 
-fn read_rerolls(game: &mut Match, from: &Source) -> Read<()> {
-    game.bribes = from.maybe("bribes")?;
-    game.weather_ready = from.maybe("weatherReady")?;
-    game.team_rerolls_used = from.maybe("teamRerollsUsed")?;
-    game.leader_rerolls = from.maybe("leaderRerolls")?;
-    game.veteran_rerolls_used = from.maybe("veteranRerollsUsed")?;
-    game.bribery_rerolls_used = from.maybe("briberyRerollsUsed")?;
-    Ok(())
+macro_rules! read_each {
+    ($($field:ident = $key:literal),+) => {
+        fn read_optional(game: &mut Match, from: &Source) -> Read<()> {
+            $(game.$field = from.maybe($key)?;)+
+            Ok(())
+        }
+    };
 }
 
-fn read_drive(game: &mut Match, from: &Source) -> Read<()> {
-    game.stalling = from.maybe("stallingPlayerIds")?;
-    game.serious_knockouts = from.maybe("seriousKnockoutIds")?;
-    game.drive_effects = from.maybe("driveEffects")?;
-    game.lost_ball = from.maybe("lostBall")?;
-    game.turn_usage = from.maybe("turnUsage")?;
-    game.raised_dead = from.maybe("raisedDead")?;
-    game.fan_factors = from.maybe("fanFactors")?;
-    game.inducements = from.maybe("inducements")?;
-    game.pregame = from.maybe("pregameInducements")?;
-    game.match_inducements = from.maybe("matchInducements")?;
-    Ok(())
-}
+with_optional_state!(read_each);
 
 fn saved_squads(save: &Json, snapshot: &Json, library: &Library) -> Read<Squads> {
     let mut squads = squads(list_at(save, "teams")?, library)?;
@@ -185,8 +169,7 @@ pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
     game.is_format_named = game_type.is_some();
     game.turn = saved_turn(record_at(snapshot, "turn")?, &names)?;
     read_frame(&mut game, &from)?;
-    read_rerolls(&mut game, &from)?;
-    read_drive(&mut game, &from)?;
+    read_optional(&mut game, &from)?;
     game.turns = whole.maybe("turnManager")?.or(from.maybe("turnManager")?).unwrap_or_default();
     game.stats = whole.need("matchStats")?;
     game.dice = saved_dice(save)?;

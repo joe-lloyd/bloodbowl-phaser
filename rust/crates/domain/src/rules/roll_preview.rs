@@ -67,10 +67,6 @@ pub fn jump_target_for(player: &Player, marks: JumpMarks, extra: i32) -> i32 {
     required_roll(player.stats.get(Stat::Ag), legs + extra - jump_penalty(player, marks))
 }
 
-pub fn has_tail<'a>(markers: impl IntoIterator<Item = &'a Player>) -> bool {
-    markers.into_iter().any(|marker| marker.has(Skill::PrehensileTail))
-}
-
 fn disturbing<P: Borrow<Player>>(player: &Player, opponents: &[P]) -> i32 {
     let Some(here) = player.at else {
         return 0;

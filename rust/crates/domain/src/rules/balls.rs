@@ -1,5 +1,3 @@
-use alloc::vec::Vec;
-
 use crate::{
     game::{Flow, Match, fault},
     square::Square,
@@ -18,11 +16,6 @@ pub struct GroundBall {
 }
 
 const FIRST_BALL: BallId = 0;
-
-#[must_use]
-pub fn one_ball(at: Option<Square>) -> Vec<BallSlot> {
-    Vec::from([BallSlot { at, is_stray: false }])
-}
 
 pub fn clear_balls(m: &mut Match, count: usize) -> Flow {
     m.balls.clear();

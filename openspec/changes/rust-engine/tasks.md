@@ -6,20 +6,21 @@
 
 ## 1. Rules in Rust, replayed against today's engine
 
-- [ ] 1.1 `rust/` workspace from the template, crates and `architecture.json` as designed, `cargo xtask check` in CI.
+- [x] 1.1 `rust/` workspace from the template, crates and `architecture.json` as designed, `cargo xtask check` in CI.
 - [x] 1.2 Recorder: matches as commands with a checksum and dice state after each one. A report of commands and rules no recording reaches.
 - [x] 1.3 Dice, state, checksum and data files. A recorded match loads and gives the same first checksum.
 - [x] 1.4 Set-up, kick-off, turns, movement, dodges and pick-ups.
-- [ ] 1.5 Blocks, pushes, armour, injury and fouls.
+- [x] 1.5 Blocks, pushes, armour, injury and fouls.
 - [x] 1.6 Passing, hand-offs, interceptions, bombs and throwing team-mates.
-- [ ] 1.7 Skills, inducements, weather, Prayers, Wizards and the game types, Deathbowl included.
+- [x] 1.7 Skills, inducements, weather, Prayers, Wizards and the game types, Deathbowl included.
 - [ ] 1.8 All recordings replay without a difference. Mutation tests on every `domain` file, survivors fixed or explained.
 
 ## 2. The coach in Rust
 
 - [ ] 2.1 Planner: same choice from the same seed over the parity matches.
 - [ ] 2.2 Search: Hard and Legend with `clone()` playouts.
-- [ ] 2.3 Measure both coaches on the Galaxy S20 the way `docs/technical/coach-device.md` describes. Stop here if Rust is not at least twice as fast.
+- [ ] 2.3 Measure both coaches on the Galaxy S20 the way `docs/technical/coach-device.md` describes.
+- [ ] 2.6 Make the engine and the coach as fast as they can be: profile, tune, and prove with the recordings that nothing changed.
 - [ ] 2.4 Ship: search workers load the Rust module. The first change players can notice.
 - [ ] 2.5 `pnpm sim`, benches and training run the native program.
 
@@ -39,4 +40,8 @@
 
 ## 5. Menus
 
-- [ ] 5.1 Owner decides: stay in React, or move to Dioxus.
+- [ ] 5.1 Dioxus app shell with routes, styles and the bridge to Firebase, sound and the service worker.
+- [ ] 5.2 Team building, teams, leagues and cups.
+- [ ] 5.3 The match HUD.
+- [ ] 5.4 Career.
+- [ ] 5.5 Remove React.
