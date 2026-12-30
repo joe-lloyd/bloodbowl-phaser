@@ -11,6 +11,10 @@ use domain::{
         inducements::inducement_offer,
         match_start::can_coin_flip,
     },
+    skill::Skill,
+    skills::reroll_arbiter::{
+        TeamRerollKind, next_team_reroll, once_available, team_rerolls_left_for,
+    },
     state::player::Player,
     validators::jump_reach::MoveReach,
     wire::Wire as _,
@@ -25,6 +29,38 @@ fn find<'a>(game: &'a Match, key: &str) -> Option<&'a Player> {
 
 #[wasm_bindgen]
 impl Host {
+    #[wasm_bindgen(js_name = nextTeamReroll)]
+    #[must_use]
+    pub fn next_team_reroll(&self, key: &str) -> Option<String> {
+        let game = self.show.seen();
+        let team = game.teams.iter().find(|t| t.card.key.as_ref() == key)?;
+        let kind = match next_team_reroll(&game, team.id)? {
+            TeamRerollKind::Free => "free",
+            TeamRerollKind::Team => "team",
+            TeamRerollKind::Leader => "leader",
+        };
+        Some(String::from(kind))
+    }
+
+    #[wasm_bindgen(js_name = teamRerollsLeftFor)]
+    #[must_use]
+    pub fn team_rerolls_left_for(&self, key: &str) -> i32 {
+        let game = self.show.seen();
+        game.teams
+            .iter()
+            .find(|t| t.card.key.as_ref() == key)
+            .map_or(0, |team| team_rerolls_left_for(&game, team.id))
+    }
+
+    #[wasm_bindgen(js_name = onceAvailable)]
+    #[must_use]
+    pub fn once_available(&self, key: &str, word: &str) -> bool {
+        let game = self.show.seen();
+        find(&game, key)
+            .zip(Skill::from_word(word))
+            .is_some_and(|(player, skill)| once_available(&game, player.id, skill))
+    }
+
     #[wasm_bindgen(js_name = canActivate)]
     #[must_use]
     pub fn can_activate(&self, key: &str) -> bool {

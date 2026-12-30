@@ -19,9 +19,10 @@ use domain::{
 use js_sys::{Function, Promise};
 use pitch::{
     freeze::Dice,
+    headless::NoLetters,
     playback::{Pace, Sprites},
     show::{Company, Outcome, Setting, Show, Viewer},
-    stage::{Size, Stage},
+    stage::{Fonts, Size, Stage},
 };
 use screen::{CanvasFonts, Frames};
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
@@ -40,6 +41,7 @@ use super::{
 #[wasm_bindgen]
 pub struct Host {
     show: Show,
+    awards: RefCell<domain::dice::Dice>,
     depot: Rc<Depot>,
     frames: Frames,
     window: OnceCell<Window>,
@@ -65,8 +67,8 @@ fn answer(outcome: Outcome) -> String {
     canonical(&Json::Record(told.collect::<Record>()))
 }
 
-fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
-    let stage = Stage::new(Rc::new(CanvasFonts::new()?), Size::new(1.0, 1.0));
+fn hosted(engine: Engine, seed: u32, fonts: Rc<dyn Fonts>) -> Host {
+    let stage = Stage::new(fonts, Size::new(1.0, 1.0));
     let depot = Rc::new(Depot {
         stage: stage.clone(),
         screen: OnceCell::new(),
@@ -74,6 +76,7 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
         painters: Painters::default(),
         pictures: RefCell::default(),
     });
+    let awards = RefCell::new(domain::dice::Dice::new(engine.game.dice.initial()));
     let show = Show::new(Setting {
         stage,
         engine,
@@ -81,18 +84,25 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
         seed,
     });
     show.set_figures(boundary::figures());
-    Ok(Host {
+    Host {
         show,
+        awards,
         depot,
         frames: Frames::default(),
         window: OnceCell::new(),
         told: Rc::default(),
         is_closed: Cell::new(false),
-    })
+    }
 }
 
 #[wasm_bindgen]
 impl Host {
+    #[wasm_bindgen(js_name = rollAward)]
+    #[must_use]
+    pub fn roll_award(&self, sides: u16) -> i32 {
+        self.awards.borrow_mut().die(sides)
+    }
+
     #[wasm_bindgen(js_name = throwTray)]
     #[must_use]
     pub fn throw_tray(sides: &[u8], seed: u32) -> Option<Vec<f64>> {
@@ -100,11 +110,21 @@ impl Host {
     }
 
     pub fn fresh(options: &str, seed: u32) -> Result<Self, JsValue> {
-        hosted(fresh(&read(options)?).map_err(failed)?, seed)
+        let engine = fresh(&read(options)?).map_err(failed)?;
+        Ok(hosted(engine, seed, Rc::new(CanvasFonts::new()?)))
+    }
+
+    pub fn offscreen(options: &str, seed: u32) -> Result<Self, JsValue> {
+        let engine = fresh(&read(options)?).map_err(failed)?;
+        let host = hosted(engine, seed, Rc::new(NoLetters));
+        host.show.playback().set_pace(Pace::Skipped);
+        host.show.playback().start();
+        Ok(host)
     }
 
     pub fn resume(save: &str, seed: u32) -> Result<Self, JsValue> {
-        hosted(resumed(&read(save)?).map_err(failed)?, seed)
+        let engine = resumed(&read(save)?).map_err(failed)?;
+        Ok(hosted(engine, seed, Rc::new(CanvasFonts::new()?)))
     }
 
     pub fn resync(&self, state: &str) -> Result<(), JsValue> {
