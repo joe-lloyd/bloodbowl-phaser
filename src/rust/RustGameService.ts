@@ -1,5 +1,5 @@
 import { readHostCommand, readReply, type RustHost } from "../boundary/rustHost";
-import type { CommandResponse, HeadlessCommand } from "../headless/protocol";
+import type { CommandResponse, HeadlessCommand, MoveStep } from "../headless/protocol";
 import { serializeGameState } from "../headless/serialization";
 import { NetworkedGameService } from "../network/NetworkedGameService";
 import type { IEventBus } from "../services/EventBus";
@@ -51,6 +51,11 @@ export class RustGameService extends NetworkedGameService {
   override beginMatch: IGameService["beginMatch"] = () => {
     if (!this.online) this.host.beginMatch();
   };
+
+  override async movePlayer(playerId: string, path: MoveStep[]): Promise<void> {
+    await super.movePlayer(playerId, path);
+    await this.host.caughtUp();
+  }
 
   override tossCoin(): string {
     if (this.online) return super.tossCoin();
