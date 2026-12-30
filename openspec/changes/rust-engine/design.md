@@ -16,6 +16,8 @@ Most of the coach looks like the first row. The route search is about 10% of Har
 
 The finished rules engine, measured on 20 real matches (16,284 commands) in Node 22 on an i9-11900KF: 24.6 µs a command in TypeScript, 9.8 µs in WebAssembly, 7.3 µs native. Copying a match: 281 µs against 1.7 µs. This is before any tuning.
 
+The coach's foundation on the same machine, per board: finding routes for all players takes 378 µs in V8 and 47 µs in WebAssembly, block odds 173 µs and 15 µs. The route search that was slower in the first test is now 8 times faster, after a new layout of the board in memory.
+
 A faster coach is not automatically a better one. Longer option lists and Legend's larger budget did not clearly beat Hard in earlier comparisons. The gain is shorter thinking and less heat on phones, and training rounds that take less time.
 
 ## Goals / Non-Goals
