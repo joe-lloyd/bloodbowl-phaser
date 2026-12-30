@@ -89,13 +89,11 @@ fn pogo(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
 }
 
 fn very_long_legs(_: &Match, ctx: &mut JumpDeclaredContext, holder: &Player) {
-    if holder.id == ctx.player {
-        ctx.bonus_modifier += 1;
-        ctx.triggers.tell(
-            holder.id,
-            Skill::VeryLongLegs,
-            "Very Long Legs: +1 to the Jump Agility Test",
-        );
+    let is_jumping = holder.id == ctx.player;
+    ctx.bonus_modifier += i32::from(is_jumping);
+    if is_jumping {
+        let effect = "Very Long Legs: +1 to the Jump Agility Test";
+        ctx.triggers.tell(holder.id, Skill::VeryLongLegs, effect);
     }
 }
 

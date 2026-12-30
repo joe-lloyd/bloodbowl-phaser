@@ -214,11 +214,9 @@ pub(super) fn grant_sports_wizard(m: &mut Match, team: TeamId) {
 
 #[must_use]
 pub fn holds_sports_wizard(m: &Match, team: TeamId) -> bool {
-    let wizards = m
-        .match_inducements
-        .as_ref()
-        .and_then(|held| held.sports_wizards.as_ref());
-    wizards.is_some_and(|wizards| wizards.contains(&team))
+    let held = m.match_inducements.as_ref();
+    let mut holders = held.into_iter().flat_map(|held| held.sports_wizards.iter().flatten());
+    holders.any(|holder| *holder == team)
 }
 
 pub fn spend_sports_wizard(m: &mut Match, team: TeamId) -> Flow {

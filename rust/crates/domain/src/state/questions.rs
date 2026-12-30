@@ -116,17 +116,24 @@ record!(CrossAssistQuestion {
     action: AssistAction = "action", offers: Vec<AssistOffer> = "offers",
 });
 
-tagged!(Question by "type" {
-    Reroll(RerollQuestion) = "reroll",
-    Reaction(ReactionQuestion) = "reaction",
-    Bite(BiteQuestion) = "bite-target",
-    Interception(InterceptionQuestion) = "interception",
-    Apothecary(ApothecaryQuestion) = "apothecary",
-    Inducement(InducementQuestion) = "inducement-choice",
-    FoulAssists(FoulAssistsQuestion) = "foul-assists",
-    ReserveMove(ReserveMoveQuestion) = "reserve-move",
-    CrossAssist(CrossAssistQuestion) = "cross-assist",
-});
+macro_rules! questions {
+    ($name:ident { $($more:tt)* }) => {
+        tagged!($name by "type" {
+            Reroll(RerollQuestion) = "reroll",
+            Reaction(ReactionQuestion) = "reaction",
+            Bite(BiteQuestion) = "bite-target",
+            Interception(InterceptionQuestion) = "interception",
+            Apothecary(ApothecaryQuestion) = "apothecary",
+            Inducement(InducementQuestion) = "inducement-choice",
+            FoulAssists(FoulAssistsQuestion) = "foul-assists",
+            ReserveMove(ReserveMoveQuestion) = "reserve-move",
+            CrossAssist(CrossAssistQuestion) = "cross-assist",
+            $($more)*
+        });
+    };
+}
+
+questions!(Question {});
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct InducementAnswer {
@@ -231,16 +238,7 @@ record!(TouchbackPending {
     team: TeamId = "teamId"
 });
 
-tagged!(Pending by "type" {
-    Reroll(RerollQuestion) = "reroll",
-    Reaction(ReactionQuestion) = "reaction",
-    Bite(BiteQuestion) = "bite-target",
-    Interception(InterceptionQuestion) = "interception",
-    Apothecary(ApothecaryQuestion) = "apothecary",
-    Inducement(InducementQuestion) = "inducement-choice",
-    FoulAssists(FoulAssistsQuestion) = "foul-assists",
-    ReserveMove(ReserveMoveQuestion) = "reserve-move",
-    CrossAssist(CrossAssistQuestion) = "cross-assist",
+questions!(Pending {
     KickoffEvent(KickoffEventPending) = "kickoff-event",
     BlockDice(BlockDicePending) = "block-dice",
     PushDirection(PushPending) = "push-direction",

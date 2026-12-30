@@ -221,7 +221,7 @@ pub(crate) fn report(files: &[PathBuf]) -> ExitCode {
     for file in files {
         let outcome = read_recording(file).and_then(|recording| {
             replay(&recording, |engine, step, reply| {
-                seen.note_step(engine, step, reply)
+                seen.note_step(engine, step, reply);
             })
             .map_err(|difference| format!("command {}: {}", difference.step, difference.what))
         });

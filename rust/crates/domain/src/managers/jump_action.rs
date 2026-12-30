@@ -4,6 +4,11 @@ use super::movement_shared::{
     DiveIntoVacatedArgs, FallOverArgs, dive_into_vacated, drop_through_trapdoor, fall_over,
     finish_if_spent, held_in_square, hold, movement_used, park, roll_rush, run_first,
 };
+use crate::operations::{
+        armour_operation::ArmourFall,
+        bounce_operation::{Bounce, ball_placed, bounce},
+        pickup_operation::{Pickup, pickup},
+    };
 use crate::{
     controllers::dodge_controller::calculate_dodge_modifiers,
     events::{Event, PlayerMoved},
@@ -11,11 +16,6 @@ use crate::{
     ids::PlayerId,
     inducements::match_inducements::trapdoor_opens,
     kickoff::drive_effects::with_drive_modifiers,
-    operations::{
-        armour_operation::ArmourFall,
-        bounce_operation::{Bounce, ball_placed, bounce},
-        pickup_operation::{Pickup, pickup},
-    },
     rolls::{Check, Checked},
     rules::{
         balls::{ball_at, may_take_ball},
