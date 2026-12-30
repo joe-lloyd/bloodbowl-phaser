@@ -59,7 +59,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "elementalwater_water", "elementalwater_earth", "elementalwater_fire", "elementalwater_air", "elementalwater_incarnate",
   "engineers_ballzooka", "engineers_bombardier", "engineers_engineer", "engineers_kicker", "engineers_runner",
   "eonir_kithband", "eonir_strider", "eonir_treekin", "ethereal_banshee", "ethereal_cairn_wraith", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa", "isha_sister", "isha_naiad", "great_sylph", "sprite",
-  "fire_kobold",
+  "fire_kobold", "hill_goblin", "hill_goblin_blocker", "hill_stone_troll", "troglagob",
   "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
   "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
   "kamikaze_halfling", "ninjafling_foo_statue", "ninjafling_halfling", "ninjafling_komusubi", "ninjafling_ninja",
