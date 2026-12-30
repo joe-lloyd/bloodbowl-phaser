@@ -117,7 +117,9 @@ impl Brush<'_> {
 
     fn picture(&mut self, body: &Body, picture: &Picture, (above, inside): (&Above, &Above)) {
         let textures = self.scene.textures;
-        let cut = picture.frame.and_then(|frame| textures.cut(picture.texture, frame));
+        let cut = picture
+            .frame
+            .and_then(|frame| textures.cut(picture.texture, frame));
         let Some(cut) = cut else {
             return;
         };
@@ -245,10 +247,18 @@ impl Brush<'_> {
         let view = self.eye.view;
         let tint = paint.premultiplied(1.0);
         let corner = |x: f64, y: f64| [narrow(x), narrow(y)];
-        let (top_left, bottom_right) = (corner(view.x, view.y), corner(view.right(), view.bottom()));
+        let (top_left, bottom_right) =
+            (corner(view.x, view.y), corner(view.right(), view.bottom()));
         let bottom_left = corner(view.x, view.bottom());
         let top_right = corner(view.right(), view.y);
-        for at in [top_left, bottom_left, bottom_right, top_left, bottom_right, top_right] {
+        for at in [
+            top_left,
+            bottom_left,
+            bottom_right,
+            top_left,
+            bottom_right,
+            top_right,
+        ] {
             self.vertex(at, [0.0, 0.0], (tint, TINT_ONLY));
         }
         self.commit(start, None);
@@ -258,7 +268,12 @@ impl Brush<'_> {
 pub(super) fn paint(scene: Scene<'_>, frame: &mut Frame) {
     frame.clear();
     frame.background = BLACK.premultiplied(1.0);
-    for (index, eye) in scene.cameras.eyes().filter(|eye| eye.is_visible).enumerate() {
+    for (index, eye) in scene
+        .cameras
+        .eyes()
+        .filter(|eye| eye.is_visible)
+        .enumerate()
+    {
         let mut brush = Brush {
             scene,
             eye,

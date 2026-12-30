@@ -45,13 +45,20 @@ impl Default for Pen {
 pub(super) fn ellipse_points(size: Size, count: u32) -> impl Iterator<Item = Point> {
     (0..=count).map(move |index| {
         let angle = TAU * f64::from(index % count) / f64::from(count);
-        Point::new(size.width / 2.0 * cos(angle), size.height / 2.0 * sin(angle))
+        Point::new(
+            size.width / 2.0 * cos(angle),
+            size.height / 2.0 * sin(angle),
+        )
     })
 }
 
 pub(super) fn arc_points(arc: Arc) -> Vec<Point> {
     let turn = arc.to - arc.from;
-    let turn = if turn < 0.0 { TAU + turn % TAU } else { turn.min(TAU) };
+    let turn = if turn < 0.0 {
+        TAU + turn % TAU
+    } else {
+        turn.min(TAU)
+    };
     let at = |share: f64| {
         let angle = turn * share + arc.from;
         Point::new(

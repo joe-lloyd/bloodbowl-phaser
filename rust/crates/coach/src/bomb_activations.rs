@@ -302,15 +302,15 @@ impl<'b, 'a> Bomb<'b, 'a> {
 }
 
 #[must_use]
-pub fn bomb_activations(c: &Context, bomber: &FieldPlayer) -> Option<Activation> {
+pub fn bomb_activations(c: &Context, bomber: &FieldPlayer) -> Vec<Activation> {
     if !standing(bomber) {
-        return None;
+        return Vec::new();
     }
     let mut bomb = Bomb::of(c, bomber);
     let aims = bomb.shortlist();
     let plans = aims.into_iter().map(|aim| bomb.throw_at(aim));
     let best = plans.reduce(|best, plan| if plan.value > best.value { plan } else { best });
-    best.filter(|plan| plan.value > 0.0)
+    best.into_iter().filter(|plan| plan.value > 0.0).collect()
 }
 
 #[must_use]

@@ -101,7 +101,9 @@ impl Timers {
                 }
                 Chime::Every(ring, count)
             }
-            bell @ (Bell::Silent | Bell::Moment(_) | Bell::Once(_)) => Chime::Once(bell, timer.playing.clone()),
+            bell @ (Bell::Silent | Bell::Moment(_) | Bell::Once(_)) => {
+                Chime::Once(bell, timer.playing.clone())
+            }
         }
     }
 

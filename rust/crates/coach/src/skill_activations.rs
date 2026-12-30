@@ -32,7 +32,7 @@ pub fn skill_plans(c: &Context, player: &FieldPlayer, action: Action) -> Option<
         Action::MultipleBlock => Some(multiple_block_activations(c, player)),
         Action::ThrowTeamMate => Some(throw_teammate_activations(c, player)),
         Action::BallAndChain => Some(ball_and_chain_activations(c, player)),
-        Action::ThrowBomb => Some(bomb_activations(c, player)),
+        Action::ThrowBomb => Some(bomb_activations(c, player).into_iter().collect()),
         Action::Stab => direct(BlockReplacement::Stab),
         Action::Chainsaw => direct(BlockReplacement::Chainsaw),
         Action::BreatheFire => direct(BlockReplacement::BreatheFire),

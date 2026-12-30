@@ -27,7 +27,11 @@ fn ring_of(path: &[Point]) -> Vec<Point> {
 }
 
 fn corner(ring: &[Point], at: usize) -> Option<Triangle> {
-    let before = if at == 0 { ring.last() } else { ring.get(at - 1) };
+    let before = if at == 0 {
+        ring.last()
+    } else {
+        ring.get(at - 1)
+    };
     let after = ring.get(at + 1).or_else(|| ring.first());
     Some([*before?, *ring.get(at)?, *after?])
 }
@@ -95,7 +99,10 @@ mod tests {
     fn covered(path: &[(f64, f64)]) -> (usize, String) {
         let path: Vec<Point> = path.iter().copied().map(Point::from).collect();
         let found = triangles(&path);
-        let area: f64 = found.iter().map(|triangle| turn(*triangle).abs() / 2.0).sum();
+        let area: f64 = found
+            .iter()
+            .map(|triangle| turn(*triangle).abs() / 2.0)
+            .sum();
         (found.len(), format!("{area:.2}"))
     }
 

@@ -87,7 +87,11 @@ impl Hands {
         let size = Size::new(LOUPE, LOUPE);
         let left = (finger.x - LOUPE / 2.0).clamp(0.0, (self.stage.size().width - LOUPE).max(0.0));
         let above = finger.y - LOUPE * 1.5;
-        let top = if above >= 0.0 { above } else { finger.y + LOUPE / 2.0 };
+        let top = if above >= 0.0 {
+            above
+        } else {
+            finger.y + LOUPE / 2.0
+        };
         let view = Rect::new(Point::new(left, top), size);
         let loupe = slot.get_or_insert_with(|| {
             let loupe = self.stage.add_camera(view);

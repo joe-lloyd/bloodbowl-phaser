@@ -132,7 +132,10 @@ impl Stage {
         self.change(|world| world.textures.new_page(size, filter))
     }
 
-    #[expect(clippy::must_use_candidate, reason = "New pages for a known key need no id")]
+    #[expect(
+        clippy::must_use_candidate,
+        reason = "New pages for a known key need no id"
+    )]
     pub fn add_texture(&self, key: &str, info: TextureInfo) -> TextureId {
         self.change(|world| {
             world.is_forced = true;

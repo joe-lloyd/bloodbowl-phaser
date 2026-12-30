@@ -51,7 +51,9 @@ fn sine_near_zero(turn: &Turned) -> f64 {
 fn cosine_near_zero(turn: &Turned) -> f64 {
     let [one, two, three, four, five, six] = COSINE;
     let square = turn.rest * turn.rest;
-    let more = square * (one + square * (two + square * (three + square * (four + square * (five + square * six)))));
+    let more = square
+        * (one
+            + square * (two + square * (three + square * (four + square * (five + square * six)))));
     let half = 0.5 * square;
     let whole = 1.0 - half;
     whole + (((1.0 - whole) - half) + (square * more - turn.rest * turn.tail))
@@ -186,7 +188,10 @@ mod tests {
         assert_eq!(narrow(16_777_217.0).to_bits(), 0x4b80_0000);
         assert_eq!(narrow(1e-60).to_bits(), 0);
         assert_eq!([whole(-7.9), whole(0.99), whole(2560.0)], [-7, 0, 2560]);
-        assert_eq!(format!("{} {:.9}", hypot(3.0, 4.0), hypot(1.0, 1.0)), "5 1.414213562");
+        assert_eq!(
+            format!("{} {:.9}", hypot(3.0, 4.0), hypot(1.0, 1.0)),
+            "5 1.414213562"
+        );
         let floors = [2.5, -2.5, -0.2, 0.7, 1e18].map(|value| format!("{}", floor(value)));
         assert_eq!(floors, ["2", "-3", "-1", "0", "1000000000000000000"]);
     }

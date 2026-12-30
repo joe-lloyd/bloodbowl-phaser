@@ -92,7 +92,9 @@ fn describe(gl: &Gl, program: &WebGlProgram) {
 impl Brush {
     pub(crate) fn new(gl: &Gl) -> Result<Self, JsValue> {
         let program = linked(gl)?;
-        let shape = gl.create_vertex_array().ok_or_else(|| missing("vertex array"))?;
+        let shape = gl
+            .create_vertex_array()
+            .ok_or_else(|| missing("vertex array"))?;
         let buffer = gl.create_buffer().ok_or_else(|| missing("buffer"))?;
         gl.bind_vertex_array(Some(&shape));
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&buffer));
@@ -145,4 +147,7 @@ fn short(value: i32) -> f32 {
     u16::try_from(value).map_or(1.0, f32::from)
 }
 
-const _: () = assert!(FLOATS_PER_VERTEX == 9, "PARTS lists every float of a vertex");
+const _: () = assert!(
+    FLOATS_PER_VERTEX == 9,
+    "PARTS lists every float of a vertex"
+);

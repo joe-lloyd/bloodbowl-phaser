@@ -125,7 +125,8 @@ impl Textures {
 
     pub(super) fn add(&mut self, key: &str, info: TextureInfo) -> TextureId {
         let id = self.find(key).unwrap_or(TextureId(self.list.len()));
-        self.list.resize_with(self.list.len().max(id.0 + 1), Texture::default);
+        self.list
+            .resize_with(self.list.len().max(id.0 + 1), Texture::default);
         self.keys.insert(key.to_owned(), id);
         let Some(texture) = self.list.get_mut(id.0) else {
             return id;
@@ -145,7 +146,8 @@ impl Textures {
     pub(super) fn remove(&mut self, id: TextureId) {
         self.keys.retain(|_, known| *known != id);
         if let Some(texture) = self.list.get_mut(id.0) {
-            self.released.extend(texture.pages.iter().map(|page| page.id));
+            self.released
+                .extend(texture.pages.iter().map(|page| page.id));
             *texture = Texture::default();
         }
     }

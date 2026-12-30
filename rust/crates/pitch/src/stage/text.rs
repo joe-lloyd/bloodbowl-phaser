@@ -119,7 +119,9 @@ pub(super) fn layout(fonts: &dyn Fonts, style: &TextStyle, text: &str) -> Layout
     }
     size.width += 2.0 * style.padding.width;
     size.height += 2.0 * style.padding.height;
-    let pixels = |length: f64| u32::try_from(whole(length * style.resolution)).map_or(1, |length| length.max(1));
+    let pixels = |length: f64| {
+        u32::try_from(whole(length * style.resolution)).map_or(1, |length| length.max(1))
+    };
     Layout {
         size,
         pixels: (pixels(size.width), pixels(size.height)),

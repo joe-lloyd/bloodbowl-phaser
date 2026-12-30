@@ -40,8 +40,8 @@ impl Frames {
 
 impl Drop for Frames {
     fn drop(&mut self) {
-        let cancelled = web_sys::window()
-            .map(|window| window.cancel_animation_frame(self.0.borrow().request));
+        let cancelled =
+            web_sys::window().map(|window| window.cancel_animation_frame(self.0.borrow().request));
         debug_assert!(
             cancelled.is_none_or(|cancelled| cancelled.is_ok()),
             "The browser cancels a frame it promised"

@@ -209,7 +209,11 @@ fn best_handoff(c: &Context, player: &FieldPlayer, pickup: &Route) -> Option<Act
 }
 
 #[must_use]
-pub fn pickup_launches(c: &Context, player: &FieldPlayer) -> Option<Activation> {
+pub fn pickup_launches(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
+    pickup_launch(c, player).into_iter().collect()
+}
+
+fn pickup_launch(c: &Context, player: &FieldPlayer) -> Option<Activation> {
     let ball = loose_ball(&c.board).filter(|_| picks_up(c, player))?;
     let pickup = c.routes(player).get(ball).cloned()?;
     if !hands_on_in_reach(c, player, &pickup) {
