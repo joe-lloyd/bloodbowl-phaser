@@ -64,7 +64,8 @@ const LASTING = [InjuryType.NIGGLING_INJURY, InjuryType.MISS_NEXT_GAME, InjuryTy
 
 function growWild(player: Player, rng: CoachRng, taught: readonly SkillType[]): void {
   for (const type of taught) if (chance(rng, 0.4)) learn(player, type, rng);
-  for (const type of some(rng, SKILLS, rng.int(MOST_EXTRA_SKILLS + 1))) learn(player, type, rng);
+  const extraSkills = some(rng, SKILLS, rng.int(MOST_EXTRA_SKILLS + 1));
+  for (const type of extraSkills) learn(player, type, rng);
   if (chance(rng, 0.3)) player.stats.ST = Math.max(1, Math.min(7, player.stats.ST + rng.int(5) - 2));
   if (chance(rng, 0.3)) player.stats.AV = Math.max(5, player.stats.AV - rng.int(4));
   if (chance(rng, 0.3)) player.stats.MA = Math.max(2, player.stats.MA + rng.int(5) - 2);
@@ -119,7 +120,7 @@ export function wildTeam(rng: CoachRng, id: string, build: (roster: RosterName) 
   return team;
 }
 
-export function wildFormat(rng: CoachRng, gameType: GameType = rng.pick(GAME_TYPES)): ActiveFormat {
+function wildFormat(rng: CoachRng, gameType: GameType = rng.pick(GAME_TYPES)): ActiveFormat {
   return { gameType, venue: rng.pick(gameTypeRules(gameType).venues) };
 }
 
@@ -155,10 +156,11 @@ function wildFixture(rng: CoachRng): Partial<Start> {
   };
 }
 
+const buildLineup = (name: string) => (roster: RosterName) => createLineupTeam(roster, name, 0xcc0000);
+
 export function wildStart(rng: CoachRng, seed: number, gameType?: GameType): Start {
   const format = wildFormat(rng, gameType);
-  const build = (name: string) => (roster: RosterName) => createLineupTeam(roster, name, 0xcc0000);
-  const teams = [wildTeam(rng, "team1", build("Home")), wildTeam(rng, "team2", build("Away"))];
+  const teams = [wildTeam(rng, "team1", buildLineup("Home")), wildTeam(rng, "team2", buildLineup("Away"))];
   const [richest] = rng.pick(teams).players;
   if (richest) richest.teamValue = rng.int(RICHES);
   for (const team of teams) draftInducements(team, rng, gameTypeOf(format));
@@ -180,7 +182,7 @@ export function wildArena(rng: CoachRng, seed: number): Start {
     return team;
   };
   return {
-    teams: [0, 1, 2, 3].map(seat),
+    teams: [0, 1, 2, 3].map((index) => seat(index)),
     seed,
     startingPhase: GamePhase.SETUP,
     gameType: DEATHBOWL_FORMAT.gameType,
@@ -368,7 +370,7 @@ function pathLine(game: HeadlessGame, rng: CoachRng): Entry | null {
   const player = rng.pick(onPitch);
   const target = { x: rng.int(activeLayout().cols), y: rng.int(activeLayout().rows) };
   const movementUsed = rng.int(4);
-  const found = new MovementValidator().findPath({
+  const { valid, path, cost, rolls } = new MovementValidator().findPath({
     player,
     targetX: target.x,
     targetY: target.y,
@@ -376,7 +378,6 @@ function pathLine(game: HeadlessGame, rng: CoachRng): Entry | null {
     teammates: gameService.getTeammates(player.id),
     movementUsed,
   });
-  const { valid, path, cost, rolls } = found;
   return {
     do: "path",
     c: { playerId: player.id, target, movementUsed, valid, path, cost, rolls: rolls.map((roll) => ({ ...roll })) },
@@ -387,7 +388,7 @@ function legalLine(game: HeadlessGame, rng: CoachRng): Entry {
   const { players } = rng.pick(game.ctx.teams);
   const playerId = game.ctx.gameService.getState().activePlayer?.id ?? rng.pick(players).id;
   const legal = enumerateLegalActions({ ctx: game.ctx, pending: game.pendingDecision(), focusPlayerId: playerId });
-  return { do: "legal", c: { playerId, sum: fnv1a(canonical(JSON.parse(JSON.stringify(legal)))) } };
+  return { do: "legal", c: { playerId, sum: fnv1a(canonical(legal)) } };
 }
 
 export function questionLine(game: HeadlessGame, rng: CoachRng): Entry | null {

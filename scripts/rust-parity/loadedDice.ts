@@ -30,7 +30,7 @@ function within(wanted: readonly Roll[]): readonly Roll[] {
   return kept === -1 ? wanted : wanted.slice(0, kept);
 }
 
-export function seedFor(wanted: readonly Roll[], from: number): number | null {
+function seedFor(wanted: readonly Roll[], from: number): number | null {
   const possible = within(wanted.filter(([sides, value]) => value >= 1 && value <= sides));
   for (let seed = from; seed < from + MOST_TRIES; seed++) if (rolls(seed, possible)) return seed;
   return null;

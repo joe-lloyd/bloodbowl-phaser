@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
+import { z } from "zod";
+import { parseJson } from "../../src/boundary/json";
 import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
-import type { HeadlessCommand } from "../../src/headless/protocol";
 import type { GameType } from "../../src/game/variants/gameTypes";
 import { activateMatchFormat, activateStateFormat, DEATHBOWL_FORMAT, type MatchFormat } from "../../src/game/variants/activeMatch";
 import { playgroundLanding, playgroundScenario } from "../../src/data/kickoffPlayground";
@@ -20,8 +21,10 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { runMatch, seededFormat } from "../../src/simulation/runMatch";
 import type { InducementInventoryEntry } from "../../src/types/Inducements";
 import { RosterName } from "../../src/types/Team";
+import { fixtureValue } from "../../src/testing/fixtureValue";
 import { recordHarvested } from "./harvested";
 import type { HarvestedStep } from "./harvestSetup";
+import { harvestEntry, parseHarvestStart } from "./harvestInput";
 import {
   type DecisionLine,
   type Entry,
@@ -50,6 +53,11 @@ import {
 
 type Kind = "lineups" | "arena" | "wild" | "wild-arena" | "rehearsal";
 
+const STREET_BOWL = "street-bowl" satisfies GameType;
+const BEACH_BOWL = "beach-bowl" satisfies GameType;
+const GUTTER_BOWL = "gutter-bowl" satisfies GameType;
+const WILD_ARENA = "wild-arena" satisfies Kind;
+
 interface Suite {
   label: string;
   kind: Kind;
@@ -67,31 +75,31 @@ const WILD_COMMANDS = 2500;
 
 const SUITES: readonly Suite[] = [
   { label: "sevens", kind: "lineups", games: 210, coach: "planner" },
-  { label: "street-bowl", kind: "lineups", gameType: "street-bowl", games: 40, coach: "planner" },
-  { label: "beach-bowl", kind: "lineups", gameType: "beach-bowl", games: 40, coach: "planner" },
-  { label: "gutter-bowl", kind: "lineups", gameType: "gutter-bowl", games: 40, coach: "planner" },
+  { label: STREET_BOWL, kind: "lineups", gameType: STREET_BOWL, games: 40, coach: "planner" },
+  { label: BEACH_BOWL, kind: "lineups", gameType: BEACH_BOWL, games: 40, coach: "planner" },
+  { label: GUTTER_BOWL, kind: "lineups", gameType: GUTTER_BOWL, games: 40, coach: "planner" },
   { label: "hard-sevens", kind: "lineups", games: 12, coach: "hard" },
-  { label: "hard-gutter", kind: "lineups", gameType: "gutter-bowl", games: 4, coach: "hard" },
+  { label: "hard-gutter", kind: "lineups", gameType: GUTTER_BOWL, games: 4, coach: "hard" },
   { label: "random-sevens", kind: "lineups", games: 120, coach: "random" },
-  { label: "random-street", kind: "lineups", gameType: "street-bowl", games: 40, coach: "random" },
-  { label: "random-beach", kind: "lineups", gameType: "beach-bowl", games: 40, coach: "random" },
-  { label: "random-gutter", kind: "lineups", gameType: "gutter-bowl", games: 40, coach: "random" },
+  { label: "random-street", kind: "lineups", gameType: STREET_BOWL, games: 40, coach: "random" },
+  { label: "random-beach", kind: "lineups", gameType: BEACH_BOWL, games: 40, coach: "random" },
+  { label: "random-gutter", kind: "lineups", gameType: GUTTER_BOWL, games: 40, coach: "random" },
   { label: "clumsy-sevens", kind: "lineups", games: 60, coach: "planner", clumsy: true },
   { label: "clumsy-random", kind: "lineups", games: 60, coach: "random", clumsy: true },
-  { label: "clumsy-street", kind: "lineups", gameType: "street-bowl", games: 20, coach: "planner", clumsy: true },
-  { label: "clumsy-beach", kind: "lineups", gameType: "beach-bowl", games: 20, coach: "planner", clumsy: true },
-  { label: "clumsy-gutter", kind: "lineups", gameType: "gutter-bowl", games: 20, coach: "planner", clumsy: true },
+  { label: "clumsy-street", kind: "lineups", gameType: STREET_BOWL, games: 20, coach: "planner", clumsy: true },
+  { label: "clumsy-beach", kind: "lineups", gameType: BEACH_BOWL, games: 20, coach: "planner", clumsy: true },
+  { label: "clumsy-gutter", kind: "lineups", gameType: GUTTER_BOWL, games: 20, coach: "planner", clumsy: true },
   { label: "deathbowl", kind: "arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
   { label: "deathbowl-random", kind: "arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
   { label: "deathbowl-clumsy", kind: "arena", games: 12, coach: "random", maxCommands: DEATHBOWL_COMMANDS, clumsy: true },
   { label: "wild-random", kind: "wild", games: 160, coach: "random", maxCommands: WILD_COMMANDS },
   { label: "wild-planner", kind: "wild", games: 80, coach: "planner", maxCommands: WILD_COMMANDS },
-  { label: "wild-arena", kind: "wild-arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
-  { label: "wild-arena-planner", kind: "wild-arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
+  { label: WILD_ARENA, kind: WILD_ARENA, games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
+  { label: "wild-arena-planner", kind: WILD_ARENA, games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
   { label: "rehearsal", kind: "rehearsal", games: KICKOFF_TABLE_EVENTS.length * 4, coach: "random", maxCommands: 70 },
 ];
 
-const QUERIES: ReadonlySet<string> = new Set(["state", "legal-actions", "offer-inducements"]);
+const QUERIES: ReadonlySet<unknown> = new Set(["state", "legal-actions", "offer-inducements"]);
 const ACTIONS = ["move", "block", "blitz", "pass", "handoff", "foul", "secureBall", "gaze", "throwBomb", "stab"];
 
 type Planned = ReturnType<typeof planMatches>[number];
@@ -108,7 +116,8 @@ function countedRng(rng: CoachRng, drawn: { count: number }): CoachRng {
   };
 }
 
-function spoiled(command: HeadlessCommand, game: HeadlessGame, rng: CoachRng): HeadlessCommand {
+function spoiled(command: unknown, game: HeadlessGame, rng: CoachRng): unknown {
+  if (typeof command !== "object" || command === null) return command;
   const players = game.ctx.teams.flatMap((team) => team.players.map(({ id }) => id));
   const spoil = (key: string, value: unknown): unknown => {
     if (rng.int(3) > 0) return value;
@@ -117,13 +126,15 @@ function spoiled(command: HeadlessCommand, game: HeadlessGame, rng: CoachRng): H
     if (key === "action") return rng.pick(ACTIONS);
     return key.endsWith("Id") && players.includes(String(value)) ? rng.pick(players) : value;
   };
-  return Object.fromEntries(
-    Object.entries(command).map(([key, value]) => [key, key === "type" ? value : spoil(key, value)])
-  ) as HeadlessCommand;
+  const changed = { ...command };
+  for (const [key, value] of Object.entries(command)) {
+    if (key !== "type") Reflect.set(changed, key, spoil(key, value));
+  }
+  return changed;
 }
 
-const commandsIn = (entries: readonly Entry[]): HeadlessCommand[] =>
-  entries.flatMap((entry) => (entry.do === undefined ? [entry.c as HeadlessCommand] : []));
+const commandsIn = (entries: readonly Entry[]): unknown[] =>
+  entries.flatMap((entry) => (entry.do === undefined ? [entry.c] : []));
 
 function clumsyCoach(coach: Coach, entries: readonly Entry[], seed: number): Coach {
   const rng = createCoachRng(seed ^ 0x5f3759df);
@@ -131,8 +142,10 @@ function clumsyCoach(coach: Coach, entries: readonly Entry[], seed: number): Coa
     name: coach.name,
     ...(coach.carryPlan && { carryPlan: coach.carryPlan.bind(coach) }),
     async choose(context) {
-      if (entries.length > 0 && rng.int(12) === 0)
-        await context.game.execute(spoiled(rng.pick(commandsIn(entries)), context.game, rng));
+      if (entries.length > 0 && rng.int(12) === 0) {
+        const command = rng.pick(commandsIn(entries));
+        await context.game.execute(spoiled(command, context.game, rng));
+      }
       return coach.choose(context);
     },
   };
@@ -197,10 +210,10 @@ function arenaStart({ seed }: Planned): Start {
 
 const TABLE_FORMATS: Record<KickoffTableId, MatchFormat> = {
   sevens: { gameType: "sevens", venue: "stadium" },
-  "street-bowl": { gameType: "street-bowl", venue: "street" },
-  "beach-bowl": { gameType: "beach-bowl", venue: "beach" },
-  "gutter-street": { gameType: "gutter-bowl", venue: "gutter-street" },
-  "gutter-sewer": { gameType: "gutter-bowl", venue: "gutter-sewer" },
+  "street-bowl": { gameType: STREET_BOWL, venue: "street" },
+  "beach-bowl": { gameType: BEACH_BOWL, venue: "beach" },
+  "gutter-street": { gameType: GUTTER_BOWL, venue: "gutter-street" },
+  "gutter-sewer": { gameType: GUTTER_BOWL, venue: "gutter-sewer" },
 };
 
 interface Rehearsed {
@@ -212,7 +225,8 @@ function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
   const planned = KICKOFF_TABLE_EVENTS[(seed - FIRST_SEED) % KICKOFF_TABLE_EVENTS.length];
   if (!planned) throw new Error("no kick-off event to rehearse");
   const { event, table } = planned;
-  const format = TABLE_FORMATS[table as KickoffTableId];
+  const format = Object.entries(TABLE_FORMATS).find(([id]) => id === table)?.[1];
+  if (!format) throw new Error(`unknown kick-off table ${table}`);
   const scene = { id: event, event, label: event, group: table, coach: "kicking" as const, format };
   activateMatchFormat(scene.format);
   const kicking = rng.pick(["team1", "team2"] as const);
@@ -272,7 +286,9 @@ class Tape {
       get: (_, key) => {
         if (key === "execute") return execute;
         const value: unknown = Reflect.get(this.current, key, this.current);
-        return typeof value === "function" ? (value.bind(this.current) as unknown) : value;
+        if (typeof value !== "function") return value;
+        const bound: unknown = value.bind(this.current);
+        return bound;
       },
     });
   }
@@ -288,8 +304,8 @@ class Tape {
   }
 
   private async execute(command: unknown): ReturnType<HeadlessGame["execute"]> {
-    const asked = command as HeadlessCommand;
-    if (!QUERIES.has(asked.type)) this.entries.push({ c: structuredClone(asked) });
+    const type = typeof command === "object" && command !== null && "type" in command ? command.type : undefined;
+    if (!QUERIES.has(type)) this.entries.push({ c: structuredClone(command) });
     this.isBusy = true;
     const response = await orStuck(this.current.execute(command));
     this.isBusy = false;
@@ -351,25 +367,42 @@ function interrupted(coach: Coach, tape: Tape, rng: CoachRng): Coach {
   };
 }
 
-async function playFourSeats(game: HeadlessGame, coach: Coach, seed: number, maxCommands: number): Promise<void> {
+interface FourSeatPlay {
+  game: HeadlessGame;
+  coach: Coach;
+  seed: number;
+  maxCommands: number;
+}
+
+async function playCommands(game: HeadlessGame, commands: readonly unknown[], refused: Set<string>): Promise<number> {
+  let played = 0;
+  for (const command of commands) {
+    played++;
+    const { ok } = await game.execute(command);
+    if (!ok) {
+      refused.add(JSON.stringify(commands));
+      break;
+    }
+    refused.clear();
+  }
+  return played;
+}
+
+async function playFourSeats({ game, coach, seed, maxCommands }: FourSeatPlay): Promise<void> {
   const rng = createCoachRng(seed);
-  let refused = new Set<string>();
+  const refused = new Set<string>();
   for (let played = 0; played < maxCommands && game.snapshot().phase !== GamePhase.GAME_OVER; ) {
     const point = await enumerateDecision(game, null);
     const candidates = point.candidates.filter(({ commands }) => !refused.has(JSON.stringify(commands)));
     if (candidates.length === 0) return;
     const choice = await coach.choose({ game, snapshot: game.snapshot(), point: { ...point, candidates }, rng });
-    const candidate = candidates[choice.index] ?? candidates[0];
-    for (const command of candidate?.commands ?? []) {
-      played++;
-      const { ok } = await game.execute(command);
-      refused = ok ? new Set() : refused.add(JSON.stringify(candidate?.commands));
-      if (!ok) break;
-    }
+    const candidate = fixtureValue(candidates[choice.index] ?? candidates[0]);
+    const commands = candidate.commands;
+    played += await playCommands(game, commands, refused);
   }
 }
 
-async function playPair(suite: Suite, match: Planned, game: HeadlessGame, coach: Coach): Promise<void> {
+async function playPair({ suite, match, game, coach }: { suite: Suite; match: Planned; game: HeadlessGame; coach: Coach }): Promise<void> {
   activateStateFormat(game.ctx.gameService.getState());
   await runMatch({
     seed: match.seed,
@@ -385,7 +418,7 @@ const MISCHIEF_SHARE = 0.08;
 
 const isWild = ({ kind }: Suite): boolean => kind !== "lineups" && kind !== "arena";
 
-function coachFor(suite: Suite, match: Planned, tape: Tape, full: boolean): Coach {
+function coachFor({ suite, match, tape, full }: { suite: Suite; match: Planned; tape: Tape; full: boolean }): Coach {
   const named = makeCoach(suite.coach, []);
   const clumsy = suite.clumsy ? clumsyCoach(named, tape.entries, match.seed) : named;
   const rng = createCoachRng(match.seed ^ ~WILD_SALT);
@@ -412,7 +445,8 @@ const MOST_OPEN_QUESTIONS = 20;
 async function answerOpenQuestions(game: HeadlessGame): Promise<void> {
   for (let asked = 0; asked < MOST_OPEN_QUESTIONS && game.isSuspended(); asked++) {
     const { candidates } = await enumerateDecision(game, null);
-    for (const command of candidates[0]?.commands ?? []) await game.execute(command);
+    const commands = candidates[0]?.commands ?? [];
+    for (const command of commands) await game.execute(command);
   }
 }
 
@@ -430,7 +464,7 @@ function startOf(suite: Suite, match: Planned, rng: CoachRng): { start: Start; l
       return { start: arenaStart(match) };
     case "wild":
       return { start: wildStart(rng, match.seed, suite.gameType) };
-    case "wild-arena":
+    case WILD_ARENA:
       return { start: wildArena(rng, match.seed) };
     case "rehearsal":
       return rehearsalStart(match, rng);
@@ -442,7 +476,7 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
   const { start, line } = startOf(suite, match, rng);
   const tape = new Tape(gameFrom(start));
   const { game } = tape;
-  const coach = coachFor(suite, match, tape, full);
+  const coach = coachFor({ suite, match, tape, full });
   const isArena = start.teams.length === 4;
   if (isArena) await tape.do({ do: "begin", c: {} });
   if (suite.kind === "wild") await buyInducements(game, rng, (command) => game.execute(command));
@@ -452,8 +486,8 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
     await tape.do({ do: "rehearse", c: line });
   }
   try {
-    if (isArena) await playFourSeats(game, coach, match.seed, suite.maxCommands ?? DEATHBOWL_COMMANDS);
-    else await playPair(suite, match, game, coach);
+    if (isArena) await playFourSeats({ game, coach, seed: match.seed, maxCommands: suite.maxCommands ?? DEATHBOWL_COMMANDS });
+    else await playPair({ suite, match, game, coach });
     if (isWild(suite)) await finish(tape, rng);
   } catch (error) {
     if (!(error instanceof Stuck)) throw error;
@@ -466,13 +500,13 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
 async function fromFirstCommand(start: Start, entries: Entry[], full: boolean): Promise<Recorder> {
   const game = gameFrom(start);
   while (entries[0]?.do !== undefined) {
-    const [deed] = entries.splice(0, 1);
+    const deed = entries.shift();
     if (deed) await perform(game, deed);
   }
   return new Recorder(loaded(matchSaveOf(game)), undefined, full);
 }
 
-async function recordMatch(suite: Suite, index: number, out: string, full: boolean): Promise<number> {
+async function recordMatch({ suite, index, out, full }: { suite: Suite; index: number; out: string; full: boolean }): Promise<number> {
   const match = planMatches({ seed: FIRST_SEED, games: suite.games, rosters: Object.values(RosterName) })[index];
   if (!match) throw new Error(`${suite.label} has no match ${String(index)}`);
   const { start, entries, last } = await performed(suite, match, full);
@@ -493,30 +527,68 @@ function option(argv: readonly string[], name: string): string | undefined {
   return at === -1 ? undefined : argv[at + 1];
 }
 
+const harvestedStepSchema = z.object({
+  c: z.unknown(),
+  save: z.unknown().exactOptional(),
+  suspended: z.boolean(),
+  rolls: z.tuple([z.number(), z.number()]).array(),
+});
+
+const recordingStartSchema = z.looseObject({
+  start: z.unknown().exactOptional(),
+  save: z.unknown(),
+});
+
 async function recordHarvest(folder: string, out: string, argv: readonly string[]): Promise<void> {
   const parts = Number(option(argv, "--parts") ?? 1);
   const part = Number(option(argv, "--part") ?? 1);
   const files = fs.readdirSync(folder).filter((file) => file.endsWith(".json.gz")).sort();
   for (const [index, file] of files.entries()) {
     if (index % parts !== part - 1) continue;
-    const steps = JSON.parse(gunzipSync(fs.readFileSync(path.join(folder, file))).toString()) as HarvestedStep[];
+    const archive = fs.readFileSync(path.join(folder, file));
+    const text = gunzipSync(archive).toString();
+    const steps: HarvestedStep[] = parseJson(text, harvestedStepSchema.array());
     const name = path.basename(file, ".json.gz");
     for (const dice of ["as played", 11, 22] as const) await recordHarvested({ name, steps }, out, dice);
   }
 }
 
-interface RecordedLine extends Entry {
-  start?: Start;
-  save?: unknown;
-}
-
 async function recordAgain(file: string, out: string): Promise<void> {
   const text = fs.readFileSync(file).toString().trimEnd();
-  const [first, ...entries] = text.split("\n").map((line) => JSON.parse(line) as RecordedLine);
-  if (!first) return;
-  const recorder = new Recorder(first.start ? gameFrom(first.start) : loaded(first.save), first.start, true);
-  for (const entry of entries) await recorder.record({ ...(entry.do !== undefined && { do: entry.do }), c: entry.c });
+  const lines = text.split("\n");
+  const firstText = fixtureValue(lines.shift());
+  const first = parseJson(firstText, recordingStartSchema);
+  const start = first.start ? parseHarvestStart(first.start) : undefined;
+  const game = start ? gameFrom(start) : loaded(first.save);
+  const recorder = new Recorder(game, start, true);
+  for (const line of lines) {
+    const entry = harvestEntry(line);
+    await recorder.record({ ...(entry.do !== undefined && { do: entry.do }), c: entry.c });
+  }
   recorder.write(path.join(out, "again.jsonl.gz"));
+}
+
+async function recordSuites(out: string, argv: readonly string[]): Promise<void> {
+  const wanted = option(argv, "--suite");
+  const from = Number(option(argv, "--from") ?? 0);
+  const games = Number(option(argv, "--games") ?? Infinity);
+  const full = argv.includes("--full");
+  for (const suite of SUITES) {
+    if (wanted !== undefined && suite.label !== wanted) continue;
+    const last = Math.min(suite.games, from + games);
+    for (let index = from; index < last; index++) {
+      const count = await recordMatch({ suite, index, out, full });
+      process.stdout.write(`${suite.label} ${String(index)}: ${String(count)} commands\n`);
+    }
+  }
+}
+
+async function recordRequested(argv: readonly string[], out: string): Promise<void> {
+  const again = option(argv, "--again");
+  if (again !== undefined) return recordAgain(again, out);
+  const harvest = option(argv, "--harvest");
+  if (harvest !== undefined) return recordHarvest(harvest, out, argv);
+  await recordSuites(out, argv);
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -526,29 +598,8 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   fs.mkdirSync(out, { recursive: true });
-  const wanted = option(argv, "--suite");
-  const from = Number(option(argv, "--from") ?? 0);
-  const games = Number(option(argv, "--games") ?? Infinity);
-  const full = argv.includes("--full");
-  const harvest = option(argv, "--harvest");
-  const again = option(argv, "--again");
   console.log = () => undefined;
-  if (again !== undefined) {
-    await recordAgain(again, out);
-    return 0;
-  }
-  if (harvest !== undefined) {
-    await recordHarvest(harvest, out, argv);
-    return 0;
-  }
-  for (const suite of SUITES) {
-    if (wanted !== undefined && suite.label !== wanted) continue;
-    const last = Math.min(suite.games, from + games);
-    for (let index = from; index < last; index++) {
-      const count = await recordMatch(suite, index, out, full);
-      process.stdout.write(`${suite.label} ${String(index)}: ${String(count)} commands\n`);
-    }
-  }
+  await recordRequested(argv, out);
   return 0;
 }
 

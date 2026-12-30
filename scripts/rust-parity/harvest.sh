@@ -5,7 +5,7 @@ out=$1
 processes=$2
 rm -rf "$cases" "$out"
 mkdir -p "$out"
-HARVEST_OUT="$cases" pnpm exec vitest run --config scripts/rust-parity/harvest.config.ts --reporter=dot >/dev/null 2>&1 || true
+HARVEST_OUT="$cases" pnpm exec vitest run --config scripts/rust-parity/vitest.config.ts --reporter=dot >/dev/null 2>&1 || true
 echo "$(ls "$cases" | wc -l) situations"
 part=1
 while [ "$part" -le "$processes" ]; do
