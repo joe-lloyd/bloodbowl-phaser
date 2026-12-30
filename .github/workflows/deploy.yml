@@ -1,7 +1,9 @@
 name: Deploy
 
-# Netlify builds each merge itself until its free 300 minutes for the month are
-# used up. After that it skips them, and this job builds and uploads instead.
+# GitHub builds and uploads each merge, which is free for a public repository.
+# Netlify's own builds are stopped: they used up the 300 free minutes a month
+# that every site on the account shares. When the job here fails, Netlify builds
+# once instead.
 on:
   push:
     branches: [main]
@@ -13,7 +15,6 @@ on:
       - "openspec/**"
       - "scripts/coach/**"
       - "training/**"
-  # By hand, it always uploads.
   workflow_dispatch:
 
 # One upload at a time. Merges that land meanwhile share the next one.
@@ -25,46 +26,8 @@ permissions:
   contents: read
 
 jobs:
-  netlify:
-    name: did Netlify build it
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    outputs:
-      upload: ${{ steps.look.outputs.upload }}
-    steps:
-      - id: look
-        if: github.event_name == 'push'
-        env:
-          SITE: https://api.netlify.com/api/v1/sites/2994d8c3-19ba-4db1-a4c9-07563011b36c
-          MAIN: https://api.github.com/repos/${{ github.repository }}/commits/main
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          get() { curl -fsS --max-time 20 "$@" || true; }
-          # A build it skips shows up at once, as "error". One it takes needs a
-          # few minutes. After two minutes without a sign, it is not coming.
-          for try in $(seq 80); do
-            state=$(get "$SITE/deploys?per_page=50" |
-              jq -r --arg sha "$GITHUB_SHA" 'map(select(.commit_ref == $sha))[0].state // "none"')
-            echo "Netlify: ${state:-no answer}"
-            case "$state" in
-              ready | error | rejected) break ;;
-              none | "") [ "$try" -lt 9 ] || break ;;
-            esac
-            sleep 15
-          done
-          # Uploads carry their commit in the title.
-          live=$(get "$SITE" | jq -r '.published_deploy | .commit_ref // .title')
-          main=$(get -H "Authorization: Bearer $GH_TOKEN" "$MAIN" | jq -r .sha)
-          echo "Live: $live, this merge: $GITHUB_SHA, main: $main"
-          if [ -n "$live" ] && { [ "$live" = "$GITHUB_SHA" ] || [ "$live" = "$main" ]; }; then
-            echo "upload=no" >> "$GITHUB_OUTPUT"
-          fi
-
   site:
     name: live site
-    needs: netlify
-    # Also when that check itself fails.
-    if: ${{ !cancelled() && needs.netlify.outputs.upload != 'no' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Holds the Netlify key. Only main may use it.
@@ -110,5 +73,45 @@ jobs:
             --package=netlify-cli@27.33.0 netlify deploy --no-build --dir=dist \
             --message "$sha" --prod
         env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: 2994d8c3-19ba-4db1-a4c9-07563011b36c
+
+  netlify:
+    name: Netlify builds instead
+    needs: site
+    # A job that runs out of time counts as cancelled, not as failed.
+    if: ${{ !cancelled() && needs.site.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: live
+    steps:
+      # Netlify refuses every build while builds are stopped, so they are active
+      # only for this one.
+      - name: Build main on Netlify
+        run: |
+          call() {
+            curl -fsS --max-time 30 -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+              -H "Content-Type: application/json" "$@"
+          }
+          stop_builds() {
+            call -X PATCH "$API/sites/$NETLIFY_SITE_ID" -o /dev/null \
+              -d "{\"build_settings\":{\"stop_builds\":$1}}"
+          }
+          trap 'stop_builds true' EXIT
+          stop_builds false
+          deploy=$(call -X POST "$API/sites/$NETLIFY_SITE_ID/builds" -d '{}' | jq -r .deploy_id)
+          for try in $(seq 80); do
+            answer=$(call "$API/deploys/$deploy" || true)
+            state=$(jq -r .state <<< "$answer")
+            echo "Netlify: ${state:-no answer}"
+            case "$state" in
+              ready) exit 0 ;;
+              error | rejected) jq -r .error_message <<< "$answer"; exit 1 ;;
+            esac
+            sleep 15
+          done
+          exit 1
+        env:
+          API: https://api.netlify.com/api/v1
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: 2994d8c3-19ba-4db1-a4c9-07563011b36c

@@ -43,12 +43,17 @@ live site. `pnpm build` additionally type-checks first.
 Run `pnpm typecheck` before you push: CI runs it too, and fails on any
 error. A successful Vite build does not prove type safety.
 
-Netlify builds each merge to `main` until its free plan's 300 build minutes for
-the month are used up, and then skips them. [`deploy.yml`](../.github/workflows/deploy.yml)
-watches for that on GitHub: when Netlify did not put a merge live, it builds
-`main` and uploads the finished folder, which uses no Netlify minutes. To upload
-`main` by hand, run `gh workflow run deploy.yml`. It uses the key
-`NETLIFY_AUTH_TOKEN` in the GitHub environment `live`, which only `main` may read.
+GitHub builds each merge to `main` and uploads the finished folder to Netlify, in
+[`deploy.yml`](../.github/workflows/deploy.yml). That is free for a public
+repository. To upload `main` by hand, run `gh workflow run deploy.yml`. It uses
+the key `NETLIFY_AUTH_TOKEN` in the GitHub environment `live`, which only `main`
+may read.
+
+Netlify's own builds are stopped, because every site on the account shares its 300
+free build minutes a month. When the GitHub job fails, the workflow has Netlify
+build `main` once instead. When GitHub Actions is down and no workflow starts,
+choose **Activate builds** on the site's Netlify page, then **Trigger deploy**, and
+stop builds again afterwards.
 
 Netlify serves `dist/`, routes SPA deep links back to `index.html` and sends the
 popup-compatible opener policy configured in `netlify.toml`. Other static hosts
