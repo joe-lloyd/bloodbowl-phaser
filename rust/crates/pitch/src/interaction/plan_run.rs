@@ -20,6 +20,7 @@ use domain::{
 use super::{
     confirmations::{Reply, climb_request},
     controller::Interaction,
+    ownership::is_same_turn,
     routes::plan_legs,
     state::{Click, FinishKind, PlanFinish},
 };
@@ -257,13 +258,14 @@ impl Interaction {
         self.run(&command).await.map_err(Halted::Refused)
     }
 
-    async fn settle_leg(&self, player: PlayerId, leg: &MoveLeg) -> Settled {
+    async fn settle_leg(&self, (player, before): (PlayerId, &Match), leg: &MoveLeg) -> Settled {
         let was_asked = self.show.live().pending.is_some();
         self.flow_idle().await;
         self.scene.player_settled(player).await;
         let game = self.show.live();
         let end = leg.path.last().map(|step| step.square);
-        if !end.is_some_and(|end| has_arrived(&game, player, end)) {
+        let is_there = end.is_some_and(|end| has_arrived(&game, player, end));
+        if !is_there || !is_same_turn(before, &game) {
             return Settled::Stopped;
         }
         if !was_asked {
@@ -290,7 +292,7 @@ impl Interaction {
                 Err(Halted::Declined) if rest.len() == route.len() => return Ok(Walk::Cancelled),
                 Err(Halted::Declined) => return Ok(Walk::Stopped),
             }
-            let settled = self.settle_leg(player, &leg).await;
+            let settled = self.settle_leg((player, &game), &leg).await;
             rest = rest.get(leg.path.len()..).unwrap_or_default();
             match settled {
                 Settled::Stopped => return Ok(Walk::Stopped),

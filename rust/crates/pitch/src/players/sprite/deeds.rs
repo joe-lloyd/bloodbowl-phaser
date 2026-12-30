@@ -1,12 +1,12 @@
 use alloc::rc::Rc;
 
-use super::{DugoutPose, PlayerSprite, Start, dress::Body};
+use super::{DugoutPose, PlayerSprite, Start, body::Body};
 use crate::{
     figures::Clip,
     maths::hypot,
     players::{
         effects::{kick_gesture, throw_gesture},
-        motion::{SWING_MS, swing_frame, swing_reach},
+        motion::{DodgeBody, SWING_MS, swing_frame, swing_reach},
     },
     stage::{Ease, Node, Point, Prop, Rect, Repeat, Size, Tween},
 };
@@ -16,6 +16,11 @@ const CHEER_JUMPS: f64 = 3.0;
 const LONGEST_CHEER_WAIT_MS: f64 = 400.0;
 const CUE: u32 = 0x0010_2236;
 const CUE_LINE: u32 = 0x00ff_d081;
+
+struct Swing {
+    body: DodgeBody,
+    reach: Point,
+}
 
 fn direction_of(dx: f64) -> f64 {
     if dx < 0.0 { -1.0 } else { 1.0 }
@@ -36,28 +41,37 @@ impl PlayerSprite {
             return;
         }
         self.play(Clip::Block, Start::Fresh);
-        let body = self.dodge_body();
         let (dx, dy) = (target.x - at.x, target.y - at.y);
         let room = 1.0 + self.head_y.get() * 0.72 / hypot(dx, 2.0 * dy);
         let reach = room.clamp(0.2, 0.72);
-        let this = Rc::clone(self);
-        let swing = Tween::count(0.0, SWING_MS).duration(SWING_MS);
-        let swing = swing.on_update(move |elapsed| {
-            if this.act.clip.get() == Clip::Block {
-                let lunge = swing_reach(elapsed) * reach;
-                this.stage()
-                    .set_position(this.figure, dx * lunge, dy * lunge);
-                this.act.held.set(Some(swing_frame(&body, elapsed)));
-            }
-        });
-        let this = Rc::clone(self);
-        self.stage().tween(swing.on_complete(move || {
-            this.stage().set_position(this.figure, 0.0, 0.0);
-            this.act.held.set(None);
-            if this.act.clip.get() == Clip::Block {
-                this.play(Clip::Idle, Start::Fresh);
-            }
-        }));
+        let swing = Swing {
+            body: self.dodge_body(),
+            reach: Point::new(dx * reach, dy * reach),
+        };
+        let (this, that) = (Rc::clone(self), Rc::clone(self));
+        let count = Tween::count(0.0, SWING_MS)
+            .duration(SWING_MS)
+            .on_update(move |elapsed| this.show_swing(&swing, elapsed))
+            .on_complete(move || that.end_swing());
+        self.stage().tween(count);
+    }
+
+    fn show_swing(&self, swing: &Swing, elapsed: f64) {
+        if self.act.clip.get() == Clip::Block {
+            let lunge = swing_reach(elapsed);
+            let Point { x, y } = swing.reach;
+            self.stage().set_position(self.figure, x * lunge, y * lunge);
+            let pose = swing_frame(&swing.body, elapsed);
+            self.act.held.set(Some(pose));
+        }
+    }
+
+    fn end_swing(&self) {
+        self.stage().set_position(self.figure, 0.0, 0.0);
+        self.act.held.set(None);
+        if self.act.clip.get() == Clip::Block {
+            self.play(Clip::Idle, Start::Fresh);
+        }
     }
 
     pub fn block(self: &Rc<Self>, target: Option<Point>) {

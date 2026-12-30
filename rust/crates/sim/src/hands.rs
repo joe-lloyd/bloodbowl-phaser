@@ -486,6 +486,7 @@ struct Tally {
     exact: usize,
     settled: usize,
     asked: usize,
+    raced: usize,
     different: usize,
 }
 
@@ -501,15 +502,21 @@ impl Board<'_> {
     }
 
     fn is_same(&self, key: &str, place: usize, lines: &[String]) -> bool {
-        let sums = self.json.get(key).and_then(Json::list);
-        let sum = sums.and_then(|sums| sums.get(place)).and_then(Json::text);
-        sum == Some(fnv1a(&lines.join("\n")).as_str())
+        self.at(key, place).and_then(Json::text) == Some(fnv1a(&lines.join("\n")).as_str())
+    }
+
+    fn at(&self, key: &str, place: usize) -> Option<&Json> {
+        self.json.get(key)?.list()?.get(place)
+    }
+
+    fn flag_at(&self, key: &str, place: usize) -> bool {
+        self.at(key, place) == Some(&Json::Flag(true))
     }
 
     fn is_same_question(&self, place: usize, lines: &[String]) -> bool {
-        let at = |key: &str| self.json.get(key).and_then(Json::list).and_then(|list| list.get(place));
         let state = lines.iter().rfind(|line| line.starts_with("state"));
-        at("asks") == Some(&Json::Flag(true)) && at("states").and_then(Json::text) == state.map(String::as_str)
+        self.flag_at("asks", place)
+            && self.at("states", place).and_then(Json::text) == state.map(String::as_str)
     }
 
     fn tell(&self, (place, input): (usize, &Json), (key, lines): (&str, &[String])) {
@@ -548,6 +555,10 @@ impl Board<'_> {
                 tally.asked = tally.asked.saturating_add(1);
                 continue;
             }
+            if self.flag_at("races", place) {
+                tally.raced = tally.raced.saturating_add(1);
+                break;
+            }
             tally.different = tally.different.saturating_add(1);
             let shown = if is_quick { ("logs", lines.as_slice()) } else { ("pictures", settled.as_slice()) };
             self.tell((place, input), shown);
@@ -577,9 +588,9 @@ pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
             is_broken = true;
         }
     }
-    let Tally { boards, exact, settled, asked, different } = tally;
+    let Tally { boards, exact, settled, asked, raced, different } = tally;
     say(&format!(
-        "{boards} boards: {exact} inputs the same line for line, {settled} the same once the engine rests, {asked} the same state while it asks, {different} boards differ"
+        "{boards} boards: {exact} inputs the same line for line, {settled} the same once the engine rests, {asked} the same state while it asks, {raced} boards end where TypeScript moves before its engine is done, {different} boards differ"
     ));
-    if different == 0 && !is_broken { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    if different == 0 && raced == 0 && !is_broken { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }

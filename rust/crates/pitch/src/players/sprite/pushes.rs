@@ -87,21 +87,24 @@ impl PlayerSprite {
         let is_faded = self.stage().alpha(self.figure) < 1.0;
         self.standing.is_faded_after_barge.set(Some(is_faded));
         self.stage().set_alpha(self.figure, 1.0);
+        self.stage().tween(self.lunge(barge, &contact));
+        contact
+    }
+
+    fn lunge(self: &Rc<Self>, barge: Barge, contact: &Moment) -> Tween {
         let (this, met) = (Rc::clone(self), contact.clone());
-        let lunge = Tween::count(0.0, BARGE_MS)
-            .duration(BARGE_MS)
-            .on_update(move |elapsed| {
-                this.show_barge(&barge, elapsed);
-                if elapsed >= BARGE_CONTACT_MS {
-                    met.fire();
-                }
-            });
+        let lunge = Tween::count(0.0, BARGE_MS).duration(BARGE_MS);
+        let lunge = lunge.on_update(move |elapsed| {
+            this.show_barge(&barge, elapsed);
+            if elapsed >= BARGE_CONTACT_MS {
+                met.fire();
+            }
+        });
         let (this, met) = (Rc::clone(self), contact.clone());
-        self.stage().tween(lunge.on_complete(move || {
+        lunge.on_complete(move || {
             this.end_barge();
             met.fire();
-        }));
-        contact
+        })
     }
 
     fn show_barge(&self, barge: &Barge, elapsed: f64) {

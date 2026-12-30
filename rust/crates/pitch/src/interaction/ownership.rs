@@ -16,6 +16,12 @@ pub(super) fn is_own_actor(game: &Match, player: &Player) -> bool {
     game.active_team == Some(player.team) && can_activate(game, player.id)
 }
 
+pub(super) fn is_same_turn(before: &Match, now: &Match) -> bool {
+    now.active_team == before.active_team
+        && now.turn.number == before.turn.number
+        && now.turn.is_half2 == before.turn.is_half2
+}
+
 pub(super) fn is_standing_opponent(attacker: &Player, target: &Player) -> bool {
     target.team != attacker.team && target.is(Status::Active)
 }

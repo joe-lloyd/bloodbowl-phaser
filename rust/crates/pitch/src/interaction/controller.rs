@@ -183,7 +183,7 @@ impl Interaction {
         game.player_at(pixel_to_grid(at)).map(|player| player.id)
     }
 
-    fn board(&self) -> Rc<Match> {
+    pub(super) fn board(&self) -> Rc<Match> {
         if self.show.playback().is_caught_up() {
             self.show.live()
         } else {

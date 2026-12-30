@@ -121,21 +121,24 @@ fn a_jump_crouches_flies_over_the_square_and_lands() {
 fn a_push_starts_when_the_shoulder_lands_and_knocks_the_victim_over() {
     let rig = Rig::new(&[(0, (5, 3)), (1, (4, 3))], Art2d::Whole);
     rig.put(0, ((6, 3), Status::Prone));
-    let (by, blocked) = (player(1), true);
+    let shoulder = PushedBy {
+        by: player(1),
+        blocked: true,
+    };
     let push = PlayerMoved {
-        pushed: Some(PushedBy { by, blocked }),
+        pushed: Some(shoulder),
         ..walk((5, 3), &[(6, 3)])
     };
     rig.show.tell(&Event::PlayerMoved(push));
     let blocker = rig.players.sprite(player(1)).unwrap();
-    let hand = Point::new(0.0, 0.0);
-    let barge = rig.watch((9, 40.0), || {
-        let reach = blocker.hand(hand).x / 49.497;
+    let origin = Point::new(0.0, 0.0);
+    let lunge = rig.watch((9, 40.0), || {
+        let reach = blocker.hand(origin).x / 49.497;
         let pose = blocker.act.shown.get().unwrap().name();
         format!("{pose} {reach:.3}")
     });
     assert_eq!(
-        barge[1..],
+        lunge[1..],
         [
             "barge/e/0 -0.033",
             "barge/e/1 -0.059",

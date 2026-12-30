@@ -373,19 +373,7 @@ impl BallSprite {
         }
         let landed = Moment::new();
         self.landing.replace(Some(landed.clone()));
-        let (this, begun, on_launch) = (Rc::clone(self), Rc::clone(&path), flight.on_launch);
-        let count = Tween::count(0.0, 1.0)
-            .duration(path.duration)
-            .delay(path.delay)
-            .ease(flight.ease)
-            .on_start(move || {
-                if begun.delay > 0.0 {
-                    this.launch(&begun);
-                }
-                if let Some(on_launch) = on_launch {
-                    on_launch();
-                }
-            });
+        let count = self.start_of(&path, flight);
         let (this, flown) = (Rc::clone(self), Rc::clone(&path));
         let count = count.on_update(move |share| this.show_flight(&flown, share));
         let (this, end) = (Rc::clone(self), landed.clone());
@@ -399,6 +387,23 @@ impl BallSprite {
             landed: landed.clone(),
         }));
         landed
+    }
+
+    fn start_of(self: &Rc<Self>, path: &Rc<Path>, flight: Flight) -> Tween {
+        let (this, begun) = (Rc::clone(self), Rc::clone(path));
+        let start = move || {
+            if begun.delay > 0.0 {
+                this.launch(&begun);
+            }
+            if let Some(on_launch) = flight.on_launch {
+                on_launch();
+            }
+        };
+        Tween::count(0.0, 1.0)
+            .duration(path.duration)
+            .delay(path.delay)
+            .ease(flight.ease)
+            .on_start(start)
     }
 
     fn show_flight(&self, path: &Path, share: f64) {

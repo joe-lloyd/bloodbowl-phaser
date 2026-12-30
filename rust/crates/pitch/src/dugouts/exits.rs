@@ -78,9 +78,8 @@ pub(super) async fn play_pitch_exit(exit: Exit) {
 }
 
 async fn run_exit(exit: &Exit, journey: &Journey) {
-    let Exit { sprite, route, .. } = exit;
     if exit.manner == PitchExit::Walk {
-        let walk = Rc::clone(sprite).animate_movement(walking_steps(route), None);
+        let walk = Rc::clone(&exit.sprite).animate_movement(walking_steps(&exit.route), None);
         let is_done = walk.await.is_ok();
         debug_assert!(
             is_done || exit.abort.has_passed(),
@@ -88,6 +87,11 @@ async fn run_exit(exit: &Exit, journey: &Journey) {
         );
         return;
     }
+    be_carried(exit, journey).await;
+}
+
+async fn be_carried(exit: &Exit, journey: &Journey) {
+    let Exit { sprite, route, .. } = exit;
     let (Some(path), Some(from), Some(to)) = (CarryPath::along(route), route.first(), route.last())
     else {
         return;

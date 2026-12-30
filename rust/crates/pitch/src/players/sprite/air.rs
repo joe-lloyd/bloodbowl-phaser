@@ -40,19 +40,8 @@ impl PlayerSprite {
         if self.show.device().has_reduced_motion {
             return self.animate_movement(path, None).await;
         }
-        let from = self.position();
-        self.face(from, to);
-        let last = self.art.count(Clip::Run).saturating_sub(1);
-        let air = Pose::new(Clip::Run, self.facing(), last.min(RUN_IN_THE_AIR));
-        let scale = self.stage().scale(self.figure).x;
-        let jump = Jump {
-            from,
-            to,
-            style,
-            lean: if to.x >= from.x { 1.0 } else { -1.0 },
-            scale,
-            air: self.has_animation(Clip::Run).then_some(air),
-        };
+        let jump = self.jump_to(to, style);
+        let scale = jump.scale;
         self.set_flying(true);
         self.play(Clip::Idle, Start::Fresh);
         let duration = jump_duration(style);
@@ -67,6 +56,21 @@ impl PlayerSprite {
         stage.set_scale(figure, scale);
         self.set_flying(false);
         Ok(())
+    }
+
+    fn jump_to(&self, to: Point, style: JumpStyle) -> Jump {
+        let from = self.position();
+        self.face(from, to);
+        let last = self.art.count(Clip::Run).saturating_sub(1);
+        let air = Pose::new(Clip::Run, self.facing(), last.min(RUN_IN_THE_AIR));
+        Jump {
+            from,
+            to,
+            style,
+            lean: if to.x >= from.x { 1.0 } else { -1.0 },
+            scale: self.stage().scale(self.figure).x,
+            air: self.has_animation(Clip::Run).then_some(air),
+        }
     }
 
     fn show_jump(&self, jump: &Jump, elapsed: f64) {
