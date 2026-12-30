@@ -182,6 +182,18 @@ The 30 December replay covered 315,228 pointer inputs on 1,000 boards. The engin
 
 The browser suite also checks the actual positions of the ball, controller cursor and player sprites. A formation loaded while the controller holds a player takes precedence over that player's old square. After a Charge, the receiving side can act once the kick lands and its playback finishes. The HUD can already say PLAY while the kick is in flight.
 
+On 30 December all 71 Chromium gameplay cases passed with retries disabled, including saving and resuming a round against three computer teams in Deathbowl. This run preceded the final stadium alignment checks. The separate tests of the page bridge, networking, controls and Career passed all 62 cases.
+
+A subsequent pass exposed a timing issue in the practice lab. The scripted run must wait for movement playback to catch up before reading the passer's new square. With that change the planned pass reached the interception choice six times in a row without retries.
+
+## Comparing the pitch
+
+The reference and Rust captures must use the same OS, Chromium version, viewport, seed and reduced motion setting. The two checkpoints in `e2e/visual/pitch-presentation.e2e.ts` use the basic scrimmage in the practice stadium. Capture the Phaser reference in an isolated checkout. Compare the Rust build with `pnpm exec playwright test --project=visual-regression --workers=1 --retries=0 --update-snapshots=none` using that platform's reference. Leave the committed Windows snapshots unchanged.
+
+The camera rounds its scroll relative to the background image. The pitch origin in that image can be fractional. For example, the Fair stadium uses (1351.145, 1115.12). Keep the offset through placement and use the same single-precision zoom as the browser transform when drawing. An offscreen camera also accounts for the half-pixel centre of an odd-sized texture. The world and screen conversions for input keep double precision.
+
+Both checkpoints passed in Chromium on the same Mac on 30 December. The last visible differences were in the two sideline signs. A label placed directly on the pitch rounds its coordinates against the same image origin as the camera. A label inside a container rounds within the container. The final build passed all 114 pitch tests and the 19 browser cases covering movement, controllers, touch, setup, Charge and injury timing.
+
 ## Measuring the page bridge
 
 Open `/select-team?engine=rust` on the development build. Before starting a match, run this once in the browser console.
