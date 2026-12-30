@@ -70,7 +70,14 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
   const leave = box ? showOn(box, match) : undefined;
   const leaveComputer = seatComputer(match, eventBus, start);
   const stopLogs = startLogs(match, eventBus, start);
-  if (resumed) eventBus.tell(GameEventNames.GameStateRestored, match.mirror.state);
+  if (resumed) {
+    const { state } = match.mirror;
+    eventBus.tell(GameEventNames.PhaseChanged, {
+      phase: state.phase,
+      ...(state.subPhase !== undefined && { subPhase: state.subPhase }),
+    });
+    eventBus.tell(GameEventNames.GameStateRestored, state);
+  }
   return () => {
     leaveComputer?.();
     stopLogs();
