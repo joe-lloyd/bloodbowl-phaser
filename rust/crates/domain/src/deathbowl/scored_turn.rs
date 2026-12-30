@@ -14,6 +14,7 @@ use crate::{
     skill::Skill,
     square::Square,
     state::{
+        moves::Rotation,
         questions::{Answer, Question, ReserveMoveQuestion},
         turn::BallId,
         words::Status,
@@ -100,7 +101,8 @@ pub fn scored_turn(m: &mut Match, op: ScoredTurn) -> Flow {
 
 #[must_use]
 pub(crate) fn turn_order_from(m: &Match, team: TeamId) -> Vec<TeamId> {
-    let mut order = m.play_order_after(team, !m.turn.is_half2);
+    let rotation = if m.turn.is_half2 { Rotation::CounterClockwise } else { Rotation::Clockwise };
+    let mut order = m.play_order_after(team, rotation);
     order.rotate_right(1);
     order
 }

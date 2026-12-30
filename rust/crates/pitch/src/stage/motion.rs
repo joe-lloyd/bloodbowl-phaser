@@ -117,8 +117,8 @@ impl Stage {
                     ring_once(bell);
                     playing.finish();
                 }
-                Chime::Every(mut ring, count) => {
-                    for _ in 0..count {
+                Chime::Every(mut ring, count, playing) => {
+                    for _ in (0..count).take_while(|_| playing.is_running()) {
                         ring();
                     }
                     self.change(|world| world.timers.give_back(index, ring));

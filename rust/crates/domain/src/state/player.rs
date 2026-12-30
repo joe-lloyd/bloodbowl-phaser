@@ -23,15 +23,23 @@ impl Stats {
         })
     }
 
-    pub fn add(&mut self, stat: Stat, delta: i8) {
-        let held = match stat {
+    const fn held(&mut self, stat: Stat) -> &mut i8 {
+        match stat {
             Stat::Ma => &mut self.ma,
             Stat::St => &mut self.st,
             Stat::Ag => &mut self.ag,
             Stat::Pa => &mut self.pa,
             Stat::Av => &mut self.av,
-        };
+        }
+    }
+
+    pub fn add(&mut self, stat: Stat, delta: i8) {
+        let held = self.held(stat);
         *held = held.saturating_add(delta);
+    }
+
+    pub const fn set(&mut self, stat: Stat, value: i8) {
+        *self.held(stat) = value;
     }
 }
 

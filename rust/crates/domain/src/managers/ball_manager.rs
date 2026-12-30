@@ -33,7 +33,7 @@ use crate::{
     skills::contexts::CatchOrigin,
     square::Square,
     state::{
-        kick::{Kick, KickAim},
+        kick::{Kick, KickAim, Rehearsal},
         moves::ThrowIn,
         player::Player,
         questions::{Pending, ReactionQuestion, TouchbackPending},
@@ -124,7 +124,7 @@ fn emit_kicked(m: &mut Match) -> Flow {
     let ball = m.ball_square(KICKED_BALL);
     let aim = m.kick.as_ref().and_then(|kick| kick.aim.as_ref());
     let (player, target_x, target_y) =
-        aim.map_or((PlayerId::NOBODY, 0, 0), |aim| (aim.player, aim.x, aim.y));
+        aim.map_or((PlayerId::NOBODY, 0, 0), |aim| (aim.player.unwrap_or(PlayerId::NOBODY), aim.x, aim.y));
     let (final_x, final_y) = ball.map_or((target_x, target_y), |ball| (ball.column(), ball.row()));
     m.emit(Event::BallKicked(BallKicked {
         player,
@@ -157,9 +157,28 @@ pub fn kick_ball(m: &mut Match, player: PlayerId, target: Square) -> Flow {
     }
     m.kick = Some(Kick {
         touchback: result.is_touchback,
-        aim: Some(KickAim { player, x: target.column(), y: target.row() }),
+        aim: Some(KickAim { player: Some(player), x: target.column(), y: target.row() }),
         ..Kick::new(kicking_team, KickStage::Reaction)
     });
+    resume_kick(m)
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RehearsedKick {
+    pub kicking_team: TeamId,
+    pub landing: Square,
+    pub rehearsal: Rehearsal,
+}
+
+pub fn kick_to(m: &mut Match, op: RehearsedKick) -> Flow {
+    let RehearsedKick { kicking_team, landing, rehearsal } = op;
+    m.kick = Some(Kick {
+        aim: Some(KickAim { player: None, x: landing.column(), y: landing.row() }),
+        rehearsal: Some(rehearsal),
+        ..Kick::new(kicking_team, KickStage::Event)
+    });
+    place_ball(m, KICKED_BALL, Some(landing))?;
+    emit_kicked(m)?;
     resume_kick(m)
 }
 

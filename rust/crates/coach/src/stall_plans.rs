@@ -108,10 +108,8 @@ fn safety(board: &Board, at: Square) -> i32 {
 }
 
 fn is_better(board: &Board, park: &Park, best: &Park) -> bool {
-    if park.value < best.value || park.value > best.value {
-        return park.value > best.value;
-    }
-    safety(board, park.route.to) > safety(board, best.route.to)
+    let is_safer = || safety(board, park.route.to).cmp(&safety(board, best.route.to));
+    park.value.partial_cmp(&best.value).is_some_and(|order| order.then_with(is_safer).is_gt())
 }
 
 #[must_use]

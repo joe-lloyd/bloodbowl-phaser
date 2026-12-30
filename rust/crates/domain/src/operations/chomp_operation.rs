@@ -12,11 +12,7 @@ use crate::{
 const BITES_ON: i32 = 3;
 
 fn opening(attacker: &Player, target: &Player) -> Opening {
-    Opening {
-        notice: None,
-        skill: Skill::MonstrousMouth,
-        effect: format!("Chomp: {} bites at {}", attacker.name(), target.name()),
-    }
+    Opening::of(Skill::MonstrousMouth, format!("Chomp: {} bites at {}", attacker.name(), target.name()))
 }
 
 fn resolve(m: &mut Match, duel: Duel) -> Flow {
@@ -37,11 +33,5 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
 }
 
 pub fn chomp(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be Marked by the chomper!",
-        opening,
-        resolve,
-        finish: Match::finish_activation,
-    };
-    adjacent_target(m, op, rules)
+    adjacent_target(m, op, AdjacentTarget { not_adjacent: "Target must be Marked by the chomper!", ..AdjacentTarget::of(opening, resolve) })
 }

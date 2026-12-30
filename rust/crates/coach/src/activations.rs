@@ -78,7 +78,7 @@ fn carrier_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec
 
 fn field_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
     let can = |action| actions.contains(&action);
-    let mut plans: Vec<Activation> = pickup_option(c, player, actions).into_iter().collect();
+    let mut plans = pickup_options(c, player, actions);
     plans.extend(pickup_launches(c, player));
     if can(Action::Block) {
         plans.extend(block_activations(c, player));
@@ -110,11 +110,13 @@ fn for_player(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Acti
     plans
 }
 
-fn pickup_option(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Option<Activation> {
+fn pickup_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
     let known = [Action::Move, Action::Blitz, Action::Handoff].into_iter().find(|action| actions.contains(action));
-    let action = known?;
-    let plan = pickup_activation(c, player)?;
-    Some(if action == Action::Move { plan } else { Activation { action, ..plan } })
+    let Some(action) = known else {
+        return Vec::new();
+    };
+    let taken = |plan| if action == Action::Move { plan } else { Activation { action, ..plan } };
+    pickup_activation(c, player).into_iter().map(taken).collect()
 }
 
 #[derive(Clone)]
@@ -157,8 +159,8 @@ pub fn activations(args: &ActivationsArgs) -> Vec<Activation> {
 
 fn extra_plans(c: &Context, plans: &[Activation], turn: &Turn) -> Vec<Activation> {
     let carrier = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us);
-    let deep = carrier.and_then(|carrier| deep_receiver_activations(c, carrier));
-    let mut extras: Vec<Activation> = deep.into_iter().collect();
+    let deep = carrier.into_iter().flat_map(|carrier| deep_receiver_activations(c, carrier));
+    let mut extras: Vec<Activation> = deep.collect();
     extras.extend(assist_activations(c, plans));
     extras.extend(hit_feeding_support(c, plans, |player| turn_left(turn, player)));
     extras.extend(feeding_support_activations(c));

@@ -1,4 +1,4 @@
-use alloc::{format, string::String, vec::Vec};
+use alloc::{boxed::Box, format, string::String, vec::Vec};
 
 use crate::{
     events::{Announce, AnnouncementKind, CasualtyCause, Event, InjuryResult, LogEntry, LogEntryCategory},
@@ -11,6 +11,7 @@ use crate::{
         sawbones::{VariantCasualty, variant_casualty},
     },
     operations::{
+        in_order_operation::{add_next_from_rest, starts_at_once},
         injury_parties::InjuryParties,
         injury_verdict::{
             CasualtyRecord, casualty_label, casualty_record_for, record_casualty, suffer_lasting_injury,
@@ -21,11 +22,9 @@ use crate::{
         plague_ridden::{ConfirmKillArgs, confirm_kill, plague_ridden_applies},
         player_location::{PlayerDestination, move_player_to_box},
     },
-    skills::{contexts::CasualtyContext, folds::fold_casualty},
-    state::{
-        questions::CasualtyRoll,
-        words::Status,
-    },
+    skill::Skill,
+    skills::{contexts::CasualtyContext, folds::fold_casualty, skill_in_effect::skill_in_effect},
+    state::{player::Player, questions::CasualtyRoll, words::Status},
     variants::InjuryTable,
 };
 
@@ -53,7 +52,7 @@ fn kill_details(m: &Match, op: &Casualty) -> Flow<ConfirmKillArgs> {
     })
 }
 
-fn regenerates(m: &mut Match, op: &Casualty) -> Flow<bool> {
+fn roll_skills(m: &mut Match, op: &Casualty) -> Flow<CasualtyContext> {
     let Casualty { player, caused_by, cause, .. } = *op;
     let mut ctx = CasualtyContext {
         player,
@@ -64,8 +63,7 @@ fn regenerates(m: &mut Match, op: &Casualty) -> Flow<bool> {
         triggers: Vec::new(),
     };
     fold_casualty(m, &InjuryParties { player, caused_by }.participants(), &mut ctx)?;
-    m.announce(ctx.triggers)?;
-    Ok(ctx.regenerated || reroll_failed_regeneration(m, player, ctx.regeneration_roll)?)
+    Ok(ctx)
 }
 
 fn rulebook_roll(m: &Match, op: &Casualty, outcome: CasualtyRecord) -> Flow<Option<CasualtyRoll>> {
@@ -75,8 +73,25 @@ fn rulebook_roll(m: &Match, op: &Casualty, outcome: CasualtyRecord) -> Flow<Opti
 }
 
 pub fn casualty(m: &mut Match, op: Casualty) -> Flow {
+    let ctx = roll_skills(m, &op)?;
+    after_skills(m, op, ctx)
+}
+
+pub(crate) fn add_casualty(m: &mut Match, op: Casualty) -> Flow {
+    let first_skill = |player: &Player| {
+        player.skills.iter().map(|known| known.skill).find(|skill| skill_in_effect(player, *skill))
+    };
+    if !starts_at_once(m) || first_skill(m.player(op.player)?) != Some(Skill::Regeneration) {
+        return add_next_from_rest(m, Box::new(move |m| casualty(m, op)));
+    }
+    let ctx = roll_skills(m, &op)?;
+    m.add_next(move |m| after_skills(m, op, ctx))
+}
+
+fn after_skills(m: &mut Match, op: Casualty, ctx: CasualtyContext) -> Flow {
     let player = op.player;
-    if regenerates(m, &op)? {
+    m.announce(ctx.triggers)?;
+    if ctx.regenerated || reroll_failed_regeneration(m, player, ctx.regeneration_roll)? {
         let text = format!("{} regenerates!", m.player(player)?.name());
         m.emit(Event::Notification(text))?;
         return move_player_to_box(m, player, PlayerDestination::Reserves);
@@ -89,6 +104,10 @@ pub fn casualty(m: &mut Match, op: Casualty) -> Flow {
     if offer_apothecary(m, player, offer)? {
         return Ok(());
     }
+    carry_off(m, player, (outcome, kill))
+}
+
+fn carry_off(m: &mut Match, player: PlayerId, (outcome, kill): (CasualtyRecord, Option<ConfirmKillArgs>)) -> Flow {
     if let Some(lasting) = outcome.lasting {
         suffer_lasting_injury(m, player, lasting)?;
     }

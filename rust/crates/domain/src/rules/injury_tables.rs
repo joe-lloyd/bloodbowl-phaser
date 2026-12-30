@@ -1,7 +1,8 @@
 use crate::{
+    events::InjuryResult,
     state::{
         player::Stats,
-        questions::CasualtyGrade,
+        questions::{CasualtyGrade, CasualtyType},
         words::{Injury, Stat},
     },
     variants::InjuryTable,
@@ -145,4 +146,12 @@ pub fn reduce_characteristic(stats: &mut Stats, stat: Stat) -> bool {
         stats.add(stat, step);
     }
     can_fall
+}
+
+pub(crate) const fn casualty_type(result: InjuryResult) -> CasualtyType {
+    match result {
+        InjuryResult::Stunned | InjuryResult::Ko | InjuryResult::BadlyHurt => CasualtyType::BadlyHurt,
+        InjuryResult::SeriouslyHurt => CasualtyType::SeriouslyHurt,
+        InjuryResult::Dead => CasualtyType::Dead,
+    }
 }

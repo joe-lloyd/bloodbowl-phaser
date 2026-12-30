@@ -385,7 +385,7 @@ impl Approach {
 
     #[must_use]
     pub fn rolls(&self) -> Vec<RollTarget> {
-        self.route().map(Route::rolls).unwrap_or_default()
+        self.route().map_or_default(Route::rolls)
     }
 }
 
@@ -555,7 +555,7 @@ pub fn best_throw(args: SpotArgs, throw_from: &[ThrowStand], receiver: Receiver)
     let catch_roll = catch_roll_for(&c.board, mate, card);
     let mut best: Option<Thrown> = None;
     for spot in throw_spots(args, throw_from) {
-        let mut first = spot.stand.route.as_ref().map(Route::rolls).unwrap_or_default();
+        let mut first = spot.stand.route.as_ref().map_or_default(Route::rolls);
         first.push(pass_roll(carrier, spot.throw_roll, spot.strays));
         let legs = Legs { c, carrier, mate, first, catch_roll };
         let (chance, held, score_chance) = price_throw(&legs, &spot, receiver);

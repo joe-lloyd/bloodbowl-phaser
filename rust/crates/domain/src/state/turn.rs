@@ -22,6 +22,7 @@ record!(#[derive(Default, Eq)] Spend {
 });
 
 #[derive(Clone, Debug, Default, PartialEq)]
+#[expect(clippy::struct_excessive_bools, reason = "each one is a separate fact about the turn in the save")]
 pub struct Turn {
     pub team: Option<TeamId>,
     pub number: i32,

@@ -114,7 +114,7 @@ const fn reroll_skill(kind: RollKind) -> Option<Skill> {
     }
 }
 
-const fn reroll_place(kind: RollKind) -> u32 {
+const fn reroll_place(kind: RollKind) -> u8 {
     match kind {
         RollKind::Dodge => 1,
         RollKind::Rush => 2,
@@ -129,7 +129,7 @@ const SKILLED: [RollKind; 5] = [RollKind::Dodge, RollKind::Rush, RollKind::Picku
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rerolls {
-    held: u32,
+    held: u8,
     pub works: f64,
     pub team: bool,
 }

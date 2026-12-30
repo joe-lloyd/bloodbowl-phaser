@@ -1,3 +1,5 @@
+use alloc::vec::Vec;
+
 use crate::{
     events::{DriveEffectExpired, Event, SkillTriggered},
     game::{Flow, Match},
@@ -121,12 +123,14 @@ pub fn once_available(m: &Match, player: PlayerId, skill: Skill) -> bool {
     !spent(m).is_some_and(|usage| usage.once.contains(&SkillUse { player, skill }))
 }
 
-pub fn consume_once(m: &mut Match, player: PlayerId, skill: Skill) -> Flow {
-    let once = &mut spend(m).once;
-    let used = SkillUse { player, skill };
-    if !once.contains(&used) {
-        once.push(used);
+fn add_once<T: PartialEq>(list: &mut Vec<T>, entry: T) {
+    if !list.contains(&entry) {
+        list.push(entry);
     }
+}
+
+pub fn consume_once(m: &mut Match, player: PlayerId, skill: Skill) -> Flow {
+    add_once(&mut spend(m).once, SkillUse { player, skill });
     Ok(())
 }
 
@@ -141,10 +145,7 @@ pub fn consume_use(m: &mut Match, player: PlayerId, skill: Skill) -> Flow {
 }
 
 pub fn mark_team_reroll_used(m: &mut Match, team: TeamId) -> Flow {
-    let teams = &mut spend(m).teams;
-    if !teams.contains(&team) {
-        teams.push(team);
-    }
+    add_once(&mut spend(m).teams, team);
     Ok(())
 }
 

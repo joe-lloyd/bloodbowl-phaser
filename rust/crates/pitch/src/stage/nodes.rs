@@ -145,10 +145,14 @@ impl Body {
             Prop::Rotation => self.rotation,
             Prop::Angle => self.rotation / DEGREE,
             Prop::Alpha => self.alpha,
-            Prop::FillAlpha => match &self.look {
-                Look::Shape(shape) => shape.fill.map_or(0.0, |paint| paint.alpha),
-                Look::Container | Look::Picture(_) | Look::Drawing(_) | Look::Text(_) => 0.0,
-            },
+            Prop::FillAlpha => self.fill_alpha(),
+        }
+    }
+
+    fn fill_alpha(&self) -> f64 {
+        match &self.look {
+            Look::Shape(shape) => shape.fill.map_or(0.0, |paint| paint.alpha),
+            Look::Container | Look::Picture(_) | Look::Drawing(_) | Look::Text(_) => 0.0,
         }
     }
 

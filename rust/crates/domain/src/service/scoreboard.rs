@@ -4,6 +4,7 @@ use crate::{
     events::{Announce, AnnouncementKind, Event, LogEntry, LogEntryCategory},
     game::{Flow, Match},
     ids::TeamId,
+    rules::league_roster::is_league_team,
     state::{turn::MatchResult, words::Ending},
     table::Table,
 };
@@ -83,14 +84,8 @@ pub fn announce_full_time(m: &mut Match, standings: &PairStandings) -> Flow {
     announce_line(m, line)
 }
 
-fn is_league_team(m: &Match, team: TeamId) -> bool {
-    m.find_team(team).is_some_and(|team| {
-        matches!(team.card.advancement_mode.as_deref(), Some("advanced-league" | "sevens-skill-selection"))
-    })
-}
-
 pub fn roll_fan_factors(m: &mut Match) -> Flow {
-    let has_league_team = m.team_ids().any(|team| is_league_team(m, team));
+    let has_league_team = m.teams.iter().any(is_league_team);
     if !m.pays_winnings || m.fan_factors.is_some() || !has_league_team {
         return Ok(());
     }
@@ -116,7 +111,7 @@ fn change_of_fans(m: &mut Match, team: TeamId, winner: Option<TeamId>) -> Flow<i
 
 pub fn update_dedicated_fans(m: &mut Match, winner: Option<TeamId>) -> Flow {
     for team in m.team_ids() {
-        if !is_league_team(m, team) {
+        if !is_league_team(m.team(team)?) {
             continue;
         }
         let change = change_of_fans(m, team, winner)?;

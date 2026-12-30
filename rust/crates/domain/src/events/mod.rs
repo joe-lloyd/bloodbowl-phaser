@@ -61,6 +61,8 @@ macro_rules! events {
         }
 
         impl Event {
+            pub const NAMES: &'static [&'static str] = &[$($unit_word,)+ $($carry_word,)*];
+
             #[must_use]
             pub const fn name(&self) -> &'static str {
                 match self {

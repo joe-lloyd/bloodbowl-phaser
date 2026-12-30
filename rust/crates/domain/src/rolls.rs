@@ -30,6 +30,13 @@ pub struct Check<'a> {
     pub team: Option<TeamId>,
 }
 
+struct Several<'a> {
+    reason: &'a str,
+    count: usize,
+    team: Option<TeamId>,
+    ending: fn(i32) -> String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Checked {
     pub success: bool,
@@ -133,8 +140,26 @@ impl Match {
         self.single(reason, (roll, "1d16"), team)
     }
 
-    fn several(&mut self, count: usize, sides: u16) -> Vec<i32> {
+    fn dice_of(&mut self, count: usize, sides: u16) -> Vec<i32> {
         (0..count).map(|_| self.dice.die(sides)).collect()
+    }
+
+    fn several(&mut self, sides: u16, told: &Several) -> Flow<Vec<i32>> {
+        let &Several { reason, count, team, ending } = told;
+        let rolls = self.dice_of(count, sides);
+        let total: i32 = rolls.iter().sum();
+        self.tell_roll(|seed| Rolled {
+            roll_type: reason.into(),
+            dice_type: format!("{count}d{sides}"),
+            value: whole_list(&rolls),
+            total,
+            description: format!("{reason}: {}{}", joined(&rolls, ", "), ending(total)),
+            result_state: "none".into(),
+            team,
+            context: None,
+            seed: Some(seed),
+        })?;
+        Ok(rolls)
     }
 
     fn two(&mut self) -> TwoDice {
@@ -145,36 +170,11 @@ impl Match {
     }
 
     pub fn roll_multiple_d6(&mut self, reason: &str, count: usize, team: Option<TeamId>) -> Flow<Vec<i32>> {
-        let rolls = self.several(count, 6);
-        let total = rolls.iter().sum();
-        self.tell_roll(|seed| Rolled {
-            roll_type: reason.into(),
-            dice_type: format!("{count}d6"),
-            value: whole_list(&rolls),
-            total,
-            description: format!("{reason}: {} (Total: {total})", joined(&rolls, ", ")),
-            result_state: "none".into(),
-            team,
-            context: None,
-            seed: Some(seed),
-        })?;
-        Ok(rolls)
+        self.several(6, &Several { reason, count, team, ending: |total| format!(" (Total: {total})") })
     }
 
     pub fn roll_multiple_d8(&mut self, reason: &str, count: usize, team: Option<TeamId>) -> Flow<Vec<i32>> {
-        let rolls = self.several(count, 8);
-        self.tell_roll(|seed| Rolled {
-            roll_type: reason.into(),
-            dice_type: format!("{count}d8"),
-            value: whole_list(&rolls),
-            total: rolls.iter().sum(),
-            description: format!("{reason}: {}", joined(&rolls, ", ")),
-            result_state: "none".into(),
-            team,
-            context: None,
-            seed: Some(seed),
-        })?;
-        Ok(rolls)
+        self.several(8, &Several { reason, count, team, ending: |_| String::new() })
     }
 
     fn tell_two(&mut self, reason: &str, dice: TwoDice, team: Option<TeamId>) -> Flow<i32> {
@@ -223,7 +223,7 @@ impl Match {
 
     pub fn roll_block_dice(&mut self, count: usize, team: Option<TeamId>) -> Flow<Vec<BlockDie>> {
         let faces: Vec<BlockFace> = self
-            .several(count, 6)
+            .dice_of(count, 6)
             .into_iter()
             .filter_map(|roll| usize::try_from(roll.saturating_sub(1)).ok())
             .filter_map(|place| FACES.get(place).copied())

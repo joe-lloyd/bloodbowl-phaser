@@ -10,7 +10,7 @@ use crate::{
     skill::Skill,
     skills::{
         contexts::{ArmourBreakContext, MightyBlow},
-        folds::{adjacent_standing_of, fold_armour_break, gather_participants},
+        folds::{Involved, adjacent_standing_of, fold_armour_break, gather_participants},
     },
     square::Square,
 };
@@ -165,7 +165,7 @@ fn armour_participants(m: &Match, op: &Armour) -> Flow<Vec<PlayerId>> {
     let squares = hit.at.into_iter().chain(op.vacated_square());
     let nearby: Vec<PlayerId> = squares.flat_map(|at| adjacent_standing_of(m, at, &opponents)).collect();
     let actor = op.caused_by.unwrap_or(op.player);
-    Ok(gather_participants(m, actor, op.caused_by.map(|_| op.player), &nearby))
+    Ok(gather_participants(m, Involved { actor, target: op.caused_by.map(|_| op.player), others: &nearby }))
 }
 
 fn armour_roll(m: &Match, op: &Armour, roll: i32) -> Flow<ArmourRoll> {

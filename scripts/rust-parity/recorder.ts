@@ -1,0 +1,305 @@
+import fs from "node:fs";
+import { gzipSync } from "node:zlib";
+import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
+import { HeadlessGame, tick } from "../../src/headless/HeadlessGame";
+import type { MatchSave } from "../../src/headless/serialization";
+import { restoreEngine } from "../../src/network/LockstepSession";
+import { applyScenario } from "../../src/game/applyScenario";
+import type { KickoffEvent } from "../../src/game/kickoff/kickoffEvents";
+import { type MatchFormat, activateStateFormat, withMatchFormat } from "../../src/game/variants/activeMatch";
+import type { MatchType } from "../../src/game/variants/gameTypes";
+import type { Venue } from "../../src/game/variants/pitchLayouts";
+import type { Weather } from "../../src/game/rules/weather";
+import { seatedTeams } from "../../src/game/seating";
+import { GameService } from "../../src/services/GameService";
+import { buildSeventsInducementProfile, type InducementInventoryEntry } from "../../src/types/Inducements";
+import type { GamePhase, GameState, SubPhase } from "../../src/types/GameState";
+import type { Scenario } from "../../src/types/Scenario";
+import type { Team } from "../../src/types/Team";
+
+export interface Start {
+  teams: Team[];
+  seed: number;
+  startingPhase: GamePhase;
+  startingSubPhase?: SubPhase;
+  gameType?: MatchType;
+  venue?: Venue;
+  scenario?: Scenario;
+  weather?: Weather;
+  forecast?: Weather;
+  knockout?: boolean;
+  paysWinnings?: boolean;
+  competition?: boolean;
+  pregameInducements?: boolean;
+  progressionEnabled?: boolean;
+}
+
+export type Deed = "begin" | "hold" | "rehearse" | "dice" | "reload" | "load" | "resync" | "formation" | "summary" | "spp";
+
+export interface DecisionLine {
+  team: string;
+  count: number;
+  sum: string;
+  index: number;
+  drawn: number;
+  note?: string;
+  candidates?: unknown;
+}
+
+export interface Entry {
+  do?: Deed;
+  c: unknown;
+  d?: DecisionLine;
+}
+
+interface SentEvent {
+  name: string;
+  data?: unknown;
+}
+
+interface Played {
+  game: HeadlessGame;
+  refusal?: string | undefined;
+}
+
+const QUIET = 20;
+const QUIET_AFTER_COMMAND = 4;
+
+export async function settle(ticks = QUIET_AFTER_COMMAND): Promise<void> {
+  for (let i = 0; i < ticks; i++) await tick();
+}
+
+function scenarioState(start: Start, scenario: Scenario): GameState {
+  const [home, away] = seatedTeams(start.teams);
+  if (start.gameType === undefined || start.venue === undefined) return applyScenario(scenario, home, away);
+  const format = { gameType: start.gameType, venue: start.venue } as MatchFormat;
+  return { ...withMatchFormat(format, () => applyScenario(scenario, home, away)), ...format };
+}
+
+function openingState(start: Start): GameState {
+  if (start.scenario) return scenarioState(start, start.scenario);
+  const { teams, startingPhase, startingSubPhase, gameType, venue } = start;
+  return GameService.createMatchState({
+    teams,
+    startingPhase,
+    ...(startingSubPhase !== undefined && { startingSubPhase }),
+    fixture: {
+      ...(start.paysWinnings !== undefined && { paysWinnings: start.paysWinnings }),
+      ...(start.competition !== undefined && { competition: start.competition }),
+      ...(start.pregameInducements !== undefined && { pregameInducements: start.pregameInducements }),
+    },
+    ...(gameType !== undefined && venue !== undefined && { format: { gameType, venue } as MatchFormat }),
+  });
+}
+
+export function gameFrom(asked: Start): HeadlessGame {
+  const start = structuredClone(asked);
+  const initialState = openingState(start);
+  if (start.knockout) initialState.knockout = true;
+  if (start.weather !== undefined) initialState.weather = start.weather;
+  if (start.forecast !== undefined) initialState.forecast = start.forecast;
+  return new HeadlessGame({
+    teams: start.teams,
+    initialState,
+    seed: start.seed,
+    lazySnapshots: true,
+    ...(start.progressionEnabled !== undefined && { progressionEnabled: start.progressionEnabled }),
+  });
+}
+
+export function loaded(save: unknown): HeadlessGame {
+  const game = new HeadlessGame({ matchSave: structuredClone(save) as MatchSave, lazySnapshots: true });
+  activateStateFormat(game.ctx.gameService.getState());
+  return game;
+}
+
+const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+export const matchSaveOf = (game: HeadlessGame): unknown => plain(game.matchSave());
+
+export function onlineStateOf(game: HeadlessGame): unknown {
+  return plain({
+    snapshot: game.snapshot(),
+    teams: game.ctx.teams,
+    pending: game.pendingDecision(),
+    rng: game.ctx.rng.captureState(),
+    matchStats: game.ctx.matchStats.captureState(),
+  });
+}
+
+export function summaryOf(game: HeadlessGame): unknown {
+  return plain(game.ctx.matchStats.summary(game.ctx.teams.flatMap(({ players }) => players)).players);
+}
+
+export interface RehearsalLine {
+  event: KickoffEvent;
+  kickingTeamId: string;
+  landing: { x: number; y: number };
+  selectionLimit?: number;
+}
+
+function rehearse(game: HeadlessGame, line: RehearsalLine): void {
+  const { event, kickingTeamId, landing, selectionLimit } = line;
+  void game.ctx.gameService.rehearseKickoffEvent({
+    event,
+    landing,
+    isTeam1Kicking: kickingTeamId === game.ctx.teams[0].id,
+    ...(selectionLimit !== undefined && { selectionLimit }),
+  });
+}
+
+function hold(game: HeadlessGame, { inventory }: { inventory: InducementInventoryEntry[] }): void {
+  const profile = buildSeventsInducementProfile({ advancedLeague: false });
+  game.ctx.gameService.commitInducements(profile, {}, inventory);
+}
+
+function setDice(game: HeadlessGame, { currentSeed }: { currentSeed: number }): void {
+  game.ctx.rng.restoreState({ ...game.ctx.rng.captureState(), currentSeed });
+}
+
+function award(game: HeadlessGame, { concedingTeamId }: { concedingTeamId?: string }): void {
+  game.ctx.matchStats.applySpp([...game.ctx.teams], concedingTeamId);
+}
+
+const DEEDS: Record<Exclude<Deed, "reload" | "load">, (game: HeadlessGame, c: never) => void> = {
+  begin: (game) => {
+    game.ctx.gameService.beginMatch();
+  },
+  hold,
+  rehearse,
+  dice: setDice,
+  resync: (game, state: Parameters<typeof restoreEngine>[1]) => {
+    restoreEngine(game, structuredClone(state));
+  },
+  formation: () => undefined,
+  summary: () => undefined,
+  spp: award,
+};
+
+function tryDeed(game: HeadlessGame, entry: Entry, deed: Exclude<Deed, "reload" | "load">): string | undefined {
+  try {
+    DEEDS[deed](game, structuredClone(entry.c) as never);
+    return undefined;
+  } catch (error) {
+    return `command-failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
+export async function perform(game: HeadlessGame, entry: Entry): Promise<Played> {
+  if (entry.do === undefined) {
+    const { ok, reason } = await game.execute(structuredClone(entry.c));
+    await settle();
+    return { game, ...(!ok && { refusal: reason ?? "refused" }) };
+  }
+  if (entry.do === "reload" || entry.do === "load") {
+    const next = loaded(entry.c);
+    await settle(QUIET);
+    return { game: next };
+  }
+  const refusal = tryDeed(game, entry, entry.do);
+  await settle(QUIET);
+  return { game, refusal };
+}
+
+const PRESENTATION_NUMBER = /("presentationId":"[a-z-]+)-\d+"/g;
+
+function asSent({ name, data }: SentEvent): SentEvent {
+  if (data === undefined) return { name };
+  const text = canonical(data).replaceAll(PRESENTATION_NUMBER, '$1"');
+  return { name, data: JSON.parse(text) };
+}
+
+function eventsAsSent(game: HeadlessGame): SentEvent[] {
+  const sent: SentEvent[] = [];
+  let log: SentEvent[] = [];
+  const watched = (events: SentEvent[]) => {
+    events.push = (...added: SentEvent[]) => {
+      sent.push(...added.map(asSent));
+      return Array.prototype.push.apply(events, added);
+    };
+    return events;
+  };
+  Object.defineProperty(game, "eventLog", {
+    get: () => log,
+    set: (events: SentEvent[]) => {
+      log = watched(events);
+    },
+  });
+  Reflect.set(game, "eventLog", []);
+  return sent;
+}
+
+function stateParts(game: HeadlessGame) {
+  return {
+    snapshot: game.snapshot(),
+    pending: game.pendingDecision(),
+    rng: game.ctx.rng.captureState(),
+    stats: game.ctx.matchStats.captureState(),
+  };
+}
+
+const NOT_AT_REST = "-";
+
+function restingSum(game: HeadlessGame): string {
+  return game.isAtRest() ? fnv1a(canonical({ ...(matchSaveOf(game) as object), savedAt: 0 })) : NOT_AT_REST;
+}
+
+async function legalSum(game: HeadlessGame): Promise<string> {
+  const { legalActions } = await game.execute({ type: "legal-actions" });
+  return fnv1a(canonical(legalActions));
+}
+
+const EVENTLESS: ReadonlySet<Deed | undefined> = new Set<Deed>(["reload", "load", "resync", "dice", "formation", "summary"]);
+
+export class Recorder {
+  private readonly lines: string[] = [];
+  private sent: SentEvent[] = [];
+  private readonly full: boolean;
+  game: HeadlessGame;
+
+  constructor(game: HeadlessGame, start: Start | undefined, full: boolean) {
+    this.full = full;
+    this.game = game;
+    activateStateFormat(game.ctx.gameService.getState());
+    this.lines.push(
+      JSON.stringify({
+        ...(start && { start }),
+        save: matchSaveOf(game),
+        s: stateChecksum(game),
+        ...(full && { state: stateParts(game) }),
+      })
+    );
+    this.sent = eventsAsSent(game);
+  }
+
+  async record(entry: Entry): Promise<string | undefined> {
+    const before = this.game;
+    const { game, refusal } = await perform(before, entry);
+    if (game !== before) {
+      this.game = game;
+      this.sent = eventsAsSent(game);
+    }
+    const sent = this.sent.splice(0);
+    const events = EVENTLESS.has(entry.do) ? [] : sent;
+    this.lines.push(
+      JSON.stringify({
+        ...(entry.do !== undefined && { do: entry.do }),
+        c: entry.c,
+        ok: refusal === undefined,
+        ...(refusal !== undefined && { r: refusal }),
+        s: stateChecksum(game),
+        e: fnv1a(canonical(events)),
+        l: await legalSum(game),
+        m: restingSum(game),
+        ...(entry.d !== undefined && { d: entry.d }),
+        ...(this.full && { state: stateParts(game), events }),
+      })
+    );
+    return refusal;
+  }
+
+  write(file: string): void {
+    fs.writeFileSync(file, gzipSync(`${this.lines.join("\n")}\n`));
+  }
+}
+

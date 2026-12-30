@@ -32,13 +32,12 @@ const fn when_fighting(action: Action, bonus: i32) -> i32 {
     if does_fight(action) { bonus } else { 0 }
 }
 
+const fn gate(skill: Skill, (target, modifier): (i32, i32), on_fail: GateFailure) -> ActivationGate {
+    ActivationGate { skill, target, modifier, on_fail }
+}
+
 fn bone_head(ctx: &mut ActivationDeclaredContext) {
-    ctx.gates.push(ActivationGate {
-        skill: Skill::BoneHead,
-        target: 2,
-        modifier: 0,
-        on_fail: GateFailure::Distracted,
-    });
+    ctx.gates.push(gate(Skill::BoneHead, (2, 0), GateFailure::Distracted));
 }
 
 fn does_help(helper: &Player, stupid: &Player) -> bool {
@@ -49,50 +48,29 @@ fn does_help(helper: &Player, stupid: &Player) -> bool {
 
 fn really_stupid(ctx: &mut ActivationDeclaredContext) {
     let has_helper = ctx.teammates.iter().any(|mate| does_help(mate, ctx.player));
-    ctx.gates.push(ActivationGate {
-        skill: Skill::ReallyStupid,
-        target: 4,
-        modifier: if has_helper { 2 } else { 0 },
-        on_fail: GateFailure::Distracted,
-    });
+    let modifier = if has_helper { 2 } else { 0 };
+    ctx.gates.push(gate(Skill::ReallyStupid, (4, modifier), GateFailure::Distracted));
 }
 
 fn unchannelled_fury(ctx: &mut ActivationDeclaredContext) {
-    ctx.gates.push(ActivationGate {
-        skill: Skill::UnchannelledFury,
-        target: 4,
-        modifier: when_fighting(ctx.action, 2),
-        on_fail: GateFailure::EndActivation,
-    });
+    let odds = (4, when_fighting(ctx.action, 2));
+    ctx.gates.push(gate(Skill::UnchannelledFury, odds, GateFailure::EndActivation));
 }
 
 fn take_root(ctx: &mut ActivationDeclaredContext) {
     if ctx.player.is(Status::Active) {
-        ctx.gates.push(ActivationGate {
-            skill: Skill::TakeRoot,
-            target: 2,
-            modifier: 0,
-            on_fail: GateFailure::Rooted,
-        });
+        ctx.gates.push(gate(Skill::TakeRoot, (2, 0), GateFailure::Rooted));
     }
 }
 
 fn animal_savagery(ctx: &mut ActivationDeclaredContext) {
-    ctx.gates.push(ActivationGate {
-        skill: Skill::AnimalSavagery,
-        target: 4,
-        modifier: when_fighting(ctx.action, 2),
-        on_fail: GateFailure::LashOut,
-    });
+    let odds = (4, when_fighting(ctx.action, 2));
+    ctx.gates.push(gate(Skill::AnimalSavagery, odds, GateFailure::LashOut));
 }
 
 fn bloodlust(ctx: &mut ActivationDeclaredContext) {
-    ctx.gates.push(ActivationGate {
-        skill: Skill::Bloodlust,
-        target: number_of(ctx.player, Skill::Bloodlust, 3),
-        modifier: when_fighting(ctx.action, 1),
-        on_fail: GateFailure::Bloodlust,
-    });
+    let odds = (number_of(ctx.player, Skill::Bloodlust, 3), when_fighting(ctx.action, 1));
+    ctx.gates.push(gate(Skill::Bloodlust, odds, GateFailure::Bloodlust));
 }
 
 fn my_ball(ctx: &mut ActionDeclaredContext) {

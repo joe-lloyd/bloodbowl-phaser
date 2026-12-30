@@ -34,3 +34,9 @@ pub struct ChainSquare {
 pub struct NextHalf {
     pub kicking_team: TeamId,
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rotation {
+    Clockwise,
+    CounterClockwise,
+}

@@ -207,18 +207,19 @@ impl Stage {
         self.change(|world| edit_picture(world, node, edit));
     }
 
-    pub fn set_tint(&self, node: Node, color: u32) {
+    fn tint(&self, node: Node, (color, has_tint_fill): (u32, bool)) {
         self.edit_picture(node, |picture| {
             picture.tint = color;
-            picture.has_tint_fill = false;
+            picture.has_tint_fill = has_tint_fill;
         });
     }
 
+    pub fn set_tint(&self, node: Node, color: u32) {
+        self.tint(node, (color, false));
+    }
+
     pub fn set_tint_fill(&self, node: Node, color: u32) {
-        self.edit_picture(node, |picture| {
-            picture.tint = color;
-            picture.has_tint_fill = true;
-        });
+        self.tint(node, (color, true));
     }
 
     pub fn set_flip_x(&self, node: Node, flip: Flip) {

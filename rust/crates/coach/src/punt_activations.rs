@@ -241,7 +241,7 @@ pub fn punt_activations(c: &Context, carrier: &FieldPlayer) -> Vec<Activation> {
             tier: Tier::Risky,
             value,
             own: None,
-            rolls: route.as_ref().map(Route::rolls).unwrap_or_default(),
+            rolls: route.as_ref().map_or_default(Route::rolls),
             intent: Intent::Punt { aim: *aim, route },
         }
     };

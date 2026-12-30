@@ -251,6 +251,10 @@ fn slots_left(masks: usize, turns: &[Vec<Reached>]) -> Vec<Option<usize>> {
 
 #[must_use]
 pub fn assign_players(assignment: Assignment) -> Vec<FormationPosition> {
+    assign_by(assignment, slot_fit)
+}
+
+pub(crate) fn assign_by(assignment: Assignment, fit_of: fn(Fitting) -> f64) -> Vec<FormationPosition> {
     let Assignment { squares, players, frame, kicking, must_field } = assignment;
     let slots = squares.get(..squares.len().min(players.len())).unwrap_or_default();
     let masks = with_slot(0, slots.len());
@@ -261,7 +265,7 @@ pub fn assign_players(assignment: Assignment) -> Vec<FormationPosition> {
     let mut turns = Vec::with_capacity(players.len());
     for &player in players {
         let standing = Standing { player, frame, kicking };
-        let fit: Vec<f64> = slots.iter().map(|&slot| slot_fit(Fitting { standing, slot })).collect();
+        let fit: Vec<f64> = slots.iter().map(|&slot| fit_of(Fitting { standing, slot })).collect();
         held = extend(&held, &Turn { fit: &fit, is_required: must_field == Some(player.id) });
         turns.push(held.clone());
     }

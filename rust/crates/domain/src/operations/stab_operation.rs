@@ -12,17 +12,14 @@ use crate::{
     },
     rolls::ArmourCheck,
     skill::Skill,
-    skills::folds::gather_participants,
+    skills::folds::{Involved, gather_participants},
     state::player::Player,
 };
 
 fn opening(attacker: &Player, target: &Player) -> Opening {
-    let (attacker, target) = (attacker.name(), target.name());
-    Opening {
-        notice: Some(format!("{attacker} stabs {target}!")),
-        skill: Skill::Stab,
-        effect: format!("Stab: an unmodifiable Armour Roll against {target}"),
-    }
+    let effect = format!("Stab: an unmodifiable Armour Roll against {}", target.name());
+    let notice = format!("{} stabs {}!", attacker.name(), target.name());
+    Opening { notice: Some(notice), ..Opening::of(Skill::Stab, effect) }
 }
 
 pub(crate) struct UnmodifiedArmour {
@@ -37,7 +34,7 @@ pub(crate) fn unmodified_armour(m: &mut Match, victim: PlayerId, attacker: Playe
     let (name, armour) = (hit.card.name.clone(), effective_av(m, hit));
     let check = ArmourCheck { armour, player: Some(&name), team: Some(dice_team), modifier: 0, roll_type: None };
     let total = m.roll_armour_check(check)?.1.total();
-    let participants = gather_participants(m, attacker, caused_by.map(|_| victim), &[]);
+    let participants = gather_participants(m, Involved { actor: attacker, target: caused_by.map(|_| victim), others: &[] });
     let roll = ArmourRoll { caused_by, cause: Some(CasualtyCause::Special), ..ArmourRoll::of(victim, total) };
     let ctx = fold_armour_roll(m, &participants, roll)?;
     let broken = ctx.broken;
@@ -57,11 +54,6 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
 }
 
 pub fn stab(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be adjacent!",
-        opening,
-        resolve,
-        finish: Match::finish_stab_activation,
-    };
-    adjacent_target(m, op, rules)
+    let rules = AdjacentTarget::of(opening, resolve);
+    adjacent_target(m, op, AdjacentTarget { finish: Match::finish_stab_activation, ..rules })
 }

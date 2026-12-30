@@ -39,7 +39,7 @@ pub struct ValidateFrameFormationArgs<'a> {
     pub limits: Option<SetupPlayerLimits>,
 }
 
-const fn on_centre_line(frame: Frame, square: Square) -> bool {
+pub(crate) const fn on_centre_line(frame: Frame, square: Square) -> bool {
     frame.on_scrimmage(square) && frame.in_centre_strip(square)
 }
 

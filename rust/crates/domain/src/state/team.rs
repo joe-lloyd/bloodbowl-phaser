@@ -42,6 +42,7 @@ impl Team {
         })
     }
 
+    #[must_use]
     pub fn to_json(&self, players: Vec<Json>, names: &Names) -> Json {
         let mut record = (*self.rest).clone();
         if let Some(card) = self.card.to_json(names).record() {

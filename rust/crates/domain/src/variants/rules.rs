@@ -76,12 +76,20 @@ pub struct SetupRules {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StaffRules {
+    pub has_apothecary: bool,
+    pub has_assistant_coaches: bool,
+    pub has_cheerleaders: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rules {
     pub first_venue: Venue,
     pub venue_count: usize,
     pub format: FormatRules,
     pub turns_per_half: i32,
     pub setup: SetupRules,
+    pub staff: StaffRules,
     pub short_injuries: InjuryTable,
     pub lasting_injuries: InjuryTable,
     pub kick_deviation: KickDeviation,
@@ -113,12 +121,17 @@ const ONE_BALL: FormatRules = FormatRules {
     may_passes_target_rivals: true,
     is_scored_in_points: false,
 };
+const ALL_STAFF: StaffRules =
+    StaffRules { has_apothecary: true, has_assistant_coaches: true, has_cheerleaders: true };
+const NO_STAFF: StaffRules =
+    StaffRules { has_apothecary: false, has_assistant_coaches: false, has_cheerleaders: false };
 const SEVENS_RULES: Rules = Rules {
     first_venue: Venue::Stadium,
     venue_count: 1,
     format: ONE_BALL,
     turns_per_half: 6,
     setup: SetupRules { max_on_pitch: 7, min_on_line_of_scrimmage: 3, max_per_wide_zone: 1 },
+    staff: ALL_STAFF,
     short_injuries: InjuryTable::Sevens,
     lasting_injuries: InjuryTable::Standard,
     kick_deviation: KickDeviation::LowerOf2D6,
@@ -136,6 +149,7 @@ static SEVENS: Rules = SEVENS_RULES;
 static STREET_BOWL: Rules = Rules {
     first_venue: Venue::Street,
     setup: SetupRules { min_on_line_of_scrimmage: 1, ..SEVENS_RULES.setup },
+    staff: NO_STAFF,
     kick_deviation: KickDeviation::D6,
     throw_in_distance: ThrowInDistance::TwoD6,
     ball_bounces: 2,
@@ -148,6 +162,7 @@ static STREET_BOWL: Rules = Rules {
 static BEACH_BOWL: Rules = Rules {
     first_venue: Venue::Beach,
     setup: SetupRules { min_on_line_of_scrimmage: 2, ..SEVENS_RULES.setup },
+    staff: StaffRules { has_apothecary: false, ..ALL_STAFF },
     short_injuries: InjuryTable::BeachBowl,
     lasting_injuries: InjuryTable::BeachBowl,
     throw_in_distance: ThrowInDistance::D6,
@@ -167,6 +182,7 @@ static GUTTER_BOWL: Rules = Rules {
     first_venue: Venue::GutterStreet,
     venue_count: 2,
     setup: SetupRules { max_per_wide_zone: 2, ..SEVENS_RULES.setup },
+    staff: NO_STAFF,
     kick_deviation: KickDeviation::D6,
     throw_in_distance: ThrowInDistance::TwoD6,
     ball_bounces: 2,
@@ -186,6 +202,7 @@ static DEATHBOWL: Rules = Rules {
         is_scored_in_points: true,
     },
     setup: SetupRules { max_per_wide_zone: 0, ..SEVENS_RULES.setup },
+    staff: StaffRules { has_apothecary: true, ..NO_STAFF },
     ..SEVENS_RULES
 };
 

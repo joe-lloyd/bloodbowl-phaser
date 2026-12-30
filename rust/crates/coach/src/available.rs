@@ -33,6 +33,12 @@ impl ListedActions {
     }
 }
 
+impl FromIterator<(PlayerId, Vec<Action>)> for ListedActions {
+    fn from_iter<I: IntoIterator<Item = (PlayerId, Vec<Action>)>>(listed: I) -> Self {
+        Self(listed.into_iter().collect())
+    }
+}
+
 type Make<'a> = Box<dyn Fn() -> Available<'a> + 'a>;
 
 enum List<'a> {

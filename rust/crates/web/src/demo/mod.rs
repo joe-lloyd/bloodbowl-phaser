@@ -8,7 +8,7 @@ use std::{
     rc::Rc,
 };
 
-use pitch::stage::{HitArea, Node, Point, Rect, Size, Stage, Stroke, Visibility};
+use pitch::stage::{Flip, HitArea, Node, Point, Rect, Size, Stage, Stroke, Visibility};
 use screen::{CanvasFonts, Fit, Frames, Picture, Pointers, Screen};
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::HtmlCanvasElement;
@@ -131,6 +131,17 @@ fn tile(stage: &Stage) {
     stage.set_position(image, at.x, at.y);
     stage.set_display_size(image, Size::new(48.0, 48.0));
     stage.set_angle(image, 30.0);
+    let turned = stage.container(stage.world());
+    let at = square(4.0, 14.5);
+    stage.set_position(turned, at.x, at.y);
+    stage.set_angle(turned, 20.0);
+    stage.set_alpha(turned, 0.8);
+    let cut = stage.sprite(turned, texture, "cut");
+    stage.set_position(cut, 10.0, 5.0);
+    stage.set_scale_xy(cut, 9.0, 12.0);
+    stage.set_tint(cut, 0x00ff_c83a);
+    stage.set_alpha(cut, 0.7);
+    stage.set_flip_x(cut, Flip::Mirrored);
 }
 
 fn silhouette(stage: &Stage) {

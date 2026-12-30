@@ -4,7 +4,10 @@ use crate::{
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
     json::Json,
-    rules::raise_dead::{has_roster_rule, templates},
+    rules::{
+        league_roster::is_league_team,
+        raise_dead::{has_roster_rule, templates},
+    },
     skill::{Known, Skill},
     state::{
         player::Player,
@@ -66,8 +69,7 @@ pub fn appoint_team_captain(m: &mut Match, team: TeamId, chosen: PlayerId) -> Fl
 
 fn is_active_league_team(team: &Team) -> bool {
     let has_played = team.rest.get("firstMatchPlayedAt").is_some_and(|played| *played != Json::Null);
-    has_played
-        && matches!(team.card.advancement_mode.as_deref(), Some("advanced-league" | "sevens-skill-selection"))
+    has_played && is_league_team(team)
 }
 
 #[must_use]

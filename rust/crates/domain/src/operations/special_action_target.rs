@@ -21,12 +21,24 @@ pub(crate) struct Opening {
     pub(crate) notice: Option<String>,
 }
 
+impl Opening {
+    pub(crate) const fn of(skill: Skill, effect: String) -> Self {
+        Self { skill, effect, notice: None }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct AdjacentTarget {
     pub(crate) not_adjacent: &'static str,
     pub(crate) opening: fn(&Player, &Player) -> Opening,
     pub(crate) resolve: fn(&mut Match, Duel) -> Flow,
     pub(crate) finish: fn(&mut Match, PlayerId) -> Flow,
+}
+
+impl AdjacentTarget {
+    pub(crate) fn of(opening: fn(&Player, &Player) -> Opening, resolve: fn(&mut Match, Duel) -> Flow) -> Self {
+        Self { not_adjacent: "Target must be adjacent!", opening, resolve, finish: Match::finish_activation }
+    }
 }
 
 fn refusal(squares: (Square, Square), target: &Player, not_adjacent: &'static str) -> Option<&'static str> {

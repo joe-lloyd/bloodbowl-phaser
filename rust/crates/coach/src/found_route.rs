@@ -1,5 +1,5 @@
 use alloc::{rc::Rc, vec::Vec};
-use core::cell::{OnceCell, RefCell};
+use core::cell::{Cell, RefCell};
 
 use domain::{
     rules::{barricades::RECKLESS_CROSSING_TARGET, pitch_squares::barricade_between},
@@ -18,6 +18,7 @@ use crate::{
 pub(crate) struct Node {
     pub(crate) cell: Key,
     pub(crate) from: u16,
+    pub(crate) has_jumped: bool,
 }
 
 pub(crate) struct Walk {
@@ -173,29 +174,29 @@ pub struct Route {
     pub to: Square,
     pub squares: i32,
     way: Way,
-    outcome: OnceCell<Outcome>,
+    outcome: Cell<Outcome>,
 }
 
 const SURE: Outcome = Outcome { success: CERTAIN, held: IMPOSSIBLE };
+const NOT_YET: Outcome = Outcome { success: -1.0, held: IMPOSSIBLE };
 
 impl Route {
-    pub(crate) fn walked(leg: Leg, squares: i32) -> Self {
-        let to = leg.walk.nodes.get(usize::from(leg.node)).map_or(leg.walk.start, |node| node.cell).square();
-        let outcome = if leg.is_certain { OnceCell::from(SURE) } else { OnceCell::new() };
+    pub(crate) const fn walked(leg: Leg, to: Square, squares: i32) -> Self {
+        let outcome = Cell::new(if leg.is_certain { SURE } else { NOT_YET });
         Self { to, squares, way: Way::Walked(leg), outcome }
     }
 
     #[must_use]
     pub fn standing(to: Square, chance: f64) -> Self {
         let told = Told { path: Vec::new(), rolls: Vec::new() };
-        let outcome = OnceCell::from(Outcome { success: chance, held: IMPOSSIBLE });
+        let outcome = Cell::new(Outcome { success: chance, held: IMPOSSIBLE });
         Self { to, squares: 0, way: Way::Told(Rc::new(told)), outcome }
     }
 
     #[must_use]
     pub fn plain(&self) -> Self {
         let told = Told { path: self.path(), rolls: self.rolls() };
-        let outcome = OnceCell::from(Outcome { success: self.chance(), held: IMPOSSIBLE });
+        let outcome = Cell::new(Outcome { success: self.chance(), held: IMPOSSIBLE });
         Self { to: self.to, squares: self.squares, way: Way::Told(Rc::new(told)), outcome }
     }
 
@@ -229,10 +230,12 @@ impl Route {
     }
 
     fn outcome(&self) -> Outcome {
-        *self.outcome.get_or_init(|| match &self.way {
-            Way::Walked(leg) => leg.walk.outcome_at(leg.node, &leg.rerolls),
-            Way::Told(_) => SURE,
-        })
+        if self.outcome.get().success < 0.0
+            && let Way::Walked(leg) = &self.way
+        {
+            self.outcome.set(leg.walk.outcome_at(leg.node, &leg.rerolls));
+        }
+        self.outcome.get()
     }
 
     #[must_use]
@@ -247,11 +250,10 @@ impl Route {
 
     #[must_use]
     pub fn does_jump(&self) -> bool {
-        let Way::Walked(leg) = &self.way else {
-            return false;
-        };
-        let mut from = leg.walk.start;
-        leg.walk.trail(leg.node).iter().any(|to| !core::mem::replace(&mut from, to).is_beside(to))
+        match &self.way {
+            Way::Walked(leg) => leg.walk.nodes.get(usize::from(leg.node)).is_some_and(|node| node.has_jumped),
+            Way::Told(_) => false,
+        }
     }
 
     #[must_use]
@@ -259,7 +261,7 @@ impl Route {
         match &self.way {
             Way::Walked(leg) if !leg.is_certain => {
                 let way = Way::Walked(Leg { rerolls, ..leg.clone() });
-                Self { to: self.to, squares: self.squares, way, outcome: OnceCell::new() }
+                Self { to: self.to, squares: self.squares, way, outcome: Cell::new(NOT_YET) }
             }
             Way::Walked(_) | Way::Told(_) => self.clone(),
         }

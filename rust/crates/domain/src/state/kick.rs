@@ -30,7 +30,7 @@ record!(KickoffOutcome { event: KickoffEvent = "event", meaning: String = "meani
 
 record!(KickResolution { roll: i32 = "roll", event: KickoffEvent = "event", meaning: String = "meaning", outcome: KickoffOutcome = "outcome" });
 
-record!(KickAim { player: PlayerId = "playerId", x: i32 = "targetX", y: i32 = "targetY" });
+record!(KickAim { player: Option<PlayerId> = "playerId" as blank, x: i32 = "targetX", y: i32 = "targetY" });
 
 record!(KickoffChoice {
     event: KickoffEvent = "event", team: TeamId = "teamId", selection_limit: i32 = "selectionLimit",

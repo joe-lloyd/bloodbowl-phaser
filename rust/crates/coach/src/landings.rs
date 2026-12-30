@@ -68,15 +68,18 @@ fn better_standing(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
     carrier_standing(c, at) - carrier_standing(c, mate.at)
 }
 
+fn landing_or_score(c: &Context, at: Square, stay: impl FnOnce(i32) -> f64) -> f64 {
+    let goal = to_goal(&c.board, at);
+    if goal == 0 { c.w.touchdown } else { stay(goal) }
+}
+
 #[must_use]
 pub fn carrier_sketch(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
-    let goal = to_goal(&c.board, at);
-    if goal == 0 {
-        return c.w.touchdown;
-    }
-    let stand = better_standing(c, mate, at);
-    let does_run = goal <= next_turn_reach(mate) && c.available.has(mate.id);
-    if does_run { stand.max(c.w.touchdown * SKETCHED_RUN) } else { stand }
+    landing_or_score(c, at, |goal| {
+        let stand = better_standing(c, mate, at);
+        let does_run = goal <= next_turn_reach(mate) && c.available.has(mate.id);
+        if does_run { stand.max(c.w.touchdown * SKETCHED_RUN) } else { stand }
+    })
 }
 
 struct LandedRuns;
@@ -98,20 +101,15 @@ fn landed_runs(c: &Context, mate: &FieldPlayer, at: Square) -> Rc<[f64]> {
 
 #[must_use]
 pub fn carrier_landing(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
-    let goal = to_goal(&c.board, at);
-    if goal == 0 {
-        return c.w.touchdown;
-    }
-    let stand = better_standing(c, mate, at);
-    if !c.available.has(mate.id) {
-        return stand;
-    }
-    let MovesLeft { normal, rushes } = moves_left(&c.board, mate, 0);
-    if goal > normal + rushes {
-        return stand;
-    }
     let price = |chance: &f64| scoring_value_at(c, at, &ScoringValueArgs::of(mate, *chance, c.w.ball_loss));
-    landed_runs(c, mate, at).iter().map(price).fold(stand, f64::max)
+    landing_or_score(c, at, |goal| {
+        let stand = better_standing(c, mate, at);
+        let MovesLeft { normal, rushes } = moves_left(&c.board, mate, 0);
+        if goal > normal + rushes || !c.available.has(mate.id) {
+            return stand;
+        }
+        landed_runs(c, mate, at).iter().map(price).fold(stand, f64::max)
+    })
 }
 
 fn best_pickup(c: &Context, mate: &FieldPlayer, ball: Square) -> f64 {

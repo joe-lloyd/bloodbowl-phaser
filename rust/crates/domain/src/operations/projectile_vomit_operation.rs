@@ -16,11 +16,7 @@ use crate::{
 const HITS_ON: i32 = 2;
 
 fn opening(_: &Player, target: &Player) -> Opening {
-    Opening {
-        notice: None,
-        skill: Skill::ProjectileVomit,
-        effect: format!("Projectile Vomit: aimed at {}", target.name()),
-    }
+    Opening::of(Skill::ProjectileVomit, format!("Projectile Vomit: aimed at {}", target.name()))
 }
 
 fn resolve(m: &mut Match, duel: Duel) -> Flow {
@@ -47,11 +43,5 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
 }
 
 pub fn projectile_vomit(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be adjacent!",
-        opening,
-        resolve,
-        finish: Match::finish_activation,
-    };
-    adjacent_target(m, op, rules)
+    adjacent_target(m, op, AdjacentTarget::of(opening, resolve))
 }

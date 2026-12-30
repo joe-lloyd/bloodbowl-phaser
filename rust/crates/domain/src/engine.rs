@@ -4,14 +4,31 @@ use crate::{
     commands::Command,
     events::Event,
     game::{Answers, Flow, Halt, Match},
-    managers::ball_manager::resume_kick,
-    service::{answers::answer_from, dispatch::dispatch, opening::open},
-    state::questions::{Answer, Pending},
+    ids::TeamId,
+    managers::ball_manager::{RehearsedKick, kick_to, resume_kick},
+    progression::match_stats,
+    service::{
+        answers::answer_from,
+        dispatch::dispatch,
+        inducements::hold_free_inducements,
+        match_flow::begin,
+        opening::{adopt, open},
+    },
+    state::{
+        inducements::Held,
+        questions::{Answer, Pending},
+        words::KickStage,
+    },
 };
 
 #[derive(Clone)]
 enum Step {
     Open,
+    Adopt(Option<Box<Pending>>),
+    Begin,
+    HoldInducements(Vec<Held>),
+    Rehearse(RehearsedKick),
+    ApplySpp(Option<TeamId>),
     Command(Command),
 }
 
@@ -19,6 +36,11 @@ impl Step {
     fn take(&self, game: &mut Match) -> Flow {
         match self {
             Self::Open => open(game),
+            Self::Adopt(pending) => adopt(game, pending.as_deref().cloned()),
+            Self::Begin => begin(game),
+            Self::HoldInducements(inventory) => hold_free_inducements(game, inventory.clone()),
+            Self::Rehearse(kick) => kick_to(game, kick.clone()),
+            Self::ApplySpp(conceding) => match_stats::apply_spp(game, *conceding),
             Self::Command(command) => dispatch(game, command),
         }
     }
@@ -95,10 +117,50 @@ fn refused(reason: String) -> Reply {
 impl Engine {
     #[must_use]
     pub fn new(game: Match) -> Self {
-        let start = Box::new(game.clone());
+        Self::after(game, Step::Open)
+    }
+
+    #[must_use]
+    pub fn resynced(game: Match, pending: Option<Pending>) -> Self {
+        Self::after(game, Step::Adopt(pending.map(Box::new)))
+    }
+
+    fn after(game: Match, step: Step) -> Self {
         let mut engine = Self { game, suspended: None };
-        engine.run(Suspended { start, step: Step::Open, answers: Vec::new() });
+        engine.start(step);
         engine
+    }
+
+    pub fn begin_match(&mut self) -> Reply {
+        self.start(Step::Begin)
+    }
+
+    pub fn hold_inducements(&mut self, inventory: Vec<Held>) -> Reply {
+        self.start(Step::HoldInducements(inventory))
+    }
+
+    pub fn rehearse_kickoff_event(&mut self, kick: RehearsedKick) -> Reply {
+        self.start(Step::Rehearse(kick))
+    }
+
+    pub fn apply_spp(&mut self, conceding_team: Option<TeamId>) -> Reply {
+        self.start(Step::ApplySpp(conceding_team))
+    }
+
+    #[must_use]
+    pub fn is_suspended(&self) -> bool {
+        self.suspended.is_some() || self.game.kick.as_ref().is_some_and(|kick| kick.stage != KickStage::Landed)
+    }
+
+    #[must_use]
+    pub const fn is_at_rest(&self) -> bool {
+        let is_restorable = matches!(self.game.pending, None | Some(Pending::KickoffEvent(_) | Pending::Touchback(_)));
+        self.suspended.is_none() && is_restorable && !self.game.turns.turnover
+    }
+
+    fn start(&mut self, step: Step) -> Reply {
+        let start = Box::new(self.game.clone());
+        self.run(Suspended { start, step, answers: Vec::new() })
     }
 
     pub fn execute(&mut self, command: &Command) -> Reply {
@@ -113,10 +175,7 @@ impl Engine {
                 let pending = pending.clone();
                 self.answer(&pending, suspended, command)
             }
-            _ => {
-                let start = Box::new(self.game.clone());
-                self.run(Suspended { start, step: Step::Command(command.clone()), answers: Vec::new() })
-            }
+            _ => self.start(Step::Command(command.clone())),
         }
     }
 

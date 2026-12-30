@@ -10,7 +10,7 @@ use crate::{
     },
     operations::injury_verdict::{record_casualty, roll_casualty, suffer_lasting_injury},
     rules::{
-        injury_tables::{casualty_grade_injuries, lasting_injury_of, milder_grade},
+        injury_tables::{casualty_grade_injuries, casualty_type, lasting_injury_of, milder_grade},
         plague_ridden::{ConfirmKillArgs, confirm_kill},
         player_location::{PlayerDestination, move_player_to_box},
     },
@@ -33,14 +33,6 @@ const fn recorded_injury(casualty: CasualtyType) -> Injury {
         CasualtyType::BadlyHurt => Injury::BadlyHurt,
         CasualtyType::SeriouslyHurt => Injury::MissNextGame,
         CasualtyType::Dead => Injury::Dead,
-    }
-}
-
-const fn casualty_type(result: InjuryResult) -> CasualtyType {
-    match result {
-        InjuryResult::Stunned | InjuryResult::Ko | InjuryResult::BadlyHurt => CasualtyType::BadlyHurt,
-        InjuryResult::SeriouslyHurt => CasualtyType::SeriouslyHurt,
-        InjuryResult::Dead => CasualtyType::Dead,
     }
 }
 

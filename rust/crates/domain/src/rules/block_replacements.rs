@@ -3,7 +3,7 @@ use crate::{
     square::Square,
     state::{
         player::Player,
-        words::{BlockReplacement, Status},
+        words::{Action, BlockReplacement, Status},
     },
 };
 
@@ -70,4 +70,15 @@ pub fn has_reachable_block_replacement_target(args: HasReachableBlockReplacement
     opponents
         .iter()
         .any(|target| is_open_target(attacker, target) && target.at.is_some_and(can_end_beside))
+}
+
+#[must_use]
+pub const fn direct_action(replacement: BlockReplacement) -> Action {
+    match replacement {
+        BlockReplacement::Stab => Action::Stab,
+        BlockReplacement::Chainsaw => Action::Chainsaw,
+        BlockReplacement::BreatheFire => Action::BreatheFire,
+        BlockReplacement::Chomp => Action::Chomp,
+        BlockReplacement::Vomit => Action::Vomit,
+    }
 }

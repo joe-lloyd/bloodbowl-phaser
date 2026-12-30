@@ -16,7 +16,7 @@ use crate::{
             compute_action_availability, razzle_dazzle_allows,
         },
         balls::{ball_in_reach, ball_on_square},
-        block_replacements::{block_replacement_label, legal_block_replacement_targets},
+        block_replacements::{block_replacement_label, direct_action, legal_block_replacement_targets},
         handoff::legal_handoff_targets,
         turn_spend::{Targeted, open_targets},
     },
@@ -268,16 +268,6 @@ fn replacements(availability: &ActionAvailability) -> Vec<ReplacementAction> {
         })
     };
     BlockReplacement::ALL.iter().filter_map(describe).collect()
-}
-
-const fn direct_action(replacement: BlockReplacement) -> Action {
-    match replacement {
-        BlockReplacement::Stab => Action::Stab,
-        BlockReplacement::Chainsaw => Action::Chainsaw,
-        BlockReplacement::BreatheFire => Action::BreatheFire,
-        BlockReplacement::Chomp => Action::Chomp,
-        BlockReplacement::Vomit => Action::Vomit,
-    }
 }
 
 fn play_actions(m: &Match, focus: Option<PlayerId>) -> Vec<PlayerActions> {

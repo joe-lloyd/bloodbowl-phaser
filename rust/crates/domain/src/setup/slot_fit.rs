@@ -183,11 +183,16 @@ pub struct Fitting<'a> {
 }
 
 #[must_use]
-pub fn slot_fit(fitting: Fitting) -> f64 {
+pub fn square_fit(fitting: Fitting) -> f64 {
     let Fitting { standing, slot } = fitting;
     let role = slot.role.unwrap_or(DeploymentRole::Support);
     let taste = if standing.kicking { kicking(role) } else { receiving(role) };
-    let square_fit = standing_worth(standing, slot.square) + taste_for(standing.player, &taste);
+    standing_worth(standing, slot.square) + taste_for(standing.player, &taste)
+}
+
+#[must_use]
+pub fn slot_fit(fitting: Fitting) -> f64 {
+    let standing = fitting.standing;
     let sheltered = if standing.kicking { KICKING_EXPOSED * exposure(standing.player) } else { 0.0 };
-    square_fit + f64::from(player_value(standing.player)) / GOLD_PER_POINT + sheltered
+    square_fit(fitting) + f64::from(player_value(standing.player)) / GOLD_PER_POINT + sheltered
 }

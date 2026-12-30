@@ -1,17 +1,16 @@
-use alloc::{format, sync::Arc, vec::Vec};
+use alloc::{format, vec::Vec};
 
+pub use crate::game::Rulebook;
 use crate::{
     dice::Dice,
-    game::{Answers, Calls, Library, Marks, Match, Voice, Work},
+    game::{Library, Match},
     ids::{PlayerId, TeamId},
     json::{Json, Record},
     square::Square,
+    squads::{Squads, list_at, squads},
     state::{
-        blocks::BlockState,
-        flight::FlightState,
-        notes::Notes,
-        player::{Condition, Player},
-        team::Team,
+        player::Condition,
+        questions::Pending,
         turn::{BallId, BallSlot, Spend, Turn},
         words::{MatchType, Status, Venue},
     },
@@ -47,56 +46,7 @@ impl Source<'_> {
 }
 
 fn record_at<'a>(json: &'a Json, key: &str) -> Read<&'a Record> {
-    json.get(key)
-        .and_then(Json::record)
-        .ok_or_else(|| format!("the save has no {key}"))
-}
-
-fn list_at<'a>(json: &'a Json, key: &str) -> Read<&'a [Json]> {
-    json.get(key)
-        .and_then(Json::list)
-        .ok_or_else(|| format!("the save has no list of {key}"))
-}
-
-fn key_of(json: &Json) -> Read<Arc<str>> {
-    json.get("id")
-        .and_then(Json::text)
-        .map(Arc::from)
-        .ok_or_else(|| "a team or player has no id".into())
-}
-
-struct Squads {
-    names: Names,
-    teams: Vec<Team>,
-    players: Vec<Player>,
-}
-
-fn names_in(teams: &[Json], library: &Library) -> Read<Names> {
-    let mut names = Names { book: Arc::clone(&library.book), ..Names::default() };
-    for team in teams {
-        names.teams.push(key_of(team)?);
-        for player in list_at(team, "players")? {
-            names.players.push(key_of(player)?);
-        }
-    }
-    Ok(names)
-}
-
-fn squads(saved: &[Json], library: &Library) -> Read<Squads> {
-    let names = names_in(saved, library)?;
-    let mut teams = Vec::new();
-    let mut players = Vec::new();
-    for (seat, json) in saved.iter().enumerate() {
-        let id = TeamId::at(seat).ok_or("too many teams")?;
-        let mut team = Team::from_json(json, id, &names)?;
-        for player in list_at(json, "players")? {
-            let id = PlayerId::at(players.len()).ok_or("too many players")?;
-            players.push(Player { id, ..Player::from_json(player, &names)? });
-            team.players.push(id);
-        }
-        teams.push(team);
-    }
-    Ok(Squads { names, teams, players })
+    json.get(key).and_then(Json::record).ok_or_else(|| format!("the save has no {key}"))
 }
 
 fn apply_seen(squads: &mut Squads, seen: &Json) -> Read<()> {
@@ -113,11 +63,11 @@ fn apply_seen(squads: &mut Squads, seen: &Json) -> Read<()> {
     Ok(())
 }
 
-fn saved_spend(from: &Source, rivals: Vec<TeamId>) -> Read<Spend> {
+fn saved_spend(from: &Source, rivals: &[TeamId]) -> Read<Spend> {
     if let Some(spend) = from.maybe("spend")? {
         return Ok(spend);
     }
-    let against = |has_spent: bool| if has_spent { rivals.clone() } else { Vec::new() };
+    let against = |has_spent: bool| if has_spent { rivals.to_vec() } else { Vec::new() };
     Ok(Spend {
         blitzed: against(from.flag("hasBlitzed")?),
         fouled: against(from.flag("hasFouled")?),
@@ -131,14 +81,14 @@ fn saved_turn(record: &Record, names: &Names) -> Read<Turn> {
     let from = Source { record, names };
     let team = record.get("teamId").and_then(|json| TeamId::from_json(json, names).ok());
     let seats = (0..names.teams.len()).filter_map(TeamId::at);
-    let rivals = seats.filter(|seat| Some(*seat) != team).collect();
+    let rivals: Vec<TeamId> = seats.filter(|seat| Some(*seat) != team).collect();
     Ok(Turn {
         team,
         number: from.need("turnNumber")?,
         is_half2: from.flag("isHalf2")?,
         extra_time: from.flag("extraTime")?,
         activated: from.need("activatedPlayerIds")?,
-        spend: saved_spend(&from, rivals)?,
+        spend: saved_spend(&from, &rivals)?,
         has_thrown_team_mate: from.flag("hasThrownTeamMate")?,
         has_kicked_team_mate: from.flag("hasKickedTeamMate")?,
         has_thrown_bomb: from.flag("hasThrownBomb")?,
@@ -167,79 +117,85 @@ fn saved_dice(save: &Json) -> Read<Dice> {
     Ok(Dice::resumed(from.need("initialSeed")?, from.need("currentSeed")?))
 }
 
-pub struct Rulebook {
-    pub calls: &'static Calls,
-    pub library: Arc<Library>,
+fn saved_kicking_team(save: &Json, names: &Names) -> Read<Option<TeamId>> {
+    let drive = save.get("drive").and_then(Json::record);
+    drive.map_or(Ok(None), |record| Source { record, names }.maybe("kickingTeamId"))
 }
 
-pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
-    let snapshot = save.get("snapshot").ok_or("the save has no snapshot")?;
-    let mut squads = squads(list_at(save, "teams")?, &rulebook.library)?;
+fn read_frame(game: &mut Match, from: &Source) -> Read<()> {
+    game.phase = from.need("phase")?;
+    game.sub_phase = from.maybe("subPhase")?;
+    game.active_team = from.maybe("activeTeamId")?;
+    game.score = from.need("score")?;
+    game.points = from.maybe("points")?;
+    game.is_knockout = from.flag("knockout")?;
+    game.pays_winnings = from.flag("paysWinnings")?;
+    game.is_competition = from.flag("competition")?;
+    game.weather = from.need("weather")?;
+    game.balls = saved_balls(from)?;
+    game.active = from.maybe("activePlayer")?;
+    game.setup = from.maybe("setup")?;
+    game.kick = from.maybe("kick")?;
+    game.result = from.maybe("result")?;
+    Ok(())
+}
+
+fn read_rerolls(game: &mut Match, from: &Source) -> Read<()> {
+    game.bribes = from.maybe("bribes")?;
+    game.weather_ready = from.maybe("weatherReady")?;
+    game.team_rerolls_used = from.maybe("teamRerollsUsed")?;
+    game.leader_rerolls = from.maybe("leaderRerolls")?;
+    game.veteran_rerolls_used = from.maybe("veteranRerollsUsed")?;
+    game.bribery_rerolls_used = from.maybe("briberyRerollsUsed")?;
+    Ok(())
+}
+
+fn read_drive(game: &mut Match, from: &Source) -> Read<()> {
+    game.stalling = from.maybe("stallingPlayerIds")?;
+    game.serious_knockouts = from.maybe("seriousKnockoutIds")?;
+    game.drive_effects = from.maybe("driveEffects")?;
+    game.lost_ball = from.maybe("lostBall")?;
+    game.turn_usage = from.maybe("turnUsage")?;
+    game.raised_dead = from.maybe("raisedDead")?;
+    game.fan_factors = from.maybe("fanFactors")?;
+    game.inducements = from.maybe("inducements")?;
+    game.pregame = from.maybe("pregameInducements")?;
+    game.match_inducements = from.maybe("matchInducements")?;
+    Ok(())
+}
+
+fn saved_squads(save: &Json, snapshot: &Json, library: &Library) -> Read<Squads> {
+    let mut squads = squads(list_at(save, "teams")?, library)?;
     for team in list_at(snapshot, "teams")? {
         for seen in list_at(team, "players")? {
             apply_seen(&mut squads, seen)?;
         }
     }
-    let Squads { names, teams, players } = squads;
-    let record = snapshot.record().ok_or("the snapshot is not a record")?;
-    let from = Source { record, names: &names };
+    Ok(squads)
+}
+
+pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
+    let snapshot = save.get("snapshot").ok_or("the save has no snapshot")?;
+    let Squads { names, teams, players } = saved_squads(save, snapshot, &rulebook.library)?;
+    let from = Source { record: snapshot.record().ok_or("the snapshot is not a record")?, names: &names };
     let whole = Source { record: save.record().ok_or("the save is not a record")?, names: &names };
     let game_type: Option<MatchType> = from.maybe("gameType")?;
     let venue: Option<Venue> = from.maybe("venue")?;
-    Ok(Match {
-        calls: rulebook.calls,
-        library: rulebook.library,
-        format: Format::of(game_type, venue),
-        is_format_named: game_type.is_some(),
-        phase: from.need("phase")?,
-        sub_phase: from.maybe("subPhase")?,
-        active_team: from.maybe("activeTeamId")?,
-        turn: saved_turn(record_at(snapshot, "turn")?, &names)?,
-        score: from.need("score")?,
-        points: from.maybe("points")?,
-        is_knockout: from.flag("knockout")?,
-        pays_winnings: from.flag("paysWinnings")?,
-        is_competition: from.flag("competition")?,
-        weather: from.need("weather")?,
-        forecast: None,
-        balls: saved_balls(&from)?,
-        active: from.maybe("activePlayer")?,
-        stalling: from.maybe("stallingPlayerIds")?,
-        serious_knockouts: from.maybe("seriousKnockoutIds")?,
-        drive_effects: from.maybe("driveEffects")?,
-        lost_ball: from.maybe("lostBall")?,
-        bribes: from.maybe("bribes")?,
-        weather_ready: from.maybe("weatherReady")?,
-        team_rerolls_used: from.maybe("teamRerollsUsed")?,
-        leader_rerolls: from.maybe("leaderRerolls")?,
-        veteran_rerolls_used: from.maybe("veteranRerollsUsed")?,
-        bribery_rerolls_used: from.maybe("briberyRerollsUsed")?,
-        turn_usage: from.maybe("turnUsage")?,
-        raised_dead: from.maybe("raisedDead")?,
-        fan_factors: from.maybe("fanFactors")?,
-        setup: from.maybe("setup")?,
-        inducements: from.maybe("inducements")?,
-        pregame: from.maybe("pregameInducements")?,
-        match_inducements: from.maybe("matchInducements")?,
-        result: from.maybe("result")?,
-        kick: from.maybe("kick")?,
-        turns: whole.maybe("turnManager")?.unwrap_or_default(),
-        stats: whole.need("matchStats")?,
-        dice: saved_dice(save)?,
-        marks: Marks::default(),
-        blocks: BlockState::default(),
-        flight: FlightState::default(),
-        notes: Notes::default(),
-        pending: None,
-        held_follow_up: None,
-        presentations: 0,
-        voice: Voice::Telling,
-        log: Vec::new(),
-        faults: Vec::new(),
-        resumed_at: 0,
-        answers: Answers::default(),
-        work: Work::default(),
-        teams,
-        players,
-    })
+    let mut game = Match::blank(rulebook, Format::of(game_type, venue), (teams, players));
+    game.is_format_named = game_type.is_some();
+    game.turn = saved_turn(record_at(snapshot, "turn")?, &names)?;
+    read_frame(&mut game, &from)?;
+    read_rerolls(&mut game, &from)?;
+    read_drive(&mut game, &from)?;
+    game.turns = whole.maybe("turnManager")?.or(from.maybe("turnManager")?).unwrap_or_default();
+    game.stats = whole.need("matchStats")?;
+    game.dice = saved_dice(save)?;
+    game.first_kicking_team = saved_kicking_team(save, &names)?;
+    Ok(game)
+}
+
+pub fn restore_pending(save: &Json, game: &Match) -> Read<Option<Pending>> {
+    let names = game.names();
+    let from = Source { record: save.record().ok_or("the state is not a record")?, names: &names };
+    from.maybe("pending")
 }

@@ -110,18 +110,18 @@ struct Mover<'b, 'a> {
 struct Stake {
     gain: f64,
     fall: f64,
-    beat: f64,
+    floor: f64,
 }
 
 impl<'b> Mover<'b, '_> {
     fn gain_along(&self, route: &Route, stake: Stake) -> Option<f64> {
-        let Stake { gain, fall, beat } = stake;
+        let Stake { gain, fall, floor } = stake;
         let fed = move_feeding_cost(self.c, self.player, route.to);
-        if fall >= 0.0 && gain.max(0.0) * SAFE_MARGIN - fed <= beat {
+        if fall >= 0.0 && gain.max(0.0) * SAFE_MARGIN - fed <= floor {
             return None;
         }
         let price = route.chance() * gain - fall_risk(route) * fall - fed;
-        (price > beat).then_some(price)
+        (price > floor).then_some(price)
     }
 
     fn fall(&self) -> f64 {
@@ -137,8 +137,8 @@ impl<'b> Mover<'b, '_> {
             let Some(route) = routes.get(square.at) else {
                 continue;
             };
-            let beat = best.as_ref().map_or(LEAST_GAIN, |best| best.gain);
-            let stake = Stake { gain: roles.worth_at(c, player, square.at) - here, fall: self.fall(), beat };
+            let floor = best.as_ref().map_or(LEAST_GAIN, |best| best.gain);
+            let stake = Stake { gain: roles.worth_at(c, player, square.at) - here, fall: self.fall(), floor };
             if let Some(gain) = self.gain_along(route, stake) {
                 best = Some(Reposition { route, gain, role: square.role });
             }
@@ -156,9 +156,9 @@ impl<'b> Mover<'b, '_> {
         let least = LEAST_GAIN + held();
         let mut best: Option<Reposition> = None;
         for route in routes.iter().filter(|route| c.board.marks_at(route.to) == 0) {
-            let beat = best.as_ref().map_or(least, |best| best.gain);
+            let floor = best.as_ref().map_or(least, |best| best.gain);
             let gain = f64::from(now - distance(route.to, target)) * 0.5;
-            if let Some(gain) = self.gain_along(route, Stake { gain, fall: self.fall(), beat }) {
+            if let Some(gain) = self.gain_along(route, Stake { gain, fall: self.fall(), floor }) {
                 best = Some(Reposition { route, gain, role: Role::Chase });
             }
         }
@@ -177,9 +177,9 @@ impl<'b> Mover<'b, '_> {
         let fall = c.turnover + injury_risk_value(c, player);
         let mut best: Option<Reposition> = None;
         for route in routes.iter() {
-            let beat = best.as_ref().map_or(0.0, |best| best.gain);
+            let floor = best.as_ref().map_or(0.0, |best| best.gain);
             let gain = here - exposure_cost(c, player, route.to);
-            if let Some(gain) = self.gain_along(route, Stake { gain, fall, beat }) {
+            if let Some(gain) = self.gain_along(route, Stake { gain, fall, floor }) {
                 best = Some(Reposition { route, gain, role: Role::Safety });
             }
         }

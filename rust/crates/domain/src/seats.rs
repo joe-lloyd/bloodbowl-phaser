@@ -4,7 +4,7 @@ use crate::{
     game::{Flow, Match, fault},
     ids::{PlayerId, TeamId},
     square::Square,
-    state::{player::Player, team::Team},
+    state::{moves::Rotation, player::Player, team::Team},
     variants::Frame,
 };
 
@@ -70,7 +70,7 @@ impl Match {
 
     #[must_use]
     pub fn squad_ids(&self, team: TeamId) -> Vec<PlayerId> {
-        self.find_team(team).map(|team| team.players.clone()).unwrap_or_default()
+        self.find_team(team).map_or_default(|team| team.players.clone())
     }
 
     #[must_use]
@@ -97,9 +97,9 @@ impl Match {
     }
 
     #[must_use]
-    pub fn play_order_after(&self, current: TeamId, is_clockwise: bool) -> Vec<TeamId> {
+    pub fn play_order_after(&self, current: TeamId, rotation: Rotation) -> Vec<TeamId> {
         let mut order = self.rivals_of(current);
-        if !is_clockwise {
+        if rotation == Rotation::CounterClockwise {
             order.reverse();
         }
         order.push(current);

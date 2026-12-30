@@ -362,6 +362,8 @@ macro_rules! tagged {
         pub enum $name { $($variant($payload)),+ }
 
         impl $name {
+            pub const WORDS: &'static [&'static str] = &[$($word),+];
+
             #[must_use]
             pub const fn word(&self) -> &'static str {
                 match self { $(Self::$variant(_) => $word),+ }

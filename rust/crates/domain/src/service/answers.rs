@@ -2,6 +2,7 @@ use alloc::{format, string::String, sync::Arc, vec::Vec};
 
 use crate::{
     commands::{ChooseInducement, ChooseInterception, Command, LendAssists, UseReroll},
+    ids::PlayerId,
     service::decision_answers::{
         answer_cross_assists, answer_foul_assists, answer_inducement_choice, answer_reserve_move,
         can_choose_bite_target,
@@ -10,7 +11,7 @@ use crate::{
     state::{
         questions::{
             Answer, AssistSide, CrossAssistQuestion, InducementAnswer, InducementQuestion, InterceptionQuestion,
-            Pending, RerollQuestion,
+            Pending, RerollQuestion, ReserveMoveQuestion,
         },
         words::Stat,
     },
@@ -55,8 +56,12 @@ fn assists(question: &CrossAssistQuestion, command: &LendAssists) -> Outcome {
     offered(answer_cross_assists(question, pledges), "invalid-cross-assist")
 }
 
-pub fn answer_from(format: &Format, pending: &Pending, command: &Command) -> Outcome {
-    match (pending, command) {
+fn reserve_move(question: &ReserveMoveQuestion, chosen: Option<(PlayerId, Square)>) -> Outcome {
+    offered(answer_reserve_move(question, chosen), "invalid-reserve-move")
+}
+
+fn answer_for_play(pending: &Pending, command: &Command) -> Option<Outcome> {
+    Some(match (pending, command) {
         (Pending::Reroll(question), Command::UseReroll(command)) => reroll(question, command),
         (Pending::Reaction(_), Command::UseReaction(command)) => Ok(Answer::Accept(command.accept)),
         (Pending::Apothecary(_), Command::UseApothecary(command)) => Ok(Answer::Accept(command.accept)),
@@ -65,18 +70,28 @@ pub fn answer_from(format: &Format, pending: &Pending, command: &Command) -> Out
             offered(is_target.then_some(Answer::Bite(command.player)), "invalid-bite-target")
         }
         (Pending::Interception(question), Command::ChooseInterception(command)) => interceptor(question, command),
-        (Pending::Inducement(question), Command::ChooseInducement(command)) => inducement(format, question, command),
         (Pending::FoulAssists(question), Command::ChooseFoulAssists(command)) => {
             offered(answer_foul_assists(question, command.count), "invalid-foul-assists")
         }
+        _ => return None,
+    })
+}
+
+fn answer_between_plays(pending: &Pending, command: &Command) -> Option<Outcome> {
+    Some(match (pending, command) {
         (Pending::ReserveMove(question), Command::MoveReserve(command)) => {
-            let chosen = Some((command.player, Square::of(command.x, command.y)));
-            offered(answer_reserve_move(question, chosen), "invalid-reserve-move")
+            reserve_move(question, Some((command.player, Square::of(command.x, command.y))))
         }
-        (Pending::ReserveMove(question), Command::KeepReserves(_)) => {
-            offered(answer_reserve_move(question, None), "invalid-reserve-move")
-        }
+        (Pending::ReserveMove(question), Command::KeepReserves(_)) => reserve_move(question, None),
         (Pending::CrossAssist(question), Command::LendAssists(command)) => assists(question, command),
-        _ => Err(format!("no-pending-{}", command.replies_to().unwrap_or_default())),
+        _ => return None,
+    })
+}
+
+pub fn answer_from(format: &Format, pending: &Pending, command: &Command) -> Outcome {
+    if let (Pending::Inducement(question), Command::ChooseInducement(command)) = (pending, command) {
+        return inducement(format, question, command);
     }
+    let answer = answer_for_play(pending, command).or_else(|| answer_between_plays(pending, command));
+    answer.unwrap_or_else(|| Err(format!("no-pending-{}", command.replies_to().unwrap_or_default())))
 }

@@ -41,3 +41,9 @@ pub fn open(m: &mut Match) -> Flow {
     }
     Ok(())
 }
+
+pub fn adopt(m: &mut Match, pending: Option<Pending>) -> Flow {
+    restore_turn_manager(m);
+    m.pending = pending;
+    Ok(())
+}
