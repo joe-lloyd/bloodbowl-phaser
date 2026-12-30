@@ -168,9 +168,11 @@ The browser host in `crates/web/src/host/painters.rs` sends the look, layers and
 
 ## Running the browser build
 
-From `rust/`, run `cargo xtask web` on a build machine. It builds the game and painter with the locked dependencies, runs the pinned wasm-bindgen and Binaryen tools and copies the five browser files into `public/rust/`. Those files are generated and stay out of Git.
+Vite runs `cargo xtask web` from `rust/` before a development server or production build when the browser files are missing or stale. Install Rust with rustup so the pinned toolchain and WebAssembly target can be selected. To rebuild after editing Rust while Vite is running, run `pnpm rust:web` and reload. The task runs the pinned wasm-bindgen and Binaryen tools and writes five generated files under `public/rust/`. The offline manifest includes them in its core set.
 
-Open the app with `?engine=rust` to use the Rust board in local, computer, Deathbowl, Career and online matches. Put the switch on the opening URL again after a reload. The React page owns the menus and match HUD. The build does not publish the site.
+Local, computer, Deathbowl, Career, online, sandbox and kickoff playground matches open in Rust. React owns the menus and match HUD. In development, open `/select-team?engine=phaser` or `/sand-box?engine=phaser` to compare against the original. The production build excludes the Phaser scene entry and Cannon solver. Neither build publishes the site.
+
+Sandbox scenarios create a fresh board with an isolated event bus and no match autosave. For the seeded pickup, open `/sand-box?scenario=pickup-success-seeded`. For the four-team pitch, use `/sand-box?scenario=deathbowl-arena`. The kickoff playground sends its event, kicking team, landing square and selection limit to the engine.
 
 ## Measuring the page bridge
 
@@ -198,11 +200,33 @@ One full computer match in Chromium on the daily driver ran for 528 seconds and 
 
 This run establishes the cost of synchronous listeners on one desktop. Mobile rendering, input latency and occasional slow callbacks still need a browser trace.
 
+### Chromium frame timing
+
+On 30 December 2026 the daily driver ran the same seeded pickup with each build, using `pnpm perf --config swiftshader --runs 1 --no-build --shots`. The reference used the Phaser page and Cannon solver from `68c356562`. Chromium used software WebGL. Each run measured drawn frames separately from animation callbacks.
+
+| Scene | Phaser, drawn frames/s | Rust, drawn frames/s | Phaser, CPU ms/frame | Rust, CPU ms/frame |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 38.03 | 38.50 | 94.72 | 64.45 |
+| Pickup | 41.19 | 49.54 | 84.44 | 65.88 |
+| Held | 32.24 | 38.10 | 98.36 | 73.02 |
+
+During the pickup, Rust drew 20% more frames per second and used 22% less CPU time per frame. CPU time adds work across threads. Rust ran first and the host load averages were 8.59 for Rust and 13.11 for Phaser. This single paired run gives a desktop estimate only. A hardware WebGL run on the Galaxy S20 is still outstanding.
+
+The separate comparison video starts with a saved Wood Elf vs Ogre match, seed 7000, after 19 commands. Both sides select Ogre 3 and walk from (13, 6) to (15, 8). The final three-die throw uses the same fixed values in each tray. It is a visual demonstration independent of the match RNG.
+
 ## Checking online saves
 
 With the generated browser files in place and the development server running on a browser test machine, run `node scripts/rust-parity/online.mjs` from the repository root. It uses port 3000 by default. To specify another port, pass the local URL as the first argument. The check opens separate Chromium tabs for TypeScript and Rust and replays a saved online game over local transports. The clients must agree on protocol version and reach full time with the recorded command count and checksum. It uses no Firebase lobby.
 
 The separate browser check on 30 December played the opening between a Rust host and a TypeScript guest, switched the guest to Rust using the saved position and rejoined after a placement. A guest with the wrong score then received a full resync. The two clients agreed after both kinds of reconnect.
+
+Run the following command at the repository root for the Firebase check. It uses two disposable emulator accounts and allows browser traffic only to the loopback host.
+
+```sh
+pnpm dlx firebase-tools@15.34.1 emulators:exec --only auth,firestore --project demo-bloodbowl "node scripts/rust-parity/firebase.mjs"
+```
+
+On 30 December, the two clients restored the same unanswered reroll after command 27. Both finished all 454 commands at checksum `88f28783`. The test reloads the deciding browser, verifies the full question and waits for a chat message to confirm that the peer is listening again.
 
 ## Dice tray
 
@@ -210,7 +234,7 @@ On the Rust route, `pitch::tray` simulates the throw in one call to `Host.throwT
 
 The solver advances at 120 Hz with gravity, angular motion, friction, restitution and contacts against the floor, tray walls and other dice. Block dice and D6s use a cube. D8s and D16s use the same bipyramid dimensions and face ordering as the meshes. It samples 60 poses per second. It retries an unsettled throw or an unclear top face using the next visual seed values.
 
-Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The default Phaser route loads Cannon on demand.
+Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The development reference loads Cannon on demand.
 
 ### Measuring a throw
 
