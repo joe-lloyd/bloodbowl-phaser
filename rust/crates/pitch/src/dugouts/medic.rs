@@ -6,27 +6,14 @@ use crate::{
     ground::{CrewArt, CrewRoom, Role, staff_model},
     players::PLAYER_DEPTH,
     show::{Kit, Show},
-    stage::{Node, Point, Size},
+    stage::{Node, Point},
 };
 
-const DENSITY: f64 = 2.0;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum MedicClip {
-    Dash,
-    Pickup,
-    Run,
-}
-
-impl MedicClip {
-    const fn word(self) -> &'static str {
-        match self {
-            Self::Dash => "dash",
-            Self::Pickup => "pickup",
-            Self::Run => "run",
-        }
-    }
-}
+domain::words!(MedicClip {
+    Dash = "dash",
+    Pickup = "pickup",
+    Run = "run",
+});
 
 pub(super) struct Medic {
     show: Show,
@@ -57,22 +44,8 @@ impl Medic {
 
     fn dress(&self, art: CrewArt, kit: Kit, textures: [Option<crate::stage::TextureId>; 3]) {
         let stage = self.show.stage();
-        let shadow = stage.ellipse(self.node, Size::new(32.0, 13.0));
-        stage.set_position(shadow, 0.0, 1.0);
-        stage.set_fill_style(shadow, 0, 0.25);
-        let tints = [None, Some(kit.primary), Some(kit.secondary)];
-        for (texture, tint) in textures.into_iter().zip(tints) {
-            let Some(texture) = texture else {
-                continue;
-            };
-            let layer = stage.sprite(self.node, texture, &self.shown.borrow());
-            stage.set_origin(layer, art.anchor.x / art.frame, art.anchor.y / art.frame);
-            stage.set_scale(layer, 1.0 / DENSITY);
-            if let Some(tint) = tint {
-                stage.set_tint(layer, tint);
-            }
-            self.layers.borrow_mut().push(layer);
-        }
+        let layers = art.dress(stage, (self.node, &self.shown.borrow()), (textures, kit));
+        self.layers.replace(layers);
     }
 
     pub(super) fn carry(&self, at: Point, (clip, facing, frame): (MedicClip, Facing, u32)) {

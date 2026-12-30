@@ -7,12 +7,12 @@ use alloc::rc::Rc;
 use core::cell::Cell;
 use domain::{
     events::{Event, PadBoardCommand},
-    json::Json,
     state::words::Phase,
 };
 
 use crate::{
     board_input::Table,
+    maths::number_or_zero,
     players::{drop_command, placing_team},
     show::on,
     stage::Point,
@@ -21,14 +21,6 @@ use marker::Marker;
 use state::Spot;
 use state::{Held, Pad};
 use stops::Heading;
-
-fn amount(value: &Json) -> f64 {
-    match value {
-        Json::Real(n) => *n,
-        Json::Whole(n) => i32::try_from(*n).map_or(0.0, f64::from),
-        Json::Null | Json::Text(_) | Json::Flag(_) | Json::List(_) | Json::Record(_) => 0.0,
-    }
-}
 
 pub(super) fn install(table: &Table) {
     let show = &table.show;
@@ -70,18 +62,17 @@ impl Pad {
         use PadBoardCommand as Button;
         let camera = &self.table.camera;
         match command {
-            Button::Look(step) => camera.pan_by(Point::new(-amount(&step.x), -amount(&step.y))),
+            Button::Look(step) => camera.pan_by(Point::new(
+                -number_or_zero(&step.x),
+                -number_or_zero(&step.y),
+            )),
             Button::Zoom(zoom) => {
                 let at = self.spot.get().unwrap_or_else(|| self.start()).at();
-                camera.zoom_on(at, amount(&zoom.factor));
+                camera.zoom_on(at, number_or_zero(&zoom.factor));
             }
             Button::Sleep(_) => self.sleep(),
             Button::Back(_) => self.back(),
-            Button::WholePitch(_) if camera.holds_close() => {
-                camera.let_go_of_zoom();
-                camera.reset(600.0);
-            }
-            Button::WholePitch(_) => self.focus(),
+            Button::WholePitch(_) => self.whole_pitch(),
             Button::Step(step) => self.point(|spot| {
                 self.beside(
                     spot,
@@ -94,6 +85,16 @@ impl Pad {
             Button::Player(player) => self.point(|spot| self.cycle_player(spot, player.by)),
             Button::Sideline(_) => self.point(|spot| Some(self.sideline(spot))),
             Button::Press(_) => self.press(),
+        }
+    }
+
+    fn whole_pitch(&self) {
+        let camera = &self.table.camera;
+        if camera.holds_close() {
+            camera.let_go_of_zoom();
+            camera.reset(600.0);
+        } else {
+            self.focus();
         }
     }
 

@@ -28,12 +28,7 @@ pub(super) const fn square(x: f64, y: f64) -> Point {
 
 pub(super) fn diamond(share: f64) -> [Point; 4] {
     let (width, height) = (HALF_WIDTH * 2.0 * share, HALF_HEIGHT * 2.0 * share);
-    [
-        Point::new(width / 2.0, 0.0),
-        Point::new(width, height / 2.0),
-        Point::new(width / 2.0, height),
-        Point::new(0.0, height / 2.0),
-    ]
+    pitch::ground::diamond_corners(width, height)
 }
 
 fn block(from: (f64, f64), to: (f64, f64)) -> [Point; 4] {

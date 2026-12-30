@@ -24,23 +24,13 @@ type Cubic = [(f64, f64); 4];
 const TOP: Cubic = [(2.0, 29.0), (2.0, -2.0), (62.0, -2.0), (62.0, 29.0)];
 const BOTTOM: Cubic = [(2.0, 29.0), (10.0, 43.0), (54.0, 43.0), (62.0, 29.0)];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Shelter {
-    Rain,
-    Snow,
-    Sun,
-}
+domain::words!(Shelter {
+    Rain = "rain",
+    Snow = "snow",
+    Sun = "sun",
+});
 
 impl Shelter {
-    pub(super) fn read(word: &str) -> Option<Self> {
-        match word {
-            "rain" => Some(Self::Rain),
-            "snow" => Some(Self::Snow),
-            "sun" => Some(Self::Sun),
-            _ => None,
-        }
-    }
-
     const fn colours(self) -> [u32; 2] {
         match self {
             Self::Rain => [0x001e_5277, 0x0053_a7b3],

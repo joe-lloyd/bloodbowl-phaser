@@ -157,6 +157,10 @@ impl Pitch {
         self.mark(Layer::Highlight, square, (0.04, fill))
     }
 
+    pub(crate) fn highlight_target(&self, square: Square, color: u32) {
+        self.mark(Layer::BiteTarget, square, (0.04, Paint::new(color, 0.5)));
+    }
+
     pub fn highlight_crowd_square(&self, square: Square, color: u32) -> Option<Node> {
         let fill = Paint::new(color, 0.5);
         (self.is_on_pitch(square) || self.is_crowd_square(square))
@@ -220,15 +224,19 @@ impl Pitch {
     }
 
     pub fn clear_highlights(&self) {
-        for layer in [
+        self.clear_layers(&[
             Layer::Highlight,
             Layer::SetupZone,
             Layer::TackleZone,
             Layer::RangeOverlay,
             Layer::SprintRisk,
             Layer::DodgeRisk,
-        ] {
-            self.clear_layer(layer);
+        ]);
+    }
+
+    pub(super) fn clear_layers(&self, layers: &[Layer]) {
+        for layer in layers {
+            self.clear_layer(*layer);
         }
     }
 
@@ -291,19 +299,11 @@ impl Pitch {
     }
 
     pub fn draw_tackle_zones(&self, zones: impl IntoIterator<Item = Square>) {
-        self.clear_layer(Layer::TackleZone);
-        for square in zones {
-            let fill = Paint::new(0x00ff_0000, 0.2);
-            self.mark(Layer::TackleZone, square, (0.0, fill));
-        }
+        self.draw_square_fill(Layer::TackleZone, zones, Paint::new(0x00ff_0000, 0.2));
     }
 
     pub fn draw_sprint_risks(&self, risks: impl IntoIterator<Item = Square>) {
-        self.clear_layer(Layer::SprintRisk);
-        for square in risks {
-            let fill = Paint::new(0x00ff_ff00, 0.3);
-            self.mark(Layer::SprintRisk, square, (0.0, fill));
-        }
+        self.draw_square_fill(Layer::SprintRisk, risks, Paint::new(0x00ff_ff00, 0.3));
     }
 
     pub fn draw_dodge_risks(&self, risks: impl IntoIterator<Item = Square>) {
@@ -312,6 +312,18 @@ impl Pitch {
             let fill = Paint::new(0x00ff_6600, 0.3);
             let shape = self.mark(Layer::DodgeRisk, square, (0.04, fill));
             self.outline(shape, Stroke::new(2.0, fill.color, 1.0));
+        }
+    }
+
+    fn draw_square_fill(
+        &self,
+        layer: Layer,
+        squares: impl IntoIterator<Item = Square>,
+        fill: Paint,
+    ) {
+        self.clear_layer(layer);
+        for square in squares {
+            self.mark(layer, square, (0.0, fill));
         }
     }
 
@@ -331,11 +343,24 @@ impl Pitch {
     pub fn draw_assist_rings(&self, ours: &[Square], theirs: &[Square]) {
         self.clear_layer(Layer::AssistRing);
         for (squares, color) in [(ours, 0x004a_de80), (theirs, 0x00f8_7171)] {
-            for square in squares {
-                let fill = Paint::new(color, 0.12);
-                let ring = self.mark(Layer::AssistRing, *square, (0.08, fill));
-                self.outline(ring, Stroke::new(3.0, color, 1.0));
-            }
+            let stroke = Stroke::new(3.0, color, 1.0);
+            self.outlined_squares(
+                Layer::AssistRing,
+                squares,
+                (0.08, Paint::new(color, 0.12), stroke),
+            );
+        }
+    }
+
+    pub(super) fn outlined_squares(
+        &self,
+        layer: Layer,
+        squares: &[Square],
+        (depth, fill, stroke): (f64, Paint, Stroke),
+    ) {
+        for &square in squares {
+            let shape = self.mark(layer, square, (depth, fill));
+            self.outline(shape, stroke);
         }
     }
 

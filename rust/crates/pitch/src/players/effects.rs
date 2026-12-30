@@ -6,20 +6,25 @@ use crate::{
 const FLECKS: [f64; 4] = [-11.0, -6.0, 8.0, 13.0];
 
 pub(crate) fn throw_gesture(stage: &Stage, figure: Node, direction: f64) {
-    let turn = |angle: f64, ms: f64| Tween::of(figure).to(Prop::Angle, angle).duration(ms);
     stage.chain(alloc::vec![
-        turn(direction * 16.0, 130.0).ease(Ease::SineOut),
-        turn(0.0, 220.0).ease(Ease::SineInOut),
+        turn(figure, (direction * 16.0, 130.0, Ease::SineOut)),
+        turn(figure, (0.0, 220.0, Ease::SineInOut)),
     ]);
 }
 
 pub(crate) fn kick_gesture(stage: &Stage, figure: Node, direction: f64) {
-    let turn = |angle: f64, ms: f64| Tween::of(figure).to(Prop::Angle, angle).duration(ms);
     stage.chain(alloc::vec![
-        turn(-direction * 8.0, 90.0).ease(Ease::SineOut),
-        turn(direction * 20.0, 110.0).ease(Ease::BackOut),
-        turn(0.0, 200.0).ease(Ease::SineInOut),
+        turn(figure, (-direction * 8.0, 90.0, Ease::SineOut)),
+        turn(figure, (direction * 20.0, 110.0, Ease::BackOut)),
+        turn(figure, (0.0, 200.0, Ease::SineInOut)),
     ]);
+}
+
+fn turn(figure: Node, (angle, ms, ease): (f64, f64, Ease)) -> Tween {
+    Tween::of(figure)
+        .to(Prop::Angle, angle)
+        .duration(ms)
+        .ease(ease)
 }
 
 pub(crate) fn glint(stage: &Stage, at: Point, depth: f64) {

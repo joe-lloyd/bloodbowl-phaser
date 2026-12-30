@@ -53,14 +53,6 @@ pub(super) struct Flights {
     is_airborne: Cell<bool>,
 }
 
-fn share_of(json: &Json) -> f64 {
-    match json {
-        Json::Real(value) => *value,
-        Json::Whole(value) => i32::try_from(*value).map_or(0.0, f64::from),
-        Json::Null | Json::Flag(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => 0.0,
-    }
-}
-
 fn span((from, to): (Square, Square)) -> f64 {
     let step = to.minus(from);
     hypot(f64::from(step.x), f64::from(step.y))
@@ -150,7 +142,7 @@ impl Flights {
                     final_position: pass.final_position,
                     scatter_path: None,
                 },
-                until: share_of(&pass.until),
+                until: crate::maths::number_or_zero(&pass.until),
             });
         });
         let this = Rc::clone(self);
@@ -299,7 +291,10 @@ impl Flights {
 
     fn pass(self: &Rc<Self>, pass: &Pass) {
         let Pass { flight, until } = pass;
-        let progress = flight.progress.as_ref().map_or(0.0, share_of);
+        let progress = flight
+            .progress
+            .as_ref()
+            .map_or(0.0, crate::maths::number_or_zero);
         let is_first = progress == 0.0;
         let ball = if is_first {
             self.ball.leaving(flight.from, CARRIED_HEIGHT)

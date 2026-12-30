@@ -21,14 +21,22 @@ const TAG_PLATE: Paint = Paint::new(0x0016_130f, 230.0 / 255.0);
 const TAG_PADDING: Size = Size::new(5.0, 1.0);
 const INTERCEPT_COLOR: u32 = 0x00fc_a5a5;
 const TOO_FAR: u32 = 0x00ff_ffff;
+const PASS_LAYERS: [Layer; 6] = [
+    Layer::PassZone,
+    Layer::PassLine,
+    Layer::PassIntercept,
+    Layer::HandoffTarget,
+    Layer::PassRangeLabel,
+    Layer::InterceptRollLabel,
+];
 const HAND_OFF: u32 = 0x0022_c55e;
 
-const fn pass_color(kind: PassType) -> u32 {
+const fn pass_fill(kind: PassType) -> Paint {
     match kind {
-        PassType::QuickPass => 0x0000_ff00,
-        PassType::ShortPass => 0x00ff_ff00,
-        PassType::LongPass => 0x00ff_8800,
-        PassType::LongBomb => 0x00ff_0000,
+        PassType::QuickPass => Paint::new(0x0000_ff00, 0.15),
+        PassType::ShortPass => Paint::new(0x00ff_ff00, 0.15),
+        PassType::LongPass => Paint::new(0x00ff_8800, 0.15),
+        PassType::LongBomb => Paint::new(0x00ff_0000, 0.15),
     }
 }
 
@@ -62,7 +70,7 @@ impl Pitch {
     pub fn draw_pass_zones(&self, zones: impl IntoIterator<Item = (Square, PassType)>) {
         self.clear_layer(Layer::PassZone);
         for (square, kind) in zones {
-            let fill = Paint::new(pass_color(kind), 0.15);
+            let fill = pass_fill(kind);
             self.mark(Layer::PassZone, square, (0.0, fill));
         }
     }
@@ -71,7 +79,7 @@ impl Pitch {
         self.clear_layer(Layer::PassLine);
         self.clear_layer(Layer::PassRangeLabel);
         let (from, to) = (grid_to_pixel(from), grid_to_pixel(to));
-        let color = kind.map_or(TOO_FAR, pass_color);
+        let color = kind.map_or(TOO_FAR, |pass| pass_fill(pass).color);
         let range = kind.map_or("Out of Range", PassType::word);
         let line = self.stage().graphics(self.readout());
         self.stage().set_depth(line, -1.0);
@@ -143,23 +151,15 @@ impl Pitch {
 
     pub fn draw_handoff_targets(&self, targets: &[Square]) {
         self.clear_layer(Layer::HandoffTarget);
-        for square in targets {
-            let fill = Paint::new(HAND_OFF, 0.35);
-            let shape = self.mark(Layer::HandoffTarget, *square, (0.04, fill));
-            self.outline(shape, Stroke::new(2.0, HAND_OFF, 0.9));
-        }
+        let stroke = Stroke::new(2.0, HAND_OFF, 0.9);
+        self.outlined_squares(
+            Layer::HandoffTarget,
+            targets,
+            (0.04, Paint::new(HAND_OFF, 0.35), stroke),
+        );
     }
 
     pub fn clear_pass_visualization(&self) {
-        for layer in [
-            Layer::PassZone,
-            Layer::PassLine,
-            Layer::PassIntercept,
-            Layer::HandoffTarget,
-            Layer::PassRangeLabel,
-            Layer::InterceptRollLabel,
-        ] {
-            self.clear_layer(layer);
-        }
+        self.clear_layers(&PASS_LAYERS);
     }
 }

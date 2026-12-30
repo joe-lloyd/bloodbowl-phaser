@@ -8,6 +8,7 @@ mod hit_area;
 mod install;
 mod looks;
 mod markers;
+pub(crate) use markers::stars;
 mod motion;
 mod placement;
 mod sprite;

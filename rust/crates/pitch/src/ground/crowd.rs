@@ -21,10 +21,7 @@ enum BystanderPlacement {
 
 impl BystanderPlacement {
     const fn has_far_sides(self) -> bool {
-        match self {
-            Self::Street => false,
-            Self::AllSides => true,
-        }
+        matches!(self, Self::AllSides)
     }
 }
 

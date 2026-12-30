@@ -35,36 +35,33 @@ pub(super) struct TargetTile {
     face: Node,
 }
 
+struct TileStyle {
+    face: Paint,
+    enter_scale: f64,
+}
+
 impl Tone {
-    const fn color(self) -> u32 {
+    const fn style(self) -> TileStyle {
         match self {
-            Self::Attack => 0x00e0_453a,
-            Self::Ball => 0x00f5_c542,
-        }
-    }
-
-    const fn fill(self) -> f64 {
-        match self {
-            Self::Attack => 0.26,
-            Self::Ball => 0.22,
-        }
-    }
-
-    const fn enter_scale(self) -> f64 {
-        match self {
-            Self::Attack => 0.3,
-            Self::Ball => 0.7,
+            Self::Attack => TileStyle {
+                face: Paint::new(0x00e0_453a, 0.26),
+                enter_scale: 0.3,
+            },
+            Self::Ball => TileStyle {
+                face: Paint::new(0x00f5_c542, 0.22),
+                enter_scale: 0.7,
+            },
         }
     }
 }
 
 fn surface(stage: &Stage, parent: Node, tone: Tone) -> TargetTile {
-    let color = tone.color();
+    let fill = tone.style().face;
     let tile = stage.container(parent);
     let casing = diamond(stage, tile, (SIZE, Paint::new(CASING, 0.0)));
     stage.set_stroke_style(casing, Stroke::new(6.0, CASING, 0.45));
-    let face = diamond(stage, tile, (SIZE, Paint::new(color, tone.fill())));
-    stage.set_stroke_style(face, Stroke::new(3.0, color, 1.0));
+    let face = diamond(stage, tile, (SIZE, fill));
+    stage.set_stroke_style(face, Stroke::new(3.0, fill.color, 1.0));
     TargetTile { tile, casing, face }
 }
 
@@ -85,7 +82,7 @@ impl TargetTile {
             return target;
         }
         stage.set_alpha(target.tile, 0.0);
-        stage.set_scale(target.tile, tone.enter_scale());
+        stage.set_scale(target.tile, tone.style().enter_scale);
         let enter = Tween::of(target.tile)
             .to(Prop::Alpha, 1.0)
             .to(Prop::Scale, 1.0);
@@ -104,7 +101,7 @@ impl TargetTile {
         let Some(parent) = stage.parent(self.tile) else {
             return;
         };
-        let color = Tone::Ball.color();
+        let color = Tone::Ball.style().face.color;
         let ring = diamond(stage, parent, (SIZE, Paint::new(color, 0.0)));
         stage.set_stroke_style(ring, Stroke::new(3.0, color, 0.9));
         let at = stage.position(self.tile);

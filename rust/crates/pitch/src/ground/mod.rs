@@ -5,6 +5,7 @@ mod canopy;
 mod crew;
 mod crowd;
 mod diamond;
+pub use diamond::diamond_corners;
 mod grounds;
 mod layers;
 mod passes;

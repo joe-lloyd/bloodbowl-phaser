@@ -3,20 +3,19 @@ use alloc::{format, string::String};
 use super::facing::Facing;
 use crate::maths::whole;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Clip {
-    Block,
-    Cheer,
-    Fall,
-    Idle,
-    Pass,
-    Run,
-    Dodge,
-    Swing,
-    Spill,
-    Barge,
-    Stagger,
-}
+domain::words!(Clip {
+    Block = "block",
+    Cheer = "cheer",
+    Fall = "fall",
+    Idle = "idle",
+    Pass = "pass",
+    Run = "run",
+    Dodge = "dodge",
+    Swing = "swing",
+    Spill = "spill",
+    Barge = "barge",
+    Stagger = "stagger",
+});
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Pose {
@@ -26,42 +25,6 @@ pub struct Pose {
 }
 
 impl Clip {
-    pub const ALL: [Self; 11] = [
-        Self::Block,
-        Self::Cheer,
-        Self::Fall,
-        Self::Idle,
-        Self::Pass,
-        Self::Run,
-        Self::Dodge,
-        Self::Swing,
-        Self::Spill,
-        Self::Barge,
-        Self::Stagger,
-    ];
-
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Block => "block",
-            Self::Cheer => "cheer",
-            Self::Fall => "fall",
-            Self::Idle => "idle",
-            Self::Pass => "pass",
-            Self::Run => "run",
-            Self::Dodge => "dodge",
-            Self::Swing => "swing",
-            Self::Spill => "spill",
-            Self::Barge => "barge",
-            Self::Stagger => "stagger",
-        }
-    }
-
-    #[must_use]
-    pub fn from_word(word: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|clip| clip.word() == word)
-    }
-
     #[must_use]
     pub const fn is_one_shot(self) -> bool {
         match self {

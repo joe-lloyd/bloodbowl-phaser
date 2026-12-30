@@ -149,20 +149,26 @@ impl Pad {
         seats.find(|point| !places.iter().any(|spot| spot.at() == *point))
     }
 
+    fn benched_players(&self, game: &Match, team: TeamId) -> Vec<Spot> {
+        let mut places = Vec::new();
+        let carried = self.carried.get().map(|c| c.player);
+        for player in game.squad(team).filter(|p| Some(p.id) != carried) {
+            if let Some(sprite) = self.table.players.sprite(player.id)
+                && sprite.is_benched()
+            {
+                places.push(Spot::Bench(team, Some(player.id), sprite.position()));
+            }
+        }
+        places
+    }
+
     fn benches(&self, game: &Match) -> Vec<Spot> {
         let mut places = Vec::new();
         let mine = acting(game);
         let carried = self.carried.get().map(|c| c.player);
         for team in game.team_ids() {
             let start = places.len();
-            for player in game.squad(team).filter(|p| Some(p.id) != carried) {
-                let Some(sprite) = self.table.players.sprite(player.id) else {
-                    continue;
-                };
-                if sprite.is_benched() {
-                    places.push(Spot::Bench(team, Some(player.id), sprite.position()));
-                }
-            }
+            places.extend(self.benched_players(game, team));
             let needs_seat = places.len() == start || (carried.is_some() && mine == Some(team));
             if needs_seat && let Some(at) = self.empty_seat(team, &places) {
                 places.insert(start, Spot::Bench(team, None, at));

@@ -1,21 +1,13 @@
-use boundary::library;
+use boundary::rulebook;
 use domain::{
     engine::Engine,
-    game::{Match, Rulebook, Voice},
+    game::{Match, Voice},
     json::Json,
     new_match::{NewMatch, new_match},
     restore::{restore, restore_pending},
-    service::CALLS,
     state::words::Weather,
     wire::{Names, Wire as _},
 };
-
-fn rulebook() -> Rulebook {
-    Rulebook {
-        calls: &CALLS,
-        library: library(),
-    }
-}
 
 fn showing(game: Match) -> Match {
     Match {

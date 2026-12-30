@@ -14,9 +14,7 @@ use crate::{
     playback::race,
     players::{PLAYER_DEPTH, PlayerSprite},
     show::{Kit, Show},
-    stage::{
-        Font, Node, Paint, Pen, Playing, Point, Prop, Repeat, Size, Stage, Stroke, TextStyle, Tween,
-    },
+    stage::{Node, Pen, Playing, Point, Prop, Repeat, Size, Stage, Tween},
     tasks::Moment,
 };
 
@@ -275,18 +273,8 @@ fn draw_coffin(pen: &mut Pen, bearing: &Bearing) {
 }
 
 fn seeing_stars(stage: &Stage, sprite: &PlayerSprite) -> Node {
-    let style = TextStyle {
-        font: Font {
-            size: 13.0,
-            ..Font::default()
-        },
-        paint: Paint::solid(0x00ff_d84a),
-        stroke: Some(Stroke::new(3.0, 0, 1.0)),
-        ..TextStyle::default()
-    };
-    let stars = stage.text(stage.world(), "★ ✦ ★", &style);
+    let stars = crate::players::stars(stage, stage.world(), "★ ✦ ★");
     let at = sprite.position();
-    stage.set_origin(stars, 0.5, 0.5);
     stage.set_position(stars, at.x, at.y + sprite.head_offset() - 4.0);
     stage.set_depth(stars, sprite.depth() + 1.0);
     let sway = Tween::of(stars).from_to(Prop::Angle, -12.0, 12.0);

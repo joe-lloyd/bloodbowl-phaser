@@ -123,7 +123,7 @@ fn carrier_badge(stage: &Stage, owner: Node) -> Node {
     marker
 }
 
-fn stunned(stage: &Stage, owner: Node) -> Node {
+pub(crate) fn stars(stage: &Stage, owner: Node, letters: &str) -> Node {
     let style = TextStyle {
         font: Font {
             size: 13.0,
@@ -133,8 +133,13 @@ fn stunned(stage: &Stage, owner: Node) -> Node {
         stroke: Some(Stroke::new(3.0, 0, 1.0)),
         ..TextStyle::default()
     };
-    let stars = stage.text(owner, "★ ★", &style);
+    let stars = stage.text(owner, letters, &style);
     stage.set_origin(stars, 0.5, 0.5);
+    stars
+}
+
+fn stunned(stage: &Stage, owner: Node) -> Node {
+    let stars = stars(stage, owner, "★ ★");
     stage.set_position(stars, 0.0, -26.0);
     stage.set_visible(stars, false);
     stars

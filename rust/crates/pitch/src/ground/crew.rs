@@ -7,12 +7,13 @@ use domain::json::Json;
 
 use crate::{
     maths::whole,
-    show::{Missing, Show},
-    stage::{Filter, FrameInfo, Page, Point, Rect, Size, TextureId, TextureInfo},
+    show::{Kit, Missing, Show},
+    stage::{Filter, FrameInfo, Node, Page, Point, Rect, Size, Stage, TextureId, TextureInfo},
     tasks::Moment,
 };
 
 const SPRITES: &str = "/sprites/bloodbowl";
+const DENSITY: f64 = 2.0;
 const FPS: f64 = 15.0;
 
 pub const LAYERS: [&str; 3] = ["base", "kit1", "kit2"];
@@ -94,6 +95,36 @@ pub fn staff_model(role: Role, index: u32, roster: &str) -> String {
 }
 
 impl CrewArt {
+    pub(crate) fn dress(
+        self,
+        stage: &Stage,
+        (parent, frame): (Node, &str),
+        (textures, kit): ([Option<TextureId>; 3], Kit),
+    ) -> Vec<Node> {
+        let mut layers = Vec::new();
+        let shadow = stage.ellipse(parent, Size::new(32.0, 13.0));
+        stage.set_position(shadow, 0.0, 1.0);
+        stage.set_fill_style(shadow, 0, 0.25);
+        let tints = [None, Some(kit.primary), Some(kit.secondary)];
+        for (texture, tint) in textures.into_iter().zip(tints) {
+            let Some(texture) = texture else {
+                continue;
+            };
+            let layer = stage.sprite(parent, texture, frame);
+            stage.set_origin(
+                layer,
+                self.anchor.x / self.frame,
+                self.anchor.y / self.frame,
+            );
+            stage.set_scale(layer, 1.0 / DENSITY);
+            if let Some(tint) = tint {
+                stage.set_tint(layer, tint);
+            }
+            layers.push(layer);
+        }
+        layers
+    }
+
     #[must_use]
     pub fn of(model: &str) -> Option<Self> {
         CREW.into_iter().find(|art| art.model == model)

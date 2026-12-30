@@ -68,7 +68,11 @@ pub fn facing_for_step(from: Point, to: Point) -> Option<Facing> {
     if across.abs() < NOWHERE && up.abs() < NOWHERE {
         return None;
     }
-    match (leaning(across, up), leaning(up, across)) {
+    facing_for_lean((leaning(across, up), leaning(up, across)))
+}
+
+fn facing_for_lean(lean: (i8, i8)) -> Option<Facing> {
+    match lean {
         (0, 1) => Some(Facing::S),
         (1, 1) => Some(Facing::Se),
         (1, 0) => Some(Facing::E),

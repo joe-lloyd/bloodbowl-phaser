@@ -6,7 +6,7 @@ mod pushes;
 mod status;
 mod steps;
 
-use alloc::{boxed::Box, rc::Rc, string::String};
+use alloc::{rc::Rc, string::String};
 use core::cell::{Cell, OnceCell, RefCell};
 
 use domain::{
@@ -256,12 +256,7 @@ impl PlayerSprite {
     }
 
     pub fn motion(&self) -> Drawing {
-        let motion = self.motion.borrow().clone();
-        Box::pin(async move {
-            if let Some(motion) = motion {
-                motion.await;
-            }
-        })
+        crate::playback::when_finished(self.motion.borrow().clone())
     }
 
     pub fn move_next(&self, work: impl Future<Output = Moved> + 'static) {

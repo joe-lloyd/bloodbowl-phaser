@@ -88,7 +88,7 @@ impl Scenery {
         }
         let this = Rc::clone(&scenery);
         on!(show, Venue, Event::PitchWeather(weather) => {
-            this.change_shelter(weather.shelter.as_deref().and_then(Shelter::read));
+            this.change_shelter(weather.shelter.as_deref().and_then(Shelter::from_word));
         });
         scenery
     }

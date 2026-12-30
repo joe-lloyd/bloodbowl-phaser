@@ -184,12 +184,7 @@ impl BallSprite {
     }
 
     pub(super) fn arrived(&self) -> Drawing {
-        let landing = self.landing.borrow().clone();
-        Box::pin(async move {
-            if let Some(landing) = landing {
-                landing.await;
-            }
-        })
+        crate::playback::when_finished(self.landing.borrow().clone())
     }
 
     pub(super) fn settled(&self) -> Drawing {

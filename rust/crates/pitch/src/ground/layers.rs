@@ -4,27 +4,26 @@ use alloc::vec::Vec;
 
 use crate::stage::{Node, Stage};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Layer {
-    Highlight,
-    BiteTarget,
-    SetupZone,
-    TackleZone,
-    RangeOverlay,
-    SprintRisk,
-    DodgeRisk,
-    PathDot,
-    PathLine,
-    PathRollLabel,
-    AssistRing,
-    HoverCursor,
-    PassZone,
-    PassLine,
-    PassIntercept,
-    PassRangeLabel,
-    InterceptRollLabel,
-    HandoffTarget,
-}
+domain::words!(Layer {
+    Highlight = "highlight",
+    BiteTarget = "bite_target",
+    SetupZone = "setup_zone",
+    TackleZone = "tackle_zone",
+    RangeOverlay = "range_overlay",
+    SprintRisk = "sprint_risk",
+    DodgeRisk = "dodge_risk",
+    PathDot = "path_dot",
+    PathLine = "path_line",
+    PathRollLabel = "path_roll_label",
+    AssistRing = "assist_ring",
+    HoverCursor = "hover_cursor",
+    PassZone = "pass_zone",
+    PassLine = "pass_line",
+    PassIntercept = "pass_intercept",
+    PassRangeLabel = "pass_range_label",
+    InterceptRollLabel = "intercept_roll_label",
+    HandoffTarget = "handoff_target",
+});
 
 #[derive(Default)]
 pub(super) struct Layers(RefCell<Vec<(Layer, Node)>>);

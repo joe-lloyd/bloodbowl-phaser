@@ -51,18 +51,22 @@ pub struct Callouts {
     on_player: RefCell<BTreeMap<PlayerId, u32>>,
 }
 
-impl Motion {
-    const fn color(self) -> u32 {
-        match self {
-            Self::Punch => 0x00f5_c542,
-            Self::Drop => 0x00e0_453a,
-        }
-    }
+struct CalloutStyle {
+    ink: Paint,
+    hold_ms: f64,
+}
 
-    const fn hold_ms(self) -> f64 {
+impl Motion {
+    const fn style(self) -> CalloutStyle {
         match self {
-            Self::Punch => 1500.0,
-            Self::Drop => 1800.0,
+            Self::Punch => CalloutStyle {
+                ink: Paint::solid(0x00f5_c542),
+                hold_ms: 1500.0,
+            },
+            Self::Drop => CalloutStyle {
+                ink: Paint::solid(0x00e0_453a),
+                hold_ms: 1800.0,
+            },
         }
     }
 }
@@ -92,7 +96,7 @@ fn letters(motion: Motion, scale: f64) -> TextStyle {
             size: FONT_PX,
             ..Font::default()
         },
-        paint: Paint::solid(motion.color()),
+        paint: motion.style().ink,
         stroke: Some(Stroke::new(6.0, INK, 1.0)),
         shadow: Some(Shadow {
             offset: Point::new(0.0, 4.0),
@@ -116,7 +120,7 @@ fn steady(text: Node, motion: Motion) -> Vec<Tween> {
         step(
             text,
             &[(Prop::Alpha, 1.0)],
-            (motion.hold_ms(), Ease::Linear),
+            (motion.style().hold_ms, Ease::Linear),
         ),
         step(text, &[(Prop::Alpha, 0.0)], (FADE_MS, Ease::Linear)),
     ]
@@ -144,7 +148,7 @@ fn lively(text: Node, motion: Motion) -> Vec<Tween> {
     steps.push(step(
         text,
         &[(Prop::Y, rest)],
-        (motion.hold_ms(), Ease::SineInOut),
+        (motion.style().hold_ms, Ease::SineInOut),
     ));
     let leave = [(Prop::Alpha, 0.0), (Prop::Y, end)];
     steps.push(step(text, &leave, (FADE_MS, Ease::QuadIn)));

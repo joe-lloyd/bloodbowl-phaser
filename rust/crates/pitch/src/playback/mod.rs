@@ -1,4 +1,5 @@
 mod audience;
+pub(crate) use audience::when_finished;
 mod clock;
 mod dice;
 mod exits;

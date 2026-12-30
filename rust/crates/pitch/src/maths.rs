@@ -1,5 +1,14 @@
 use core::f64::consts::{FRAC_2_PI, PI, TAU};
 
+pub(crate) fn number_or_zero(json: &domain::json::Json) -> f64 {
+    use domain::json::Json;
+    match json {
+        Json::Real(value) => *value,
+        Json::Whole(value) => i32::try_from(*value).map_or(0.0, f64::from),
+        Json::Null | Json::Flag(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => 0.0,
+    }
+}
+
 const HALF_PI_HIGH: f64 = 1.570_796_326_734_125_6;
 const HALF_PI_LOW: f64 = 6.077_100_506_506_192e-11;
 const SINE: [f64; 6] = [

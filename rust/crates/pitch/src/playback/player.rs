@@ -114,10 +114,7 @@ impl Player {
         match beat {
             Beat::Wait(ms) => wait(ms).await,
             Beat::Skippable(ms) => self.skippable(ms).await,
-            Beat::Dice { at_most: None } => self.dice.landed().await,
-            Beat::Dice { at_most: Some(ms) } => {
-                race(self.dice.landed(), wait(ms)).await;
-            }
+            Beat::Dice { at_most } => self.dice(at_most).await,
             Beat::MomentsOr(ms) if !self.moments.is_busy() => self.skippable(ms).await,
             Beat::Moments | Beat::MomentsOr(_) => self.moments.when_idle().await,
             Beat::Board => {
@@ -128,6 +125,15 @@ impl Player {
             }
             Beat::Coach { id } => self.gate.shown(&id).await,
             Beat::HoldExits | Beat::ReleaseExits => {}
+        }
+    }
+
+    async fn dice(&self, at_most: Option<u32>) {
+        match at_most {
+            Some(ms) => {
+                race(self.dice.landed(), self.clock.wait(f64::from(ms))).await;
+            }
+            None => self.dice.landed().await,
         }
     }
 
