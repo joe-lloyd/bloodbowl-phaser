@@ -23,10 +23,10 @@
 - [x] 2.2 Search: Hard and Legend with `clone()` playouts. Hard is about 12 times faster than TypeScript in WebAssembly on one thread, see `rust/SPEED.md`.
 - [ ] 2.3 Measure both coaches on the Galaxy S20 with the paired run in [coach-device.md](../../../docs/technical/coach-device.md). The benchmark has been exercised on desktop Chromium.
 - [x] 2.6a Profile and tune native and WebAssembly search, then check the recorded choices. See [SPEED.md](../../../rust/SPEED.md) for the measurements and workloads.
-- [ ] 2.6b Check the remaining cost of recording each native game in TypeScript. Lightweight Random and Heuristic games still took longer in the paired run.
+- [x] 2.6b Record native games in one pass. Complete Random and Heuristic recordings matched the reference. Both took 62 ms in the Linux comparison.
 - [x] 2.4a Load Rust in the computer opponent worker by default on the port branch.
 - [ ] 2.4b Publish the port when the owner requests a release.
-- [x] 2.5 Local `pnpm sim`, benches and the planner training workers run the native program. The TypeScript recorder still checks each game.
+- [x] 2.5 Local `pnpm sim`, benches and the planner training workers run the native program. Rust reports the decisions and roll positions the recorder and training scorer need.
 
 ## 3. The live match on the Rust engine
 
@@ -35,7 +35,7 @@
 - [x] 3.2b Run Career drives, league fixtures and the closing cup on the bridge. Check their results and save slots on resume.
 - [x] 3.2c Play and resume online matches over the existing protocol. The mixed browser check uses an in-memory transport, checks a stale client and compares a full replay.
 - [x] 3.2d Verify a complete online game through the Firebase emulator, including reconnects during a decision.
-- [ ] 3.3 Retire the TypeScript rules and coach. The HUD still uses a GameService for queries on the mirrored state, and the simulator replays commands for recording and analysis. Replace those uses before removing the reference engine and ending the freeze.
+- [ ] 3.3 Retire the TypeScript rules and coach. The HUD still uses a GameService for queries on the mirrored state, and custom observers in detailed catalogue studies still use TypeScript command replay. Replace those uses before removing the reference engine and ending the freeze.
 
 ## 4. The pitch in Rust
 

@@ -71,7 +71,37 @@ target/release/sim play recordings/beach-bowl-7000.jsonl.gz planner
 
 Run `node --import tsx scripts/rust-parity/simulation.mjs` from the project root on a test worker. This runs fixed fixtures only. It never updates weights, publishes results or starts a training loop.
 
-The local simulation commands build a locked release of `sim`. A process runs one complete match from the opening save, including its initial purchases. It returns decision indexes, notes and the final checksum. The existing TypeScript recorder replays those decisions to retain the same telemetry, rule violations, match dumps and analysis. A different decision count or final checksum fails the run. `BB_SIM_ENGINE=typescript` selects the original for comparisons. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path.
+The local simulation commands build a locked release of `sim`. Rust plays each match once from its opening save and initial purchases. The report carries commands, labels, events, player stats, rule findings and a final snapshot. TypeScript converts those results to the existing recording format and checks the order of decisions. For training fixtures, Rust also records the board before a roll and the relevant player positions when it happens. The scorer uses those values with the existing roll-worth model.
+
+A caller that supplies a live game with custom observers still gets the command replay and checksum check. This includes detailed catalogue studies. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path. Set `BB_SIM_ENGINE=typescript` to run a reference game.
+
+### Single-pass recording on Linux
+
+The paired run on eliot used the same release binary for every native game. Timings include process startup, recording and scoring after warm-up. Other jobs shared the machine. Each row is a single sample. Compare the two columns within a row. The older M2 Max results below used different hardware.
+
+| Work | TypeScript (ms) | Rust (ms) | Speedup |
+| --- | ---: | ---: | ---: |
+| Hard vs planner, Sevens, seeds 7000 and 7001 | 54,462 | 3,090 | 17.63× |
+| Four mirrored planner games, Sevens | 6,851 | 1,214 | 5.64× |
+| Four mirrored planner games, Gutter Bowl | 5,888 | 1,228 | 4.79× |
+| Four mirrored planner games, Street Bowl | 5,321 | 1,016 | 5.24× |
+| Four mirrored planner games, Beach Bowl | 5,619 | 1,083 | 5.19× |
+| All 16 mirrored games | 23,679 | 4,541 | 5.21× |
+| Random, one Sevens game | 190 | 62 | 3.06× |
+| Heuristic, one Sevens game | 239 | 62 | 3.85× |
+
+All eight full games matched command for command, including both Hard games. All 16 mirrored games matched the reference luck-adjusted scores and exclusion flags. A complete training round also generates candidates and updates weights. These timings cover just the game fixtures.
+
+### Hard quick-test with custom search settings
+
+On the same Linux worker, the full quick-test command took 49.207 seconds in TypeScript and 7.145 seconds in Rust, a 6.89× speedup. This includes starting the command, bundling the worker and producing its output. The release executable was already built. Both runs reported the same four adjusted scores and kept the unit. This compares execution time. Four games cannot establish which coach plays better.
+
+```sh
+BB_SIM_ENGINE=rust node --import tsx scripts/coach/quick-test/run.ts --coach hard --shape 1x2 --against-shape 2x3 --games 4 --play-all --workers 1 --game-type sevens --seed 17 --out sim-results/hard-rust.json
+BB_SIM_ENGINE=typescript node --import tsx scripts/coach/quick-test/run.ts --coach hard --shape 1x2 --against-shape 2x3 --games 4 --play-all --workers 1 --game-type sevens --seed 17 --out sim-results/hard-typescript.json
+```
+
+### Earlier run with a TypeScript replay
 
 One pass on the M2 Max, in milliseconds. Each pair uses the same inputs. The release build and initial warm-up are excluded, launching the simulator and recording its match are included. These small samples are useful for estimating iteration time. They do not measure a complete training round or playing strength.
 
