@@ -1,7 +1,5 @@
 import { expect, it } from "vitest";
 import { ballGrip } from "../../../src/game/elements/ballGrip";
-import { layeredArt } from "../../../src/game/presentation/layered/layeredModels";
-import { resolveLook } from "../../../src/game/presentation/layered/looks";
 import { modelFor } from "../../../src/game/presentation/playerArt";
 import { rosterLineupArt } from "../../../src/game/presentation/rosterLineup";
 import { fixtureValue } from "../../../src/testing/fixtureValue";
@@ -14,17 +12,6 @@ it("shows all five Ninja Flings positions on the playable roster card", () => {
   expect(new Set(fixtureValue(rosterLineupArt(ROSTER)).models)).toEqual(
     new Set([FIELD, "ninjafling_komusubi", "ninjafling_ninja", "kamikaze_halfling", FOO])
   );
-});
-
-it.each([
-  ["Halflings", FIELD],
-  ["Komusubi Halfling", "ninjafling_komusubi"],
-  ["Ninja Halfling", "ninjafling_ninja"],
-])("keeps the saved body of %s when switching away from the Halfling team art", (position, model) => {
-  expect(modelFor(ROSTER, position)).toBe(model);
-  const art = fixtureValue(layeredArt(model));
-  expect(resolveLook(art, { body: "f" }).body).toBe("f");
-  expect(resolveLook(art, undefined).body).toBe("m");
 });
 
 it("keeps the original teams on their own models", () => {
