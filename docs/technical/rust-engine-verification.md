@@ -1,8 +1,11 @@
 # Rust match engine verification
 
 The [mutation results](rust-domain-mutations.tsv.gz) cover the Rust domain at
-`2961bb744`. They include every candidate, its source location, the enclosing
-function or data item and the observation that determined its result.
+`2961bb744`, identical to the domain at `7cbee6893` after rebasing. They
+include every candidate, its source location, the enclosing function or data
+item and the observation that determined its result. The mutation counts,
+Kani results and 1,315-game replay below predate the later Frenzy, High Kick
+and crowd changes.
 
 ## Mutation testing
 
@@ -128,6 +131,8 @@ a loop bound now fails the command.
 
 ## Match and browser checks
 
+### Before integrating the latest rules
+
 The release simulator reproduced all 1,315 recorded games and all 263,041
 recorded coach choices after the pass geometry change. The production web
 build contained 1,212 modules in 85 chunks. The module list contained no
@@ -136,3 +141,28 @@ legacy TypeScript match services, JavaScript coach, Phaser or Cannon.
 Fourteen Chromium scenarios passed across two runs. The first run exposed a
 Deathbowl layout error. After the fix, the focused rerun loaded the correct
 pitch, restored a saved match and completed a round with three computer teams.
+
+### After integrating the latest rules
+
+The 43 checked-in recordings contain 31,894 steps. After bringing in the
+Frenzy, High Kick and crowd changes, nine games needed fresh runs from their
+original seeds. The other updates used the recorded commands and the new
+skill description in opening saves and later reloads. The TypeScript reference
+supplied the expected results. The Rust replay matched all 43 games, including
+the checked states, events, legal actions and save checksums where present.
+
+The workspace passed 184 Rust tests. The client passed type checking, lint
+and 100 focused tests across 17 files. The input probes before and after the
+tooling cleanup agreed on 16 sampled boards and 5,439 inputs.
+
+The release WebAssembly build passed seven phone scenarios in Chromium with
+mobile layout and touch enabled. They cover portrait and landscape play,
+selection, movement, End Turn, passing, setup, kick-off and planning actions
+including Jump and Throw Team-mate. These checks do not measure Galaxy S20
+frame times, input latency, heat or battery use.
+
+Run the phone checks from the repository root with a built test client.
+
+```sh
+pnpm exec playwright test --project=browser-gameplay --workers=1 e2e/browser/phone-layout.e2e.ts e2e/browser/phone-plan.e2e.ts
+```
