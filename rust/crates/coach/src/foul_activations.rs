@@ -61,14 +61,13 @@ pub struct FoulAssists {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct FoulCase {
     needs: i32,
-    dirty: bool,
-    dirty_on_armour: bool,
-    sneaky: bool,
-    lone: bool,
+    dirt: i32,
+    dirt_on_armour: i32,
     stunned_up_to: i32,
     ko_up_to: i32,
-    casualties: bool,
-    regenerates: bool,
+    is_sneaky: bool,
+    is_lone: bool,
+    does_regenerate: bool,
 }
 
 struct Bands {
@@ -84,18 +83,17 @@ fn injury_bands(target: &Player, rules: InjuryRules) -> Bands {
 
 fn foul_case(rules: InjuryRules, (fouler, target): (&Player, &Player), assists: FoulAssists) -> FoulCase {
     let is_locked = target.has(Skill::IronHardSkin);
-    let dirty = fouler.has(Skill::DirtyPlayer);
+    let dirt = i32::from(fouler.has(Skill::DirtyPlayer));
     let Bands { stunned_up_to, ko_up_to } = injury_bands(target, rules);
     FoulCase {
         needs: target.stats.get(Stat::Av) - rules.foul - if is_locked { 0 } else { assists.modifier },
-        dirty,
-        dirty_on_armour: dirty && !is_locked,
-        sneaky: fouler.has(Skill::SneakyGit),
-        lone: fouler.has(Skill::LoneFouler) && assists.none,
+        dirt,
+        dirt_on_armour: if is_locked { 0 } else { dirt },
         stunned_up_to,
         ko_up_to,
-        casualties: rules.casualties,
-        regenerates: target.has(Skill::Regeneration) && rules.casualties,
+        is_sneaky: fouler.has(Skill::SneakyGit),
+        is_lone: fouler.has(Skill::LoneFouler) && assists.none,
+        does_regenerate: target.has(Skill::Regeneration) && rules.casualties,
     }
 }
 
@@ -128,7 +126,7 @@ struct FoulTally {
 
 impl FoulTally {
     fn injury(&mut self, armour: Pair, bonus: i32) {
-        let regenerates = if self.foul.regenerates { 0.5 } else { 1.0 };
+        let regenerates = if self.foul.does_regenerate { 0.5 } else { 1.0 };
         for roll in Pair::each(armour.chance) {
             let total = roll.total() + bonus;
             if armour.is_double() || roll.is_double() {
@@ -145,10 +143,10 @@ impl FoulTally {
     }
 
     fn settle(&mut self, armour: Pair) {
-        let FoulCase { needs, dirty_on_armour, sneaky, .. } = self.foul;
-        if dirty_on_armour && armour.total() + 1 >= needs {
+        let FoulCase { needs, dirt_on_armour, is_sneaky, .. } = self.foul;
+        if armour.total() + dirt_on_armour >= needs {
             self.injury(armour, 0);
-        } else if armour.is_double() && !sneaky {
+        } else if armour.is_double() && !is_sneaky {
             self.odds.spotted += armour.chance;
         }
     }
@@ -156,7 +154,7 @@ impl FoulTally {
     fn does_break(&mut self, armour: Pair) -> bool {
         let does_break = armour.total() >= self.foul.needs;
         if does_break {
-            self.injury(armour, i32::from(self.foul.dirty));
+            self.injury(armour, self.foul.dirt);
         }
         does_break
     }
@@ -166,7 +164,7 @@ impl FoulTally {
             if self.does_break(armour) {
                 continue;
             }
-            if !self.foul.lone {
+            if !self.foul.is_lone {
                 self.settle(armour);
                 continue;
             }
@@ -179,11 +177,11 @@ impl FoulTally {
     }
 }
 
-fn rolled_odds(foul: FoulCase) -> FoulOdds {
+fn rolled_odds(foul: FoulCase, rules: InjuryRules) -> FoulOdds {
     let mut tally = FoulTally { foul, removed: 0.0, odds: FoulOdds::default() };
     tally.roll();
     let FoulTally { removed, odds, .. } = tally;
-    if foul.casualties { FoulOdds { casualty: removed, ..odds } } else { FoulOdds { serious: removed, ..odds } }
+    if rules.casualties { FoulOdds { casualty: removed, ..odds } } else { FoulOdds { serious: removed, ..odds } }
 }
 
 struct RolledFouls;
@@ -195,8 +193,9 @@ impl Family for RolledFouls {
 
 #[must_use]
 pub fn foul_odds(board: &Board, pair: (&Player, &Player), assists: FoulAssists) -> FoulOdds {
-    let foul = foul_case(injury_rules(&board.game.format), pair, assists);
-    board.ground.memo.get_or::<RolledFouls>(foul, || rolled_odds(foul))
+    let rules = injury_rules(&board.game.format);
+    let foul = foul_case(rules, pair, assists);
+    board.ground.memo.get_or::<RolledFouls>(foul, || rolled_odds(foul, rules))
 }
 
 fn worth(player: &Player) -> f64 {
@@ -396,15 +395,14 @@ impl<'b> Fouling<'b> {
         board.occupant(at).is_none_or(|there| there.id == self.fouler.id)
     }
 
-    fn way_to(&self, at: Square) -> Option<Option<&'b Route>> {
-        if at == self.fouler.at { Some(None) } else { self.routes.get(at).map(Some) }
-    }
-
     fn best_on(&self, c: &Context, target: &'b FieldPlayer) -> impl Iterator<Item = Foul<'b>> {
         let prices = FoulPrices::of(c, target, self.spotted);
         let open = neighbours(&c.board.game.format, target.at).filter(|at| self.is_free(&c.board, *at));
         open.filter_map(move |at| {
-            let route = self.way_to(at)?;
+            let route = self.routes.get(at);
+            if route.is_none() && at != self.fouler.at {
+                return None;
+            }
             let chance = route.map_or(1.0, Route::chance);
             let odds = board_odds(c, FoulAtArgs { fouler: self.fouler, target, at });
             let worth = self.retribution.after(prices.value(&odds));

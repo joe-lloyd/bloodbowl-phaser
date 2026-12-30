@@ -1,7 +1,7 @@
 use alloc::{boxed::Box, vec::Vec};
 
 use super::{
-    bits::{Backward, low_half},
+    bits::{Backward, low_half, size},
     states::Shares,
 };
 
@@ -36,6 +36,10 @@ fn packed_weights(data: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+fn span(weight: u8) -> u32 {
+    (1 << weight.min(31)) >> 1
+}
+
 fn plain_weights(data: &[u8], count: usize) -> Vec<u8> {
     let halves = data.iter().flat_map(|byte| [byte >> 4, byte & 15]);
     halves.take(count).collect()
@@ -56,8 +60,20 @@ impl Huffman {
         Some((Self::from_weights(weights)?, rest))
     }
 
+    fn first_cells(weights: &[u8]) -> Option<[usize; 13]> {
+        let mut starts = [0; 13];
+        for weight in weights {
+            *starts.get_mut(usize::from(*weight) + 1)? += size(span(*weight));
+        }
+        let mut next = 0;
+        for start in &mut starts {
+            next += *start;
+            *start = next;
+        }
+        Some(starts)
+    }
+
     fn from_weights(mut weights: Vec<u8>) -> Option<Self> {
-        let span = |weight: u8| (1_u32 << weight.min(31)) >> 1;
         let total: u32 = weights.iter().map(|weight| span(*weight)).sum();
         let longest = 32 - total.leading_zeros();
         if total == 0 || longest > LONGEST {
@@ -68,19 +84,15 @@ impl Huffman {
             return None;
         }
         weights.push(u8::try_from(left.trailing_zeros()).ok()? + 1);
+        let longest_code = u8::try_from(longest).ok()? + 1;
         let mut cells = Box::new([0; CELLS]);
-        let mut open = cells.iter_mut();
-        for wanted in 1..=u8::try_from(longest).ok()? {
-            let length = u8::try_from(longest).ok()? + 1 - wanted;
-            for (symbol, _) in (0..=u8::MAX)
-                .zip(&weights)
-                .filter(|(_, weight)| **weight == wanted)
-            {
-                let count = usize::try_from(span(wanted)).ok()?;
-                for cell in open.by_ref().take(count) {
-                    *cell = u16::from_le_bytes([length, symbol]);
-                }
-            }
+        let mut open = Self::first_cells(&weights)?;
+        for (symbol, weight) in (0..=u8::MAX).zip(&weights) {
+            let start = open.get_mut(usize::from(*weight))?;
+            let end = *start + size(span(*weight));
+            let entry = u16::from_le_bytes([longest_code - weight, symbol]);
+            cells.get_mut(*start..end)?.fill(entry);
+            *start = end;
         }
         let shift = 64 - longest;
         Some(Self { cells, shift })

@@ -31,7 +31,8 @@ struct Trip {
 }
 
 impl Ball {
-    pub fn install(show: &Show, pitch: &Rc<Pitch>) {
+    #[must_use]
+    pub fn new(show: &Show, pitch: &Rc<Pitch>) -> Rc<Self> {
         let stage = show.stage();
         let node = stage.ellipse(stage.world(), Size::new(18.0, 13.0));
         stage.set_fill_style(node, LEATHER, 1.0);
@@ -46,7 +47,14 @@ impl Ball {
         ball.reconcile();
         ball.listen_to_places();
         ball.listen_to_flights();
-        show.draws(move || ball.arrived());
+        let this = Rc::clone(&ball);
+        show.draws(move || this.arrived());
+        ball
+    }
+
+    #[must_use]
+    pub const fn node(&self) -> Node {
+        self.node
     }
 
     fn listen_to_places(self: &Rc<Self>) {

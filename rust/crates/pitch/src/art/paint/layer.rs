@@ -26,6 +26,15 @@ pub(super) struct Frame {
     pub(super) cut: Cut,
 }
 
+pub(super) struct Known<'a>(Vec<&'a Frame>);
+
+impl<'a> Known<'a> {
+    pub(super) fn frame(&self, name: &str) -> Option<&'a Frame> {
+        let place = self.0.binary_search_by(|frame| frame.name.as_str().cmp(name));
+        self.0.get(place.ok()?).copied()
+    }
+}
+
 #[derive(Default)]
 struct Palette {
     inks: Vec<Ink>,
@@ -143,6 +152,12 @@ impl Layer {
 
     pub(super) fn frames(&self) -> &[Frame] {
         &self.index.frames
+    }
+
+    pub(super) fn known(&self) -> Known<'_> {
+        let mut frames: Vec<&Frame> = self.index.frames.iter().collect();
+        frames.sort_unstable_by(|a, b| a.name.cmp(&b.name));
+        Known(frames)
     }
 
     #[inline]

@@ -218,8 +218,9 @@ pub struct SetupArea {
 }
 
 fn ring(centre: Square, reach: i8) -> impl Iterator<Item = Square> {
-    (-reach..=reach)
-        .flat_map(move |x| (-reach..=reach).map(move |y| Square::new(x, y)))
+    let furthest = reach.saturating_neg();
+    (furthest..=reach)
+        .flat_map(move |x| (furthest..=reach).map(move |y| Square::new(x, y)))
         .filter(move |step| step.x.abs().max(step.y.abs()) == reach)
         .map(move |step| centre.plus(step))
 }

@@ -2,7 +2,7 @@ use alloc::{rc::Rc, vec::Vec};
 
 use domain::{events::Event, ids::TeamId, square::Square};
 
-use super::iso::{grid_point_to_pixel, grid_to_pixel, pixel_to_grid, square_corners};
+use super::{grounds::Grounds, iso::{grid_point_to_pixel, grid_to_pixel, pixel_to_grid, square_corners}};
 use crate::{
     art::{Art, Backdrop},
     show::{Show, on},
@@ -112,7 +112,21 @@ impl Pitch {
     }
 
     #[must_use]
-    pub fn area(&self) -> Rect {
+    pub fn grounds(&self) -> Grounds {
+        let (cols, rows) = (f64::from(self.cols), f64::from(self.rows));
+        let corner = |(x, y)| grid_point_to_pixel(x, y);
+        let world = self.area();
+        let bench = |team| [0, BENCH_COLUMNS - 1].map(|place| self.bench_spot(team, place));
+        Grounds {
+            world,
+            corners: [(0.0, 0.0), (cols, 0.0), (0.0, rows), (cols, rows)].map(corner),
+            dugouts: [TeamId::FIRST, TeamId::SECOND].map(|team| bench(team).to_vec()).to_vec(),
+            sidelines: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    fn area(&self) -> Rect {
         let (cols, rows) = (f64::from(self.cols), f64::from(self.rows) + ROOM);
         let left = grid_point_to_pixel(0.0, rows).x;
         let right = grid_point_to_pixel(cols, 0.0).x;

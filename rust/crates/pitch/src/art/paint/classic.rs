@@ -1,11 +1,11 @@
-use alloc::{collections::BTreeMap, vec::Vec};
+use alloc::vec::Vec;
 use core::iter;
 
 use super::{
     ClassicLook, Colours, Piece, Strip,
     finish::Finisher,
     ink::{Ink, inks, ramp_tint},
-    layer::{Cut, Layer, Plane},
+    layer::{Cut, Known, Layer, Plane},
     reader::Reader,
     shelves::{Size, Spot},
 };
@@ -214,17 +214,11 @@ impl Part<'_> {
     }
 }
 
-type Cuts<'a> = (&'a Layer, Role, BTreeMap<&'a str, Cut>);
+type Source<'a> = (&'a Layer, Role, Known<'a>);
 
-fn cuts_of(layer: &Layer, role: Role) -> Cuts<'_> {
-    let frames = layer.frames().iter();
-    let cuts = frames.map(|frame| (frame.name.as_str(), frame.cut));
-    (layer, role, cuts.collect())
-}
-
-fn figure_of<'a>(name: &'a str, layers: &[Cuts<'a>]) -> Figure<'a> {
-    let parts = layers.iter().filter_map(|(layer, role, cuts)| {
-        let cut = *cuts.get(name)?;
+fn figure_of<'a>(name: &'a str, sources: &[Source<'a>]) -> Figure<'a> {
+    let parts = sources.iter().filter_map(|(layer, role, known)| {
+        let cut = known.frame(name)?.cut;
         Some(Part {
             layer,
             cut,
@@ -250,13 +244,13 @@ impl<'a> Classic<'a> {
         let roles = iter::once(Role::Base).chain(iter::repeat(Role::Part));
         let layers = look.layers.iter().zip(roles);
         let shades = look.shades.iter().map(|layer| (layer, Role::Shade));
-        let cuts: Vec<Cuts> = layers
+        let sources: Vec<Source> = layers
             .chain(shades)
-            .map(|(layer, role)| cuts_of(layer, role))
+            .map(|(layer, role)| (layer, role, layer.known()))
             .collect();
         let names = look.names.iter();
         Self {
-            figures: names.map(|name| figure_of(name, &cuts)).collect(),
+            figures: names.map(|name| figure_of(name, &sources)).collect(),
             palette: look.palette,
             inks: look.palette.painted(look.colours),
             dots: Vec::new(),

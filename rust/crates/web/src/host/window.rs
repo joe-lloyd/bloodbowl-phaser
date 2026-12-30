@@ -1,7 +1,15 @@
-use std::rc::Rc;
+use std::{
+    cell::OnceCell,
+    rc::{Rc, Weak},
+};
 
-use pitch::{board::Board, show::Show, stage::Size};
-use screen::{Fit, Frames, Pointers, Pulse, Screen};
+use pitch::{
+    board::Board,
+    camera::{CameraController, Reason},
+    show::Show,
+    stage::Size,
+};
+use screen::{Fit, Frames, Hud, KeyPress, Keys, Pointers, Pulse, Screen};
 use wasm_bindgen::JsValue;
 use web_sys::HtmlCanvasElement;
 
@@ -9,6 +17,7 @@ use super::{device::read_device, files::Depot};
 
 pub(super) struct Window {
     pub(super) board: Board,
+    _keys: Keys,
     _pointers: Pointers,
 }
 
@@ -44,6 +53,34 @@ impl Projector {
     }
 }
 
+fn hud(
+    canvas: &HtmlCanvasElement,
+    frames: &Frames,
+    steered: &Rc<OnceCell<Weak<CameraController>>>,
+) -> Result<Hud, JsValue> {
+    let (frames, steered) = (frames.clone(), Rc::clone(steered));
+    let on_change = move || {
+        if let Some(camera) = steered.get().and_then(Weak::upgrade) {
+            camera.refresh_framing(Reason::Hud);
+            frames.wake();
+        }
+    };
+    Hud::new(canvas, Rc::new(on_change))
+}
+
+fn keys(show: &Show, frames: &Frames) -> Result<Keys, JsValue> {
+    let (show, frames) = (show.clone(), frames.clone());
+    Keys::new(move |press| {
+        match press {
+            KeyPress::Pressed(key) => show.press_key(key),
+            KeyPress::Held(key) => show.hold_key(key),
+            KeyPress::Released(key) => show.let_go_of_key(key),
+            KeyPress::AllReleased => show.let_go_of_keys(),
+        }
+        frames.wake();
+    })
+}
+
 impl Window {
     pub(super) fn open(canvas: &HtmlCanvasElement, opening: &Opening) -> Result<Self, JsValue> {
         let Opening {
@@ -72,7 +109,11 @@ impl Window {
             hands.touch(&input);
             wake();
         })?;
+        let steered: Rc<OnceCell<Weak<CameraController>>> = Rc::default();
+        show.set_surround(Rc::new(hud(canvas, frames, &steered)?));
         let board = Board::build(show);
+        let camera = steered.set(Rc::downgrade(&board.camera));
+        debug_assert!(camera.is_ok(), "A window has one camera");
         Projector {
             show: Show::clone(show),
             screen,
@@ -81,6 +122,7 @@ impl Window {
         .run(frames);
         Ok(Self {
             board,
+            _keys: keys(show, frames)?,
             _pointers: pointers,
         })
     }

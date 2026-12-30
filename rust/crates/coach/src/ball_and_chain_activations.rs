@@ -26,6 +26,7 @@ const FACINGS: [usize; 4] = [0, 2, 4, 6];
 const DEVIATIONS: [usize; 3] = [7, 0, 1];
 const SHARE: f64 = 1.0 / 3.0;
 
+#[derive(Clone, Copy)]
 struct Lurch {
     gain: f64,
     turnover: f64,

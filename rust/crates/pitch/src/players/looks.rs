@@ -8,11 +8,10 @@ use alloc::{
 
 use domain::{json::Json, state::player::Player};
 
-use super::{
-    figure::{Figure, Figures, LookOption},
-    pose::index_of,
+use crate::{
+    figures::{Figure, Figures, LookOption, index_of},
+    show::Kit,
 };
-use crate::show::Kit;
 
 const BASE: &str = "base";
 const BODY: &str = "body";

@@ -9,17 +9,8 @@ import { GamePhase } from "../types/GameState";
 import type { HostEventBus } from "./HostEventBus";
 import { openRustMatch, type RustMatch, type RustMatchStart } from "./RustMatch";
 
-const PITCH_KEYS = new Set(["Escape", "0", "1"]);
-
 declare global {
   var __rustMatch: RustMatch | undefined;
-}
-
-function pressPitchKey(match: RustMatch, event: KeyboardEvent): void {
-  const isTyping = event.target instanceof HTMLElement && event.target.isContentEditable;
-  const isField =
-    event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-  if (PITCH_KEYS.has(event.key) && !isTyping && !isField) match.host.pressKey(event.key);
 }
 
 function startLogs(match: RustMatch, eventBus: HostEventBus, resumed: boolean) {
@@ -47,13 +38,8 @@ function showOn(box: HTMLElement, match: RustMatch): () => void {
   const canvas = document.createElement("canvas");
   box.append(canvas);
   match.host.attach(canvas);
-  const press = (event: KeyboardEvent) => {
-    pressPitchKey(match, event);
-  };
-  globalThis.addEventListener("keydown", press);
   const awake = keepScreenAwake();
   return () => {
-    globalThis.removeEventListener("keydown", press);
     awake.dispose();
     canvas.remove();
   };

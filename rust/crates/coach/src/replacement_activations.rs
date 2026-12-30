@@ -166,6 +166,11 @@ const fn direct_action(replacement: BlockReplacement) -> Action {
     }
 }
 
+#[must_use]
+pub fn direct_replacement(action: Action) -> Option<BlockReplacement> {
+    BlockReplacement::ALL.iter().copied().find(|replacement| direct_action(*replacement) == action)
+}
+
 fn does_hold(player: &Player, replacement: BlockReplacement) -> bool {
     player.has(block_replacement_skill(replacement))
 }

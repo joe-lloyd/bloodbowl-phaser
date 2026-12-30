@@ -162,7 +162,7 @@ struct Escape<'a> {
 }
 
 fn does_hold(roll: i32, gap: i32) -> bool {
-    roll != 1 && (roll == 6 || roll + gap >= 6)
+    roll != 1 && (roll == 6 || roll.saturating_add(gap) >= 6)
 }
 
 fn grip(m: &mut Match, escape: &mut Escape, holder: PlayerId) -> Flow {

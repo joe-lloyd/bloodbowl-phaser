@@ -22,9 +22,12 @@ use super::{
     device::{Device, Viewer},
     ears::{Ears, Listening, Rank},
     files::Files,
+    keyboard::Keyboard,
     kits::{Kit, match_kits},
+    surround::Surround,
 };
 use crate::{
+    figures::Figures,
     playback::{Audience, Drawing, Playback},
     stage::{Contact, PointerInput, Stage},
 };
@@ -55,7 +58,6 @@ type Rest = Rc<dyn Fn()>;
 type EachFrame = Rc<dyn Fn(f64) -> Motion>;
 type Draws = Rc<dyn Fn() -> Drawing>;
 type Hands = Rc<dyn Fn(&Contact)>;
-type Keys = Rc<dyn Fn(&str)>;
 
 struct Theatre {
     stage: Stage,
@@ -71,12 +73,14 @@ struct Theatre {
     frames: RefCell<Vec<EachFrame>>,
     draws: RefCell<Vec<Draws>>,
     contacts: RefCell<Vec<Hands>>,
-    keys: RefCell<Vec<Keys>>,
+    keyboard: Keyboard,
+    surround: RefCell<Option<Rc<dyn Surround>>>,
     motion: Cell<Motion>,
     device: Cell<Device>,
     viewer: Cell<Viewer>,
     kits: RefCell<Vec<Kit>>,
     chance: Chance,
+    figures: RefCell<Rc<Figures>>,
 }
 
 #[derive(Clone)]
@@ -172,7 +176,8 @@ impl Show {
             ears: Rc::default(),
             files,
             contacts: RefCell::default(),
-            keys: RefCell::default(),
+            keyboard: Keyboard::default(),
+            surround: RefCell::default(),
             page: RefCell::default(),
             desk: RefCell::default(),
             rests: RefCell::default(),
@@ -183,6 +188,7 @@ impl Show {
             viewer: Cell::default(),
             kits: RefCell::new(kits),
             chance: Chance::new(seed),
+            figures: RefCell::default(),
         });
         theatre.playback.append(shots, live);
         Self(theatre)
@@ -302,7 +308,7 @@ impl Show {
     }
 
     pub fn on_key(&self, call: impl Fn(&str) + 'static) {
-        self.0.keys.borrow_mut().push(Rc::new(call));
+        self.0.keyboard.listen(Rc::new(call));
     }
 
     pub fn touch(&self, input: &PointerInput) {
@@ -314,9 +320,33 @@ impl Show {
     }
 
     pub fn press_key(&self, key: &str) {
-        for call in self.0.keys.borrow().clone() {
-            call(key);
-        }
+        self.0.keyboard.press(key);
+    }
+
+    pub fn hold_key(&self, key: &str) {
+        self.0.keyboard.hold(key);
+    }
+
+    pub fn let_go_of_key(&self, key: &str) {
+        self.0.keyboard.let_go(key);
+    }
+
+    pub fn let_go_of_keys(&self) {
+        self.0.keyboard.let_go_of_all();
+    }
+
+    #[must_use]
+    pub fn is_held(&self, key: &str) -> bool {
+        self.0.keyboard.is_held(key)
+    }
+
+    pub fn set_surround(&self, surround: Rc<dyn Surround>) {
+        self.0.surround.replace(Some(surround));
+    }
+
+    #[must_use]
+    pub fn surround(&self) -> Option<Rc<dyn Surround>> {
+        self.0.surround.borrow().clone()
     }
 
     #[must_use]
@@ -381,7 +411,9 @@ impl Show {
     #[must_use]
     pub fn is_resting(&self) -> bool {
         let is_still = self.0.motion.get() == Motion::Still || self.0.stage.speed() == 0.0;
-        is_still && self.0.playback.is_resting() && self.0.stage.is_resting()
+        is_still
+            && self.0.keyboard.is_resting()
+            && self.0.playback.is_resting() && self.0.stage.is_resting()
     }
 
     pub fn close(&self) {
@@ -393,7 +425,17 @@ impl Show {
         self.0.frames.borrow_mut().clear();
         self.0.draws.borrow_mut().clear();
         self.0.contacts.borrow_mut().clear();
-        self.0.keys.borrow_mut().clear();
+        self.0.keyboard.clear();
+        self.0.surround.take();
         self.0.stage.clear();
+    }
+
+    #[must_use]
+    pub fn figures(&self) -> Rc<Figures> {
+        Rc::clone(&self.0.figures.borrow())
+    }
+
+    pub fn set_figures(&self, figures: Figures) {
+        self.0.figures.replace(Rc::new(figures));
     }
 }

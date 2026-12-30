@@ -159,8 +159,7 @@ pub fn activations(args: &ActivationsArgs) -> Vec<Activation> {
 
 fn extra_plans(c: &Context, plans: &[Activation], turn: &Turn) -> Vec<Activation> {
     let carrier = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us);
-    let deep = carrier.into_iter().flat_map(|carrier| deep_receiver_activations(c, carrier));
-    let mut extras: Vec<Activation> = deep.collect();
+    let mut extras = carrier.map_or_default(|carrier| deep_receiver_activations(c, carrier));
     extras.extend(assist_activations(c, plans));
     extras.extend(hit_feeding_support(c, plans, |player| turn_left(turn, player)));
     extras.extend(feeding_support_activations(c));
@@ -259,7 +258,7 @@ fn hit_markers_first(c: &Context, mut plans: Vec<Activation>) -> Vec<Activation>
 }
 
 fn free_run(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
-    let mut plans: Vec<Activation> = pickup_activation(c, player).into_iter().collect();
+    let mut plans = pickup_activation(c, player);
     plans.extend(reposition_activation(c, player, &role_squares(c)));
     plans
 }
@@ -306,26 +305,28 @@ fn blitz_continuation(c: &Context, player: &FieldPlayer, block: BlitzBlock) -> V
 }
 
 fn handoff_continuation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
+    if !is_carrier(c, player) {
+        return pickup_activation(c, player);
+    }
     let mut plans = handoff_activations(c, player);
     plans.extend(launch_handoffs(c, player));
     plans
 }
 
-fn continuation_options(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activation> {
+fn pass_continuation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
+    if is_carrier(c, player) { pass_plans(c, player) } else { pickup_activation(c, player) }
+}
+
+fn usual_continuation(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activation> {
     let ContinuationPlansArgs { player, action, .. } = args;
-    if let Some(plans) = Some(*action).filter(|_| c.skill_plans).and_then(|action| skill_plans(c, player, action)) {
-        return plans;
-    }
-    let is_carrying = is_carrier(c, player);
     match action {
         Action::Blitz => blitz_continuation(c, player, args.blitz_block),
         Action::Move => movement_continuation(c, player),
         Action::Block => block_activations(c, player),
-        Action::Handoff if is_carrying => handoff_continuation(c, player),
-        Action::Pass if is_carrying => pass_plans(c, player),
-        Action::Handoff | Action::Pass => pickup_activation(c, player).into_iter().collect(),
+        Action::Handoff => handoff_continuation(c, player),
+        Action::Pass => pass_continuation(c, player),
         Action::Foul => foul_activations(c, player),
-        Action::Punt if is_carrying => punt_activations(c, player),
+        Action::Punt if is_carrier(c, player) => punt_activations(c, player),
         Action::Punt
         | Action::MultipleBlock
         | Action::ThrowTeamMate
@@ -341,6 +342,11 @@ fn continuation_options(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activa
         | Action::BallAndChain
         | Action::Forgoe => Vec::new(),
     }
+}
+
+fn continuation_options(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activation> {
+    let own = if c.skill_plans { skill_plans(c, &args.player, args.action) } else { None };
+    own.unwrap_or_else(|| usual_continuation(c, args))
 }
 
 #[derive(Clone)]

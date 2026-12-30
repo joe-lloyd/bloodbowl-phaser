@@ -18,7 +18,6 @@ export interface RustHost {
   beginMatch(): string;
   tossCoin(): string | undefined;
   send(name: string, data?: string): boolean;
-  pressKey(key: string): void;
   setViewer(company: "local" | "computer" | "online", teamId?: string): void;
   setPaced(paced: boolean): void;
   diceFlight(flying: boolean): Promise<void>;

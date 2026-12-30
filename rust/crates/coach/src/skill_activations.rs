@@ -3,7 +3,7 @@ use alloc::vec::Vec;
 use domain::{
     rules::secure_ball::can_secure_ball,
     skill::Skill,
-    state::{player::Player, words::{Action, BlockReplacement}},
+    state::{player::Player, words::Action},
 };
 
 use crate::{
@@ -17,7 +17,7 @@ use crate::{
     feeding::{FeedingCostArgs, UnfedChanceArgs, feeding_cost, unfed_chance},
     gaze_activations::gaze_activations,
     pickup_activations::{pickup_pace, pickup_score_value},
-    replacement_activations::direct_activations,
+    replacement_activations::{direct_activations, direct_replacement},
     route_rules::Pickup,
     routes::{Routes, Terms, routes_for, with_team_reroll},
     teammate_activations::throw_teammate_activations,
@@ -25,19 +25,16 @@ use crate::{
 
 #[must_use]
 pub fn skill_plans(c: &Context, player: &FieldPlayer, action: Action) -> Option<Vec<Activation>> {
-    let direct = |replacement| Some(direct_activations(c, player, replacement));
+    if let Some(replacement) = direct_replacement(action) {
+        return Some(direct_activations(c, player, replacement));
+    }
     match action {
         Action::SecureBall => Some(secure_ball_activations(c, player)),
         Action::Gaze => Some(gaze_activations(c, player)),
         Action::MultipleBlock => Some(multiple_block_activations(c, player)),
         Action::ThrowTeamMate => Some(throw_teammate_activations(c, player)),
         Action::BallAndChain => Some(ball_and_chain_activations(c, player)),
-        Action::ThrowBomb => Some(bomb_activations(c, player).into_iter().collect()),
-        Action::Stab => direct(BlockReplacement::Stab),
-        Action::Chainsaw => direct(BlockReplacement::Chainsaw),
-        Action::BreatheFire => direct(BlockReplacement::BreatheFire),
-        Action::Chomp => direct(BlockReplacement::Chomp),
-        Action::Vomit => direct(BlockReplacement::Vomit),
+        Action::ThrowBomb => Some(bomb_activations(c, player)),
         Action::Move
         | Action::Block
         | Action::Blitz
@@ -46,6 +43,11 @@ pub fn skill_plans(c: &Context, player: &FieldPlayer, action: Action) -> Option<
         | Action::Handoff
         | Action::Foul
         | Action::Special
+        | Action::Stab
+        | Action::Chainsaw
+        | Action::BreatheFire
+        | Action::Chomp
+        | Action::Vomit
         | Action::Forgoe => None,
     }
 }

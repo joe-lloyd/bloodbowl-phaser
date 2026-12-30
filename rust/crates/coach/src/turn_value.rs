@@ -52,29 +52,11 @@ impl BitOr for Marks {
     }
 }
 
-const fn action_mark(action: Action) -> Marks {
-    match action {
-        Action::Blitz => BLITZ,
-        Action::Foul => FOUL,
-        Action::Pass => PASS,
-        Action::Handoff => HANDOFF,
-        Action::Move
-        | Action::Block
-        | Action::MultipleBlock
-        | Action::Punt
-        | Action::ThrowTeamMate
-        | Action::SecureBall
-        | Action::Special
-        | Action::Stab
-        | Action::BreatheFire
-        | Action::Vomit
-        | Action::Gaze
-        | Action::Chomp
-        | Action::Chainsaw
-        | Action::ThrowBomb
-        | Action::BallAndChain
-        | Action::Forgoe => NOBODY,
-    }
+const ONCE_MARKS: [(Action, Marks); 4] =
+    [(Action::Blitz, BLITZ), (Action::Foul, FOUL), (Action::Pass, PASS), (Action::Handoff, HANDOFF)];
+
+fn action_mark(action: Action) -> Marks {
+    ONCE_MARKS.iter().find(|(marked, _)| *marked == action).map_or(NOBODY, |(_, mark)| *mark)
 }
 
 fn once_actions(board: &Board) -> Marks {
