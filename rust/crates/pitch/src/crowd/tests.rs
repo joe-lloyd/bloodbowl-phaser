@@ -1,7 +1,7 @@
 use alloc::{collections::BTreeSet, rc::Rc, string::String, vec::Vec};
 
 use domain::{
-    events::{BallFlight, CrowdTakesBall, Event, PlayerPushedIntoCrowd},
+    events::{BallFlight, CrowdTakesBall, Event, Fumbler, PassFumbled, PlayerPushedIntoCrowd},
     square::Square,
     variants::Format,
 };
@@ -159,26 +159,35 @@ struct Stand {
 }
 
 impl Stand {
-    fn with_a_carrier_pushed_out() -> Self {
-        let rig = Rig::new(&[(0, (5, 0)), (1, (12, 3))], Art2d::Whole);
+    fn new(player_at: (i8, i8)) -> Self {
+        let rig = Rig::new(&[(0, player_at), (1, (12, 3))], Art2d::Whole);
         rig.change(|game| game.balls[0].at = Some(Square::new(5, 0)));
         let scenery = Scenery::new(&rig.show);
         let camera = CameraController::new(&rig.show, scenery.grounds());
         let ball = Ball::new(&rig.show, &rig.pitch, &rig.players);
         CrowdThrowers::install(&rig.show, &ball, &camera);
-        rig.change(|game| {
+        Self { rig, ball }
+    }
+
+    fn with_a_loose_ball() -> Self {
+        Self::new((8, 5))
+    }
+
+    fn with_a_carrier_pushed_out() -> Self {
+        let stand = Self::new((5, 0));
+        stand.rig.change(|game| {
             game.balls[0].at = None;
             game.players[0].at = None;
         });
-        rig.show
-            .tell(&Event::PlayerPushedIntoCrowd(PlayerPushedIntoCrowd {
-                player: player(0),
-                exit_square: Square::new(5, 0),
-                into: Square::new(5, -1),
-                pushed: None,
-                awaits_follow_up: None,
-            }));
-        Self { rig, ball }
+        let push = PlayerPushedIntoCrowd {
+            player: player(0),
+            exit_square: Square::new(5, 0),
+            into: Square::new(5, -1),
+            pushed: None,
+            awaits_follow_up: None,
+        };
+        stand.rig.show.tell(&Event::PlayerPushedIntoCrowd(push));
+        stand
     }
 
     fn run(&self, steps: usize) -> Vec<Point> {
@@ -245,4 +254,25 @@ fn a_ball_thrown_out_again_lands_beyond_the_line_for_the_next_of_the_crowd() {
     assert_eq!(pixel_to_grid(lies), Square::new(-1, 3));
     assert!(height.abs() <= f64::EPSILON);
     stand.take(Square::new(0, 3), "taken again");
+}
+
+#[test]
+fn a_ball_that_bounces_out_is_picked_up_where_it_landed() {
+    let stand = Stand::with_a_loose_ball();
+    let out = Square::new(5, -1);
+    stand.rig.show.tell(&Event::PassFumbled(PassFumbled {
+        player: Fumbler::Bounce,
+        position: Square::new(5, 0),
+        bounce_position: out,
+        presentation_id: Some("bounced".into()),
+    }));
+    stand.rig.watch((60, 20.0), String::new);
+    assert!(stand.is_told("shown bounced"));
+    stand.rig.change(|game| game.balls[0].at = None);
+    let (lies, _) = stand.ball.pose().unwrap();
+    assert_eq!(pixel_to_grid(lies), out);
+    stand.take(Square::new(5, 0), "taken");
+    let (held, _) = stand.ball.pose().unwrap();
+    let square = pixel_to_grid(held);
+    assert!(square.y < 0 && (4..=6).contains(&square.x), "{square:?}");
 }
