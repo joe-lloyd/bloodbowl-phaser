@@ -660,8 +660,7 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
   public animateStagger(to: { x: number; y: number }, end: StaggerEnd = "status"): Promise<void> {
     const from = { x: this.x, y: this.y };
     const lying = this.anim === "fall";
-    const leftDown = end === "status" ? this.isDown() || playerBoxOf(this.player) !== "pitch" : end === "felled";
-    const felled = !lying && leftDown;
+    const felled = !lying && (end === "status" ? this.isDown() || playerBoxOf(this.player) !== "pitch" : end === "felled");
     if (!lying) {
       this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
       this.play("idle");
