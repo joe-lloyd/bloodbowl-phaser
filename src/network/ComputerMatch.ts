@@ -1,6 +1,7 @@
 import { seatPlanOf } from "./seatPlan";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { devVenueFormat } from "../testing/devVenue";
+import { type ScriptedDrive, turnsAtKickoff } from "../game/persistence/scriptedDrive";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
 import {
   clearMatchSave,
@@ -75,7 +76,7 @@ export interface ComputerMatchOptions {
 
   pace?: number;
 
-  opening?: { state: GameState; kicking: string };
+  opening?: ScriptedDrive;
 
   startingScore?: Readonly<Record<string, number>>;
 
@@ -204,15 +205,7 @@ class ComputerSession {
     const rngState = this.options.resume?.save.rng;
     const matchStatsState = this.options.resume?.save.matchStats;
     const opening = this.options.opening;
-    const turnManagerState = this.options.resume?.save.turnManager ?? (opening && {
-      turnCounts: {
-        [opening.state.turn.teamId]: opening.state.turn.turnNumber,
-        [opening.kicking]: opening.state.turn.turnNumber - 1,
-      },
-      driveKickingTeamId: opening.kicking,
-      firstHalfKickingTeamId: opening.kicking,
-      turnoverInProgress: false,
-    });
+    const turnManagerState = this.options.resume?.save.turnManager ?? (opening && turnsAtKickoff(opening));
     return ServiceContainer.initialize({
       eventBus: this.eventBus, teams, initialState: openingState(this.options),
       seed: this.matchSeed, progressionEnabled: progressionOf(this.options),

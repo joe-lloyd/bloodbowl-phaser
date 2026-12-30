@@ -37,7 +37,7 @@ function startLogs(match: RustMatch, eventBus: HostEventBus, start: Start) {
   return () => {
     autosave.dispose();
     diceLog.dispose();
-    if (mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave(start.saveSlot);
+    if (!start.keepsFullTime && mirror.state.phase === GamePhase.GAME_OVER) clearMatchSave(start.saveSlot);
   };
 }
 

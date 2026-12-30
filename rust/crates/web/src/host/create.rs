@@ -2,10 +2,12 @@ use boundary::rulebook;
 use domain::{
     engine::Engine,
     game::{Match, Voice},
+    ids::TeamId,
     json::Json,
     new_match::{NewMatch, new_match},
     restore::{restore, restore_pending},
     state::words::Weather,
+    table::Table,
     wire::{Names, Wire as _},
 };
 
@@ -21,6 +23,12 @@ pub(super) fn fresh(options: &Json) -> Result<Engine, String> {
     let mut game = new_match(&NewMatch::from_json(options, &names)?, rulebook())?;
     if let Some(forecast) = options.get("forecast") {
         game.forecast = Some(Weather::from_json(forecast, &names)?);
+    }
+    if let Some(score) = options.get("startingScore") {
+        let goals = Table::<TeamId, i32>::from_json(score, &game.names())?;
+        for (team, value) in goals.iter() {
+            game.score.set(team, *value);
+        }
     }
     Ok(Engine::new(showing(game)))
 }

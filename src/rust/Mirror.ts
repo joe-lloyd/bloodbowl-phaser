@@ -24,14 +24,15 @@ export class Mirror {
   private snapshot: GameSnapshot;
   private stats: MatchStats | null = null;
 
-  constructor(options: { teams: SeatedTeams; first: FirstChanges; eventBus: IEventBus }) {
+  constructor(options: { teams: SeatedTeams; first: FirstChanges; eventBus: IEventBus; state?: GameState | undefined }) {
     const { teams, first, eventBus } = options;
     this.teams = teams;
     this.pending = first.pending;
     this.changeTeams(first);
     this.snapshot = first.state;
     this.snapshot = this.merged({});
-    this.state = deserializeGameState(this.snapshot);
+    const state = deserializeGameState(this.snapshot);
+    this.state = options.state ? replaceFields(options.state, state) : state;
     const rngService = new RNGService(0);
     this.service = new GameService({
       eventBus,

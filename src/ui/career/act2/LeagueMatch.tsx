@@ -5,6 +5,8 @@ import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
 import { type MatchSave, restoreMatchSave } from "../../../headless/serialization";
 import { type ComputerMatchOptions, createComputerMatch } from "../../../network/ComputerMatch";
 import { type OnlineMatch, setActiveOnlineMatch } from "../../../network/OnlineMatch";
+import { RustGamePage } from "../../../rust/RustGamePage";
+import { usesRustEngine } from "../../../rust/engineSwitch";
 import { EventBus } from "../../../services/EventBus";
 import { shuffled } from "../../../game/rules/homeLeague";
 import { coachFor } from "../../../simulation/ai/difficulty";
@@ -83,11 +85,44 @@ function resume(save: MatchSave) {
 }
 
 function BookedMatch({ uid, run, two, booking, finish }: Props) {
-  const [eventBus] = useState(() => new EventBus());
   const [slot] = useState(() => matchSlot(uid));
   const [save] = useState(() => matchInProgress(uid, run, two));
   const [opening] = useState(booking.opening);
   const ourId = opening.teams[0].id;
+  const exit: MatchExit = {
+    label: "Back to the club",
+    leave: ended => {
+      finish({ ...run, actTwo: booking.settle(ended, ourId) });
+      clearMatchSave(slot);
+    },
+  };
+  const task = booking.task;
+  const game = usesRustEngine()
+    ? <RustGamePage
+        opening={{
+          ...opening,
+          teams: save ? structuredClone(save.teams) : opening.teams,
+          save,
+          computer: { humanTeamId: ourId, difficulty },
+          keepsFullTime: true,
+        }}
+        driveTask={task}
+        saveSlot={slot}
+      />
+    : <PhaserFixture {...{ opening, ourId, save, slot, task }} />;
+  return <MatchExitContext.Provider value={exit}>{game}</MatchExitContext.Provider>;
+}
+
+interface FixtureProps {
+  opening: Opening;
+  ourId: string;
+  save: MatchSave | undefined;
+  slot: ReturnType<typeof matchSlot>;
+  task: string;
+}
+
+function PhaserFixture({ opening, ourId, save, slot, task }: FixtureProps) {
+  const [eventBus] = useState(() => new EventBus());
   const [match, setMatch] = useState<OnlineMatch | null>(null);
   useEffect(() => {
     const created = createComputerMatch({
@@ -103,16 +138,7 @@ function BookedMatch({ uid, run, two, booking, finish }: Props) {
     };
   }, [eventBus, opening, ourId, save, slot]);
   if (!match) return null;
-  const exit: MatchExit = {
-    label: "Back to the club",
-    leave: ended => {
-      finish({ ...run, actTwo: booking.settle(ended, ourId) });
-      clearMatchSave(slot);
-    },
-  };
-  return <MatchExitContext.Provider value={exit}>
-    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled={opening.progressionEnabled ?? false} driveTask={booking.task} saveSlot={slot} resumed={save !== undefined} />
-  </MatchExitContext.Provider>;
+  return <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled={opening.progressionEnabled ?? false} driveTask={task} saveSlot={slot} resumed={save !== undefined} />;
 }
 
 export function ActTwoMatch({ tryout, promotion, story, two: saved, ...rest }: Omit<Props, "booking"> & ActTwoOuting) {

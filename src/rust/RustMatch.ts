@@ -11,6 +11,7 @@ import type { CompetitionContext } from "../competition/types";
 import { seatPlanOf } from "../network/seatPlan";
 import { DEATHBOWL_FORMAT } from "../game/variants/activeMatch";
 import { watchDiceFlight } from "../game/presentation/diceFlight";
+import type { Weather } from "../game/rules/weather";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import type { SeatedTeams } from "../game/seating";
 import type { GameType } from "../game/variants/gameTypes";
@@ -22,7 +23,7 @@ import { EventBus, type GameEventMap } from "../services/EventBus";
 import { ServiceContainer } from "../services/ServiceContainer";
 import { GameEventNames } from "../types/events";
 import type { DecisionRequest } from "../types/decisions";
-import { GamePhase, SubPhase } from "../types/GameState";
+import { GamePhase, type GameState, SubPhase } from "../types/GameState";
 import { ContainerBus } from "./ContainerBus";
 import { Formations } from "./formations";
 import type { HostEventBus } from "./HostEventBus";
@@ -34,6 +35,10 @@ export interface RustMatchStart {
   teams: SeatedTeams;
   save?: MatchSave | undefined;
   seed?: number | undefined;
+  startingScore?: Readonly<Record<string, number>> | undefined;
+  forecast?: Weather | undefined;
+  keepsFullTime?: boolean;
+  scriptedState?: GameState | undefined;
   progressionEnabled?: boolean | undefined;
   competitionContext?: CompetitionContext | undefined;
   gameType?: GameType | undefined;
@@ -56,6 +61,8 @@ function newMatch(start: RustMatchStart, seed: number): string {
     teams,
     seed,
     ...(teams.length === 4 ? DEATHBOWL_FORMAT : format),
+    startingScore: start.startingScore,
+    forecast: start.forecast,
     startingPhase: GamePhase.SETUP,
     startingSubPhase: SubPhase.INTRO,
     paysWinnings: fixturePaysWinnings(fixture),
@@ -99,7 +106,7 @@ export class RustMatch {
     this.opening = openingOf(start, this.seed);
     this.host = hosts[this.opening.kind](this.opening.text, newSeed());
     const first = readFirstChanges(this.host.changes() ?? "{}");
-    this.mirror = new Mirror({ teams: start.teams, first, eventBus: new EventBus() });
+    this.mirror = new Mirror({ teams: start.teams, first, eventBus: new EventBus(), state: start.scriptedState });
     this.service = new RustGameService({
       host: this.host,
       mirror: this.mirror,

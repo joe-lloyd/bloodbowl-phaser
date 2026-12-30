@@ -3,6 +3,10 @@ import type { Result } from "../../boundary/career";
 import { LocalStorageMatchSaveRepository } from "../../game/persistence/MatchSaveRepository";
 import { createComputerMatch } from "../../network/ComputerMatch";
 import { setActiveOnlineMatch } from "../../network/OnlineMatch";
+import { usesRustEngine } from "../../rust/engineSwitch";
+import { HostEventBus } from "../../rust/HostEventBus";
+import { RustGamePage } from "../../rust/RustGamePage";
+import { scriptedMatch } from "../../rust/scriptedMatch";
 import { EventBus } from "../../services/EventBus";
 import { scopeEventBus } from "../../services/scopedEventBus";
 import { coachFor } from "../../simulation/ai/difficulty";
@@ -20,15 +24,9 @@ interface Props {
   complete: (result: Result) => void;
 }
 
-export function Fixture({ drive, complete, task }: Props) {
-  const [eventBus] = useState(() => new EventBus());
-  const [ready, setReady] = useState(false);
+function useResult({ drive, complete, task }: Props, eventBus: EventBus) {
   useEffect(() => {
     const { teams, opening } = drive;
-    const match = createComputerMatch({
-      eventBus, teams, opening, humanTeamId: teams[0].id, coach: coachFor("standard"),
-    });
-    setActiveOnlineMatch(match);
     const events = scopeEventBus(eventBus);
     let passed = false;
     function done(goal?: { teamId: string; scorerId?: string }) {
@@ -47,16 +45,45 @@ export function Fixture({ drive, complete, task }: Props) {
       if (phase !== GamePhase.HALFTIME && phase !== GamePhase.GAME_OVER) return;
       done();
     });
+    return () => { events.dispose(); };
+  }, [eventBus, drive, complete, task]);
+}
+
+function RustFixture(props: Props) {
+  const { drive, task } = props;
+  const [eventBus] = useState(() => new HostEventBus());
+  const [opening] = useState(() => scriptedMatch(drive.teams, drive.opening));
+  useResult(props, eventBus);
+  return <>
+    <PitchCall bus={eventBus} drive={drive} />
+    <RustGamePage hostBus={eventBus} opening={opening} driveTask={task} saveSlot={isolated} />
+  </>;
+}
+
+function PhaserFixture(props: Props) {
+  const { drive, task } = props;
+  const [eventBus] = useState(() => new EventBus());
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const { teams, opening } = drive;
+    const match = createComputerMatch({
+      eventBus, teams, opening, humanTeamId: teams[0].id, coach: coachFor("standard"),
+    });
+    setActiveOnlineMatch(match);
     queueMicrotask(() => { setReady(true); });
     return () => {
-      events.dispose();
       match.close();
       setActiveOnlineMatch(null);
     };
-  }, [eventBus, drive, complete, task]);
+  }, [eventBus, drive]);
+  useResult(props, eventBus);
   if (!ready) return null;
   return <>
     <PitchCall bus={eventBus} drive={drive} />
     <GamePage eventBus={eventBus} teams={drive.teams} driveTask={task} resumed saveSlot={isolated} />
   </>;
+}
+
+export function Fixture(props: Props) {
+  return usesRustEngine() ? <RustFixture {...props} /> : <PhaserFixture {...props} />;
 }

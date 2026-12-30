@@ -12,9 +12,12 @@ import { appSound } from "../ui/sound/SoundManager";
 import { SoundSuite } from "../ui/sound/SoundSuite";
 import { HostEventBus } from "./HostEventBus";
 import { matchStart } from "./matchStart";
+import type { RustMatchStart } from "./RustMatch";
 import { useRustMatch } from "./useRustMatch";
 
 interface RustGamePageProps {
+  opening?: RustMatchStart;
+  hostBus?: HostEventBus;
   opponents?: "computer" | "deathbowl" | undefined;
   teams?: SeatedTeams | undefined;
   progressionEnabled?: boolean | undefined;
@@ -39,8 +42,8 @@ function useSound(eventBus: HostEventBus): void {
 export function RustGamePage(props: RustGamePageProps) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [eventBus] = useState(() => new HostEventBus());
-  const [start] = useState(() => matchStart(props, location.state));
+  const [eventBus] = useState(() => props.hostBus ?? new HostEventBus());
+  const [start] = useState(() => props.opening ?? matchStart(props, location.state));
 
   useEffect(() => linkBoard(eventBus), [eventBus]);
   useSound(eventBus);
