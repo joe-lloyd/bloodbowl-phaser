@@ -36,6 +36,8 @@ pub struct Board {
     pub camera: Rc<CameraController>,
     pub pitch: Rc<Pitch>,
     pub freeze: Rc<Freeze>,
+    pub players: Rc<Players>,
+    pub ball: Rc<Ball>,
 }
 
 impl Board {
@@ -70,8 +72,8 @@ impl Board {
             Scene {
                 camera: Rc::clone(&camera),
                 grounds,
-                players,
-                ball,
+                players: Rc::clone(&players),
+                ball: Rc::clone(&ball),
                 interaction,
             },
         );
@@ -81,6 +83,8 @@ impl Board {
             camera,
             pitch,
             freeze,
+            players,
+            ball,
         }
     }
 }

@@ -26,6 +26,8 @@ interface ServiceContainerOptions {
   teams: SeatedTeams;
   initialState?: GameState;
   seed?: number;
+  existingGame?: GameService;
+  browserBus?: IEventBus;
   gameServiceFactory?: (inner: GameService) => IGameService;
   progressionEnabled?: boolean;
   rngState?: RNGState;
@@ -66,7 +68,7 @@ export class ServiceContainer {
     );
     if (matchStatsState) this.matchStats.restoreState(matchStatsState);
 
-    const gameService = new GameService({
+    const gameService = options.existingGame ?? new GameService({
       eventBus: this.eventBus, teams, rngService: this.rngService,
       blockResolutionService: this.blockResolutionService,
       ...(initialState !== undefined && { initialState }),
@@ -88,7 +90,7 @@ export class ServiceContainer {
     this.instance = instance;
 
     installBrowserTestBridge({
-      eventBus: instance.eventBus,
+      eventBus: options.browserBus ?? instance.eventBus,
       gameService: instance.engineGameService,
       rng: instance.rngService,
       teams,

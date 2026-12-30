@@ -74,6 +74,12 @@ impl Ball {
     }
 
     #[must_use]
+    pub fn pose(&self) -> Option<(Point, f64)> {
+        let ball = self.sprite()?;
+        ball.is_active().then(|| (ball.position(), ball.height()))
+    }
+
+    #[must_use]
     pub fn node(&self) -> Option<Node> {
         self.sprite().map(|sprite| sprite.node())
     }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadRustModule } from "../boundary/rustHost";
+import { drawsFor } from "../game/presentation/screenSettled";
 import { keepScreenAwake } from "../boundary/screenWake";
 import { startMatchDiceLog } from "../game/persistence/diceLogStore";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
@@ -44,11 +45,13 @@ function startLogs(match: RustMatch, eventBus: HostEventBus, start: Start) {
 }
 
 function showOn(box: HTMLElement, match: RustMatch): () => void {
-  const canvas = document.createElement("canvas");
+  const canvas = match.start.lab?.canvas ?? document.createElement("canvas");
   box.append(canvas);
   match.host.attach(canvas);
+  const drawn = drawsFor(match.eventBus, () => match.host.boardDrawn());
   const awake = keepScreenAwake();
   return () => {
+    drawn();
     awake.dispose();
     canvas.remove();
   };
@@ -66,7 +69,8 @@ function seatComputer(match: RustMatch, eventBus: HostEventBus, start: RustMatch
 
 function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void {
   const resumed = match.opening.kind === "resume";
-  Object.assign(globalThis, { __rustMatch: match });
+  const pageBus = globalThis.eventBus;
+  Object.assign(globalThis, { __rustMatch: match, eventBus });
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
   const leaveComputer = seatComputer(match, eventBus, start);
@@ -84,7 +88,9 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
     stop();
     leave?.();
     if (start.viewer?.company !== "online") match.close();
-    Object.assign(globalThis, { __rustMatch: undefined });
+    if (start.lab) match.host.free();
+    if (globalThis.__rustMatch === match)
+      Object.assign(globalThis, { __rustMatch: undefined, eventBus: pageBus });
   };
 }
 

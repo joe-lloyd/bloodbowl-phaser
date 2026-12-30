@@ -325,6 +325,10 @@ impl Show {
         self.0.frames.borrow_mut().push(Rc::new(call));
     }
 
+    pub fn board_drawn(&self) -> Drawing {
+        self.0.drawn()
+    }
+
     pub fn draws(&self, call: impl Fn() -> Drawing + 'static) {
         self.0.draws.borrow_mut().push(Rc::new(call));
     }

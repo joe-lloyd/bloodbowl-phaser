@@ -19,6 +19,13 @@ export interface RustHost {
   execute(command: string): string;
   rehearseKickoff(rehearsal: string): string;
   cameraState(): Float64Array;
+  pitchSpeed(): number;
+  setStopDuration(ms: number): void;
+  framePlay(ends: Int32Array): void;
+  previewBlock(attacker: string, defender: string): void;
+  playerPose(id: string): Float64Array;
+  ballPose(): Float64Array;
+  padSquare(): Int32Array;
   pitchLayers(): string[];
   dugoutToCanvas(seat: number): Float64Array;
   beginMatch(): string;
@@ -38,6 +45,7 @@ export interface RustHost {
   isSuspended(): boolean;
   isAtRest(): boolean;
   isCaughtUp(): boolean;
+  boardDrawn(): Promise<void>;
   caughtUp(): Promise<void>;
   settled(spritesHeld: boolean): Promise<void>;
   visibleHighlights(): Int32Array;
@@ -48,6 +56,7 @@ export interface RustHost {
 }
 
 export interface RustHosts {
+  worldSquare(x: number, y: number): Float64Array;
   throwTray(sides: Uint8Array, seed: number): Float64Array | undefined;
   fresh(options: string, seed: number): RustHost;
   resume(save: string, seed: number): RustHost;
@@ -55,6 +64,7 @@ export interface RustHosts {
 }
 
 export interface RustRival {
+  free(): void;
   follow(deed: string): void;
   resync(state: string): void;
   checksum(): string;

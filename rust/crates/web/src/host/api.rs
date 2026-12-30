@@ -1,3 +1,5 @@
+mod projection;
+
 use std::{
     cell::{Cell, OnceCell, RefCell},
     rc::Rc,
@@ -11,13 +13,11 @@ use domain::{
     ids::{PlayerId, TeamId},
     json::{Json, Record},
     legal::{legal_actions, legal_actions_for},
-    square::Square,
     wire::Wire as _,
 };
 use js_sys::{Function, Promise};
 use pitch::{
     freeze::Dice,
-    iso::grid_to_pixel,
     playback::{Pace, Sprites},
     show::{Company, Outcome, Setting, Show, Viewer},
     stage::{Size, Stage},
@@ -226,54 +226,6 @@ impl Host {
             .collect()
     }
 
-    #[wasm_bindgen(js_name = cameraState)]
-    #[must_use]
-    pub fn camera_state(&self) -> Vec<f64> {
-        let camera = self.show.stage().camera();
-        let centre = camera.midpoint();
-        Vec::from([
-            camera.zoom(),
-            centre.x,
-            centre.y,
-            f64::from(u8::from(camera.is_panning())),
-            f64::from(u8::from(camera.is_zooming())),
-        ])
-    }
-
-    #[wasm_bindgen(js_name = pitchLayers)]
-    #[must_use]
-    pub fn pitch_layers(&self) -> Vec<String> {
-        self.window
-            .get()
-            .into_iter()
-            .flat_map(|window| window.board.pitch.layer_names())
-            .map(str::to_owned)
-            .collect()
-    }
-
-    #[wasm_bindgen(js_name = dugoutToCanvas)]
-    #[must_use]
-    pub fn dugout_to_canvas(&self, seat: usize) -> Vec<f64> {
-        let camera = self.show.stage().camera();
-        self.window
-            .get()
-            .into_iter()
-            .flat_map(|window| window.board.camera.dugout(seat))
-            .flat_map(|world| {
-                let point = camera.screen_point(*world);
-                [point.x, point.y]
-            })
-            .collect()
-    }
-
-    #[wasm_bindgen(js_name = squareToCanvas)]
-    #[must_use]
-    pub fn square_to_canvas(&self, x: i32, y: i32) -> Vec<f64> {
-        let world = grid_to_pixel(Square::of(x, y));
-        let at = self.show.stage().camera().screen_point(world);
-        Vec::from([at.x, at.y])
-    }
-
     pub fn send(&self, name: &str, data: Option<String>) -> Result<bool, JsValue> {
         let data = data.map_or(Ok(Json::Null), |data| read(&data))?;
         let names = self.show.live().names();
@@ -398,6 +350,11 @@ impl Host {
     #[must_use]
     pub fn is_caught_up(&self) -> bool {
         self.show.playback().is_caught_up()
+    }
+
+    #[wasm_bindgen(js_name = boardDrawn)]
+    pub fn board_drawn(&self) -> Promise {
+        promise(self.show.playback(), self.show.board_drawn())
     }
 
     #[wasm_bindgen(js_name = caughtUp)]

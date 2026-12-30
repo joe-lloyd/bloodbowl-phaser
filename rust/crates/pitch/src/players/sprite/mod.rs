@@ -196,6 +196,11 @@ impl PlayerSprite {
     }
 
     #[must_use]
+    pub fn is_swinging(&self) -> bool {
+        self.act.clip.get() == Clip::Block
+    }
+
+    #[must_use]
     pub fn position(&self) -> Point {
         self.stage().position(self.node)
     }

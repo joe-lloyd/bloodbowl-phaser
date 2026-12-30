@@ -74,6 +74,7 @@ interface Props {
 }
 
 export default function RustLab({ mode, panel }: Props) {
+  const [canvas] = useState(() => document.createElement("canvas"));
   const [{ bus, start, round }, show] = useState(() => ({
     bus: new HostEventBus(),
     start: mode === "playground" ? playground() : sandbox(scenarioFromUrl()),
@@ -93,5 +94,6 @@ export default function RustLab({ mode, panel }: Props) {
     bus.on(GameEventNames.UI_LoadScenario, load);
     return () => { bus.off(GameEventNames.UI_LoadScenario, load); };
   }, [bus, round, mode]);
-  return <RustGamePage key={round} opening={start} hostBus={bus} panel={panel} />;
+  const opening = { ...start, lab: { ...start.lab, canvas } };
+  return <RustGamePage key={round} opening={opening} hostBus={bus} panel={panel} />;
 }

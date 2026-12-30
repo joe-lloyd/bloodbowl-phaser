@@ -293,6 +293,10 @@ impl BallSprite {
         self.stage().destroy(self.node);
     }
 
+    pub(super) fn height(&self) -> f64 {
+        self.height.get()
+    }
+
     pub(super) fn set_height(&self, metres: f64) {
         self.height.set(metres.max(0.0));
         let stage = self.stage();

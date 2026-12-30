@@ -30,14 +30,15 @@ pub struct Freeze {
     show: Show,
     choices: RefCell<Vec<&'static str>>,
     dice: Cell<Dice>,
+    duration: Cell<f64>,
     stopping: RefCell<Option<(Task, Moment)>>,
     thaw: RefCell<Option<Task>>,
 }
 
-async fn slow_to_stop(show: Show, stopped: Moment) {
+async fn slow_to_stop(show: Show, stopped: Moment, duration: f64) {
     let (clock, stage) = (show.playback().clock(), show.stage());
     let is_sudden = show.device().has_reduced_motion || stage.speed() < 1.0;
-    let duration = if is_sudden { 0.0 } else { STOP_MS };
+    let duration = if is_sudden { 0.0 } else { duration };
     let start = clock.now();
     while clock.now() - start < duration {
         let share = (clock.now() - start) / duration;
@@ -55,12 +56,17 @@ impl Freeze {
             show: show.clone(),
             choices: RefCell::default(),
             dice: Cell::new(Dice::Landed),
+            duration: Cell::new(STOP_MS),
             stopping: RefCell::default(),
             thaw: RefCell::default(),
         });
         freeze.listen_to_questions();
         freeze.listen_to_blocks();
         freeze
+    }
+
+    pub fn set_stop_duration(&self, ms: f64) {
+        self.duration.set(ms);
     }
 
     fn listen_to_questions(self: &Rc<Self>) {
@@ -161,7 +167,7 @@ impl Freeze {
             return stopped.clone();
         }
         let stopped = Moment::new();
-        let work = slow_to_stop(self.show.clone(), stopped.clone());
+        let work = slow_to_stop(self.show.clone(), stopped.clone(), self.duration.get());
         let task = self.show.playback().spawn(work);
         self.stopping.replace(Some((task, stopped.clone())));
         stopped

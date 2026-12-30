@@ -87,6 +87,10 @@ export class RustGameService extends NetworkedGameService {
     return kick?.stage === "event" && subPhase === "RESOLVE_KICKOFF" && !kick.resolution;
   }
 
+  override previewBlock(attackerId: string, defenderId: string): void {
+    this.host.previewBlock(attackerId, defenderId);
+  }
+
   override isBlockAwaitingChoice(): boolean {
     return CHOSEN_ON_THE_PITCH.has(this.mirror.pending?.type ?? "");
   }

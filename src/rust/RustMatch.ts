@@ -36,6 +36,7 @@ import type { Scenario } from "../types/Scenario";
 
 export interface RustMatchStart {
   lab?: {
+    canvas?: HTMLCanvasElement;
     scenario?: Scenario | undefined;
     expectedOutcome?: string | undefined;
     rehearsal?: string;
@@ -138,7 +139,13 @@ export class RustMatch {
     this.formations = new Formations(eventBus, this.service);
     this.setViewer(start);
     this.host.onEvent(this.tell);
-    this.host.onRest(this.refresh);
+    this.host.onRest((changes) => {
+      const wasChoosing = this.mirror.pending?.type === "kickoff-event";
+      this.refresh(changes);
+      if (wasChoosing || this.mirror.pending?.type === "kickoff-event") {
+        this.eventBus.tell(GameEventNames.KickoffEventStepChanged, undefined);
+      }
+    });
     eventBus.connect(this.host, hosts.eventNames());
     this.stopWatchingDice = watchDiceFlight((flying) => this.host.diceFlight(flying));
   }
@@ -155,7 +162,8 @@ export class RustMatch {
     const container = ServiceContainer.initialize({
       eventBus: bus,
       teams: this.teams,
-      initialState: this.mirror.state,
+      existingGame: this.mirror.service,
+      browserBus: this.eventBus,
       seed: this.seed,
       progressionEnabled:
         start.save?.matchStats.progressionEnabled ?? start.progressionEnabled ?? false,
@@ -199,6 +207,7 @@ export class RustMatch {
     this.formations.dispose();
     this.eventBus.disconnect();
     this.host.destroy();
-    if (ServiceContainer.isInitialized()) ServiceContainer.reset();
+    if (ServiceContainer.isInitialized() && ServiceContainer.getInstance().gameService === this.service)
+      ServiceContainer.reset();
   }
 }
