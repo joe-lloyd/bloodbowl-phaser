@@ -189,6 +189,17 @@ impl Host {
         Event::NAMES.iter().map(ToString::to_string).collect()
     }
 
+    #[wasm_bindgen(js_name = visibleHighlights)]
+    #[must_use]
+    pub fn visible_highlights(&self) -> Vec<i32> {
+        self.window
+            .get()
+            .into_iter()
+            .flat_map(|window| window.board.pitch.visible_highlights())
+            .flat_map(|square| [square.column(), square.row()])
+            .collect()
+    }
+
     #[wasm_bindgen(js_name = squareToCanvas)]
     #[must_use]
     pub fn square_to_canvas(&self, x: i32, y: i32) -> Vec<f64> {

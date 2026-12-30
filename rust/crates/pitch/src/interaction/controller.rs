@@ -7,7 +7,9 @@ use domain::{
     game::Match,
     ids::PlayerId,
     kickoff::kick_record::kickoff_turn_of,
-    rules::{awaiting_declaration::awaiting_declaration, jump::RouteStep, pitch_squares::is_wall_square},
+    rules::{
+        awaiting_declaration::awaiting_declaration, jump::RouteStep, pitch_squares::is_wall_square,
+    },
     square::Square,
     state::{
         kick::KickoffPlay,
@@ -157,7 +159,17 @@ impl Interaction {
         is_within(square.column(), layout.cols) && is_within(square.row(), layout.rows)
     }
 
-    fn is_pushing(&self) -> bool {
+    pub(crate) fn pad_back(&self) {
+        if self.last_waypoint().is_some() || self.finish.get().is_some() {
+            self.show.tell(&Event::ClearMovePlan);
+        } else if self.mode.get().is_some() && !self.has_moved_in_action.get() {
+            self.show.tell(&Event::CancelAction);
+        } else {
+            self.deselect_player();
+        }
+    }
+
+    pub(crate) fn is_pushing(&self) -> bool {
         matches!(self.show.live().pending, Some(Pending::PushDirection(_)))
     }
 
@@ -247,7 +259,8 @@ impl Interaction {
 
     pub(super) fn on_square_hovered(&self, square: Square) {
         let player = self.board().player_at(square).map(|player| player.id);
-        self.show.tell(&player.map_or(Event::HidePlayerInfo, Event::ShowPlayerInfo));
+        self.show
+            .tell(&player.map_or(Event::HidePlayerInfo, Event::ShowPlayerInfo));
         self.preview_square(square);
     }
 

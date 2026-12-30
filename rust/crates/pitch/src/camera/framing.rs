@@ -51,6 +51,14 @@ fn first_of(points: &[Point]) -> &[Point] {
     points.get(..1).unwrap_or(points)
 }
 
+fn shot(track: &Track) -> Shot {
+    Shot {
+        points: track.points.clone(),
+        action: vec![track.anchor],
+        anchor: track.anchor,
+    }
+}
+
 impl CameraController {
     pub fn focus_square(&self, square: Square, duration: f64) {
         self.focus_squares(&[square], duration);
@@ -102,36 +110,42 @@ impl CameraController {
     }
 
     fn track_points(&self, track: Track) {
-        let Track {
-            points,
-            duration,
-            anchor,
-        } = track;
         let (manner, held) = (self.manner(), self.held_centre());
         self.cancel_camera_work(Work::AllButThePan);
         let area = self.clear_area_now();
-        let shot = Shot {
-            points: points.clone(),
-            action: vec![anchor],
-            anchor,
-        };
+        let shot = shot(&track);
         if manner == Some(Manner::Nudge) && !self.is_phone() {
-            let required = points;
-            return self.nudge(
-                shot,
-                &Nudge {
-                    required,
-                    area,
-                    held,
-                    duration,
-                },
-            );
+            return self.nudge_track(track, (area, held, shot));
         }
+        self.frame_track(&track, (manner, held, area, shot));
+    }
+
+    fn nudge_track(&self, track: Track, (area, held, shot): (ScreenRect, Point, Shot)) {
+        self.nudge(
+            shot,
+            &Nudge {
+                required: track.points,
+                area,
+                held,
+                duration: track.duration,
+            },
+        );
+    }
+
+    fn frame_track(
+        &self,
+        track: &Track,
+        (manner, held, area, shot): (Option<Manner>, Point, ScreenRect, Shot),
+    ) {
         let current = self.lens.zoom();
-        let wanted = point_box(&points);
+        let wanted = point_box(&track.points);
         let zoom = self.action_zoom(&wanted, &area).unwrap_or(current);
-        let aim = self.glass(area, zoom).aim(&points, anchor);
-        let required = if aim.fits { &points } else { first_of(&points) };
+        let aim = self.glass(area, zoom).aim(&track.points, track.anchor);
+        let required = if aim.fits {
+            &track.points
+        } else {
+            first_of(&track.points)
+        };
         let centre = aim.centre;
         let stay = Stay {
             required,
@@ -140,7 +154,7 @@ impl CameraController {
         };
         let stays = manner.is_some() && is_same(zoom, current) && self.may_stay(&stay, area);
         if !stays {
-            self.glide(Framing { centre, zoom }, duration);
+            self.glide(Framing { centre, zoom }, track.duration);
         }
         self.view.replace(View::Framed(Framed {
             shot,
@@ -150,7 +164,7 @@ impl CameraController {
             zoom,
         }));
         if !stays {
-            self.publish_state(CameraState::Active, duration);
+            self.publish_state(CameraState::Active, track.duration);
         }
     }
 

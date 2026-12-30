@@ -16,6 +16,8 @@ pub mod interaction;
 pub mod iso;
 pub mod match_camera;
 pub mod maths;
+mod opponent;
+mod pad;
 pub mod phases;
 pub mod playback;
 pub mod players;

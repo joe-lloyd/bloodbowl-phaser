@@ -18,6 +18,7 @@ pub use boxes::{Boxes, Leaving, TakeOff};
 pub use cast::Cast;
 pub use hit_area::{NO_HIT_AREA, PLAYER_HIT_AREA, SQUARE_HIT_AREA};
 pub use markers::tile_outline;
+pub(crate) use placement::drop_command;
 pub use placement::placing_team;
 pub use sprite::{DugoutPose, PLAYER_DEPTH, PlayerSprite, Stance, Start};
 pub use squad::Players;

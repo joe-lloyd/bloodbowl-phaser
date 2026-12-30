@@ -2,6 +2,7 @@ use alloc::{format, rc::Rc, vec::Vec};
 use core::cell::{Cell, RefCell};
 
 use domain::events::{Event, LoadProgress, PitchReady};
+use domain::ids::TeamId;
 use domain::json::Json;
 
 use super::{
@@ -18,7 +19,8 @@ use crate::{
     iso::grid_point_to_pixel,
     show::{Show, on},
     stage::{
-        Ease, Filter, FrameInfo, Node, Page, Point, Prop, Rect, Size, TextureInfo, Tween,
+        Ease, Filter, FrameInfo, Node, Page, Point, Prop, Rect, Size, Stage, TextureId,
+        TextureInfo, Tween,
     },
     tasks::Task,
 };
@@ -103,8 +105,19 @@ impl Scenery {
 
     #[must_use]
     pub fn is_crew(&self, node: Node) -> bool {
-        let mut sidelines = self.sidelines.iter();
-        sidelines.any(|sideline| sideline.crew.contains(&node))
+        self.crew_info(node).is_some()
+    }
+
+    pub(crate) fn crew_info(&self, node: Node) -> Option<&Json> {
+        let mut staff = self.sidelines.iter().flat_map(|side| &side.crew);
+        staff
+            .find(|(figure, _)| *figure == node)
+            .map(|(_, data)| data)
+    }
+
+    pub(crate) fn crew_of(&self, team: TeamId) -> impl Iterator<Item = Node> {
+        let sides = self.sidelines.iter().filter(move |side| side.team == team);
+        sides.flat_map(|side| side.crew.iter().map(|(node, _)| *node))
     }
 
     #[must_use]
@@ -142,21 +155,34 @@ impl Scenery {
         let (Ok(page), false) = (sheet, self.extras.is_empty()) else {
             return;
         };
+        self.animate_extras(page);
+    }
+
+    fn animate_extras(self: &Rc<Self>, page: Page) {
         let stage = self.show.stage();
         let texture = stage.add_texture("venue:crowd", sheet_info(page));
-        let place = |extra: &Extra| {
-            let image = stage.sprite(stage.world(), texture, &format!("{}", extra.frame(0)));
-            stage.set_origin(image, 0.5, 0.88);
-            stage.set_position(image, extra.at.x, extra.at.y);
-            stage.set_scale(image, extra.scale);
-            stage.set_depth(image, CROWD_DEPTH);
-            if extra.act == Act::Water {
-                stage.set_alpha(image, WATER_ALPHA);
-            }
-            image
-        };
-        let images: Vec<Node> = self.extras.iter().map(place).collect();
-        let (this, mut tick) = (Rc::clone(&self), 0);
+        let images: Vec<Node> = self
+            .extras
+            .iter()
+            .map(|extra| Self::place_extra(stage, texture, extra))
+            .collect();
+        self.animate_frames(stage, images);
+    }
+
+    fn place_extra(stage: &Stage, texture: TextureId, extra: &Extra) -> Node {
+        let image = stage.sprite(stage.world(), texture, &format!("{}", extra.frame(0)));
+        stage.set_origin(image, 0.5, 0.88);
+        stage.set_position(image, extra.at.x, extra.at.y);
+        stage.set_scale(image, extra.scale);
+        stage.set_depth(image, CROWD_DEPTH);
+        if extra.act == Act::Water {
+            stage.set_alpha(image, WATER_ALPHA);
+        }
+        image
+    }
+
+    fn animate_frames(self: &Rc<Self>, stage: &Stage, images: Vec<Node>) {
+        let (this, mut tick) = (Rc::clone(self), 0);
         stage.every(TICK_MS, move || {
             tick += 1;
             for (image, extra) in images.iter().zip(&this.extras) {

@@ -10,7 +10,7 @@ use crate::{
     camera::CameraController,
     players::Players,
     show::{Show, on},
-    stage::{Ease, Font, Node, Paint, Point, Prop, Shadow, Stroke, TextStyle, Tween},
+    stage::{Ease, Font, Node, Paint, Point, Prop, Shadow, Stage, Stroke, TextStyle, Tween},
 };
 
 const DEPTH: f64 = 20_000.0;
@@ -113,7 +113,11 @@ fn step(text: Node, goals: &[(Prop, f64)], (ms, ease): (f64, Ease)) -> Tween {
 fn steady(text: Node, motion: Motion) -> Vec<Tween> {
     vec![
         step(text, &[(Prop::Alpha, 1.0)], (APPEAR_MS, Ease::Linear)),
-        step(text, &[(Prop::Alpha, 1.0)], (motion.hold_ms(), Ease::Linear)),
+        step(
+            text,
+            &[(Prop::Alpha, 1.0)],
+            (motion.hold_ms(), Ease::Linear),
+        ),
         step(text, &[(Prop::Alpha, 0.0)], (FADE_MS, Ease::Linear)),
     ]
 }
@@ -128,11 +132,7 @@ fn lively(text: Node, motion: Motion) -> Vec<Tween> {
             (steps, 0.0, 10.0)
         }
         Motion::Punch => {
-            let hit = [
-                (Prop::Alpha, 1.0),
-                (Prop::Scale, 1.1),
-                (Prop::Angle, -2.0),
-            ];
+            let hit = [(Prop::Alpha, 1.0), (Prop::Scale, 1.1), (Prop::Angle, -2.0)];
             let settle = [(Prop::Scale, 1.0), (Prop::Angle, 0.0)];
             let steps = vec![
                 step(text, &hit, (130.0, Ease::CubicOut)),
@@ -149,6 +149,24 @@ fn lively(text: Node, motion: Motion) -> Vec<Tween> {
     let leave = [(Prop::Alpha, 0.0), (Prop::Y, end)];
     steps.push(step(text, &leave, (FADE_MS, Ease::QuadIn)));
     steps
+}
+
+fn holder(stage: &Stage, placement: &Placement) -> Node {
+    let holder = stage.container(stage.world());
+    stage.set_position(holder, placement.at.x, placement.at.y);
+    stage.set_scale(holder, placement.scale);
+    stage.set_depth(holder, DEPTH);
+    holder
+}
+
+fn callout_text(
+    stage: &Stage,
+    (holder, skill, motion, placement): (Node, &str, Motion, &Placement),
+) -> Node {
+    let text = stage.text(holder, skill, &letters(motion, placement.scale));
+    stage.set_origin(text, 0.5, placement.origin);
+    stage.set_alpha(text, 0.0);
+    text
 }
 
 impl Callouts {
@@ -212,29 +230,27 @@ impl Callouts {
         };
         self.stack(player, 1);
         let (stage, placement) = (self.show.stage(), place(&spot));
-        let holder = stage.container(stage.world());
-        stage.set_position(holder, placement.at.x, placement.at.y);
-        stage.set_scale(holder, placement.scale);
-        stage.set_depth(holder, DEPTH);
-        let text = stage.text(holder, skill, &letters(motion, placement.scale));
-        stage.set_origin(text, 0.5, placement.origin);
-        stage.set_alpha(text, 0.0);
-        let steps = if self.show.device().has_reduced_motion {
-            steady(text, motion)
-        } else {
-            match motion {
-                Motion::Drop => stage.set_y(text, -24.0),
-                Motion::Punch => {
-                    stage.set_scale(text, 0.62);
-                    stage.set_angle(text, -6.0);
-                }
-            }
-            lively(text, motion)
-        };
+        let holder = holder(stage, &placement);
+        let text = callout_text(stage, (holder, skill, motion, &placement));
+        let steps = self.steps((stage, text, motion));
         let ended = stage.chain(steps).await;
         if ended.is_ok() {
             stage.destroy(holder);
         }
         self.stack(player, -1);
+    }
+
+    fn steps(&self, (stage, text, motion): (&Stage, Node, Motion)) -> Vec<Tween> {
+        if self.show.device().has_reduced_motion {
+            return steady(text, motion);
+        }
+        match motion {
+            Motion::Drop => stage.set_y(text, -24.0),
+            Motion::Punch => {
+                stage.set_scale(text, 0.62);
+                stage.set_angle(text, -6.0);
+            }
+        }
+        lively(text, motion)
     }
 }

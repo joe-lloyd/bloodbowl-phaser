@@ -4,12 +4,12 @@ use domain::{game::Match, state::words::Phase};
 
 use crate::{
     art::Art,
+    ball::Ball,
     board_input::Table,
     callouts::Callouts,
     camera::CameraController,
     dugouts::Dugouts,
     freeze::Freeze,
-    ball::Ball,
     ground::{Pitch, Scenery},
     interaction::Interaction,
     match_camera::{MatchCamera, Scene},
@@ -34,6 +34,7 @@ async fn open(show: Show, scenery: Rc<Scenery>, camera: Rc<CameraController>) {
 
 pub struct Board {
     pub camera: Rc<CameraController>,
+    pub pitch: Rc<Pitch>,
     pub freeze: Rc<Freeze>,
 }
 
@@ -52,11 +53,13 @@ impl Board {
         let table = Table {
             show: show.clone(),
             scenery: Rc::clone(&scenery),
-            pitch,
+            pitch: Rc::clone(&pitch),
             players: Rc::clone(&players),
             camera: Rc::clone(&camera),
             interaction: Rc::clone(&interaction),
         };
+        crate::opponent::listen(&table);
+        crate::pad::install(&table);
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
@@ -72,7 +75,12 @@ impl Board {
                 interaction,
             },
         );
-        show.stage().spawn(open(show.clone(), scenery, Rc::clone(&camera)));
-        Self { camera, freeze }
+        show.stage()
+            .spawn(open(show.clone(), scenery, Rc::clone(&camera)));
+        Self {
+            camera,
+            pitch,
+            freeze,
+        }
     }
 }

@@ -3,7 +3,6 @@ use alloc::rc::Rc;
 use domain::{
     commands::{Command, PlacePlayer, RemovePlayer},
     events::Event,
-    game::Match,
     ids::{PlayerId, TeamId},
     square::Square,
     state::words::{Phase, SubPhase},
@@ -125,30 +124,38 @@ impl Placement {
     }
 
     fn drop_player(&self, sprite: &PlayerSprite) {
-        let game = self.show.seen();
         let player = sprite.id();
         let square = self.players.pitch.world_to_grid(sprite.position());
-        let from = game.find(player).and_then(|player| player.at);
-        let command = self.drop_command(&game, (player, square, from));
-        let outcome = command
-            .filter(|_| from != Some(square))
+        let outcome = drop_command(&self.show, player, Some(square))
             .map(|command| self.show.command(&command));
         if !matches!(outcome, Some(Outcome::Done | Outcome::Later)) {
             self.players.refresh_dugouts();
         }
     }
+}
 
-    fn drop_command(
-        &self,
-        game: &Match,
-        (player, square, from): (PlayerId, Square, Option<Square>),
-    ) -> Option<Command> {
-        let (x, y) = (square.column(), square.row());
-        let team = placing_team(&self.show)?;
-        let frame = game.frame(team).ok()?;
-        if is_in_setup_zone(&game.format, square, frame) {
-            return Some(Command::PlacePlayer(PlacePlayer { player, x, y }));
-        }
-        from.map(|_| Command::RemovePlayer(RemovePlayer { player }))
+pub(crate) fn drop_command(
+    show: &Show,
+    player: PlayerId,
+    target: Option<Square>,
+) -> Option<Command> {
+    let game = show.seen();
+    let team = placing_team(show)?;
+    let member = game.find(player)?;
+    if member.team != team || member.at == target {
+        return None;
     }
+    let frame = game.frame(team).ok()?;
+    if let Some(square) = target
+        && is_in_setup_zone(&game.format, square, frame)
+    {
+        return Some(Command::PlacePlayer(PlacePlayer {
+            player,
+            x: square.column(),
+            y: square.row(),
+        }));
+    }
+    member
+        .at
+        .map(|_| Command::RemovePlayer(RemovePlayer { player }))
 }

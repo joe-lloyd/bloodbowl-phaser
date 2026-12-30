@@ -1,12 +1,7 @@
 use alloc::{format, vec, vec::Vec};
 
-use domain::{
-    events::RouteRollKind,
-    rules::jump::RouteStep,
-    square::Square,
-};
+use domain::{events::RouteRollKind, rules::jump::RouteStep, square::Square};
 
-use crate::iso::{TILE_HEIGHT, grid_to_pixel};
 use super::{
     arcs::{Dashes, JumpArc, between, toward},
     diamond::diamond,
@@ -14,7 +9,8 @@ use super::{
     pitch::Pitch,
     roll_tag::{Hangs, RollTag, TagPart, draw_roll_tag},
 };
-use crate::stage::{Paint, Pen, Point, Stroke};
+use crate::iso::{TILE_HEIGHT, grid_to_pixel};
+use crate::stage::{Node, Paint, Pen, Point, Stroke};
 
 const WHITE: u32 = 0x00ff_ffff;
 const RUSH_LINE: u32 = 0x00ff_ff00;
@@ -45,6 +41,10 @@ pub struct JumpFan {
     pub hovered: Option<Square>,
 }
 
+fn is_picked(picked: Option<&JumpLanding>, landing: &JumpLanding) -> bool {
+    picked.is_some_and(|picked| picked.square == landing.square)
+}
+
 const fn letter(kind: RouteRollKind) -> char {
     match kind {
         RouteRollKind::Dodge => 'D',
@@ -61,7 +61,10 @@ const fn dot_color(roll: Option<RouteRollKind>) -> u32 {
         Some(RouteRollKind::Rush) => RUSH_DOT,
         Some(RouteRollKind::Dodge) => DODGE_DOT,
         Some(
-            RouteRollKind::Jump | RouteRollKind::Barricade | RouteRollKind::Pickup | RouteRollKind::SecureBall,
+            RouteRollKind::Jump
+            | RouteRollKind::Barricade
+            | RouteRollKind::Pickup
+            | RouteRollKind::SecureBall,
         )
         | None => WHITE,
     }
@@ -138,12 +141,7 @@ impl Pitch {
         self.tag(Point::new(at.x, at.y + TAG_DROP), &tag);
     }
 
-    pub fn draw_movement_path(
-        &self,
-        path: &[RouteStep],
-        rolls: &[RouteRoll],
-        movement_left: i32,
-    ) {
+    pub fn draw_movement_path(&self, path: &[RouteStep], rolls: &[RouteRoll], movement_left: i32) {
         self.clear_path();
         if path.is_empty() {
             return;
@@ -155,7 +153,9 @@ impl Pitch {
         for step in path {
             self.movement_dot(step.square, rolls);
         }
-        let dodges = rolls.iter().filter(|roll| roll.kind == RouteRollKind::Dodge);
+        let dodges = rolls
+            .iter()
+            .filter(|roll| roll.kind == RouteRollKind::Dodge);
         self.draw_dodge_risks(dodges.map(|roll| roll.square));
     }
 
@@ -179,16 +179,28 @@ impl Pitch {
             .landings
             .iter()
             .find(|landing| Some(landing.square) == fan.hovered);
-        let is_picked = |landing: &JumpLanding| {
-            picked.is_some_and(|picked| picked.square == landing.square)
-        };
+        let quiet = self.mark_jump_landings(fan, picked);
+        self.draw_jump_arcs(fan, (picked, quiet));
+        self.march_picked_jump(fan, picked);
+        self.tag_jump_rolls(fan, picked);
+    }
+
+    fn mark_jump_landings(&self, fan: &JumpFan, picked: Option<&JumpLanding>) -> Node {
         let quiet = self.stage().graphics(self.readout());
         self.layers().add(Layer::PathLine, quiet);
         for landing in &fan.landings {
-            let alpha = if is_picked(landing) { 0.28 } else { 0.1 };
+            let alpha = if is_picked(picked, landing) {
+                0.28
+            } else {
+                0.1
+            };
             let fill = Paint::new(WHITE, alpha);
             self.mark(Layer::PathDot, landing.square, (0.1, fill));
         }
+        quiet
+    }
+
+    fn draw_jump_arcs(&self, fan: &JumpFan, (picked, quiet): (Option<&JumpLanding>, Node)) {
         let alpha = if picked.is_some() { 0.3 } else { 0.85 };
         let dashes = Dashes {
             color: WHITE,
@@ -196,16 +208,22 @@ impl Pitch {
             alpha,
         };
         self.stage().draw(quiet, |pen| {
-            for landing in fan.landings.iter().filter(|landing| !is_picked(landing)) {
+            for landing in fan
+                .landings
+                .iter()
+                .filter(|landing| !is_picked(picked, landing))
+            {
                 JumpArc::new(fan.from, landing.square).stroke(pen, dashes);
             }
         });
+    }
+
+    fn march_picked_jump(&self, fan: &JumpFan, picked: Option<&JumpLanding>) {
         if let Some(picked) = picked {
             let march = self.stage().graphics(self.readout());
             self.layers().add(Layer::PathLine, march);
             JumpArc::new(fan.from, picked.square).march(self.show(), march);
         }
-        self.tag_jump_rolls(fan, picked);
     }
 
     fn tag_jump_rolls(&self, fan: &JumpFan, picked: Option<&JumpLanding>) {
