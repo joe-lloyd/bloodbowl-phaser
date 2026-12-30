@@ -7,17 +7,48 @@ use domain::{
 };
 
 use crate::{
-    cells::Key,
+    cells::{Key, Rows},
     chance::{CERTAIN, IMPOSSIBLE, Outcome, Rerolls, RollKind, RollTarget, chain_outcome, d6},
     desk::Ground,
     route_rules::{Dodging, MAX_STEPS, SquareRules, clear_at},
     zones::{Leaving, Zones},
 };
 
+const ON_WAVE: u16 = 1 << 15;
+const WAVE_SHIFT: u32 = 10;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct NodeId(u16);
+
+#[derive(Clone, Copy)]
+pub(crate) struct OnWave {
+    pub(crate) level: u16,
+    pub(crate) cell: Key,
+}
+
+impl NodeId {
+    pub(crate) fn single(place: usize) -> Self {
+        Self(u16::try_from(place).unwrap_or(0))
+    }
+
+    pub(crate) const fn on_wave(OnWave { level, cell }: OnWave) -> Self {
+        Self(ON_WAVE | level.wrapping_shl(WAVE_SHIFT) | cell.bits())
+    }
+
+    pub(crate) fn wave(self) -> Option<OnWave> {
+        let level = (self.0 & !ON_WAVE).wrapping_shr(WAVE_SHIFT);
+        (self.0 & ON_WAVE != 0).then(|| OnWave { level, cell: Key::from_bits(self.0) })
+    }
+
+    pub(crate) fn place(self) -> usize {
+        usize::from(self.0)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct Node {
     pub(crate) cell: Key,
-    pub(crate) from: u16,
+    pub(crate) from: NodeId,
     pub(crate) has_jumped: bool,
 }
 
@@ -26,6 +57,7 @@ pub(crate) struct Walk {
     pub(crate) zones: Rc<Zones>,
     pub(crate) ground: Rc<Ground>,
     pub(crate) nodes: Vec<Node>,
+    pub(crate) waves: Vec<Rows>,
     pub(crate) start: Key,
     pub(crate) normal: i32,
     pub(crate) rolls: RefCell<Vec<RollTarget>>,
@@ -122,10 +154,21 @@ impl Walk {
         self.ground.fenced.has(from) && barricade_between(&self.ground.format, from.square(), to.square())
     }
 
-    fn trail(&self, node: u16) -> Trail {
+    pub(crate) fn node(&self, id: NodeId) -> Option<Node> {
+        let Some(OnWave { level, cell }) = id.wave() else {
+            return self.nodes.get(id.place()).copied();
+        };
+        let before = level.checked_sub(1)?;
+        let last = self.waves.get(usize::from(before))?;
+        let is_open = |from: &Key| self.zones.marks.at(*from) == 0 && !self.crosses(*from, cell);
+        let from = NodeId::on_wave(OnWave { level: before, cell: last.near(cell).find(is_open)? });
+        Some(Node { cell, from, has_jumped: false })
+    }
+
+    fn trail(&self, node: NodeId) -> Trail {
         let mut trail = Trail { cells: [Key::default(); LONGEST], first: LONGEST };
         let mut place = node;
-        while let Some(node) = self.nodes.get(usize::from(place)).filter(|_| place != 0 && trail.first > 0) {
+        while let Some(node) = self.node(place).filter(|_| trail.first > 0) {
             trail.first -= 1;
             if let Some(cell) = trail.cells.get_mut(trail.first) {
                 *cell = node.cell;
@@ -135,7 +178,7 @@ impl Walk {
         trail
     }
 
-    fn rolls_to(&self, node: u16, rolls: &mut Vec<RollTarget>) {
+    fn rolls_to(&self, node: NodeId, rolls: &mut Vec<RollTarget>) {
         rolls.clear();
         let mut stride = Stride { walk: self, rolls, from: self.start, used: 0, dodging: Dodging::First };
         for to in self.trail(node).iter() {
@@ -143,7 +186,7 @@ impl Walk {
         }
     }
 
-    fn outcome_at(&self, node: u16, rerolls: &Rerolls) -> Outcome {
+    fn outcome_at(&self, node: NodeId, rerolls: &Rerolls) -> Outcome {
         let mut rolls = self.rolls.borrow_mut();
         self.rolls_to(node, &mut rolls);
         chain_outcome(&rolls, rerolls)
@@ -153,7 +196,7 @@ impl Walk {
 #[derive(Clone)]
 pub(crate) struct Leg {
     pub(crate) walk: Rc<Walk>,
-    pub(crate) node: u16,
+    pub(crate) node: NodeId,
     pub(crate) is_certain: bool,
     pub(crate) rerolls: Rerolls,
 }
@@ -251,7 +294,7 @@ impl Route {
     #[must_use]
     pub fn does_jump(&self) -> bool {
         match &self.way {
-            Way::Walked(leg) => leg.walk.nodes.get(usize::from(leg.node)).is_some_and(|node| node.has_jumped),
+            Way::Walked(leg) => leg.walk.node(leg.node).is_some_and(|node| node.has_jumped),
             Way::Told(_) => false,
         }
     }

@@ -42,6 +42,16 @@ struct Shelf {
     workers: Option<RefCell<Vec<PaintJob>>>,
 }
 
+const DESKTOP: Device = Device {
+    has_reduced_motion: false,
+    is_phone: false,
+    pixel_ratio: 2.0,
+};
+const PHONE: Device = Device {
+    is_phone: true,
+    ..DESKTOP
+};
+
 fn arrived() -> Moment {
     let moment = Moment::new();
     moment.fire();
@@ -60,7 +70,8 @@ impl Files for Shelf {
         if is_failing {
             self.failures.update(|left| left - 1);
         }
-        let is_found = !is_failing && !path.ends_with("dodge.layer") && (self.has_stand || !is_stand);
+        let is_found =
+            !is_failing && !path.ends_with("dodge.layer") && (self.has_stand || !is_stand);
         let found = is_found.then(|| packed(DISC).into()).ok_or(Missing);
         Box::pin(async { found })
     }
@@ -98,16 +109,12 @@ fn sheet() -> Sheet {
     }
 }
 
-fn easel(shelf: Shelf, is_phone: bool) -> (Rc<Easel>, Rc<Shelf>) {
+fn easel(shelf: Shelf, device: Device) -> (Rc<Easel>, Rc<Shelf>) {
     let shelf = Rc::new(shelf);
     let easel = Easel {
         stage: Stage::new(Rc::new(NoLetters), Size::new(400.0, 300.0)),
         files: Rc::<Shelf>::clone(&shelf),
-        device: Device {
-            has_reduced_motion: false,
-            is_phone,
-            pixel_ratio: 2.0,
-        },
+        device,
     };
     (Rc::new(easel), shelf)
 }
@@ -124,7 +131,12 @@ fn shown(easel: &Easel, name: &str) -> String {
     let frame = texture.and_then(|texture| easel.stage.frame_info(texture, name));
     frame.map_or_else(
         || "nothing".into(),
-        |frame| format!("{} at {},{}", frame.size.width, frame.offset.x, frame.offset.y),
+        |frame| {
+            format!(
+                "{} at {},{}",
+                frame.size.width, frame.offset.x, frame.offset.y
+            )
+        },
     )
 }
 
@@ -136,16 +148,15 @@ fn a_look_stands_at_once_and_gets_its_animations_later() {
         failures: Cell::new(1),
         workers: None,
     };
-    let (easel, shelf) = easel(shelf, true);
+    let (easel, shelf) = easel(shelf, PHONE);
     order(&easel);
     easel.stage.step(1.0);
     assert_eq!(shown(&easel, "idle/s/1"), "20 at 0,0");
     let asked = shelf.asked.take().join(" ");
     assert_eq!(asked, "/stand.layer /base.layer /dodge.layer");
-    easel.stage.step(3999.0);
+    (0..399).for_each(|_| easel.stage.step(10.0));
     assert_eq!(shelf.asked.take(), Vec::<String>::new());
-    easel.stage.step(10.0);
-    easel.stage.step(1.0);
+    (0..3).for_each(|_| easel.stage.step(10.0));
     let asked = shelf.asked.take().join(" ");
     assert_eq!(asked, "/base.layer /dodge.layer");
     assert_eq!(shown(&easel, "idle/s/0"), "20 at 0,0");
@@ -159,7 +170,7 @@ fn workers_get_the_look_and_its_files() {
         failures: Cell::new(0),
         workers: Some(RefCell::default()),
     };
-    let (easel, shelf) = easel(shelf, false);
+    let (easel, shelf) = easel(shelf, DESKTOP);
     order(&easel);
     easel.stage.step(1.0);
     let jobs = shelf.workers.as_ref().unwrap().take();

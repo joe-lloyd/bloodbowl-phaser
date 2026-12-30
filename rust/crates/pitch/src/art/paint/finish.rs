@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 
-use super::{Strip, classic::ClassicPalette, ink::Ink, shelves::Size};
+use super::{ink::Ink, palette::ClassicPalette, piece::Strip, shelves::Size};
 
 #[derive(Clone, Copy, Default)]
 struct Cell {

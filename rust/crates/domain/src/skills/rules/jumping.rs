@@ -8,10 +8,12 @@ use crate::skills::trigger::Telling as _;
 use crate::{
     game::Match,
     kickoff::drive_effects::effective_ma,
+    rolls::required_roll,
     skill::Skill,
     skills::contexts::{
         DodgeResolvedContext, JumpDeclaredContext, RushDeclaredContext, StandUpRollContext,
     },
+    skills::movement::STAND_UP_TARGET,
     state::{player::Player, words::Status},
 };
 
@@ -113,6 +115,19 @@ fn open_helpers(m: &Match, riser: &Player) -> i32 {
         .filter(|mate| mate.is(Status::Active) && is_adjacent(mate, riser) && is_open(mate))
         .map(|_| 1)
         .sum()
+}
+
+#[must_use]
+pub fn stand_up_target(m: &Match, riser: &Player) -> Option<i32> {
+    if effective_ma(m, riser) > SLOW_RISER_MA {
+        return None;
+    }
+    let helpers = if riser.has(Skill::TimmmBer) {
+        open_helpers(m, riser)
+    } else {
+        0
+    };
+    Some(required_roll(STAND_UP_TARGET, helpers))
 }
 
 fn timmm_ber(m: &Match, ctx: &mut StandUpRollContext, holder: &Player) {

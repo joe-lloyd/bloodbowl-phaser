@@ -3,6 +3,7 @@ mod block;
 mod kickoff;
 mod match_events;
 mod page;
+mod plan;
 mod ui;
 
 use alloc::{boxed::Box, string::String};
@@ -49,10 +50,14 @@ pub use page::{
     DiceInAir, LoadProgress, MatchMoment, OtherCoachMoveResolved, PitchReady, PitchWeather,
     RemoteSelectionChanged, ShowOtherCoachMove, ShowOtherCoachTarget,
 };
+pub use plan::{
+    ActionPlan, Anchor, FinishPick, PlanChoice, PlanOption, PlanRoll, PlanRollKind, PlanStage,
+    PreviewLine, RerollableRoll, RollLine, RoutePreview, RouteRollKind, StepId, TargetRollPreview,
+};
 pub use ui::{
-    ActionSelected, ActiveTeam, Announce, AnnouncementKind, ApothecaryResponse, CoinFlipComplete,
-    ConfirmationResult, FormationsUpdated, LogEntry, LogEntryCategory, NetworkCommandRejected,
-    PadBoardCommand, PickFinish, PromptRoll, PromptRollType, ReactionResponse, RequestConfirmation,
+    ActionSelected, ActionStep, ActiveTeam, Announce, AnnouncementKind, ApothecaryResponse, CoinFlipComplete,
+    ConfirmationResult, FormationsUpdated, LogEntry, LogEntryCategory, MovementHalf,
+    NetworkCommandRejected, PadBoardCommand, PickFinish, PromptRoll, PromptRollType, ReactionResponse, RequestConfirmation,
     RerollResponse, SetupAction, ShowSetupControls, StartCoinFlip, StartWeather, StepPrompt,
     StepSelected, SyncBoard, UiTurnover, UpdateActionSteps, WizardTargeting,
 };
@@ -246,9 +251,9 @@ events! {
         ReactionResponse(ReactionResponse) = "ui:reactionResponse",
         InterceptionResponse(InterceptionResponse) = "ui:interceptionResponse",
         ApothecaryResponse(ApothecaryResponse) = "ui:apothecaryResponse",
-        RoutePreview(Option<Json>) = "ui:routePreview",
-        TargetRollPreview(Option<Json>) = "ui:targetRollPreview",
-        ActionPlan(Option<Json>) = "ui:actionPlan",
+        RoutePreview(Option<RoutePreview>) = "ui:routePreview",
+        TargetRollPreview(Option<TargetRollPreview>) = "ui:targetRollPreview",
+        ActionPlan(Option<ActionPlan>) = "ui:actionPlan",
         PickFinish(PickFinish) = "ui:pickFinish",
         PassAimed(Option<StepPrompt>) = "ui:passAimed",
         UpdateActionSteps(UpdateActionSteps) = "ui:updateActionSteps",

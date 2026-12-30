@@ -1,7 +1,7 @@
 use alloc::{borrow::ToOwned as _, string::String, vec::Vec};
 
 use super::{
-    Flaw,
+    flaw::Flaw,
     ink::{Colours, Ink, inks, ramp_tint},
     reader::Reader,
     unpack::Unpacker,
@@ -30,7 +30,9 @@ pub(super) struct Known<'a>(Vec<&'a Frame>);
 
 impl<'a> Known<'a> {
     pub(super) fn frame(&self, name: &str) -> Option<&'a Frame> {
-        let place = self.0.binary_search_by(|frame| frame.name.as_str().cmp(name));
+        let place = self
+            .0
+            .binary_search_by(|frame| frame.name.as_str().cmp(name));
         self.0.get(place.ok()?).copied()
     }
 }

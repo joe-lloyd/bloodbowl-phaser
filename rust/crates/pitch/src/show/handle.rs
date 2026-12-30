@@ -457,6 +457,11 @@ impl Show {
     }
 
     #[must_use]
+    pub fn shared_files(&self) -> Rc<dyn Files> {
+        Rc::clone(&self.0.files)
+    }
+
+    #[must_use]
     pub fn figures(&self) -> Rc<Figures> {
         Rc::clone(&self.0.figures.borrow())
     }

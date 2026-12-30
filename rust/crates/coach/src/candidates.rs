@@ -3,16 +3,17 @@ use alloc::vec::Vec;
 use domain::{
     commands::{Command, DeclareAction, EndActivation, KickBall, Nothing},
     game::Match,
-    ids::{PlayerId, TeamId},
+    ids::TeamId,
     inducements::match_inducements::holds_measure,
     kickoff::kick_record::kickoff_turn_of,
     legal::{LegalActions, PlayerActions, legal_actions},
-    rules::{awaiting_declaration::awaiting_declaration, pitch_squares::is_standable_square},
+    rules::{
+        awaiting_declaration::awaiting_declaration, decision_owner::decision_owner, pitch_squares::is_standable_square,
+    },
     square::Square,
     state::{
         inducements::Measure,
         player::Player,
-        questions::{ChoiceStage, Pending},
         words::{Action, Phase, Status, SubPhase},
     },
     variants::Format,
@@ -35,27 +36,6 @@ const fn is_supported(action: Action) -> bool {
     !matches!(action, Action::Special | Action::Forgoe)
 }
 
-fn owner_of(m: &Match, pending: &Pending) -> Option<TeamId> {
-    let team_of = |player: PlayerId| m.find(player).map(|player| player.team);
-    match pending {
-        Pending::BlockDice(asked) if asked.stage == Some(ChoiceStage::AttackerReroll) => team_of(asked.attacker),
-        Pending::BlockDice(asked) => Some(asked.chooser),
-        Pending::PushDirection(asked) => asked.chooser.or_else(|| team_of(asked.attacker)),
-        Pending::FollowUp(asked) => team_of(asked.attacker),
-        Pending::Touchback(asked) => Some(asked.team),
-        Pending::Reroll(asked) => Some(asked.chooser),
-        Pending::Reaction(asked) => Some(asked.chooser),
-        Pending::Bite(asked) => Some(asked.chooser),
-        Pending::Interception(asked) => Some(asked.chooser),
-        Pending::Apothecary(asked) => Some(asked.chooser),
-        Pending::Inducement(asked) => Some(asked.chooser),
-        Pending::FoulAssists(asked) => Some(asked.chooser),
-        Pending::ReserveMove(asked) => Some(asked.chooser),
-        Pending::CrossAssist(asked) => Some(asked.chooser),
-        Pending::KickoffEvent(asked) => Some(asked.chooser),
-    }
-}
-
 fn setup_phase(m: &Match, team: TeamId) -> Vec<Candidate> {
     if matches!(m.sub_phase, Some(SubPhase::SetupKicking | SubPhase::SetupReceiving)) {
         return setup_candidates(m, team);
@@ -69,7 +49,7 @@ pub fn enumerate_decision(m: &Match, kicking_team: Option<TeamId>) -> DecisionPo
     let active_team = m.active_team.unwrap_or(TeamId::FIRST);
     let at = |team, candidates| DecisionPoint { team, phase: m.phase, candidates };
     if let Some(pending) = &m.pending {
-        return at(owner_of(m, pending).unwrap_or(active_team), decision_candidates(m, pending));
+        return at(decision_owner(m, pending).unwrap_or(active_team), decision_candidates(m, pending));
     }
     match m.phase {
         Phase::Setup => at(active_team, setup_phase(m, active_team)),
@@ -124,17 +104,6 @@ fn targets_for(entry: &PlayerActions, action: Action) -> Vec<Option<TeamId>> {
     targets.map_or_else(|| Vec::from([None]), |targets| targets.iter().copied().map(Some).collect())
 }
 
-const fn declaration(player: PlayerId, action: Action) -> DeclareAction {
-    DeclareAction {
-        player,
-        action,
-        block_replacement: None,
-        razzle_dazzle: None,
-        against: None,
-        team_mate_mode: None,
-    }
-}
-
 fn declare(command: DeclareAction, said: Said) -> Candidate {
     let label = Label::Player(command.player, said);
     Candidate::of(CandidateKind::Declare, Command::DeclareAction(command), label)
@@ -156,7 +125,7 @@ fn is_razzle_open(m: &Match) -> bool {
 fn declare_candidates(entry: &PlayerActions, out: &mut Vec<Candidate>) {
     for &action in entry.actions.iter().filter(|action| is_supported(**action)) {
         for against in targets_for(entry, action) {
-            let command = DeclareAction { against, ..declaration(entry.player, action) };
+            let command = DeclareAction { against, ..DeclareAction::of(entry.player, action) };
             out.push(declare(command, Said::Declares(action, against)));
         }
     }
@@ -164,7 +133,7 @@ fn declare_candidates(entry: &PlayerActions, out: &mut Vec<Candidate>) {
         let replacement = replacement.replacement;
         for against in targets_for(entry, Action::Blitz) {
             let block_replacement = Some(replacement);
-            let command = DeclareAction { against, block_replacement, ..declaration(entry.player, Action::Blitz) };
+            let command = DeclareAction { against, block_replacement, ..DeclareAction::of(entry.player, Action::Blitz) };
             out.push(declare(command, Said::DeclaresBlitz(replacement)));
         }
     }

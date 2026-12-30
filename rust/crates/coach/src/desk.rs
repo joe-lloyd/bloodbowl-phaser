@@ -9,6 +9,7 @@ use domain::{square::Square, variants::Format};
 use crate::{
     board_memo::Drawer,
     cells::{Cells, Key, Rows, key},
+    found_route::NodeId,
 };
 
 #[derive(Clone)]
@@ -58,7 +59,7 @@ impl Ground {
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Arrival {
     pub(crate) chance: f64,
-    pub(crate) node: u16,
+    pub(crate) node: NodeId,
     pub(crate) steps: u8,
 }
 

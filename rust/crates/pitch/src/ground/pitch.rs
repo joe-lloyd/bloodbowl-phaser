@@ -1,7 +1,10 @@
 use alloc::{rc::Rc, vec, vec::Vec};
 use core::cell::RefCell;
 
-use domain::{ids::TeamId, square::Square, variants::{Frame, Span}};
+use domain::{
+    square::Square,
+    variants::{Frame, Span},
+};
 
 use super::{
     diamond::diamond,
@@ -20,8 +23,6 @@ const HATCH_INSET: f64 = 0.14;
 const HOVER: Paint = Paint::new(0x00ff_ffff, 0.08);
 const TARGET_HOVER: Paint = Paint::new(0x00ff_c14c, 0.2);
 const ZONE: u32 = 0x0000_ff00;
-const BENCH_COLUMNS: usize = 8;
-const BENCH_GAP: f64 = 1.6;
 
 type Targets = RefCell<Vec<(Square, TargetTile)>>;
 
@@ -377,14 +378,4 @@ impl Pitch {
     pub fn world_to_grid(&self, at: Point) -> Square {
         pixel_to_grid(at)
     }
-
-    #[must_use]
-    pub fn bench_spot(&self, team: TeamId, place: usize) -> Point {
-        let column = u32::try_from(place % BENCH_COLUMNS).map_or(0.0, f64::from);
-        let row = u32::try_from(place / BENCH_COLUMNS).map_or(0.0, f64::from);
-        let half = f64::from(self.cols) / 2.0;
-        let start = if team.place() == 0 { 0.5 } else { half + 1.0 };
-        grid_point_to_pixel(start + column, f64::from(self.rows) + BENCH_GAP + row)
-    }
-
 }

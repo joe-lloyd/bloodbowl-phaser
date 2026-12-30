@@ -39,6 +39,16 @@ impl Key {
     }
 
     #[must_use]
+    pub const fn bits(self) -> u16 {
+        self.0
+    }
+
+    #[must_use]
+    pub const fn from_bits(bits: u16) -> Self {
+        Self(bits & LAST)
+    }
+
+    #[must_use]
     pub const fn is_beside(self, other: Self) -> bool {
         matches!(self.0.abs_diff(other.0), 1 | 31 | 32 | 33)
     }
@@ -168,6 +178,42 @@ impl Rows {
         let own = beside(self.line(line), key) & NEAR_BESIDE;
         let below = beside(self.line(line.wrapping_add(1)), key);
         Near { from: key, left: above | (own << 3) | (below << 6) }
+    }
+
+    #[must_use]
+    pub fn spread(&self) -> Self {
+        let mut wide = Self::default();
+        let above = core::iter::once(0).chain(self.0);
+        let below = self.0.into_iter().skip(1).chain([0]);
+        for (((wide, own), above), below) in wide.0.iter_mut().zip(self.0).zip(above).zip(below) {
+            let around = own | above | below;
+            *wide = around.wrapping_shl(1) | around.wrapping_shr(1) | above | below;
+        }
+        wide
+    }
+
+    #[must_use]
+    pub fn and(mut self, other: &Self) -> Self {
+        for (own, other) in self.0.iter_mut().zip(other.0) {
+            *own &= other;
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn or(mut self, other: &Self) -> Self {
+        for (own, other) in self.0.iter_mut().zip(other.0) {
+            *own |= other;
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn without(mut self, other: &Self) -> Self {
+        for (own, other) in self.0.iter_mut().zip(other.0) {
+            *own &= !other;
+        }
+        self
     }
 
     pub fn insert_near(&mut self, key: Key) {

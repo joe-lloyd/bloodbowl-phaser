@@ -1,8 +1,14 @@
 use alloc::{borrow::ToOwned as _, string::String, vec::Vec};
 
 use super::{
-    Atlas, ClassicLook, ClassicPalette, Colours, Depth, Edges, Flaw, Layer, Scale, SmoothLook,
+    atlas::Atlas,
+    classic::ClassicLook,
+    flaw::Flaw,
+    ink::Colours,
+    layer::{Depth, Layer},
+    palette::ClassicPalette,
     reader::Reader,
+    smooth::{Edges, Scale, SmoothLook},
 };
 
 const MALFORMED: Flaw = Flaw("The look is malformed");
@@ -20,13 +26,7 @@ pub struct Job {
 
 fn entry(job: &mut Job, reader: &mut Reader, key: &str) -> Option<()> {
     match key {
-        "edges" => {
-            job.edges = match reader.text()? {
-                "premultiplied" => Edges::Premultiplied,
-                "straight" => Edges::Straight,
-                _ => return None,
-            }
-        }
+        "edges" => job.edges = Edges::read(reader.text()?)?,
         "size" => job.size = reader.number()?,
         "eighths" => job.scale = Scale::of_eighths(reader.number()?)?,
         "primary" => job.colours.primary = reader.number()?,

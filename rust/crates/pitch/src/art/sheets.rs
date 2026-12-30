@@ -61,12 +61,12 @@ fn together<'a, T: Unpin + 'a>(
         if slots.iter().any(|slot| matches!(slot, Slot::Open(_))) {
             return Poll::Pending;
         }
-        let done = slots.iter_mut().filter_map(|slot| {
-            match mem::replace(slot, Slot::Taken) {
+        let done = slots
+            .iter_mut()
+            .filter_map(|slot| match mem::replace(slot, Slot::Taken) {
                 Slot::Done(value) => Some(value),
                 Slot::Open(_) | Slot::Taken => None,
-            }
-        });
+            });
         Poll::Ready(done.collect())
     })
 }
@@ -124,7 +124,9 @@ impl Sheet {
         let frames = painted.names.split('\n').zip(rects);
         TextureInfo {
             pages: painted.pages,
-            frames: frames.map(|(name, rect)| frame_of(name, size, *rect)).collect(),
+            frames: frames
+                .map(|(name, rect)| frame_of(name, size, *rect))
+                .collect(),
         }
     }
 }

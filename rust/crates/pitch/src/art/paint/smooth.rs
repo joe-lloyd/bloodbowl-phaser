@@ -2,15 +2,17 @@ use alloc::{string::String, vec::Vec};
 use core::cmp::Reverse;
 
 use super::{
-    Flaw, Piece, Strip,
-    ink::Ink,
+    flaw::Flaw,
+    ink::{Colours, Ink},
     lanes::{packed, softened, spread},
     layer::{Cut, Frame, Layer, Plane},
+    piece::{Piece, Strip},
     shelves::{PAGE_SIDE, Size, Spot},
     squeeze::{EIGHTHS, Squeezed, Squeezer},
 };
 use crate::maths::{floor, square_root, whole};
 
+const NO_PALETTE: Flaw = Flaw("Smooth art needs a palette");
 const UNEVEN: Flaw = Flaw("Art that is scaled needs a frame size in steps of eight");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,13 +24,13 @@ pub enum Edges {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Scale(usize);
 
-pub(super) struct Wanted<'a> {
-    pub(super) layers: &'a [Layer],
-    pub(super) names: Option<&'a [String]>,
-    pub(super) inks: [Ink; 256],
-    pub(super) size: usize,
-    pub(super) scale: Scale,
-    pub(super) edges: Edges,
+pub struct SmoothLook<'a> {
+    pub layers: &'a [Layer],
+    pub names: Option<&'a [String]>,
+    pub colours: Colours,
+    pub size: usize,
+    pub scale: Scale,
+    pub edges: Edges,
 }
 
 struct Cell<'a> {
@@ -44,6 +46,16 @@ pub(super) struct Smooth<'a> {
     scale: Scale,
     edges: Edges,
     squeezer: Squeezer,
+}
+
+impl Edges {
+    pub(super) fn read(word: &str) -> Option<Self> {
+        match word {
+            "premultiplied" => Some(Self::Premultiplied),
+            "straight" => Some(Self::Straight),
+            _ => None,
+        }
+    }
 }
 
 impl Scale {
@@ -79,7 +91,7 @@ impl Scale {
     }
 }
 
-fn cell_of<'a>(layer: &'a Layer, frame: &'a Frame, wanted: &Wanted) -> Cell<'a> {
+fn cell_of<'a>(layer: &'a Layer, frame: &'a Frame, wanted: &SmoothLook) -> Cell<'a> {
     let (margin, step) = wanted.scale.cells();
     let low = |from: usize| from.saturating_sub(margin) / step * step;
     let high = |to: usize| (to + margin).next_multiple_of(step).min(wanted.size);
@@ -101,7 +113,7 @@ fn cell_of<'a>(layer: &'a Layer, frame: &'a Frame, wanted: &Wanted) -> Cell<'a> 
     }
 }
 
-fn cells_of<'a>(wanted: &Wanted<'a>) -> Vec<Cell<'a>> {
+fn cells_of<'a>(wanted: &SmoothLook<'a>) -> Vec<Cell<'a>> {
     let mut cells: Vec<Cell> = Vec::new();
     for layer in wanted.layers {
         let frames: Vec<&Frame> = wanted.names.map_or_else(
@@ -111,7 +123,9 @@ fn cells_of<'a>(wanted: &Wanted<'a>) -> Vec<Cell<'a>> {
                 names.iter().filter_map(|name| known.frame(name)).collect()
             },
         );
-        let new = frames.into_iter().map(|frame| cell_of(layer, frame, wanted));
+        let new = frames
+            .into_iter()
+            .map(|frame| cell_of(layer, frame, wanted));
         cells.extend(new);
     }
     cells
@@ -125,19 +139,24 @@ fn tallest_first(cells: Vec<Cell>) -> Vec<Cell> {
         .collect();
     order.sort_unstable();
     let mut cells: Vec<Option<Cell>> = cells.into_iter().map(Some).collect();
-    let sorted = order.into_iter().filter_map(|(_, _, index)| cells.get_mut(index)?.take());
+    let sorted = order
+        .into_iter()
+        .filter_map(|(_, _, index)| cells.get_mut(index)?.take());
     sorted.collect()
 }
 
 impl<'a> Smooth<'a> {
-    pub(super) fn new(wanted: &Wanted<'a>) -> Result<Self, Flaw> {
-        let Wanted {
-            inks,
+    pub(super) fn new(wanted: &SmoothLook<'a>) -> Result<Self, Flaw> {
+        let SmoothLook {
+            layers,
+            colours,
             size,
             scale,
             edges,
             ..
         } = *wanted;
+        let inks = layers.first().and_then(|layer| layer.inks(colours));
+        let inks = inks.ok_or(NO_PALETTE)?;
         if scale != Scale::FULL && !size.is_multiple_of(EIGHTHS) {
             return Err(UNEVEN);
         }

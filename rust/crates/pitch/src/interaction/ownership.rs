@@ -1,0 +1,47 @@
+use domain::{
+    game::Match,
+    ids::TeamId,
+    kickoff::kick_record::kickoff_turn_of,
+    rules::decision_owner::decision_owner,
+    service::activation::can_activate,
+    state::{
+        player::Player,
+        words::{Action, Phase, Status},
+    },
+};
+
+use super::controller::Interaction;
+
+pub(super) fn is_own_actor(game: &Match, player: &Player) -> bool {
+    game.active_team == Some(player.team) && can_activate(game, player.id)
+}
+
+pub(super) fn is_standing_opponent(attacker: &Player, target: &Player) -> bool {
+    target.team != attacker.team && target.is(Status::Active)
+}
+
+pub(super) fn is_downed(player: &Player) -> bool {
+    player.is(Status::Prone) || player.is(Status::Stunned)
+}
+
+fn may_act_in(game: &Match, team: TeamId) -> bool {
+    if let Some(pending) = &game.pending {
+        return decision_owner(game, pending) == Some(team);
+    }
+    if game.phase == Phase::Kickoff && kickoff_turn_of(game).is_none() {
+        return game.kick.is_none() && game.active_team.is_some_and(|active| active != team);
+    }
+    game.active_team == Some(team)
+}
+
+impl Interaction {
+    pub(super) fn may_act(&self) -> bool {
+        let team = self.show.viewer().team;
+        team.is_none_or(|team| may_act_in(&self.show.live(), team))
+    }
+
+    pub(super) fn action_of(&self, player: domain::ids::PlayerId) -> Option<Action> {
+        let game = self.show.live();
+        game.active_as(player).and_then(|active| active.action)
+    }
+}

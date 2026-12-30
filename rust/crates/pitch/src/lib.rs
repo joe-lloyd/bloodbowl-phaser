@@ -5,6 +5,7 @@ extern crate alloc;
 pub mod art;
 pub mod ball;
 pub mod board;
+pub mod board_input;
 pub mod callouts;
 pub mod camera;
 pub mod dugouts;

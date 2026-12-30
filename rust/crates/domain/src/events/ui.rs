@@ -1,5 +1,6 @@
 use alloc::{string::String, vec::Vec};
 
+use super::plan::{FinishPick, StepId};
 use crate::{
     ids::{PlayerId, TeamId},
     json::Json,
@@ -107,10 +108,10 @@ record!(ApothecaryResponse {
 });
 
 record!(PickFinish {
-    pick: String = "pick"
+    pick: FinishPick = "pick"
 });
 
-record!(ActionStep { id: String = "id", label: String = "label", half: Option<MovementHalf> = "half" as maybe });
+record!(ActionStep { id: StepId = "id", label: String = "label", half: Option<MovementHalf> = "half" as maybe });
 
 record!(UpdateActionSteps { current_step: String = "currentStepId", steps: Vec<ActionStep> = "steps" });
 

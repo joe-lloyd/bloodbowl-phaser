@@ -10,6 +10,7 @@ The TypeScript scenes, pitch elements, camera, touch and click code are the spec
 | Playback | `pitch::playback` | Shows what happened, one event after another, at the right pace |
 | Board, camera, interaction | `pitch` | Everything Phaser draws or listens to today. Pure: no clock, no browser |
 | Screen | `screen` | WebGL2, pointer events, canvas text |
+| Player art | `pitch::art`, `painter` | Unpacks `.layer` files and paints them in team colours. `painter` is the small module the workers load |
 | Host | `web` | Owns the engine, the pitch and the screen. Talks to the page |
 | Page | TypeScript, later Dioxus | HUD, menus, sound, saving, online play |
 
@@ -140,3 +141,33 @@ The files in `interaction/` are stand-ins until the planning package replaces th
 - `Math.random` for looks comes from a small generator in `Show`, seeded by the host.
 - Colours, sizes, depths, durations, eases and texts are copied to the number.
 - Read `prefers-reduced-motion`, the phone query and device pixel ratio from `show.device()`, which the host fills in and updates.
+
+## Player art
+
+A player asks for his sheet. `Art` finds the files, picks the size, paints and puts the texture on the card.
+
+```rust
+art.sheets(vec![Sheet { key, model, body, layers, shades, kit, frame, density, names }]).await;
+let texture = stage.texture(&key);
+```
+
+- `key` is the texture's name, `Look::texture_key()`. A key that is already on the stage, or twice in the list, is painted once.
+- `model`, `body`, `layers`, `shades` and `kit` come from `Look`. `frame` and `density` come from `Figure`, and `names` is `Figure::match_frame_names()`.
+- Ask for everybody in one call. The size of the art depends on all of them together, as `scaleFor` does today.
+- The future ends when every player can be drawn. The texture then holds `stand.layer`: every name shows him standing, or lying from halfway through his fall. The full art replaces it under the same key when it is ready, and adds `dodge`, `swing`, `spill`, `barge` and `stagger`. So a frame that is missing now can be there later. A classic model has no stand, so the future waits for his full art.
+- Pages are premultiplied, `Filter::Linear`. A frame's `size` is `frame` times the chosen scale, so scale a sprite by `Figure::frame / FrameInfo::size.width`.
+- A failed paint is tried three times, four seconds apart. After that the stand stays.
+
+The host paints in workers when `Files::paint` returns an arrival. The default returns `None`, and then `Art` paints on the page's own thread.
+
+```rust
+fn paint(&self, job: &PaintJob) -> Option<Arrival<Painted>>
+```
+
+1. Call `paintInRust(job.look, job.files, job.extras)` from `src/rust/painters.ts`. It gives `{ width, heights, pages, names, rects }`.
+2. For each page, take `stage.new_page((width, height), Filter::Linear)` and give its `Uint8Array` to `screen.stream_pixels(page, pixels)`.
+3. Return `Painted { pages, shown, names, rects }`, where `shown` holds the moments of step 2.
+
+`painters.ts` starts at most three workers and ends them when no look waits, because WebAssembly memory never shrinks. Call `stopPainting()` when the match ends.
+
+`painter` is built like `web`, into `public/rust/painter.js` and `public/rust/painter_bg.wasm`. `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.

@@ -11,11 +11,11 @@ export async function open(run) {
   const server = createServer(async (request, response) => {
     let path = new URL(request.url, "http://x").pathname;
     if (path === "/") { response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>x</title>"); return; }
-    let file = path.startsWith("/lab/") ? join(here, path.slice(5)) : path.startsWith("/src/") ? join(root, path) : join(root, "public", path);
+    let file = path.startsWith("/lab/") ? join(here, path.slice(5)) : path.startsWith("/src/") || path.startsWith("/node_modules/") ? join(root, path) : path.startsWith("/rust/") ? join(here, path) : join(root, "public", path);
     try {
       let body;
       try { body = await readFile(file); } catch { file += ".ts"; body = await readFile(file); }
-      if (extname(file) === ".ts") body = stripTypeScriptTypes(body.toString(), { mode: "strip" });
+      if (extname(file) === ".ts") body = stripTypeScriptTypes(body.toString(), { mode: "strip" }).replaceAll('from "zod"', 'from "/node_modules/zod/index.js"').replaceAll('from "fzstd"', 'from "/node_modules/fzstd/esm/index.mjs"');
       response.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(body);
     } catch { response.writeHead(404).end(); }
   });

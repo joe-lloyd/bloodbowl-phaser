@@ -70,25 +70,6 @@ pub struct Reply {
     pub events: Vec<Event>,
 }
 
-const fn asks_first(pending: &Pending) -> bool {
-    match pending {
-        Pending::KickoffEvent(_)
-        | Pending::BlockDice(_)
-        | Pending::PushDirection(_)
-        | Pending::FollowUp(_)
-        | Pending::Touchback(_) => false,
-        Pending::Reroll(_)
-        | Pending::Reaction(_)
-        | Pending::Bite(_)
-        | Pending::Interception(_)
-        | Pending::Apothecary(_)
-        | Pending::Inducement(_)
-        | Pending::FoulAssists(_)
-        | Pending::ReserveMove(_)
-        | Pending::CrossAssist(_) => true,
-    }
-}
-
 fn gate(pending: Option<&Pending>, command: &Command) -> Option<String> {
     let reply_for = command.replies_to();
     let Some(pending) = pending else {
@@ -200,7 +181,7 @@ impl Engine {
 
     #[must_use]
     pub fn is_suspended(&self) -> bool {
-        let is_asked = self.game.pending.as_ref().is_some_and(asks_first);
+        let is_asked = self.game.pending.as_ref().is_some_and(Pending::asks_first);
         let is_flying = self
             .game
             .kick
@@ -267,7 +248,7 @@ impl Engine {
             return refused(reason);
         }
         match (&self.game.pending, self.suspended.take()) {
-            (Some(pending), Some(suspended)) if asks_first(pending) => {
+            (Some(pending), Some(suspended)) if pending.asks_first() => {
                 let pending = pending.clone();
                 self.answer(&pending, suspended, command)
             }
@@ -308,7 +289,7 @@ impl Engine {
     }
 
     fn rewound(&mut self, pending: &Pending, command: &Command) -> Result<Option<Step>, String> {
-        let Some(suspended) = self.suspended.take().filter(|_| asks_first(pending)) else {
+        let Some(suspended) = self.suspended.take().filter(|_| pending.asks_first()) else {
             return Ok(None);
         };
         let answer = answer_from(&self.game.format, pending, command)?;

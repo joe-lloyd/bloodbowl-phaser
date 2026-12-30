@@ -98,15 +98,7 @@ pub fn drop_ball_with_fumblerooski(m: &mut Match, player: PlayerId, square: Squa
 }
 
 fn declare_move(m: &mut Match, player: PlayerId) -> Flow {
-    let command = DeclareAction {
-        player,
-        action: Action::Move,
-        block_replacement: None,
-        razzle_dazzle: None,
-        against: None,
-        team_mate_mode: None,
-    };
-    if declare_action(m, &command)? {
+    if declare_action(m, &DeclareAction::of(player, Action::Move))? {
         Ok(())
     } else {
         fault("This player cannot be activated")

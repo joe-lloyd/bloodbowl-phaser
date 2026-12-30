@@ -21,7 +21,7 @@ pub use benches::{Bench, BenchBox, Sideline};
 pub use crew::{CrewArt, CrewRoom, LAYERS, Role, staff_model};
 pub use grounds::Grounds;
 pub use layers::Layer;
-pub use path::{JumpFan, JumpLanding, RollKind, RouteRoll, RouteStep};
+pub use path::{JumpFan, JumpLanding, RouteRoll};
 pub use pitch::{Focus, Pitch};
 pub use scenery::Scenery;
 pub use target_tile::{Leave, Tone, loose_ball_tile};

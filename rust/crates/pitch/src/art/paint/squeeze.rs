@@ -2,10 +2,10 @@ use alloc::{vec, vec::Vec};
 use core::mem;
 
 use super::{
-    Strip,
     ink::Ink,
     lanes::{softened, spread, whole_pixel},
     layer::{Cut, Layer, Plane},
+    piece::Strip,
 };
 
 pub(super) const EIGHTHS: usize = 8;
@@ -171,8 +171,7 @@ impl Squeezer {
                 current += 1;
             }
             let near = scale.min(EIGHTHS - start % EIGHTHS);
-            let [near, far] =
-                [near, scale - near].map(|share| u64::try_from(share).unwrap_or(0));
+            let [near, far] = [near, scale - near].map(|share| u64::try_from(share).unwrap_or(0));
             self.add(squeezed, row, Shares { near, far });
         }
         self.flush(scale, strip.row(current, *width));
