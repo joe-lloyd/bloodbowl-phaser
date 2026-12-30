@@ -9,8 +9,38 @@ use domain::{square::Square, variants::Format};
 use crate::{
     board_memo::Drawer,
     cells::{Cells, Key, Rows, key},
-    found_route::NodeId,
 };
+
+const ON_WAVE: u16 = 1 << 15;
+const WAVE_SHIFT: u32 = 10;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct NodeId(u16);
+
+#[derive(Clone, Copy)]
+pub(crate) struct OnWave {
+    pub(crate) level: u16,
+    pub(crate) cell: Key,
+}
+
+impl NodeId {
+    pub(crate) fn single(place: usize) -> Self {
+        Self(u16::try_from(place).unwrap_or(0))
+    }
+
+    pub(crate) const fn on_wave(OnWave { level, cell }: OnWave) -> Self {
+        Self(ON_WAVE | level.wrapping_shl(WAVE_SHIFT) | cell.bits())
+    }
+
+    pub(crate) fn wave(self) -> Option<OnWave> {
+        let level = (self.0 & !ON_WAVE).wrapping_shr(WAVE_SHIFT);
+        (self.0 & ON_WAVE != 0).then(|| OnWave { level, cell: Key::from_bits(self.0) })
+    }
+
+    pub(crate) fn place(self) -> usize {
+        usize::from(self.0)
+    }
+}
 
 #[derive(Clone)]
 pub struct Ground {

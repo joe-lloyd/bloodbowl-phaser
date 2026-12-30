@@ -19,20 +19,20 @@ const HASH_STEP: u32 = 16_777_619;
 const NUMBERS: f64 = 4_294_967_296.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lighting {
+pub(super) enum Lighting {
     Day,
     Night,
     Indoor,
 }
 
-pub struct VenueArt {
-    pub name: &'static str,
-    pub lighting: Lighting,
-    pub folder: String,
-    pub plain_folder: String,
-    pub picture: Rect,
-    pub origin: Point,
-    pub benches: Vec<Bench>,
+pub(super) struct VenueArt {
+    pub(super) name: &'static str,
+    pub(super) lighting: Lighting,
+    pub(super) folder: String,
+    pub(super) plain_folder: String,
+    pub(super) picture: Rect,
+    pub(super) origin: Point,
+    pub(super) benches: Vec<Bench>,
 }
 
 struct Shape {
@@ -60,7 +60,7 @@ const fn shape_of(venue: Venue) -> Shape {
 
 impl Lighting {
     #[must_use]
-    pub const fn word(self) -> &'static str {
+    pub(super) const fn word(self) -> &'static str {
         match self {
             Self::Day => "day",
             Self::Night => "night",
@@ -110,7 +110,7 @@ fn lighting_for(seed: i64, original: Lighting) -> Lighting {
 
 impl VenueArt {
     #[must_use]
-    pub fn of(game: &Match) -> Self {
+    pub(super) fn of(game: &Match) -> Self {
         let (venue, seed) = (game.format.venue, game.dice.initial());
         let name = if venue == Venue::Stadium {
             ground_for(seed)
