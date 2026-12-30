@@ -39,6 +39,7 @@ import snakemen from "./snakemenGrips.json";
 import treemenSpite from "./treemenSpiteGrip.json";
 import treemenTreeman from "./treemenTreemanGrip.json";
 import tzeentchDaemons from "./tzeentchDaemonGrips.json";
+import undeadPirates from "./undeadPiratesGrips.json";
 import vonCarsteinThrall from "./vonCarsteinThrallGrip.json";
 import vonCarsteinVampire from "./vonCarsteinVampireGrip.json";
 import werewolfLineman from "./werewolfLinemanGrip.json";
@@ -65,6 +66,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "rasetra_kroq_ra", "rasetra_skeleton", "rasetra_throw_ra", "saurus_skeleton", "slann_frog_blitzer", "slann_frog_catcher", "slann_kroxigor", "slann_lineman",
   "savage_orc_blitzer", "savage_orc_blocker", "savage_orc_lineman", "savage_river_troll", "savage_troglodyte",
   "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
+  "syreen", "undead_pirates_hulk", "undead_pirates_skeleton", "undead_pirates_vampire_lord", "undead_pirates_zombie",
   "von_carstein_thrall", "von_carstein_vampire", "werewolf_lineman", "werewolf_raker",
 ]);
 
@@ -110,6 +112,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   treemen_spite: treemenSpite,
   treemen_treeman: treemenTreeman,
   ...tzeentchDaemons,
+  ...undeadPirates,
   von_carstein_thrall: vonCarsteinThrall,
   von_carstein_vampire: vonCarsteinVampire,
   werewolf_lineman: werewolfLineman,

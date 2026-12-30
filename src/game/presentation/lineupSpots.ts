@@ -201,6 +201,8 @@ const SPOTS_BY_PREFIX = [
   ["snake_runner", SNAKEMEN_SPOTS],
   ["snakeman", SNAKEMEN_SPOTS],
   ["ulric_", ULRIC_SPOTS],
+  ["undead_pirates_", TZEENTCHD_SPOTS],
+  ["syreen", TZEENTCHD_SPOTS],
   ["clan_mordkin_", MORDKIN_SPOTS],
   ["fianna_fimm", WIDE_SPOTS],
   ["fimir_lesser_daemon", WIDE_SPOTS],
