@@ -17,8 +17,8 @@
 
 ## 2. The coach in Rust
 
-- [ ] 2.1 Planner: same choice from the same seed over the parity matches.
-- [ ] 2.2 Search: Hard and Legend with `clone()` playouts.
+- [x] 2.1 Planner: same choice from the same seed over the parity matches. 278,021 recorded choices, none different.
+- [x] 2.2 Search: Hard and Legend with `clone()` playouts. Hard is about 12 times faster than TypeScript in WebAssembly on one thread, see `rust/SPEED.md`.
 - [ ] 2.3 Measure both coaches on the Galaxy S20 the way `docs/technical/coach-device.md` describes.
 - [ ] 2.6 Make the engine and the coach as fast as they can be: profile, tune, and prove with the recordings that nothing changed.
 - [ ] 2.4 Ship: search workers load the Rust module. The first change players can notice.
@@ -32,7 +32,7 @@
 
 ## 4. The pitch in Rust
 
-- [ ] 4.1 Sprite batch, textures, camera and layered player art through WebGL2.
+- [x] 4.1 Sprite batch, textures, camera and layered player art through WebGL2.
 - [ ] 4.2 Board, dugouts, venues, markers, weather, ball flight and animation timing.
 - [ ] 4.3 Mouse, touch and controller input.
 - [ ] 4.4 Same pictures as Phaser on the visual suite, and no slower on `pnpm perf` and on the S20.
