@@ -7,6 +7,7 @@ import { BallSprite } from "../game/elements/BallSprite";
 import { Dugout } from "../game/elements/Dugout";
 import { SidelineTerrace } from "../game/elements/SidelineTerrace";
 import { preloadSidelineArt } from "../game/elements/SidelineStaffSprite";
+import { preloadCrowdOrc, subscribeCrowdPunch } from "./crowdPunch";
 import {
   createVenueBackdrop,
   preloadVenue,
@@ -234,6 +235,7 @@ export class GameScene extends Phaser.Scene {
       }))
     );
     preloadPlayerArt(this, players);
+    if (this.artArrival === "wait") preloadCrowdOrc(this);
     const crew = this.artArrival === "wait" ? preloadSidelineArt(this, this.teams) : [];
     const looks = preloadLooks(
       this,
@@ -260,6 +262,7 @@ export class GameScene extends Phaser.Scene {
     this.createDugouts();
     if (this.artArrival === "stream") {
       preloadSidelineArt(this, this.teams);
+      preloadCrowdOrc(this);
       this.load.start();
     }
 
@@ -316,6 +319,7 @@ export class GameScene extends Phaser.Scene {
 
     subscribeTurnMarkers(this);
     subscribeWallHits(this);
+    subscribeCrowdPunch(this);
     subscribeSkillCallouts(this);
     subscribeBallFlights(this);
     subscribeFreezeTime(this);

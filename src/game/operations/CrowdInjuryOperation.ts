@@ -1,4 +1,5 @@
 import { waitForDice } from "../presentation/diceWatch";
+import { presentCrowdAttack } from "../presentation/presentationGate";
 import { type BallId, ballOnSquare, restingBall } from "@/game/rules/balls";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
@@ -64,7 +65,10 @@ export class CrowdInjuryOperation extends GameOperation {
         ? `${player.playerName} falls through a Trapdoor!`
         : `${player.playerName} is pushed into the crowd!`
     );
-    await context.delay(800);
+    await Promise.all([
+      context.delay(800),
+      this.trapdoor ? undefined : presentCrowdAttack(eventBus, context.delay, player.id),
+    ]);
 
     const rollType = `Injury by the Crowd (${player.playerName})`;
     const roll = gameService.getDiceController().roll2D6(rollType);

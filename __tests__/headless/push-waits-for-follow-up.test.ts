@@ -217,6 +217,27 @@ describe("a push that asks about the follow-up", () => {
   });
 });
 
+describe("a player pushed into the crowd", () => {
+  it("staggers off the pitch on his feet, after the block, and the crowd attacks once the follow-up is settled", async () => {
+    const game = new HeadlessGame({ scenario: surfScenario, seed: SURF_SEED });
+    const { presentation, seen, fading } = stage(game, true);
+    const attacked: string[] = [];
+    game.ctx.eventBus.on(GameEventNames.CrowdAttacks, ({ playerId }) => {
+      attacked.push(playerId);
+    });
+    const { attacker, defender } = await blockAndPush(game, { x: 11, y: -1 });
+    expect(attacked).toEqual([]);
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    await settled();
+
+    expect(attacked).toEqual([defender.id]);
+    expect(seen(attacker)).toEqual(["barged into 10,0"]);
+    expect(seen(defender)).toEqual(["braced", "staggered to 11,-1"]);
+    expect(fading).toEqual([]);
+    presentation.dispose();
+  });
+});
+
 describe("a blitzer who trips on the Rush into his block", () => {
   it("keeps the board moving until he is down, so the armour dice wait for the fall", async () => {
     const game = new HeadlessGame({ scenario: powScenario, seed: POW_SEED });

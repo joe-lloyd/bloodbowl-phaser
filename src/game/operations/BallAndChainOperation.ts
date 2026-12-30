@@ -119,6 +119,7 @@ export class BallAndChainOperation extends GameOperation {
       eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
         playerId: fanatic.id,
         exitSquare: from,
+        into: next,
       });
       context.flowManager.add(
         new CrowdInjuryOperation(fanatic.id, from, { isTurnover: true }),

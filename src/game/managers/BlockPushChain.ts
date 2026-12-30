@@ -495,7 +495,7 @@ export abstract class BlockPushChain extends BlockActivation {
     }
   ): void {
     if (link.to === null) {
-      this.leaveThePitch(link, player, landing.pushedBy);
+      this.leaveThePitch(link, player, { by: landing.pushedBy, blocked });
       return;
     }
     const to = link.to;
@@ -548,16 +548,22 @@ export abstract class BlockPushChain extends BlockActivation {
     this.queue(new BounceOperation(to, { ball }), true);
   }
 
-  private pushIntoCrowd(player: Player, exitSquare: Square, pushedBy: string): void {
+  private pushIntoCrowd(
+    player: Player,
+    { exitSquare, into }: { exitSquare: Square; into: Square },
+    pushed: { by: string; blocked: boolean }
+  ): void {
     delete player.gridPosition;
     const ball = ballAt(this.state, exitSquare);
     if (ball !== undefined) placeBall(this.state, ball, null);
     this.eventBus.emit(GameEventNames.PlayerPushedIntoCrowd, {
       playerId: player.id,
       exitSquare,
+      into,
+      pushed,
       ...this.awaitingFollowUp(),
     });
-    this.queueCrowdInjury(player, exitSquare, { pushedBy, carriedBall: ball !== undefined, ...(ball !== undefined && { ball }) });
+    this.queueCrowdInjury(player, exitSquare, { pushedBy: pushed.by, carriedBall: ball !== undefined, ...(ball !== undefined && { ball }) });
   }
 
   private pushOffThePitch(
@@ -578,14 +584,14 @@ export abstract class BlockPushChain extends BlockActivation {
       playerId: pushed.id,
       from,
       to: null,
-      ...((landing === "pit") && { pit: { ...direction } }),
+      ...(landing === "pit" ? { pit: { ...direction } } : { crowd: { ...direction } }),
     });
     this.applyChain(followUp);
   }
 
-  private leaveThePitch(link: PushLink, player: Player, pushedBy: string): void {
+  private leaveThePitch(link: PushLink, player: Player, pushed: { by: string; blocked: boolean }): void {
     if (link.pit) this.dropIntoPit(player, link.from, link.pit);
-    else this.pushIntoCrowd(player, link.from, pushedBy);
+    else if (link.crowd) this.pushIntoCrowd(player, { exitSquare: link.from, into: link.crowd }, pushed);
   }
 
   private dropIntoPit(player: Player, from: Square, pit: Square): void {

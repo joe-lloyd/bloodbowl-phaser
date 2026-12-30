@@ -11,6 +11,7 @@ export interface PushLink {
   from: Square;
   to: Square | null;
   pit?: Square;
+  crowd?: Square;
 }
 
 export type AfterPush = "down" | "standing" | "frenzy";

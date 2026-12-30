@@ -69,6 +69,8 @@ export const PLAYER_DEPTH = 100;
 
 const RAISED_DEPTH = 10_000;
 
+export type StaggerEnd = "status" | "standing" | "felled";
+
 export class PlayerSprite extends Phaser.GameObjects.Container implements Carrier {
   private player: Player;
   private look: PlayerLook;
@@ -657,10 +659,15 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     });
   }
 
-  public animateStagger(to: { x: number; y: number }): Promise<void> {
+  private fallsFromShove(end: StaggerEnd): boolean {
+    if (end !== "status") return end === "felled";
+    return this.isDown() || playerBoxOf(this.player) !== "pitch";
+  }
+
+  public animateStagger(to: { x: number; y: number }, end: StaggerEnd = "status"): Promise<void> {
     const from = { x: this.x, y: this.y };
     const lying = this.anim === "fall";
-    const felled = !lying && (this.isDown() || playerBoxOf(this.player) !== "pitch");
+    const felled = !lying && this.fallsFromShove(end);
     if (!lying) {
       this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
       this.play("idle");
@@ -688,7 +695,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
         onComplete: () => {
           this.setPosition(to.x, to.y);
           if (felled) this.play("fall", false);
-          this.landShove();
+          if (end === "standing") this.heldFrame = null;
+          else this.landShove();
           resolve();
         },
       });

@@ -52,6 +52,15 @@ export function awaitCoach(
   });
 }
 
+const CROWD_ATTACK_TIMEOUT_MS = 6000;
+
+export function presentCrowdAttack(eventBus: IEventBus, delay: DelayProvider, playerId: string): Promise<void> {
+  const presentationId = nextPresentationId("crowd-attack");
+  const shown = awaitPresentation(eventBus, delay, presentationId, CROWD_ATTACK_TIMEOUT_MS);
+  eventBus.emit(GameEventNames.CrowdAttacks, { playerId, presentationId });
+  return shown;
+}
+
 const BALL_FLIGHT_TIMEOUT_MS = 6000;
 
 export function presentBallFlight(eventBus: IEventBus, delay: DelayProvider, flight: BallFlight): Promise<void> {
