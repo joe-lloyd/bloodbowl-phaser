@@ -5,7 +5,15 @@ use crate::tools::{BINDGEN, run};
 const OUTPUT: &str = "../public/rust";
 const TARGET: &str = "wasm32-unknown-unknown";
 const STAGING: &str = "target/browser";
-const OPT: &str = "npm exec --yes --ignore-scripts --package=binaryen@123.0.0 -- wasm-opt";
+const BINARYEN: &str = "--package=binaryen@123.0.0";
+
+fn optimizer() -> String {
+    if Path::new("../pnpm-lock.yaml").is_file() {
+        format!("pnpm {BINARYEN} dlx wasm-opt")
+    } else {
+        format!("npm exec --yes --ignore-scripts {BINARYEN} -- wasm-opt")
+    }
+}
 
 fn prepare(module: &str) -> Result<(), String> {
     let source = format!("target/{TARGET}/release/{module}.wasm");
@@ -13,7 +21,8 @@ fn prepare(module: &str) -> Result<(), String> {
     run(&bind, Some(BINDGEN))?;
     let file = format!("{STAGING}/{module}_bg.wasm");
     let options = "--enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue";
-    run(&format!("{OPT} -O3 {options} {file} -o {file}"), None)
+    let optimize = optimizer();
+    run(&format!("{optimize} -O3 {options} {file} -o {file}"), None)
 }
 
 fn publish(name: &str) -> Result<(), String> {
