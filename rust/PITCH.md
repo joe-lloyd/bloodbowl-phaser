@@ -8,7 +8,7 @@ The TypeScript scenes, pitch elements, camera, touch and click code are the spec
 | --- | --- | --- |
 | Engine | `domain` | Runs a command at once and writes down what happened |
 | Playback | `pitch::playback` | Shows what happened, one event after another, at the right pace |
-| Board, camera, interaction | `pitch` | Everything Phaser draws or listens to today. Pure: no clock, no browser |
+| Board, camera, interaction | `pitch` | Scene graph, camera, animation and input without a browser or clock |
 | Screen | `screen` | WebGL2, pointer events, canvas text |
 | Player art | `pitch::art`, `painter` | Unpacks `.layer` files and paints them in team colours. `painter` is the small module the workers load |
 | Host | `web` | Owns the engine, the pitch and the screen. Talks to the page |
@@ -170,7 +170,7 @@ The browser host in `crates/web/src/host/painters.rs` sends the look, layers and
 
 Vite runs `cargo xtask web` from `rust/` before a development server or production build when the browser files are missing or stale. Install Rust with rustup so the pinned toolchain and WebAssembly target can be selected. To rebuild after editing Rust while Vite is running, run `pnpm rust:web` and reload. The task runs the pinned wasm-bindgen and Binaryen tools and writes five generated files under `public/rust/`. The offline manifest includes them in its core set.
 
-Local, computer, Deathbowl, Career, online, sandbox and kickoff playground matches open in Rust. React owns the menus and match HUD. In development, open `/select-team?engine=phaser` or `/sand-box?engine=phaser` to compare against the original. The production build excludes the Phaser scene entry and Cannon solver. Neither build publishes the site.
+Local, computer, Deathbowl, Career, online, sandbox and kickoff playground matches open in Rust. React owns the menus and match HUD. Development and production run the same Rust pitch and dice simulation. The old engine query parameter has no effect. Use the historical build at `68c356562` to capture a comparison.
 
 Sandbox scenarios create a fresh board with an isolated event bus and no match autosave. For the seeded pickup, open `/sand-box?scenario=pickup-success-seeded`. For the four-team pitch, use `/sand-box?scenario=deathbowl-arena`. The kickoff playground sends its event, kicking team, landing square and selection limit to the engine.
 
@@ -262,11 +262,11 @@ On the Rust route, `pitch::tray` simulates the throw in one call to `Host.throwT
 
 The solver advances at 120 Hz with gravity, angular motion, friction, restitution and contacts against the floor, tray walls and other dice. Block dice and D6s use a cube. D8s and D16s use the same bipyramid dimensions and face ordering as the meshes. It samples 60 poses per second. It retries an unsettled throw or an unclear top face using the next visual seed values.
 
-Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The development reference loads Cannon on demand.
+Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The browser has no separate development solver.
 
 ### Measuring a throw
 
-After building the browser files, run `node --import tsx scripts/rust-parity/tray.mjs` on a test machine. This times 100 throws per group in each simulator and checks the final pose against the mesh normals. Rust uses visual seeds 0 through 99. Cannon uses its usual random launches. Both runs use the same groups of dice with independent trajectories. Timing includes decoding the Rust poses and excludes drawing and sound.
+After building the browser files, run `node --import tsx scripts/rust-parity/tray.mjs` on a test machine. This times 100 throws per group in each simulator and checks the final pose against the mesh normals. Rust uses visual seeds 0 through 99. Cannon uses its usual random launches. To repeat the historical Cannon measurement, run the script at the reference revision with the same groups of dice. Timing includes decoding the Rust poses and excludes drawing and sound.
 
 Median milliseconds per throw on the daily driver with Node 24, 30 December 2026.
 

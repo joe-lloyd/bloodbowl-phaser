@@ -46,9 +46,10 @@ builds and online setup.
 
 ## The engine behind the game
 
-The same TypeScript rules engine drives the browser, the terminal interface
-and deterministic match simulations. Scenario tests exercise individual rules;
-recorded simulations help reproduce interactions across whole matches.
+Rust runs live matches, the computer coach and the pitch in WebAssembly.
+The simulation CLI uses the native Rust engine for supported coach pairs.
+The terminal and reference tests still use the TypeScript implementation.
+Recorded games check both engines against the same commands and outcomes.
 
 ```bash
 pnpm exec vitest run    # unit and headless tests
