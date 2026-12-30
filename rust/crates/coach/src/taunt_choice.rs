@@ -6,7 +6,7 @@ use domain::{
 
 use crate::{
     activation_context::Context,
-    block_choices::is_blitzing,
+    board::is_blitzing,
     board::{BallView, FieldPlayer, carried_by, to_goal_of},
     wrestle::{Matchup, block_faces},
 };

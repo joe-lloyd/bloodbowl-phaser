@@ -24,7 +24,7 @@ use crate::{
     routes::{Route, fall_risk},
 };
 
-const PUNT_AIMS: [Square; 4] = [
+pub(crate) const CARDINAL_DIRECTIONS: [Square; 4] = [
     Square::new(1, 0),
     Square::new(-1, 0),
     Square::new(0, 1),
@@ -329,5 +329,5 @@ pub fn punt_activations(c: &Context, carrier: &FieldPlayer) -> Vec<Activation> {
             intent: Intent::Punt { aim: *aim, route },
         }
     };
-    PUNT_AIMS.iter().map(plan).collect()
+    CARDINAL_DIRECTIONS.iter().map(plan).collect()
 }

@@ -1,9 +1,10 @@
 use alloc::{format, string::String, vec::Vec};
 
 use domain::{
-    commands::{Command, SpecialAction},
+    commands::Command,
     ids::PlayerId,
-    rules::block_replacements::{block_replacement_label, block_replacement_skill},
+    rules::block_replacements::{block_replacement_label, block_replacement_skill, direct_action},
+    service::special_actions::replacement_of,
     square::Square,
     state::{
         player::Player,
@@ -205,16 +206,6 @@ struct Priced {
     keeps: f64,
 }
 
-const fn direct_action(replacement: BlockReplacement) -> Action {
-    match replacement {
-        BlockReplacement::Stab => Action::Stab,
-        BlockReplacement::Chainsaw => Action::Chainsaw,
-        BlockReplacement::BreatheFire => Action::BreatheFire,
-        BlockReplacement::Chomp => Action::Chomp,
-        BlockReplacement::Vomit => Action::Vomit,
-    }
-}
-
 #[must_use]
 pub fn direct_replacement(action: Action) -> Option<BlockReplacement> {
     BlockReplacement::ALL
@@ -312,16 +303,6 @@ pub fn replacement_note(plan: &Activation) -> String {
     }
 }
 
-const fn special_replacement(action: SpecialAction) -> Option<BlockReplacement> {
-    match action {
-        SpecialAction::Chainsaw => Some(BlockReplacement::Chainsaw),
-        SpecialAction::BreatheFire => Some(BlockReplacement::BreatheFire),
-        SpecialAction::Chomp => Some(BlockReplacement::Chomp),
-        SpecialAction::Vomit => Some(BlockReplacement::Vomit),
-        SpecialAction::Gaze => None,
-    }
-}
-
 #[must_use]
 pub fn is_replacement_step(command: &Command, player: PlayerId, intent: &Intent) -> bool {
     let Intent::Replacement {
@@ -338,7 +319,7 @@ pub fn is_replacement_step(command: &Command, player: PlayerId, intent: &Intent)
     }
     if let Command::SpecialAction(special) = command {
         return (
-            special_replacement(special.action),
+            replacement_of(special.action),
             special.attacker,
             special.defender,
         ) == wanted;

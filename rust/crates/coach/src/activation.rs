@@ -24,22 +24,21 @@ pub enum Tier {
     Risky,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Role {
-    Cage,
-    Receiver,
-    Mark,
-    Screen,
-    Chase,
-    Stall,
-    Safety,
-    Feed,
-    Throw,
-    Park,
-    Flank,
-    Deep,
-    Steady,
-}
+domain::words!(Role {
+    Cage = "cage",
+    Receiver = "receiver",
+    Mark = "mark",
+    Screen = "screen",
+    Chase = "chase",
+    Stall = "stall",
+    Safety = "safety",
+    Feed = "feed",
+    Throw = "throw",
+    Park = "park",
+    Flank = "flank",
+    Deep = "deep",
+    Steady = "steady",
+});
 
 #[derive(Clone)]
 pub enum Intent {
@@ -133,54 +132,40 @@ pub struct Activation {
     pub rolls: Vec<RollTarget>,
 }
 
+macro_rules! intent_route {
+    ($intent:expr, $access:ident) => {
+        match $intent {
+            Self::Score { route }
+            | Self::Carrier { route }
+            | Self::Pickup { route }
+            | Self::SecureBall { route }
+            | Self::Reposition { route, .. } => Some(route),
+            Self::Gaze { route, .. }
+            | Self::Handoff { route, .. }
+            | Self::Pass { route, .. }
+            | Self::ThrowTeammate(Throw { route, .. })
+            | Self::Foul { route, .. }
+            | Self::Blitz { route, .. }
+            | Self::Replacement { route, .. }
+            | Self::Punt { route, .. } => route.$access(),
+            Self::MultipleBlock { .. }
+            | Self::Block { .. }
+            | Self::BallAndChain { .. }
+            | Self::Fumblerooski { .. }
+            | Self::Bomb { .. }
+            | Self::StandUp => None,
+        }
+    };
+}
+
 impl Intent {
     #[must_use]
     pub const fn route(&self) -> Option<&Route> {
-        match self {
-            Self::Score { route }
-            | Self::Carrier { route }
-            | Self::Pickup { route }
-            | Self::SecureBall { route }
-            | Self::Reposition { route, .. } => Some(route),
-            Self::Gaze { route, .. }
-            | Self::Handoff { route, .. }
-            | Self::Pass { route, .. }
-            | Self::ThrowTeammate(Throw { route, .. })
-            | Self::Foul { route, .. }
-            | Self::Blitz { route, .. }
-            | Self::Replacement { route, .. }
-            | Self::Punt { route, .. } => route.as_ref(),
-            Self::MultipleBlock { .. }
-            | Self::Block { .. }
-            | Self::BallAndChain { .. }
-            | Self::Fumblerooski { .. }
-            | Self::Bomb { .. }
-            | Self::StandUp => None,
-        }
+        intent_route!(self, as_ref)
     }
 
     pub const fn route_mut(&mut self) -> Option<&mut Route> {
-        match self {
-            Self::Score { route }
-            | Self::Carrier { route }
-            | Self::Pickup { route }
-            | Self::SecureBall { route }
-            | Self::Reposition { route, .. } => Some(route),
-            Self::Gaze { route, .. }
-            | Self::Handoff { route, .. }
-            | Self::Pass { route, .. }
-            | Self::ThrowTeammate(Throw { route, .. })
-            | Self::Foul { route, .. }
-            | Self::Blitz { route, .. }
-            | Self::Replacement { route, .. }
-            | Self::Punt { route, .. } => route.as_mut(),
-            Self::MultipleBlock { .. }
-            | Self::Block { .. }
-            | Self::BallAndChain { .. }
-            | Self::Fumblerooski { .. }
-            | Self::Bomb { .. }
-            | Self::StandUp => None,
-        }
+        intent_route!(self, as_mut)
     }
 
     #[must_use]

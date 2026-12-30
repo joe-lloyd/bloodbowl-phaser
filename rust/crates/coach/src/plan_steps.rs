@@ -9,48 +9,15 @@ use domain::{
 
 use crate::{
     activation::Throw,
-    activations::{Activation, Intent, Role, aims_at},
+    activations::{Activation, Intent, aims_at},
     available::ListedActions,
     board::FieldPlayer,
     bomb_activations::bomb_step,
     candidates::{Candidate, CandidateKind},
-    chance::{RollKind, RollTarget},
+    chance::RollTarget,
     replacement_activations::{declared_replacement, is_replacement_step, replacement_note},
     routes::Route,
 };
-
-const fn roll_name(kind: RollKind) -> &'static str {
-    match kind {
-        RollKind::Dodge => "Dodge",
-        RollKind::Jump => "Jump",
-        RollKind::Rush => "Rush",
-        RollKind::Barricade => "Reckless crossing",
-        RollKind::Pickup => "Pick up",
-        RollKind::Secure => "Secure the Ball",
-        RollKind::Catch => "Catch",
-        RollKind::Pass => "Pass",
-        RollKind::Throw => "Throw Team-mate",
-        RollKind::Landing => "Landing",
-    }
-}
-
-const fn role_name(role: Role) -> &'static str {
-    match role {
-        Role::Cage => "cage",
-        Role::Receiver => "receiver",
-        Role::Mark => "mark",
-        Role::Screen => "screen",
-        Role::Chase => "chase",
-        Role::Stall => "stall",
-        Role::Safety => "safety",
-        Role::Feed => "feed",
-        Role::Throw => "throw",
-        Role::Park => "park",
-        Role::Flank => "flank",
-        Role::Deep => "deep",
-        Role::Steady => "steady",
-    }
-}
 
 fn launch_note(launch: &Throw) -> String {
     let verb = match launch.mode {
@@ -67,32 +34,37 @@ fn launch_note(launch: &Throw) -> String {
     )
 }
 
-fn deed_note(plan: &Activation) -> String {
-    let fixed = match &plan.intent {
-        Intent::Score { .. } => "runs in to score",
-        Intent::Carrier { .. } => "moves the ball carrier",
-        Intent::Pickup { .. } => "goes for the ball",
-        Intent::SecureBall { .. } => "secures the ball",
-        Intent::Gaze { .. } => "uses Hypnotic Gaze",
-        Intent::MultipleBlock { .. } => "blocks two opponents",
-        Intent::Handoff { .. } => "hands off",
-        Intent::Pass {
-            hail_mary: true, ..
-        } => "throws a Hail Mary Pass",
-        Intent::Pass { .. } => "throws a pass",
-        Intent::ThrowTeammate(launch) => return launch_note(launch),
-        Intent::Block { .. } => "blocks",
-        Intent::Foul { .. } => "fouls",
-        Intent::Blitz { .. } => "blitzes",
-        Intent::Replacement { .. } => return replacement_note(plan),
-        Intent::Reposition { role, .. } => return format!("moves to {}", role_name(*role)),
-        Intent::Punt { .. } => "punts",
-        Intent::BallAndChain { .. } => "swings the ball and chain",
-        Intent::Fumblerooski { .. } => "leaves the ball for a team-mate",
-        Intent::Bomb { .. } => "throws a bomb",
-        Intent::StandUp => "stands up",
+macro_rules! deed_notes {
+    ($($intent:pat => $words:literal),+ $(,)?) => {
+        fn deed_note(plan: &Activation) -> String {
+            match &plan.intent {
+                Intent::ThrowTeammate(launch) => launch_note(launch),
+                Intent::Replacement { .. } => replacement_note(plan),
+                Intent::Reposition { role, .. } => format!("moves to {role}"),
+                $($intent => $words.to_owned(),)+
+            }
+        }
     };
-    fixed.to_owned()
+}
+
+deed_notes! {
+    Intent::Score { .. } => "runs in to score",
+    Intent::Carrier { .. } => "moves the ball carrier",
+    Intent::Pickup { .. } => "goes for the ball",
+    Intent::SecureBall { .. } => "secures the ball",
+    Intent::Gaze { .. } => "uses Hypnotic Gaze",
+    Intent::MultipleBlock { .. } => "blocks two opponents",
+    Intent::Handoff { .. } => "hands off",
+    Intent::Pass { hail_mary: true, .. } => "throws a Hail Mary Pass",
+    Intent::Pass { .. } => "throws a pass",
+    Intent::Block { .. } => "blocks",
+    Intent::Foul { .. } => "fouls",
+    Intent::Blitz { .. } => "blitzes",
+    Intent::Punt { .. } => "punts",
+    Intent::BallAndChain { .. } => "swings the ball and chain",
+    Intent::Fumblerooski { .. } => "leaves the ball for a team-mate",
+    Intent::Bomb { .. } => "throws a bomb",
+    Intent::StandUp => "stands up",
 }
 
 #[must_use]
@@ -101,7 +73,7 @@ pub fn note_for(plan: &Activation) -> String {
     if plan.rolls.is_empty() {
         return deed;
     }
-    let label = |roll: &RollTarget| format!("{}: {}+", roll_name(roll.kind), roll.target);
+    let label = |roll: &RollTarget| format!("{}: {}+", roll.kind.label(), roll.target);
     let rolls: Vec<String> = plan.rolls.iter().map(label).collect();
     format!("{deed} ({})", rolls.join(", "))
 }
@@ -275,6 +247,14 @@ pub fn next_step(candidates: &[Candidate], plan: &Activation) -> Option<usize> {
     if let Some(target) = plan.intent.target() {
         return targeted_step(candidates, plan, target);
     }
+    if matches!(plan.intent, Intent::StandUp) {
+        return stand_up_step(candidates, player);
+    }
+    finish_step(candidates, plan)
+}
+
+fn finish_step(candidates: &[Candidate], plan: &Activation) -> Option<usize> {
+    let player = plan.player.id;
     match &plan.intent {
         Intent::Handoff { to, .. } => handoff_step(candidates, player, to.id),
         Intent::Pass { to, hail_mary, .. } => {
@@ -294,8 +274,8 @@ pub fn next_step(candidates: &[Candidate], plan: &Activation) -> Option<usize> {
         Intent::BallAndChain { aim } => swing_step(candidates, player, *aim),
         Intent::Fumblerooski { aim, .. } => drop_step(candidates, player, *aim),
         Intent::Bomb { aim } => bomb_step(candidates, player, *aim),
-        Intent::StandUp => stand_up_step(candidates, player),
-        Intent::Score { .. }
+        Intent::StandUp
+        | Intent::Score { .. }
         | Intent::Carrier { .. }
         | Intent::Pickup { .. }
         | Intent::SecureBall { .. }

@@ -218,7 +218,7 @@ fn reactors_of(board: &Board, planned: &[Options]) -> Marks {
         .fold(NOBODY, |all, player| all | Marks::of(player.id))
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 struct Keeping {
     without: Marks,
     used: Marks,
@@ -226,11 +226,10 @@ struct Keeping {
 }
 
 impl Keeping {
-    const fn all_but(without: Marks) -> Self {
+    fn all_but(without: Marks) -> Self {
         Self {
             without,
-            used: NOBODY,
-            named: NOBODY,
+            ..Self::default()
         }
     }
 

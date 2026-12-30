@@ -16,14 +16,15 @@ use domain::{
 use crate::{
     activation_context::{ContextArgs, context},
     activations::{
-        Activation, ActivationsArgs, BlitzBlock, ContinuationPlansArgs, Intent, activations,
-        actor_turn_left, continuation_plans, plan_identity,
+        Activation, BlitzBlock, ContinuationPlansArgs, Intent, actor_turn_left, continuation_plans,
+        plan_identity,
     },
     available::{Available, ListedActions},
     board::{Board, FieldPlayer, carried_by, focus_ball, read_board},
     candidates::{Candidate, CandidateKind, DecisionPoint},
     coach_choice::CoachChoice,
     decisions::{DecideArgs, decide},
+    declaration_plans::declaration_plans,
     desk::Desk,
     game_plans::{Choosing, GAME_PLANS, GamePlan, Variety, choose_plan},
     heuristic::heuristic_coach,
@@ -180,12 +181,11 @@ struct Choice {
 }
 
 fn declarable(asked: &Asked, limit: usize) -> Vec<Choice> {
-    let plans = activations(&ActivationsArgs {
-        board: Rc::clone(&asked.board),
-        w: Rc::clone(&asked.w),
-        available: available_actions(asked.candidates).into(),
-        skill_plans: true,
-    });
+    let plans = declaration_plans(
+        Rc::clone(&asked.board),
+        Rc::clone(&asked.w),
+        asked.candidates,
+    );
     let choice = |activation| {
         Some(Choice {
             index: declaration_index(asked.candidates, &activation)?,

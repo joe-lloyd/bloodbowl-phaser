@@ -8,7 +8,7 @@ use domain::{
     json::{Json, Record},
     restore::restore,
     state::words::Phase,
-    wire::{Names, Wire},
+    wire::{Names, Wire, field},
 };
 
 use crate::{
@@ -103,11 +103,6 @@ pub fn search_request(
             ),
         ),
     ])))
-}
-
-fn field<T: Wire>(json: &Json, key: &str, names: &Names) -> Result<T, String> {
-    T::from_json(json.get(key).unwrap_or(&Json::Null), names)
-        .map_err(|problem| format!("{key}: {problem}"))
 }
 
 struct Asked {

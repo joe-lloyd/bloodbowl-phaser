@@ -1,7 +1,8 @@
-use domain::{ids::PlayerId, square::Square, state::words::Action};
+use domain::{ids::PlayerId, square::Square};
 
 use crate::{
     block_strength::{BlockStage, projected_block},
+    board::is_blitzing,
     board::{Board, BoardMove, FieldPlayer, carried_by, project_board, to_goal_of},
     chance::d6,
     route_rules::rush_target,
@@ -10,16 +11,8 @@ use crate::{
     wrestle::Matchup,
 };
 
-fn is_blitz(board: &Board) -> bool {
-    board
-        .game
-        .active
-        .as_ref()
-        .is_some_and(|active| active.action == Some(Action::Blitz))
-}
-
 fn second_hit_chance(board: &Board, attacker: &FieldPlayer) -> f64 {
-    if !is_blitz(board) {
+    if !is_blitzing(board) {
         return 1.0;
     }
     let MovesLeft { normal, rushes } = moves_left(board, attacker, 0);
@@ -108,7 +101,7 @@ impl FrenzyPrice<'_, '_> {
         let moved = project_board(self.board, &hits);
         let (attacker, defender) = (hit.attacker.moved(follow), hit.defender.moved(at));
         let matchup = Matchup {
-            is_blitz: is_blitz(self.board),
+            is_blitz: is_blitzing(self.board),
             ..Matchup::of(&attacker, &defender)
         };
         let odds = projected_block(&moved, &matchup, BlockStage::Declared);

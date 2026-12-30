@@ -30,6 +30,7 @@ pub mod deathbowl_choices;
 pub mod decision_candidates;
 pub mod decision_picks;
 pub mod decisions;
+mod declaration_plans;
 pub mod desk;
 pub mod difficulty;
 pub mod evaluate;

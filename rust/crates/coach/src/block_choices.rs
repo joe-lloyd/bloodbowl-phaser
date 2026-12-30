@@ -7,7 +7,7 @@ use domain::{
     square::Square,
     state::{
         questions::{BlockDicePending, ChoiceStage, PushPending},
-        words::{Action, AfterPush, BlockFace},
+        words::{AfterPush, BlockFace},
     },
 };
 
@@ -15,7 +15,8 @@ use crate::{
     block_activations::target_value,
     block_dice::{BlockFaces, Chooser, kept_type},
     board::{
-        Board, FieldPlayer, carried_by, carrier_of, middle_row, pitch_centre, standing, to_goal_of,
+        Board, FieldPlayer, carried_by, carrier_of, is_blitzing, middle_row, pitch_centre,
+        standing, to_goal_of,
     },
     chance::dodge_out,
     chomp_pin::{PinKept, pin_kept},
@@ -28,15 +29,6 @@ use crate::{
 
 const CROWD_PUSH: f64 = 200.0;
 const WALL_PUSH: f64 = 100.0;
-
-#[must_use]
-pub fn is_blitzing(board: &Board) -> bool {
-    board
-        .game
-        .active
-        .as_ref()
-        .is_some_and(|active| active.action == Some(Action::Blitz))
-}
 
 fn chooser_of(pending: &BlockDicePending) -> Chooser {
     if pending.stage == Some(ChoiceStage::AttackerReroll) {

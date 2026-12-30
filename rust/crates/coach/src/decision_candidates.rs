@@ -373,6 +373,25 @@ fn apothecary_candidates(m: &Match, player: PlayerId) -> Vec<Candidate> {
     )
 }
 
+fn side_decision(m: &Match, pending: &Pending) -> Vec<Candidate> {
+    match pending {
+        Pending::Interception(pending) => interception_candidates(m, pending),
+        Pending::Apothecary(pending) => apothecary_candidates(m, pending.player),
+        Pending::Inducement(pending) => inducement_candidates(m, pending),
+        Pending::FoulAssists(pending) => foul_assist_candidates(pending),
+        Pending::ReserveMove(pending) => reserve_candidates(m, pending),
+        Pending::CrossAssist(pending) => cross_assist_candidates(m, pending),
+        Pending::BlockDice(_)
+        | Pending::PushDirection(_)
+        | Pending::FollowUp(_)
+        | Pending::Touchback(_)
+        | Pending::Reroll(_)
+        | Pending::Reaction(_)
+        | Pending::KickoffEvent(_)
+        | Pending::Bite(_) => Vec::new(),
+    }
+}
+
 #[must_use]
 pub fn decision_candidates(m: &Match, pending: &Pending) -> Vec<Candidate> {
     match pending {
@@ -383,12 +402,12 @@ pub fn decision_candidates(m: &Match, pending: &Pending) -> Vec<Candidate> {
         Pending::Reroll(pending) => reroll_candidates(pending),
         Pending::Reaction(pending) => reaction_candidates(&pending.skill),
         Pending::Bite(pending) => bite_candidates(m, pending),
-        Pending::Interception(pending) => interception_candidates(m, pending),
-        Pending::Apothecary(pending) => apothecary_candidates(m, pending.player),
-        Pending::Inducement(pending) => inducement_candidates(m, pending),
-        Pending::FoulAssists(pending) => foul_assist_candidates(pending),
         Pending::KickoffEvent(pending) => kickoff_choice_candidates(m, pending),
-        Pending::ReserveMove(pending) => reserve_candidates(m, pending),
-        Pending::CrossAssist(pending) => cross_assist_candidates(m, pending),
+        Pending::Interception(_)
+        | Pending::Apothecary(_)
+        | Pending::Inducement(_)
+        | Pending::FoulAssists(_)
+        | Pending::ReserveMove(_)
+        | Pending::CrossAssist(_) => side_decision(m, pending),
     }
 }

@@ -74,20 +74,20 @@ fn scattered_hits(off: (i32, i32)) -> f64 {
     f64::from(2 * three + four) / 1024.0
 }
 
-fn rivals_of<'b>(board: &'b Board, player: &Player) -> &'b [FieldPlayer] {
+fn sides<'b>(board: &'b Board, player: &Player) -> (&'b [FieldPlayer], &'b [FieldPlayer]) {
     if player.team == board.us {
-        board.theirs()
+        (board.ours(), board.theirs())
     } else {
-        board.ours()
+        (board.theirs(), board.ours())
     }
 }
 
+fn rivals_of<'b>(board: &'b Board, player: &Player) -> &'b [FieldPlayer] {
+    sides(board, player).1
+}
+
 fn team_of<'b>(board: &'b Board, player: &Player) -> &'b [FieldPlayer] {
-    if player.team == board.us {
-        board.ours()
-    } else {
-        board.theirs()
-    }
+    sides(board, player).0
 }
 
 struct ThrowOdds {

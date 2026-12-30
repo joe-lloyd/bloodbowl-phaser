@@ -75,7 +75,8 @@ pub struct FindReachableSquaresArgs<'a> {
 
 pub type FindAdjacentSquaresArgs<'a> = FindReachableSquaresArgs<'a>;
 
-fn standing_cost(player: &Player) -> i32 {
+#[must_use]
+pub fn standing_cost(player: &Player) -> i32 {
     if player.is(Status::Prone) {
         stand_up_cost(player)
     } else {

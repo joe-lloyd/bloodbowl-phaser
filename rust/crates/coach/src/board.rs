@@ -14,7 +14,7 @@ use domain::{
     state::{
         player::Player,
         turn::{BallId, BallSlot},
-        words::{Status, Weather},
+        words::{Action, Status, Weather},
     },
     table::Table,
     variants::{Arm, Format, Frame, Heading, Span},
@@ -643,4 +643,13 @@ pub fn project_board<'a>(board: &Board<'a>, moves: &[BoardMove]) -> Board<'a> {
         .map(|step| step.player.moved(step.at))
         .collect();
     board.with_players(&players)
+}
+
+#[must_use]
+pub fn is_blitzing(board: &Board) -> bool {
+    board
+        .game
+        .active
+        .as_ref()
+        .is_some_and(|active| active.action == Some(Action::Blitz))
 }

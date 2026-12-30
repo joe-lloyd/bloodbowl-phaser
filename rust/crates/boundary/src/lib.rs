@@ -17,5 +17,6 @@ pub use recording::{
     Decision, Probe, Recording, Step, read_lines, read_probes, read_recording, recordings_in,
     text_of,
 };
+pub use replay::rulebook;
 pub use replay::{Difference, events_json, replay};
 pub use text::{canonical, fnv1a, parse};

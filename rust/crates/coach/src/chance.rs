@@ -14,36 +14,29 @@ pub const IMPOSSIBLE: f64 = 0.0;
 const DIE_SIDES: f64 = 6.0;
 const JUST_SHORT_AGAIN: f64 = 5.0 / 36.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RollKind {
-    Dodge,
-    Jump,
-    Rush,
-    Barricade,
-    Pickup,
-    Catch,
-    Secure,
-    Pass,
-    Throw,
-    Landing,
+macro_rules! roll_kinds {
+    ($($kind:ident = $name:literal => $label:literal),+ $(,)?) => {
+        domain::words!(RollKind { $($kind = $name),+ });
+
+        impl RollKind {
+            pub(crate) const fn label(self) -> &'static str {
+                match self { $(Self::$kind => $label),+ }
+            }
+        }
+    };
 }
 
-impl RollKind {
-    #[must_use]
-    pub const fn word(self) -> &'static str {
-        match self {
-            Self::Dodge => "dodge",
-            Self::Jump => "jump",
-            Self::Rush => "rush",
-            Self::Barricade => "barricade",
-            Self::Pickup => "pickup",
-            Self::Catch => "catch",
-            Self::Secure => "secure",
-            Self::Pass => "pass",
-            Self::Throw => "throw",
-            Self::Landing => "landing",
-        }
-    }
+roll_kinds! {
+    Dodge = "dodge" => "Dodge",
+    Jump = "jump" => "Jump",
+    Rush = "rush" => "Rush",
+    Barricade = "barricade" => "Reckless crossing",
+    Pickup = "pickup" => "Pick up",
+    Catch = "catch" => "Catch",
+    Secure = "secure" => "Secure the Ball",
+    Pass = "pass" => "Pass",
+    Throw = "throw" => "Throw Team-mate",
+    Landing = "landing" => "Landing",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

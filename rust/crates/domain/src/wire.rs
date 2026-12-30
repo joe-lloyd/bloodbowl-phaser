@@ -24,6 +24,11 @@ pub struct Names {
 
 pub type Read<T> = Result<T, String>;
 
+pub fn field<T: Wire>(json: &Json, key: &str, names: &Names) -> Read<T> {
+    T::from_json(json.get(key).unwrap_or(&Json::Null), names)
+        .map_err(|problem| format!("{key}: {problem}"))
+}
+
 pub trait Wire: Sized {
     fn to_json(&self, names: &Names) -> Json;
 

@@ -175,7 +175,8 @@ pub fn ball_and_chain_collision(m: &mut Match, square: ChainSquare, target: Play
     }
 }
 
-const fn replacement_of(action: SpecialAction) -> Option<BlockReplacement> {
+#[must_use]
+pub const fn replacement_of(action: SpecialAction) -> Option<BlockReplacement> {
     match action {
         SpecialAction::Chainsaw => Some(BlockReplacement::Chainsaw),
         SpecialAction::BreatheFire => Some(BlockReplacement::BreatheFire),

@@ -4,10 +4,11 @@ use core::cmp::Ordering;
 use domain::{game::Match, ids::TeamId, state::words::MatchType};
 
 use crate::{
-    activations::{Activation, ActivationsArgs, activations, plan_identity},
+    activations::{Activation, plan_identity},
     board::Board,
     candidates::Candidate,
-    plan_steps::{available_actions, declaration_index},
+    declaration_plans::declaration_plans,
+    plan_steps::declaration_index,
     playouts::{Job, Opening, Position, Time},
     razzle_choices::{RazzleArgs, RazzlePick, best_razzle},
     rng::{CoachRng, sample_seed},
@@ -143,12 +144,11 @@ struct Pick {
 }
 
 fn shortlist(asked: &Declaring, size: usize) -> Vec<Pick> {
-    let found = activations(&ActivationsArgs {
-        board: Rc::clone(&asked.board),
-        w: Rc::clone(&asked.w),
-        available: available_actions(asked.candidates).into(),
-        skill_plans: true,
-    });
+    let found = declaration_plans(
+        Rc::clone(&asked.board),
+        Rc::clone(&asked.w),
+        asked.candidates,
+    );
     let mut seen = Vec::new();
     let mut picks = Vec::new();
     for activation in found {

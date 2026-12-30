@@ -1,7 +1,11 @@
 use crate::{
     game::Match,
     ids::{PlayerId, TeamId},
-    state::questions::{ChoiceStage, Pending},
+    state::questions::{
+        ApothecaryQuestion, BiteQuestion, ChoiceStage, CrossAssistQuestion, FoulAssistsQuestion,
+        InducementQuestion, InterceptionQuestion, KickoffEventPending, Pending, ReactionQuestion,
+        RerollQuestion, ReserveMoveQuestion,
+    },
 };
 
 #[must_use]
@@ -15,15 +19,15 @@ pub fn decision_owner(m: &Match, pending: &Pending) -> Option<TeamId> {
         Pending::PushDirection(asked) => asked.chooser.or_else(|| team_of(asked.attacker)),
         Pending::FollowUp(asked) => team_of(asked.attacker),
         Pending::Touchback(asked) => Some(asked.team),
-        Pending::Reroll(asked) => Some(asked.chooser),
-        Pending::Reaction(asked) => Some(asked.chooser),
-        Pending::Bite(asked) => Some(asked.chooser),
-        Pending::Interception(asked) => Some(asked.chooser),
-        Pending::Apothecary(asked) => Some(asked.chooser),
-        Pending::Inducement(asked) => Some(asked.chooser),
-        Pending::FoulAssists(asked) => Some(asked.chooser),
-        Pending::ReserveMove(asked) => Some(asked.chooser),
-        Pending::CrossAssist(asked) => Some(asked.chooser),
-        Pending::KickoffEvent(asked) => Some(asked.chooser),
+        Pending::Reroll(RerollQuestion { chooser, .. })
+        | Pending::Reaction(ReactionQuestion { chooser, .. })
+        | Pending::Bite(BiteQuestion { chooser, .. })
+        | Pending::Interception(InterceptionQuestion { chooser, .. })
+        | Pending::Apothecary(ApothecaryQuestion { chooser, .. })
+        | Pending::Inducement(InducementQuestion { chooser, .. })
+        | Pending::FoulAssists(FoulAssistsQuestion { chooser, .. })
+        | Pending::ReserveMove(ReserveMoveQuestion { chooser, .. })
+        | Pending::CrossAssist(CrossAssistQuestion { chooser, .. })
+        | Pending::KickoffEvent(KickoffEventPending { chooser, .. }) => Some(*chooser),
     }
 }

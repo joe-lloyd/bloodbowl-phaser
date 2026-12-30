@@ -21,7 +21,7 @@ use domain::{
         movement_validator::{FindPathArgs, find_path},
         setup_validator::get_setup_zone,
     },
-    wire::{Names, Wire},
+    wire::{Names, Wire, field},
 };
 
 use crate::{
@@ -38,7 +38,8 @@ pub struct Difference {
     pub what: String,
 }
 
-fn rulebook() -> Rulebook {
+#[must_use]
+pub fn rulebook() -> Rulebook {
     Rulebook {
         calls: &CALLS,
         library: library(),
@@ -47,11 +48,6 @@ fn rulebook() -> Rulebook {
 
 fn sum_of(json: &Json) -> String {
     fnv1a(&canonical(json))
-}
-
-fn field<T: Wire>(json: &Json, key: &str, names: &Names) -> Result<T, String> {
-    T::from_json(json.get(key).unwrap_or(&Json::Null), names)
-        .map_err(|problem| format!("{key}: {problem}"))
 }
 
 fn saved_at(save: &Json) -> Result<i64, String> {

@@ -38,14 +38,8 @@ use domain::{
 use crate::{
     board::neighbours,
     candidate::{Candidate, CandidateKind, Label, Said},
+    punt_activations::CARDINAL_DIRECTIONS,
 };
-
-const FACINGS: [Square; 4] = [
-    Square::new(1, 0),
-    Square::new(-1, 0),
-    Square::new(0, 1),
-    Square::new(0, -1),
-];
 
 fn carries(m: &Match, player: &Player, action: Option<Action>) -> bool {
     let Some(ball) = ball_of(m, player) else {
@@ -97,11 +91,8 @@ const fn stands_still(action: Action) -> bool {
     )
 }
 
-const fn stands_to_act(action: Action) -> bool {
-    matches!(
-        action,
-        Action::Move | Action::Block | Action::Blitz | Action::Gaze
-    )
+fn stands_to_act(action: Action) -> bool {
+    [Action::Move, Action::Block, Action::Blitz, Action::Gaze].contains(&action)
 }
 
 const fn special_of(replacement: BlockReplacement) -> Option<SpecialAction> {
@@ -163,7 +154,7 @@ impl<'a> Steps<'a> {
         if !self.is_doing(Action::Punt) || !self.is_carrying {
             return;
         }
-        for facing in FACINGS {
+        for facing in CARDINAL_DIRECTIONS {
             let command = Punt {
                 player: self.player.id,
                 x: facing.column(),
@@ -202,7 +193,7 @@ impl<'a> Steps<'a> {
         if !self.is_doing(Action::BallAndChain) || !self.is_standing() {
             return;
         }
-        for facing in FACINGS {
+        for facing in CARDINAL_DIRECTIONS {
             let command = BallAndChain {
                 player: self.player.id,
                 x: facing.column(),

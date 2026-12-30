@@ -46,11 +46,7 @@ fn armour_of(player: &Player) -> i32 {
 }
 
 fn casualty_target(player: &Player, rules: InjuryRules) -> i32 {
-    if player.has(Skill::Stunty) && rules.casualties {
-        9
-    } else {
-        10
-    }
+    10 - i32::from(rules.casualties && player.has(Skill::Stunty))
 }
 
 fn regenerated(player: &Player, rules: InjuryRules) -> f64 {
