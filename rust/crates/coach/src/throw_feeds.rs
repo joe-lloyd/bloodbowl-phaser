@@ -40,7 +40,14 @@ fn feed_square(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> Option
     let loose = loose_ball(&c.board);
     let open = neighbours(&c.board.game.format, thrower.at).filter(|at| Some(*at) != loose);
     let near = open.filter_map(|at| routes.get(at));
-    near.reduce(|best, route| if route.chance() > best.chance() { route } else { best }).cloned()
+    near.reduce(|best, route| {
+        if route.chance() > best.chance() {
+            route
+        } else {
+            best
+        }
+    })
+    .cloned()
 }
 
 fn feed_for(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> Option<Activation> {
@@ -51,13 +58,30 @@ fn feed_for(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> Option<Ac
         return None;
     }
     let route = feed_square(c, thrower, mate)?;
-    let load = if is_carrying(&c.board, mate) { Load::Ball } else { Load::Nothing };
+    let load = if is_carrying(&c.board, mate) {
+        Load::Ball
+    } else {
+        Load::Nothing
+    };
     let LandedBoard { after, landed } = landed_board(&c.board, (mate, route.to), load);
     let after = Rc::new(after);
     let available = c.available.without(mate.id);
-    let fed = context(ContextArgs { board: Rc::clone(&after), w: Rc::clone(&c.w), available, skill_plans: true });
+    let fed = context(ContextArgs {
+        board: Rc::clone(&after),
+        w: Rc::clone(&c.w),
+        available,
+        skill_plans: true,
+    });
     let landing = landing_for(&fed, &landed);
-    let plan = best_launch(&fed, BestLaunchArgs { thrower, mate: &landed, landing: &landing, route: None })?;
+    let plan = best_launch(
+        &fed,
+        BestLaunchArgs {
+            thrower,
+            mate: &landed,
+            landing: &landing,
+            route: None,
+        },
+    )?;
     if plan.value <= 0.0 {
         return None;
     }
@@ -69,22 +93,39 @@ fn feed_for(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> Option<Ac
         value: gamble(c, &route, steady * plan.value),
         own: None,
         rolls: route.rolls(),
-        intent: Intent::Reposition { role: Role::Throw, route, partner: Some(thrower.clone()) },
+        intent: Intent::Reposition {
+            role: Role::Throw,
+            route,
+            partner: Some(thrower.clone()),
+        },
     })
 }
 
 fn launch_kind(mate: &Player) -> i32 {
-    if mate.has(Skill::Swoop) { 2 } else { i32::from(mate.has(Skill::LethalFlight)) }
+    if mate.has(Skill::Swoop) {
+        2
+    } else {
+        i32::from(mate.has(Skill::LethalFlight))
+    }
 }
 
-fn feed_mates<'b>(c: &'b Context, thrower: &FieldPlayer) -> impl Iterator<Item = &'b FieldPlayer> + use<'b> {
+fn feed_mates<'b>(
+    c: &'b Context,
+    thrower: &FieldPlayer,
+) -> impl Iterator<Item = &'b FieldPlayer> + use<'b> {
     let carrier = carrier_of(&c.board);
     let holder = carrier.map(|carrier| carrier.id);
     let gap = |mate: &FieldPlayer| distance(mate.at, thrower.at);
-    let others = c.board.ours().iter().filter(|mate| Some(mate.id) != holder && throwable(thrower, mate));
+    let others = c
+        .board
+        .ours()
+        .iter()
+        .filter(|mate| Some(mate.id) != holder && throwable(thrower, mate));
     let first = others.min_by(|a, b| {
         let by_kind = launch_kind(b).cmp(&launch_kind(a));
-        by_kind.then_with(|| gap(a).cmp(&gap(b))).then_with(|| by_id(a, b))
+        by_kind
+            .then_with(|| gap(a).cmp(&gap(b)))
+            .then_with(|| by_id(a, b))
     });
     carrier.into_iter().chain(first)
 }
@@ -94,6 +135,14 @@ pub fn throw_feeds(c: &Context) -> Vec<Activation> {
     if !c.skill_plans {
         return Vec::new();
     }
-    let throwers = c.board.ours().iter().filter(|thrower| ready_thrower(c, thrower));
-    throwers.flat_map(|thrower| feed_mates(c, thrower).filter_map(move |mate| feed_for(c, thrower, mate))).collect()
+    let throwers = c
+        .board
+        .ours()
+        .iter()
+        .filter(|thrower| ready_thrower(c, thrower));
+    throwers
+        .flat_map(|thrower| {
+            feed_mates(c, thrower).filter_map(move |mate| feed_for(c, thrower, mate))
+        })
+        .collect()
 }

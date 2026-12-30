@@ -23,14 +23,18 @@ impl Clone for Drawer {
 impl Drawer {
     fn known<F: Family>(&self) -> Option<Rc<Shelf<F>>> {
         let drawers = self.0.borrow();
-        let (_, found) = drawers.iter().find(|(family, _)| *family == TypeId::of::<F>())?;
+        let (_, found) = drawers
+            .iter()
+            .find(|(family, _)| *family == TypeId::of::<F>())?;
         Rc::clone(found).downcast().ok()
     }
 
     fn shelf<F: Family>(&self) -> Rc<Shelf<F>> {
         self.known().unwrap_or_else(|| {
             let fresh = Rc::new(Shelf::<F>(RefCell::default()));
-            self.0.borrow_mut().push((TypeId::of::<F>(), Rc::<Shelf<F>>::clone(&fresh)));
+            self.0
+                .borrow_mut()
+                .push((TypeId::of::<F>(), Rc::<Shelf<F>>::clone(&fresh)));
             fresh
         })
     }

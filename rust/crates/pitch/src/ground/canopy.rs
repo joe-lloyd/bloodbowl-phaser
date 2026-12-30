@@ -65,9 +65,8 @@ fn curve(path: &mut Vec<Point>, bend: Point, to: Point) {
     };
     for step in 1..=BENDS {
         let way = share(step, BENDS);
-        let mix = |from: f64, bend: f64, to: f64| {
-            lerp(lerp(from, bend, way), lerp(bend, to, way), way)
-        };
+        let mix =
+            |from: f64, bend: f64, to: f64| lerp(lerp(from, bend, way), lerp(bend, to, way), way);
         path.push(Point::new(
             mix(from.x, bend.x, to.x),
             mix(from.y, bend.y, to.y),
@@ -125,10 +124,7 @@ fn shade_canopy(pen: &mut Pen) {
     for column in 0..ACROSS {
         for row in 0..DOWN {
             let (one, other) = (at(column, row), at(column + 1, row + 1));
-            let middle = Point::new(
-                f64::midpoint(one.x, other.x),
-                f64::midpoint(one.y, other.y),
-            );
+            let middle = Point::new(f64::midpoint(one.x, other.x), f64::midpoint(one.y, other.y));
             let paint = shade_at(middle);
             pen.fill_style(paint.color, paint.alpha);
             pen.fill_points(&[one, at(column + 1, row), other, at(column, row + 1)]);

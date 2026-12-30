@@ -2,7 +2,9 @@ use alloc::{boxed::Box, vec::Vec};
 
 use domain::{
     commands::Command,
-    controllers::pass_controller::{CheckInterceptionsArgs, MeasureRangeArgs, check_interceptions, measure_range},
+    controllers::pass_controller::{
+        CheckInterceptionsArgs, MeasureRangeArgs, check_interceptions, measure_range,
+    },
     ids::PlayerId,
     rules::{
         marking::count_marking,
@@ -73,11 +75,19 @@ fn scattered_hits(off: (i32, i32)) -> f64 {
 }
 
 fn rivals_of<'b>(board: &'b Board, player: &Player) -> &'b [FieldPlayer] {
-    if player.team == board.us { board.theirs() } else { board.ours() }
+    if player.team == board.us {
+        board.theirs()
+    } else {
+        board.ours()
+    }
 }
 
 fn team_of<'b>(board: &'b Board, player: &Player) -> &'b [FieldPlayer] {
-    if player.team == board.us { board.ours() } else { board.theirs() }
+    if player.team == board.us {
+        board.ours()
+    } else {
+        board.theirs()
+    }
 }
 
 struct ThrowOdds {
@@ -88,7 +98,11 @@ struct ThrowOdds {
 }
 
 fn throw_odds(board: &Board, thrower: &FieldPlayer, target: Square) -> ThrowOdds {
-    let args = MeasureRangeArgs { from: thrower.at, to: target, hail_mary: false };
+    let args = MeasureRangeArgs {
+        from: thrower.at,
+        to: target,
+        hail_mary: false,
+    };
     let modifier = measure_range(&board.game.format, args).modifier
         - count_marking(thrower.at, rivals_of(board, thrower))
         + weather_effects(board.weather).passing_ability;
@@ -106,7 +120,11 @@ fn catch_chance(board: &Board, sitter: &FieldPlayer) -> f64 {
     if !sitter.has_tackle_zone() {
         return 0.0;
     }
-    let args = CatchTargetArgs { player: sitter, opponents: rivals_of(board, sitter), origin: CatchOrigin::Pass };
+    let args = CatchTargetArgs {
+        player: sitter,
+        opponents: rivals_of(board, sitter),
+        origin: CatchOrigin::Pass,
+    };
     d6(catch_target(board.game, &args))
 }
 
@@ -139,12 +157,18 @@ fn interception<'b>(board: &'b Board, leg: Leg, aim: Aim) -> Option<(f64, &'b Fi
             Aim::Scattered => line.inaccurate,
         })
     };
-    let found = eligible.iter().filter_map(|attempt| rivals.iter().find(|rival| rival.id == attempt.player));
-    found.map(|by| (risk(by), by)).reduce(|best, next| if next.0 > best.0 { next } else { best })
+    let found = eligible
+        .iter()
+        .filter_map(|attempt| rivals.iter().find(|rival| rival.id == attempt.player));
+    found
+        .map(|by| (risk(by), by))
+        .reduce(|best, next| if next.0 > best.0 { next } else { best })
 }
 
 fn nearest_rival(board: &Board, holder: &FieldPlayer) -> Square {
-    let nearest = rivals_of(board, holder).iter().min_by_key(|rival| distance(rival.at, holder.at));
+    let nearest = rivals_of(board, holder)
+        .iter()
+        .min_by_key(|rival| distance(rival.at, holder.at));
     nearest.unwrap_or(holder).at
 }
 
@@ -210,7 +234,11 @@ impl<'b, 'a> Bomb<'b, 'a> {
             self.blast_at(holder.at)
         } else {
             let target = nearest_rival(&self.c.board, holder);
-            self.resolve(Leg { thrower: holder, target, depth: next })
+            self.resolve(Leg {
+                thrower: holder,
+                target,
+                depth: next,
+            })
         };
         self.rethrows.set((holder.id, depth), value);
         value
@@ -219,7 +247,9 @@ impl<'b, 'a> Bomb<'b, 'a> {
     fn land(&mut self, at: Square, depth: i32) -> f64 {
         let sitter = self.c.board.occupant(at);
         let caught = sitter.map_or(0.0, |sitter| self.catch_chance(sitter));
-        let thrown_on = sitter.filter(|_| caught > 0.0).map_or(0.0, |sitter| self.rethrow(sitter, depth));
+        let thrown_on = sitter
+            .filter(|_| caught > 0.0)
+            .map_or(0.0, |sitter| self.rethrow(sitter, depth));
         caught * thrown_on + (1.0 - caught) * self.blast_at(at)
     }
 
@@ -249,7 +279,11 @@ impl<'b, 'a> Bomb<'b, 'a> {
 
     fn resolve(&mut self, leg: Leg) -> f64 {
         let odds = throw_odds(&self.c.board, leg.thrower, leg.target);
-        let turnover = if leg.thrower.team == self.c.board.us { self.c.turnover } else { 0.0 };
+        let turnover = if leg.thrower.team == self.c.board.us {
+            self.c.turnover
+        } else {
+            0.0
+        };
         odds.fumble * (self.blast_at(leg.thrower.at) - turnover)
             + odds.accurate * self.flight(leg, Aim::Accurate)
             + odds.scatter * self.flight(leg, Aim::Scattered)
@@ -260,9 +294,16 @@ impl<'b, 'a> Bomb<'b, 'a> {
         let odds = throw_odds(board, self.bomber, aim);
         let mut value = odds.fumble * (self.blast_at(self.bomber.at) - self.c.turnover);
         let mut is_reached = false;
-        for victim in board.everyone().iter().filter(|victim| distance(victim.at, aim) <= REACH) {
+        for victim in board
+            .everyone()
+            .iter()
+            .filter(|victim| distance(victim.at, aim) <= REACH)
+        {
             is_reached = true;
-            let off = (victim.at.column() - aim.column(), victim.at.row() - aim.row());
+            let off = (
+                victim.at.column() - aim.column(),
+                victim.at.row() - aim.row(),
+            );
             let hit = odds.accurate * accurate_hits(off) + odds.scatter * scattered_hits(off);
             value += hit * self.worth(victim);
         }
@@ -279,7 +320,10 @@ impl<'b, 'a> Bomb<'b, 'a> {
             let Some(value) = self.quick_value(aim) else {
                 continue;
             };
-            let place = best.iter().position(|(_, held)| value > *held).unwrap_or(best.len());
+            let place = best
+                .iter()
+                .position(|(_, held)| value > *held)
+                .unwrap_or(best.len());
             best.insert(place, (aim, value));
             best.truncate(SHORTLIST);
         }
@@ -294,7 +338,11 @@ impl<'b, 'a> Bomb<'b, 'a> {
             action: Action::ThrowBomb,
             intent: Intent::Bomb { aim },
             tier: tier_for(1.0 - odds.fumble, c.w.sure_block, Tier::SureBlock),
-            value: self.resolve(Leg { thrower: bomber, target: aim, depth: 0 }),
+            value: self.resolve(Leg {
+                thrower: bomber,
+                target: aim,
+                depth: 0,
+            }),
             own: None,
             rolls: Vec::from([RollTarget::of(RollKind::Pass, odds.needed)]),
         }
@@ -315,8 +363,8 @@ pub fn bomb_activations(c: &Context, bomber: &FieldPlayer) -> Vec<Activation> {
 
 #[must_use]
 pub fn bomb_step(candidates: &[Candidate], bomber: PlayerId, aim: Square) -> Option<usize> {
-    let is_throw = |command: &Command| {
-        matches!(command, Command::ThrowBomb(bomb) if bomb.thrower == bomber && Square::of(bomb.x, bomb.y) == aim)
-    };
-    candidates.iter().position(|candidate| is_throw(&candidate.command))
+    let is_throw = |command: &Command| matches!(command, Command::ThrowBomb(bomb) if bomb.thrower == bomber && Square::of(bomb.x, bomb.y) == aim);
+    candidates
+        .iter()
+        .position(|candidate| is_throw(&candidate.command))
 }

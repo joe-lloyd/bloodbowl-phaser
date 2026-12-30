@@ -25,7 +25,11 @@ fn one_square_move(step: &Candidate) -> Option<&MoveStep> {
 }
 
 fn step_to(square: Square) -> MoveStep {
-    MoveStep { x: square.column(), y: square.row(), reckless: None }
+    MoveStep {
+        x: square.column(),
+        y: square.row(),
+        reckless: None,
+    }
 }
 
 #[must_use]
@@ -47,6 +51,17 @@ pub fn route_ahead(format: &Format, plan: &Activation, step: &Candidate) -> Opti
 #[must_use]
 pub fn with_open_path(step: CoachChoice, route: &Route) -> CoachChoice {
     let path = step.path.as_deref().unwrap_or_default();
-    let open: Vec<MoveStep> = path.iter().take(squares_before_dice(route)).cloned().collect();
-    if open.len() > 1 { CoachChoice { open_path: Some(open), ..step } } else { step }
+    let open: Vec<MoveStep> = path
+        .iter()
+        .take(squares_before_dice(route))
+        .cloned()
+        .collect();
+    if open.len() > 1 {
+        CoachChoice {
+            open_path: Some(open),
+            ..step
+        }
+    } else {
+        step
+    }
 }

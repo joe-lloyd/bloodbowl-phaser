@@ -105,9 +105,10 @@ impl Interaction {
             Action::Handoff => (FinishKind::Handoff, is_mate),
             Action::Blitz => (FinishKind::Block, is_block()),
             Action::Foul => (FinishKind::Foul, is_foul()),
-            Action::ThrowTeamMate => {
-                (FinishKind::ThrowTeamMate, self.mate_throw_finish(click.player))
-            }
+            Action::ThrowTeamMate => (
+                FinishKind::ThrowTeamMate,
+                self.mate_throw_finish(click.player),
+            ),
             Action::Move
             | Action::Block
             | Action::MultipleBlock

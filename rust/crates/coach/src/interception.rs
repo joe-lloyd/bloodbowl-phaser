@@ -1,7 +1,9 @@
 use alloc::vec::Vec;
 
 use domain::{
-    controllers::pass_controller::{CheckInterceptionsArgs, InterceptionAttempt, check_interceptions},
+    controllers::pass_controller::{
+        CheckInterceptionsArgs, InterceptionAttempt, check_interceptions,
+    },
     ids::TeamId,
     rules::roll_preview::{InterceptTargetArgs, intercept_target},
     skill::Skill,
@@ -15,11 +17,29 @@ use crate::{
     chance::d6,
 };
 
-fn chance_of(board: &Board, thrower: &FieldPlayer, (interceptor, modifier): (&FieldPlayer, i32)) -> f64 {
-    let rivals = board.everyone().iter().filter(|player| player.team != interceptor.team);
-    let passing_team: Vec<&Player> =
-        rivals.map(|player| if player.id == thrower.id { &**thrower } else { &**player }).collect();
-    let args = InterceptTargetArgs { interceptor, corridor_modifier: modifier, passing_team: &passing_team };
+fn chance_of(
+    board: &Board,
+    thrower: &FieldPlayer,
+    (interceptor, modifier): (&FieldPlayer, i32),
+) -> f64 {
+    let rivals = board
+        .everyone()
+        .iter()
+        .filter(|player| player.team != interceptor.team);
+    let passing_team: Vec<&Player> = rivals
+        .map(|player| {
+            if player.id == thrower.id {
+                &**thrower
+            } else {
+                &**player
+            }
+        })
+        .collect();
+    let args = InterceptTargetArgs {
+        interceptor,
+        corridor_modifier: modifier,
+        passing_team: &passing_team,
+    };
     d6(intercept_target(board.game, &args))
 }
 
@@ -41,5 +61,6 @@ pub fn not_intercepted(board: &Board, thrower: &FieldPlayer, target: Square) -> 
             best.set(rival.team, known.max(chance));
         }
     }
-    best.iter().fold(1.0, |through, (_, risk)| through * (1.0 - risk))
+    best.iter()
+        .fold(1.0, |through, (_, risk)| through * (1.0 - risk))
 }

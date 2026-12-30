@@ -193,8 +193,8 @@ fn with_crossings(start: Square, path: &[RouteStep], ctx: &LegContext) -> Vec<Ro
     let mut planned = Vec::new();
     for step in path {
         after -= step.cost();
-        let is_barred = step.over.is_none()
-            && barricade_between(ctx.format, trail.from, step.square);
+        let is_barred =
+            step.over.is_none() && barricade_between(ctx.format, trail.from, step.square);
         let is_safe = trail.spent + 1 + SAFE_CROSSING_EXTRA + after <= ctx.ma;
         trail.from = step.square;
         trail.spent += if is_barred && is_safe {

@@ -46,14 +46,25 @@ impl Journal {
         if m.pending.is_none() && m.active.is_none() {
             return Ok((m.match_save(0)?, &[]));
         }
-        let base = self.base.as_ref().ok_or("the match was never at rest in this drive")?;
+        let base = self
+            .base
+            .as_ref()
+            .ok_or("the match was never at rest in this drive")?;
         Ok((base.match_save(0)?, &self.since))
     }
 }
 
 fn left_out(m: &Match, point: &DecisionPoint) -> Vec<Command> {
-    let is_offered = |command: &Command| point.candidates.iter().any(|candidate| candidate.command == *command);
-    let all = enumerate_decision(m, None).candidates.into_iter().map(|candidate| candidate.command);
+    let is_offered = |command: &Command| {
+        point
+            .candidates
+            .iter()
+            .any(|candidate| candidate.command == *command)
+    };
+    let all = enumerate_decision(m, None)
+        .candidates
+        .into_iter()
+        .map(|candidate| candidate.command);
     all.filter(|command| !is_offered(command)).collect()
 }
 
@@ -65,7 +76,11 @@ fn opening_json(opening: &Opening, names: &Names) -> Json {
     ]))
 }
 
-pub fn search_request(journal: &Journal, table: Table, thinking: &Thinking) -> Result<Json, String> {
+pub fn search_request(
+    journal: &Journal,
+    table: Table,
+    thinking: &Thinking,
+) -> Result<Json, String> {
     let m = &table.engine.game;
     let names = m.names();
     let (save, since) = journal.root(table.engine)?;
@@ -74,13 +89,25 @@ pub fn search_request(journal: &Journal, table: Table, thinking: &Thinking) -> R
         ("save".to_owned(), save),
         ("since".to_owned(), since.to_vec().to_json(&names)),
         ("us".to_owned(), table.point.team.to_json(&names)),
-        ("leftOut".to_owned(), left_out(m, table.point).to_json(&names)),
-        ("openings".to_owned(), Json::List(openings.iter().map(|opening| opening_json(opening, &names)).collect())),
+        (
+            "leftOut".to_owned(),
+            left_out(m, table.point).to_json(&names),
+        ),
+        (
+            "openings".to_owned(),
+            Json::List(
+                openings
+                    .iter()
+                    .map(|opening| opening_json(opening, &names))
+                    .collect(),
+            ),
+        ),
     ])))
 }
 
 fn field<T: Wire>(json: &Json, key: &str, names: &Names) -> Result<T, String> {
-    T::from_json(json.get(key).unwrap_or(&Json::Null), names).map_err(|problem| format!("{key}: {problem}"))
+    T::from_json(json.get(key).unwrap_or(&Json::Null), names)
+        .map_err(|problem| format!("{key}: {problem}"))
 }
 
 struct Asked {
@@ -90,11 +117,17 @@ struct Asked {
 
 fn asked(json: &Json, names: &Names) -> Result<Asked, String> {
     let index: i32 = field(json, "index", names)?;
-    Ok(Asked { index: usize::try_from(index).map_err(|error| format!("{error}"))?, command: field(json, "command", names)? })
+    Ok(Asked {
+        index: usize::try_from(index).map_err(|error| format!("{error}"))?,
+        command: field(json, "command", names)?,
+    })
 }
 
 fn rebuilt(request: &Json, rulebook: Rulebook) -> Result<Engine, String> {
-    let game = restore(request.get("save").ok_or("the search has no save")?, rulebook)?;
+    let game = restore(
+        request.get("save").ok_or("the search has no save")?,
+        rulebook,
+    )?;
     let mut engine = Engine::new(game);
     let since: Vec<Command> = field(request, "since", &engine.game.names())?;
     for command in &since {
@@ -121,13 +154,28 @@ impl Default for Crew {
 }
 
 impl Crew {
-    fn options(&mut self, engine: &Engine, (us, candidates): (TeamId, &[Candidate]), asked: &[Asked]) -> Vec<SearchOption> {
+    fn options(
+        &mut self,
+        engine: &Engine,
+        (us, candidates): (TeamId, &[Candidate]),
+        asked: &[Asked],
+    ) -> Vec<SearchOption> {
         let m = &engine.game;
         if m.pending.is_some() {
-            return asked.iter().map(|asked| SearchOption::of(asked.index)).collect();
+            return asked
+                .iter()
+                .map(|asked| SearchOption::of(asked.index))
+                .collect();
         }
         let (board, w) = (self.planner.board(m, us), self.planner.weights(m, us));
-        declare_options(&Declaring { board, w, candidates }, asked.len())
+        declare_options(
+            &Declaring {
+                board,
+                w,
+                candidates,
+            },
+            asked.len(),
+        )
     }
 
     pub fn open(&mut self, request: &Json, rulebook: Rulebook) -> Result<(), String> {
@@ -136,13 +184,21 @@ impl Crew {
         let names = engine.game.names();
         let us = field(request, "us", &names)?;
         let left_out: Vec<Command> = field(request, "leftOut", &names)?;
-        let wanted = request.get("openings").and_then(Json::list).unwrap_or_default();
-        let wanted: Vec<Asked> = wanted.iter().map(|json| asked(json, &names)).collect::<Result<_, _>>()?;
+        let wanted = request
+            .get("openings")
+            .and_then(Json::list)
+            .unwrap_or_default();
+        let wanted: Vec<Asked> = wanted
+            .iter()
+            .map(|json| asked(json, &names))
+            .collect::<Result<_, _>>()?;
         let mut candidates = enumerate_decision(&engine.game, None).candidates;
         candidates.retain(|candidate| !left_out.contains(&candidate.command));
         let options = self.options(&engine, (us, &candidates), &wanted);
         let openings = openings_of(&options, &candidates);
-        let is_same = |(found, asked): (&Opening, &Asked)| found.index == asked.index && found.command == asked.command;
+        let is_same = |(found, asked): (&Opening, &Asked)| {
+            found.index == asked.index && found.command == asked.command
+        };
         if openings.len() != wanted.len() || !openings.iter().zip(&wanted).all(is_same) {
             return Err("the search does not replay".into());
         }
@@ -157,7 +213,13 @@ impl Crew {
             return jobs.iter().map(|_| None).collect();
         };
         let playouts = &mut self.playouts;
-        let score = |job: &Job| if deadline.time() == Time::Up { None } else { playouts.score(position, *job, deadline) };
+        let score = |job: &Job| {
+            if deadline.time() == Time::Up {
+                None
+            } else {
+                playouts.score(position, *job, deadline)
+            }
+        };
         jobs.iter().map(score).collect()
     }
 }
@@ -185,8 +247,17 @@ pub fn shares(round: &Round, workers: usize) -> Vec<Vec<Job>> {
 #[must_use]
 pub fn gathered(round: &Round, replies: &[Vec<Option<f64>>]) -> Vec<Vec<f64>> {
     let mut left: Vec<_> = replies.iter().map(|reply| reply.iter().copied()).collect();
-    let mut next = |place| left.get_mut(slot_of(round, replies.len(), place)).and_then(Iterator::next).flatten();
-    let scores: Vec<Option<f64>> = round.jobs().enumerate().map(|(place, _)| next(place)).collect();
+    let mut next = |place| {
+        left.get_mut(slot_of(round, replies.len(), place))
+            .and_then(Iterator::next)
+            .flatten()
+    };
+    let scores: Vec<Option<f64>> = round
+        .jobs()
+        .enumerate()
+        .map(|(place, _)| next(place))
+        .collect();
     let rows = scores.chunks(round.options.len().max(1));
-    rows.filter_map(|row| row.iter().copied().collect()).collect()
+    rows.filter_map(|row| row.iter().copied().collect())
+        .collect()
 }

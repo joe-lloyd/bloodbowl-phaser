@@ -53,7 +53,11 @@ pub struct Deadline {
 impl Deadline {
     #[must_use]
     pub fn time(&self) -> Time {
-        if self.at.is_some_and(|at| self.clock.now() > at) { Time::Up } else { Time::Left }
+        if self.at.is_some_and(|at| self.clock.now() > at) {
+            Time::Up
+        } else {
+            Time::Left
+        }
     }
 }
 

@@ -65,7 +65,10 @@ const TREATED: &[(BenchBox, u8)] = &[
 
 impl Bench {
     pub fn seats(&self, place: BenchBox) -> impl Iterator<Item = Point> {
-        let same = self.squares.iter().filter(move |(known, _)| *known == place);
+        let same = self
+            .squares
+            .iter()
+            .filter(move |(known, _)| *known == place);
         same.map(|(_, square)| *square)
     }
 

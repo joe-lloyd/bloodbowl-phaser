@@ -77,11 +77,7 @@ const fn reroll_skill(kind: PlanRollKind) -> Option<Skill> {
     }
 }
 
-pub(super) fn skill_reroll_for(
-    game: &Match,
-    player: &Player,
-    kind: PlanRollKind,
-) -> Option<Skill> {
+pub(super) fn skill_reroll_for(game: &Match, player: &Player, kind: PlanRollKind) -> Option<Skill> {
     reroll_skill(kind)
         .filter(|skill| player.has(*skill) && skill_reroll_available(game, player.id, *skill))
 }
@@ -103,7 +99,9 @@ pub(super) fn reroll_sources(
     kinds: impl IntoIterator<Item = PlanRollKind>,
 ) -> Vec<String> {
     let mut skills: Vec<Skill> = Vec::new();
-    let own = kinds.into_iter().filter(|kind| *kind != PlanRollKind::Catch);
+    let own = kinds
+        .into_iter()
+        .filter(|kind| *kind != PlanRollKind::Catch);
     for skill in own.filter_map(|kind| skill_reroll_for(game, player, kind)) {
         if !skills.contains(&skill) {
             skills.push(skill);
@@ -169,7 +167,11 @@ fn does_tackle_deny_dodge(game: &Match, player: &Player, from: Square) -> bool {
     })
 }
 
-fn rerolls_of(game: &Match, (player, from): (&Player, Square), leg: &MoveLeg) -> Vec<RerollableRoll> {
+fn rerolls_of(
+    game: &Match,
+    (player, from): (&Player, Square),
+    leg: &MoveLeg,
+) -> Vec<RerollableRoll> {
     let Some(first) = leg.path.first() else {
         return Vec::new();
     };
@@ -219,9 +221,7 @@ fn movement_left(game: &Match, player: &Player) -> i32 {
 
 fn tackle_zone_squares(game: &Match, player: &Player) -> Vec<Square> {
     let (cols, rows) = WIDEST_PITCH;
-    let is_near = |square: &Square| {
-        (0..cols).contains(&square.x) && (0..rows).contains(&square.y)
-    };
+    let is_near = |square: &Square| (0..cols).contains(&square.x) && (0..rows).contains(&square.y);
     let rivals = game.opponents_of(player.team);
     let zones = rivals.filter(|rival| rival.has_tackle_zone());
     zones
@@ -275,7 +275,12 @@ impl Interaction {
         self.refresh_player_visualization(player.id);
     }
 
-    fn paint_route(&self, game: &Match, player: &Player, route: &[RouteStep]) -> Vec<RerollableRoll> {
+    fn paint_route(
+        &self,
+        game: &Match,
+        player: &Player,
+        route: &[RouteStep],
+    ) -> Vec<RerollableRoll> {
         let start = player.at.map(RouteStep::to);
         let full: Vec<RouteStep> = start.into_iter().chain(route.iter().copied()).collect();
         let rolls = route_rerolls(game, player, route);
@@ -364,10 +369,7 @@ impl Interaction {
     }
 
     fn is_aiming(&self) -> bool {
-        let is_throwing = matches!(
-            self.mode.get(),
-            Some(Action::Pass | Action::ThrowTeamMate)
-        );
+        let is_throwing = matches!(self.mode.get(), Some(Action::Pass | Action::ThrowTeamMate));
         let step = self.step.get();
         (is_throwing && step != Some(StepId::Move)) || step == Some(StepId::LeaveBall)
     }

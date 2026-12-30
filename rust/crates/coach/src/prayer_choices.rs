@@ -21,7 +21,12 @@ pub struct Gift<'p> {
 const COLLAPSE: f64 = 1.0 / 3.0;
 
 const fn plain(player: &Player, gain: f64) -> Gift<'_> {
-    Gift { player, gain, stat: None, skill: None }
+    Gift {
+        player,
+        gain,
+        stat: None,
+        skill: None,
+    }
 }
 
 fn doped(player: &Player, stat: Stat) -> Player {
@@ -58,14 +63,21 @@ fn best_gift<'p>(gifts: impl Iterator<Item = Gift<'p>>) -> Option<Gift<'p>> {
 #[must_use]
 pub fn you_dope<'p>(v: Valuer, players: &[&'p Player], stats: &[Stat]) -> Option<Gift<'p>> {
     let gifts = players.iter().flat_map(|&player| {
-        stats.iter().map(move |&stat| Gift { stat: Some(stat), ..plain(player, dope_gain(v, player, stat)) })
+        stats.iter().map(move |&stat| Gift {
+            stat: Some(stat),
+            ..plain(player, dope_gain(v, player, stat))
+        })
     });
     best_gift(gifts).filter(|best| best.gain > 0.0)
 }
 
 #[must_use]
 pub fn worthiest<'p>(v: Valuer, players: &[&'p Player]) -> Option<Gift<'p>> {
-    best_gift(players.iter().map(|player| plain(player, half_worth(v, player))))
+    best_gift(
+        players
+            .iter()
+            .map(|player| plain(player, half_worth(v, player))),
+    )
 }
 
 #[must_use]
@@ -79,7 +91,11 @@ pub fn iron_man<'p>(v: Valuer, players: &[&'p Player]) -> Option<Gift<'p>> {
 
 #[must_use]
 pub fn knuckle_dusters<'p>(players: &[&'p Player]) -> Option<Gift<'p>> {
-    best_gift(players.iter().map(|player| plain(player, stopper_rating(player))))
+    best_gift(
+        players
+            .iter()
+            .map(|player| plain(player, stopper_rating(player))),
+    )
 }
 
 #[must_use]
@@ -96,5 +112,8 @@ pub fn intensive_training<'p>(
         trained.skills.learn(Known::plain(skill));
         rating_gain(v, player, &trained)
     };
-    best_gift(skills.map(|name| Gift { skill: Some(name), ..plain(player, gain(name)) }))
+    best_gift(skills.map(|name| Gift {
+        skill: Some(name),
+        ..plain(player, gain(name))
+    }))
 }

@@ -1,10 +1,5 @@
 use alloc::{
-    borrow::ToOwned as _,
-    collections::BTreeMap,
-    format,
-    rc::Rc,
-    string::String,
-    vec::Vec,
+    borrow::ToOwned as _, collections::BTreeMap, format, rc::Rc, string::String, vec::Vec,
 };
 use core::cell::RefCell;
 

@@ -39,7 +39,11 @@ const UNRELIABLE: [Skill; 6] = [
 const UNSURE: i32 = 30;
 
 fn is_hungry(board: &Board) -> bool {
-    board.game.active.as_ref().is_some_and(|active| active.bloodlust_unsated == Some(true))
+    board
+        .game
+        .active
+        .as_ref()
+        .is_some_and(|active| active.bloodlust_unsated == Some(true))
 }
 
 fn keeps_food(board: &Board, attacker: &FieldPlayer) -> bool {
@@ -50,7 +54,11 @@ fn carrier_follows(board: &Board, attacker: &FieldPlayer, to: Square) -> bool {
     if to_goal_of(board, to, attacker.team) != 0 {
         return false;
     }
-    let is_active = board.game.active.as_ref().is_some_and(|active| active.player == attacker.id);
+    let is_active = board
+        .game
+        .active
+        .as_ref()
+        .is_some_and(|active| active.player == attacker.id);
     !is_active || !is_hungry(board) || has_bite_support(board, attacker, to)
 }
 
@@ -81,7 +89,11 @@ fn follow_up_choice(asked: Asked, pending: &FollowUpPending) -> Option<usize> {
 fn touchback_worth(board: &Board, player: PlayerId) -> Option<f64> {
     let player = board.game.find(player)?;
     let at = player.at?;
-    let unsure = if UNRELIABLE.iter().any(|skill| player.has(*skill)) { UNSURE } else { 0 };
+    let unsure = if UNRELIABLE.iter().any(|skill| player.has(*skill)) {
+        UNSURE
+    } else {
+        0
+    };
     let (pace, hands) = (player.stats.get(Stat::Ma), player.stats.get(Stat::Ag));
     let known = pace - hands * 2 - board.marks_at(at) * 10 - unsure;
     Some(f64::from(known) - f64::from(to_goal(board, at)) * 0.1)
@@ -103,7 +115,10 @@ fn is_free(source: Option<RerollSource>) -> bool {
 fn reroll_choice(asked: Asked, pending: &RerollQuestion) -> Option<usize> {
     let candidates = asked.candidates;
     if asked.price.is_some() && pending.roll_kind == RollKind::Gaze {
-        return first(candidates, |command| matches!(command, Command::UseReroll(answer) if !answer.accept));
+        return first(
+            candidates,
+            |command| matches!(command, Command::UseReroll(answer) if !answer.accept),
+        );
     }
     first(
         candidates,
@@ -113,11 +128,17 @@ fn reroll_choice(asked: Asked, pending: &RerollQuestion) -> Option<usize> {
 }
 
 fn bitten(command: &Command) -> Option<PlayerId> {
-    if let Command::ChooseBiteTarget(bite) = command { bite.player } else { None }
+    if let Command::ChooseBiteTarget(bite) = command {
+        bite.player
+    } else {
+        None
+    }
 }
 
 fn bite_choice(asked: Asked) -> Option<usize> {
-    let Asked { board, candidates, .. } = asked;
+    let Asked {
+        board, candidates, ..
+    } = asked;
     let is_spare = |player| carried_by(board, player).is_none();
     first(candidates, |command| bitten(command).is_some_and(is_spare))
         .or_else(|| first(candidates, |command| bitten(command).is_some()))
@@ -130,7 +151,11 @@ fn fighters(pending: &Pending) -> Option<[PlayerId; 2]> {
     if let Pending::PushDirection(asked) = pending {
         return Some([asked.attacker, asked.defender]);
     }
-    if let Pending::CrossAssist(asked) = pending { Some([asked.attacker, asked.defender]) } else { None }
+    if let Pending::CrossAssist(asked) = pending {
+        Some([asked.attacker, asked.defender])
+    } else {
+        None
+    }
 }
 
 const fn subject(pending: &Pending) -> Option<PlayerId> {
@@ -159,9 +184,13 @@ fn decision_board<'a>(board: &Rc<Board<'a>>, pending: &Pending) -> Rc<Board<'a>>
     let active = board.game.active.as_ref().map(|active| active.player);
     let (fighters, subject) = (fighters(pending), subject(pending));
     let is_involved = |player: PlayerId| {
-        [active, subject].contains(&Some(player)) || fighters.is_some_and(|fighters| fighters.contains(&player))
+        [active, subject].contains(&Some(player))
+            || fighters.is_some_and(|fighters| fighters.contains(&player))
     };
-    let held = board.balls.iter().find(|ball| ball.carrier().is_some_and(|carrier| is_involved(carrier.id)));
+    let held = board.balls.iter().find(|ball| {
+        ball.carrier()
+            .is_some_and(|carrier| is_involved(carrier.id))
+    });
     held.map_or_else(|| Rc::clone(board), |held| focus_ball(board, held.id()))
 }
 
@@ -176,11 +205,19 @@ pub struct DecideArgs<'b, 'a> {
 }
 
 fn other_decision(args: DecideArgs) -> Option<usize> {
-    let DecideArgs { board, w, pending, candidates, .. } = args;
+    let DecideArgs {
+        board,
+        w,
+        pending,
+        candidates,
+        ..
+    } = args;
     let valuer = Valuer { board, w };
     match pending {
         Pending::Interception(pending) => interception_choice(valuer, pending, candidates),
-        Pending::FoulAssists(pending) => foul_assist_choice(&turn_pricing(board, w), pending, candidates),
+        Pending::FoulAssists(pending) => {
+            foul_assist_choice(&turn_pricing(board, w), pending, candidates)
+        }
         Pending::Apothecary(pending) => apothecary_choice(valuer, pending, candidates),
         Pending::Inducement(pending) => inducement_choice((board, w), pending, candidates),
         Pending::ReserveMove(pending) => reserve_choice(board, pending, candidates),
@@ -198,10 +235,20 @@ fn other_decision(args: DecideArgs) -> Option<usize> {
 
 #[must_use]
 pub fn decide(args: DecideArgs) -> Option<usize> {
-    let DecideArgs { w, pending, candidates, planned, .. } = args;
+    let DecideArgs {
+        w,
+        pending,
+        candidates,
+        planned,
+        ..
+    } = args;
     let board = &decision_board(args.board, pending);
     let pricing = Pricing::of(board, w);
-    let asked = Asked { board, candidates, price: args.skill_plans.then_some(&pricing) };
+    let asked = Asked {
+        board,
+        candidates,
+        price: args.skill_plans.then_some(&pricing),
+    };
     match pending {
         Pending::BlockDice(pending) => block_dice_choice(asked, pending),
         Pending::Reroll(pending) => reroll_choice(asked, pending),

@@ -40,26 +40,48 @@ struct Pick<'p> {
 
 impl<'p> From<&'p Player> for Pick<'p> {
     fn from(player: &'p Player) -> Self {
-        Self { player: Some(player.id), ..Self::default() }
+        Self {
+            player: Some(player.id),
+            ..Self::default()
+        }
     }
 }
 
 impl<'p> From<Gift<'p>> for Pick<'p> {
     fn from(gift: Gift<'p>) -> Self {
-        Self { stat: gift.stat, skill: gift.skill, ..gift.player.into() }
+        Self {
+            stat: gift.stat,
+            skill: gift.skill,
+            ..gift.player.into()
+        }
     }
 }
 
 impl From<Cast> for Pick<'_> {
     fn from(cast: Cast) -> Self {
-        let Cast { player, spell, skill, at, .. } = cast;
-        Self { player, skill, stat: None, spell, x: at.map(Square::column), y: at.map(Square::row) }
+        let Cast {
+            player,
+            spell,
+            skill,
+            at,
+            ..
+        } = cast;
+        Self {
+            player,
+            skill,
+            stat: None,
+            spell,
+            x: at.map(Square::column),
+            y: at.map(Square::row),
+        }
     }
 }
 
 fn most<'p>(players: &[&'p Player], score: impl Fn(&Player) -> f64) -> Option<&'p Player> {
     let rated = players.iter().map(|player| (*player, score(player)));
-    rated.reduce(|best, next| if next.1 > best.1 { next } else { best }).map(|(player, _)| player)
+    rated
+        .reduce(|best, next| if next.1 > best.1 { next } else { best })
+        .map(|(player, _)| player)
 }
 
 fn most_valuable(player: &Player) -> f64 {
@@ -71,7 +93,11 @@ fn does_handle_ball(player: &Player) -> bool {
 }
 
 fn throwing_fit(player: &Player) -> f64 {
-    if player.stats.pa > 0 { 10.0 - f64::from(player.stats.pa) } else { -10.0 }
+    if player.stats.pa > 0 {
+        10.0 - f64::from(player.stats.pa)
+    } else {
+        -10.0
+    }
 }
 
 fn souvenir_fit(souvenir: Souvenir, player: &Player) -> f64 {
@@ -105,15 +131,24 @@ struct Chooser<'b, 'a> {
 
 impl<'b, 'a> Chooser<'b, 'a> {
     fn valuer(&self) -> Valuer<'b, 'a> {
-        Valuer { board: self.board, w: self.w }
+        Valuer {
+            board: self.board,
+            w: self.w,
+        }
     }
 
     fn players(&self) -> Vec<&'a Player> {
-        self.pending.players.iter().filter_map(|player| self.board.game.find(*player)).collect()
+        self.pending
+            .players
+            .iter()
+            .filter_map(|player| self.board.game.find(*player))
+            .collect()
     }
 
     fn drinker(&self) -> Option<&'a Player> {
-        let potion = Potion::ALL.into_iter().find(|potion| potion.choice() == self.pending.kind)?;
+        let potion = Potion::ALL
+            .into_iter()
+            .find(|potion| potion.choice() == self.pending.kind)?;
         potion_patient(self.valuer(), &self.players(), potion)
     }
 
@@ -126,19 +161,32 @@ impl<'b, 'a> Chooser<'b, 'a> {
     fn casting(&self, spells: fn(&Context, &[PlayerId]) -> Option<Cast>) -> Option<Pick<'b>> {
         let available = ListedActions::default().into();
         let (board, w) = (Rc::clone(self.board), Rc::clone(self.w));
-        spells(&context(ContextArgs { board, w, available, skill_plans: true }), &self.pending.players).map(Pick::from)
+        spells(
+            &context(ContextArgs {
+                board,
+                w,
+                available,
+                skill_plans: true,
+            }),
+            &self.pending.players,
+        )
+        .map(Pick::from)
     }
 
     fn pick(&self) -> Option<Pick<'b>> {
         let (v, pending) = (self.valuer(), self.pending);
         let stats = || pending.stats.as_deref().unwrap_or_default();
         match pending.kind {
-            ChoiceKind::MagicPotion | ChoiceKind::LesserMagicPotion | ChoiceKind::SuperiorMagicPotion => {
-                self.drinker().map(Pick::from)
+            ChoiceKind::MagicPotion
+            | ChoiceKind::LesserMagicPotion
+            | ChoiceKind::SuperiorMagicPotion => self.drinker().map(Pick::from),
+            ChoiceKind::Souvenir => {
+                souvenir(&self.players(), pending.item.as_deref()).map(Pick::from)
             }
-            ChoiceKind::Souvenir => souvenir(&self.players(), pending.item.as_deref()).map(Pick::from),
             ChoiceKind::YouDope => you_dope(v, &self.players(), stats()).map(Pick::from),
-            ChoiceKind::Hangover | ChoiceKind::TeamCaptain => worthiest(v, &self.players()).map(Pick::from),
+            ChoiceKind::Hangover | ChoiceKind::TeamCaptain => {
+                worthiest(v, &self.players()).map(Pick::from)
+            }
             ChoiceKind::IronMan => iron_man(v, &self.players()).map(Pick::from),
             ChoiceKind::KnuckleDusters => knuckle_dusters(&self.players()).map(Pick::from),
             ChoiceKind::IntensiveTraining => self.trained().map(Pick::from),

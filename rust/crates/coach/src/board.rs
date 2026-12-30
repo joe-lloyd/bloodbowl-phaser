@@ -5,7 +5,10 @@ use domain::{
     game::Match,
     ids::{PlayerId, TeamId},
     managers::turn_manager::get_turn_number,
-    rules::{injury_rules::carries_injuries, pitch_squares::is_standable_square, team_rerolls::team_rerolls_left},
+    rules::{
+        injury_rules::carries_injuries, pitch_squares::is_standable_square,
+        team_rerolls::team_rerolls_left,
+    },
     skill::Skill,
     square::Square,
     state::{
@@ -34,9 +37,18 @@ pub struct Seat {
 
 #[derive(Clone)]
 pub enum BallView {
-    Carried { id: BallId, at: Square, carrier: FieldPlayer },
-    Loose { id: BallId, at: Square },
-    None { id: BallId },
+    Carried {
+        id: BallId,
+        at: Square,
+        carrier: FieldPlayer,
+    },
+    Loose {
+        id: BallId,
+        at: Square,
+    },
+    None {
+        id: BallId,
+    },
 }
 
 impl BallView {
@@ -196,7 +208,9 @@ impl Board<'_> {
 
     #[must_use]
     pub fn marks_at(&self, at: Square) -> i32 {
-        self.ground.cell(at).map_or(0, |cell| i32::from(self.marks.at(cell)))
+        self.ground
+            .cell(at)
+            .map_or(0, |cell| i32::from(self.marks.at(cell)))
     }
 
     #[must_use]
@@ -206,12 +220,14 @@ impl Board<'_> {
 
     #[must_use]
     pub fn zones(&self) -> &Rc<Zones> {
-        self.zones.get_or_init(|| Rc::new(Zones::of(&self.marks, self.theirs())))
+        self.zones
+            .get_or_init(|| Rc::new(Zones::of(&self.marks, self.theirs())))
     }
 
     #[must_use]
     pub fn helpers(&self) -> &Helpers {
-        self.helpers.get_or_init(|| Rc::new(Helpers::of(&self.everyone)))
+        self.helpers
+            .get_or_init(|| Rc::new(Helpers::of(&self.everyone)))
     }
 
     #[must_use]
@@ -227,13 +243,22 @@ impl Board<'_> {
 
     #[must_use]
     pub fn with_balls(&self, balls: Balls) -> Self {
-        Self { balls, ..self.clone() }
+        Self {
+            balls,
+            ..self.clone()
+        }
     }
 
     #[must_use]
     pub fn with_players(&self, changed: &[FieldPlayer]) -> Self {
         let mut board = self.clone();
-        let latest = |held: &FieldPlayer| changed.iter().find(|next| next.id == held.id).unwrap_or(held).clone();
+        let latest = |held: &FieldPlayer| {
+            changed
+                .iter()
+                .find(|next| next.id == held.id)
+                .unwrap_or(held)
+                .clone()
+        };
         board.everyone = self.everyone.iter().map(latest).collect();
         board.helpers = OnceCell::new();
         if changed.iter().any(|next| next.team != self.us) {
@@ -260,7 +285,11 @@ impl Board<'_> {
         for near in self.ground.open.near(key(at)) {
             marks.take_one(near);
         }
-        Self { marks: Rc::new(marks), zones: OnceCell::new(), ..self.clone() }
+        Self {
+            marks: Rc::new(marks),
+            zones: OnceCell::new(),
+            ..self.clone()
+        }
     }
 
     fn place_of(&self, player: PlayerId) -> Option<usize> {
@@ -275,19 +304,28 @@ pub const fn first_ball<'b>(board: &'b Board) -> &'b BallView {
 
 #[must_use]
 pub fn map_balls(board: &Board, change: impl Fn(&BallView) -> BallView) -> Balls {
-    Balls { first: change(&board.balls.first), second: board.balls.second.as_ref().map(change) }
+    Balls {
+        first: change(&board.balls.first),
+        second: board.balls.second.as_ref().map(change),
+    }
 }
 
 #[must_use]
 pub fn carries_for(board: &Board, team: TeamId) -> bool {
-    board.game.find_team(team).is_some_and(|team| carries_injuries(board.game, team))
+    board
+        .game
+        .find_team(team)
+        .is_some_and(|team| carries_injuries(board.game, team))
 }
 
 #[must_use]
 pub fn focus_ball<'a>(board: &Rc<Board<'a>>, id: BallId) -> Rc<Board<'a>> {
     match &board.balls.second {
         Some(second) if second.id() == id && board.balls.first.id() != id => {
-            let balls = Balls { first: second.clone(), second: Some(board.balls.first.clone()) };
+            let balls = Balls {
+                first: second.clone(),
+                second: Some(board.balls.first.clone()),
+            };
             Rc::new(board.with_balls(balls))
         }
         Some(_) | None => Rc::clone(board),
@@ -296,7 +334,11 @@ pub fn focus_ball<'a>(board: &Rc<Board<'a>>, id: BallId) -> Rc<Board<'a>> {
 
 #[must_use]
 pub fn ball_focuses<'a>(board: &Rc<Board<'a>>) -> Vec<Rc<Board<'a>>> {
-    board.balls.iter().map(|ball| focus_ball(board, ball.id())).collect()
+    board
+        .balls
+        .iter()
+        .map(|ball| focus_ball(board, ball.id()))
+        .collect()
 }
 
 #[must_use]
@@ -306,7 +348,10 @@ pub fn other_loose_ball(board: &Board) -> Option<Square> {
 
 #[must_use]
 pub fn carried_by<'b>(board: &'b Board, player: PlayerId) -> Option<&'b BallView> {
-    board.balls.iter().find(|ball| ball.carrier().is_some_and(|carrier| carrier.id == player))
+    board
+        .balls
+        .iter()
+        .find(|ball| ball.carrier().is_some_and(|carrier| carrier.id == player))
 }
 
 #[must_use]
@@ -319,12 +364,20 @@ fn turns_left_of(m: &Match, team: TeamId) -> i32 {
 }
 
 fn seat_of(m: &Match, team: TeamId) -> Seat {
-    Seat { team, frame: m.frame(team).unwrap_or(NO_FRAME) }
+    Seat {
+        team,
+        frame: m.frame(team).unwrap_or(NO_FRAME),
+    }
 }
 
 fn lead_of(tally: Option<&Table<TeamId, i32>>, us: TeamId, rivals: &[Seat]) -> i32 {
     let points = |team| tally.map_or(0, |tally| tally.count(team));
-    points(us) - rivals.iter().map(|seat| points(seat.team)).max().unwrap_or(0)
+    points(us)
+        - rivals
+            .iter()
+            .map(|seat| points(seat.team))
+            .max()
+            .unwrap_or(0)
 }
 
 fn on_field(m: &Match, team: TeamId) -> impl Iterator<Item = FieldPlayer> {
@@ -352,17 +405,31 @@ impl Field {
         let Some(at) = slot.at else {
             return BallView::None { id };
         };
-        let place = self.ground.cell(at).and_then(|cell| usize::from(self.occupant.at(cell)).checked_sub(1));
-        let holder = place.and_then(|place| self.everyone.get(place)).filter(|_| !slot.is_stray);
+        let place = self
+            .ground
+            .cell(at)
+            .and_then(|cell| usize::from(self.occupant.at(cell)).checked_sub(1));
+        let holder = place
+            .and_then(|place| self.everyone.get(place))
+            .filter(|_| !slot.is_stray);
         match holder.filter(|holder| holder.is(Status::Active)) {
-            Some(carrier) => BallView::Carried { id, at, carrier: carrier.clone() },
+            Some(carrier) => BallView::Carried {
+                id,
+                at,
+                carrier: carrier.clone(),
+            },
             None => BallView::Loose { id, at },
         }
     }
 
     fn balls(&self, m: &Match) -> Balls {
-        let mut views = (0..).zip(&m.balls).map(|(id, slot)| self.ball_on(id, *slot));
-        Balls { first: views.next().unwrap_or(BallView::None { id: 0 }), second: views.next() }
+        let mut views = (0..)
+            .zip(&m.balls)
+            .map(|(id, slot)| self.ball_on(id, *slot));
+        Balls {
+            first: views.next().unwrap_or(BallView::None { id: 0 }),
+            second: views.next(),
+        }
     }
 }
 
@@ -377,9 +444,21 @@ fn clock_of(m: &Match, seat: Seat, rivals: &[Seat]) -> Clock {
     let points = || f64::from(lead_of(m.points.as_ref(), seat.team, rivals)) / POINTS_PER_TOUCHDOWN;
     let is_our_turn = m.turn.team == Some(seat.team);
     Clock {
-        turns_left: if is_our_turn { (m.format.rules.turns_per_half - m.turn.number).max(0) } else { 0 },
-        lead: if is_pair { f64::from(lead_of(Some(&m.score), seat.team, rivals)) } else { points() },
-        goal_scale: if is_pair { FITTED_GOAL_SCALE } else { f64::from(seat.frame.arm.length) - 1.0 },
+        turns_left: if is_our_turn {
+            (m.format.rules.turns_per_half - m.turn.number).max(0)
+        } else {
+            0
+        },
+        lead: if is_pair {
+            f64::from(lead_of(Some(&m.score), seat.team, rivals))
+        } else {
+            points()
+        },
+        goal_scale: if is_pair {
+            FITTED_GOAL_SCALE
+        } else {
+            f64::from(seat.frame.arm.length) - 1.0
+        },
     }
 }
 
@@ -387,16 +466,32 @@ fn clock_of(m: &Match, seat: Seat, rivals: &[Seat]) -> Clock {
 pub fn read_board<'a>(game: &'a Match, us: TeamId, desk: &Rc<Desk>) -> Board<'a> {
     let ground = desk.ground(&game.format);
     let seat = seat_of(game, us);
-    let rivals: Rc<[Seat]> = game.rivals_of(us).into_iter().map(|team| seat_of(game, team)).collect();
+    let rivals: Rc<[Seat]> = game
+        .rivals_of(us)
+        .into_iter()
+        .map(|team| seat_of(game, team))
+        .collect();
     let mut everyone: Vec<FieldPlayer> = on_field(game, us).collect();
     let our_count = everyone.len();
     everyone.extend(rivals.iter().flat_map(|seat| on_field(game, seat.team)));
     let marks = marks_of(&ground, everyone.get(our_count..).unwrap_or_default());
     let occupant = occupants(&ground, &everyone);
-    let field = Field { ground, everyone: everyone.into(), occupant };
+    let field = Field {
+        ground,
+        everyone: everyone.into(),
+        occupant,
+    };
     let balls = field.balls(game);
-    let Field { ground, everyone, occupant } = field;
-    let Clock { turns_left, lead, goal_scale } = clock_of(game, seat, &rivals);
+    let Field {
+        ground,
+        everyone,
+        occupant,
+    } = field;
+    let Clock {
+        turns_left,
+        lead,
+        goal_scale,
+    } = clock_of(game, seat, &rivals);
     Board {
         game,
         desk: Rc::clone(desk),
@@ -405,9 +500,15 @@ pub fn read_board<'a>(game: &'a Match, us: TeamId, desk: &Rc<Desk>) -> Board<'a>
         seat,
         balls,
         weather: game.weather,
-        rerolls: game.find_team(us).map_or(0, |team| team_rerolls_left(game, team)),
+        rerolls: game
+            .find_team(us)
+            .map_or(0, |team| team_rerolls_left(game, team)),
         turns_left,
-        opponent_turns_left: rivals.iter().map(|seat| turns_left_of(game, seat.team)).max().unwrap_or(0),
+        opponent_turns_left: rivals
+            .iter()
+            .map(|seat| turns_left_of(game, seat.team))
+            .max()
+            .unwrap_or(0),
         half2: game.turn.is_half2,
         lead,
         goal_scale,
@@ -464,7 +565,10 @@ pub struct Centre {
 
 #[must_use]
 pub fn pitch_centre(format: &Format) -> Centre {
-    Centre { x: f64::from(pitch_width(format) - 1) / 2.0, y: f64::from(pitch_height(format) - 1) / 2.0 }
+    Centre {
+        x: f64::from(pitch_width(format) - 1) / 2.0,
+        y: f64::from(pitch_height(format) - 1) / 2.0,
+    }
 }
 
 const NEAR_EDGE: i32 = 2;
@@ -483,7 +587,9 @@ pub fn sideline_gap(board: &Board, at: Square) -> i32 {
     if board.rivals.len() == 1 {
         return at.row().min(pitch_height(format) - 1 - at.row());
     }
-    (0..NEAR_EDGE).find(|gap| ring_off_pitch(format, at, gap + 1)).unwrap_or(NEAR_EDGE)
+    (0..NEAR_EDGE)
+        .find(|gap| ring_off_pitch(format, at, gap + 1))
+        .unwrap_or(NEAR_EDGE)
 }
 
 #[must_use]
@@ -532,6 +638,9 @@ pub struct BoardMove<'b> {
 
 #[must_use]
 pub fn project_board<'a>(board: &Board<'a>, moves: &[BoardMove]) -> Board<'a> {
-    let players: Vec<FieldPlayer> = moves.iter().map(|step| step.player.moved(step.at)).collect();
+    let players: Vec<FieldPlayer> = moves
+        .iter()
+        .map(|step| step.player.moved(step.at))
+        .collect();
     board.with_players(&players)
 }

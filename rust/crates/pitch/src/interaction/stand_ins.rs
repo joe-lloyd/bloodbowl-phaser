@@ -65,7 +65,11 @@ impl Interaction {
         }
     }
 
-    fn own(&self, game: &Match, (player, team): (Option<PlayerId>, Option<TeamId>)) -> Option<PlayerId> {
+    fn own(
+        &self,
+        game: &Match,
+        (player, team): (Option<PlayerId>, Option<TeamId>),
+    ) -> Option<PlayerId> {
         let player = game.find(player?)?;
         let is_mine = Some(player.team) == team && self.show.viewer().coaches(player.team);
         is_mine.then_some(player.id)

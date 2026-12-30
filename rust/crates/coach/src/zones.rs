@@ -98,7 +98,9 @@ impl Zones {
             zones.hinder(opponent);
         }
         zones.walk_grips.clone_from(&zones.jump_grips);
-        zones.walk_grips.sort_by_key(|gripper| (gripper.at.y, gripper.at.x));
+        zones
+            .walk_grips
+            .sort_by_key(|gripper| (gripper.at.y, gripper.at.x));
         zones
     }
 
@@ -109,7 +111,8 @@ impl Zones {
             let near = home.plus(step);
             self.standing.count(near);
             if is_titchy {
-                self.entering.put(near, self.entering.at(near).wrapping_sub(1));
+                self.entering
+                    .put(near, self.entering.at(near).wrapping_sub(1));
             } else {
                 self.markers.count(near);
             }
@@ -129,7 +132,10 @@ impl Zones {
             self.has_dives = true;
         }
         if opponent.has(Skill::Tentacles) {
-            self.jump_grips.push(Gripper { at: opponent.at, strength: opponent.stats.get(Stat::St) });
+            self.jump_grips.push(Gripper {
+                at: opponent.at,
+                strength: opponent.stats.get(Stat::St),
+            });
         }
     }
 

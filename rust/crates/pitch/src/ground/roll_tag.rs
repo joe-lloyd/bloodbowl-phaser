@@ -1,9 +1,7 @@
 use alloc::{borrow::ToOwned as _, format, string::String, vec::Vec};
 use core::f64::consts::PI;
 
-use crate::stage::{
-    Arc, Font, Node, Paint, Point, Size, Stage, TextStyle, Weight,
-};
+use crate::stage::{Arc, Font, Node, Paint, Point, Size, Stage, TextStyle, Weight};
 
 pub(super) const TAG_COLOR: u32 = 0x00ff_f3b0;
 

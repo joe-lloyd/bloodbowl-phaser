@@ -30,7 +30,10 @@ fn low(value: u32) -> usize {
 impl Key {
     #[must_use]
     pub fn square(self) -> Square {
-        Square { x: axis(self.0 & 31), y: axis(self.0 >> 5) }
+        Square {
+            x: axis(self.0 & 31),
+            y: axis(self.0 >> 5),
+        }
     }
 
     #[must_use]
@@ -177,7 +180,10 @@ impl Rows {
         let above = beside(self.line(line.wrapping_sub(1)), key);
         let own = beside(self.line(line), key) & NEAR_BESIDE;
         let below = beside(self.line(line.wrapping_add(1)), key);
-        Near { from: key, left: above | (own << 3) | (below << 6) }
+        Near {
+            from: key,
+            left: above | (own << 3) | (below << 6),
+        }
     }
 
     #[must_use]
@@ -219,7 +225,11 @@ impl Rows {
     pub fn insert_near(&mut self, key: Key) {
         let line = key.line();
         let left = u32::from(key.column()).wrapping_sub(1);
-        for (line, near) in [(line.wrapping_sub(1), NEAR), (line, NEAR_BESIDE), (line.wrapping_add(1), NEAR)] {
+        for (line, near) in [
+            (line.wrapping_sub(1), NEAR),
+            (line, NEAR_BESIDE),
+            (line.wrapping_add(1), NEAR),
+        ] {
             self.put_line(line, self.line(line) | near.wrapping_shl(left));
         }
     }
@@ -236,13 +246,19 @@ impl Rows {
 
     #[must_use]
     pub fn rank(&self, key: Key) -> usize {
-        let before: u32 = self.0.iter().take(key.line()).map(|line| line.count_ones()).sum();
+        let before: u32 = self
+            .0
+            .iter()
+            .take(key.line())
+            .map(|line| line.count_ones())
+            .sum();
         let own = self.line(key.line()) & bit(key).wrapping_sub(1);
         low(before.wrapping_add(own.count_ones()))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = Key> {
-        (0..LINES).flat_map(|line| Line(self.line(line)).map(move |column| Key::on_line(line, column)))
+        (0..LINES)
+            .flat_map(|line| Line(self.line(line)).map(move |column| Key::on_line(line, column)))
     }
 }
 

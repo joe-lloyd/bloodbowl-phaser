@@ -118,9 +118,7 @@ impl Interaction {
                 replacement: None,
             });
         } else {
-            self.notify(
-                "A downed player can only be Fouled, and this player cannot Foul now.",
-            );
+            self.notify("A downed player can only be Fouled, and this player cannot Foul now.");
         }
         is_declared
     }

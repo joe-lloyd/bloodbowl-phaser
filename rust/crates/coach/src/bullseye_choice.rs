@@ -15,7 +15,11 @@ const FACES: f64 = 8.0;
 fn miss(format: &Format, aim: Square, directions: &[i32]) -> i32 {
     let path = scatter_path(format, aim, directions).unwrap_or_default();
     let landing = path.last().copied().unwrap_or(aim);
-    if is_on_pitch(format, landing) { chebyshev(aim, landing) } else { OFF_PITCH_MISS }
+    if is_on_pitch(format, landing) {
+        chebyshev(aim, landing)
+    } else {
+        OFF_PITCH_MISS
+    }
 }
 
 fn miss_after_reroll(format: &Format, choice: &ScatterChoice, step: usize) -> f64 {
@@ -31,7 +35,9 @@ fn miss_after_reroll(format: &Format, choice: &ScatterChoice, step: usize) -> f6
 
 #[must_use]
 pub fn rerolls_scatter(format: &Format, choice: &ScatterChoice) -> bool {
-    let applied = scatter_path(format, choice.aim, &choice.directions).unwrap_or_default().len();
+    let applied = scatter_path(format, choice.aim, &choice.directions)
+        .unwrap_or_default()
+        .len();
     let mut best = None;
     let mut best_miss = f64::from(miss(format, choice.aim, &choice.directions));
     for step in 0..applied {

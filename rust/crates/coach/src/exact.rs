@@ -30,7 +30,12 @@ const ONE: i64 = 0x3ff0_0000;
 const FRACTION: i64 = 0x000f_ffff;
 
 fn high(value: f64) -> i64 {
-    i64::from((value.to_bits() >> 32).to_le_bytes().first_chunk().map_or(0, |half| i32::from_le_bytes(*half)))
+    i64::from(
+        (value.to_bits() >> 32)
+            .to_le_bytes()
+            .first_chunk()
+            .map_or(0, |half| i32::from_le_bytes(*half)),
+    )
 }
 
 fn from_high(word: i64) -> f64 {
@@ -55,7 +60,11 @@ fn nearest_whole(value: f64) -> i32 {
     let size = if is_negative { -value } else { value };
     let count = (0..11).rev().fold(0, |count, bit| {
         let more = count | (1 << bit);
-        if f64::from(more) <= size + 0.5 { more } else { count }
+        if f64::from(more) <= size + 0.5 {
+            more
+        } else {
+            count
+        }
     });
     if is_negative { -count } else { count }
 }
@@ -77,11 +86,21 @@ pub fn exp(value: f64) -> f64 {
         return core::f64::consts::E;
     }
     let sign = if value < 0.0 { -1 } else { 1 };
-    raised(value, if size < 0x3ff0_a2b2 { sign } else { nearest_whole(ONE_OVER_LN2 * value) })
+    raised(
+        value,
+        if size < 0x3ff0_a2b2 {
+            sign
+        } else {
+            nearest_whole(ONE_OVER_LN2 * value)
+        },
+    )
 }
 
 fn raised(value: f64, twos: i32) -> f64 {
-    let (above, below) = (value - f64::from(twos) * LN2_HIGH, f64::from(twos) * LN2_LOW);
+    let (above, below) = (
+        value - f64::from(twos) * LN2_HIGH,
+        f64::from(twos) * LN2_LOW,
+    );
     let rest = above - below;
     let c = tail(rest, rest * rest);
     let share = 1.0 - ((below - (rest * c) / (2.0 - c)) - above);
@@ -107,9 +126,21 @@ const fn interval(word: i64) -> Interval {
     let (twos, fraction) = ((word >> 20) - 0x3ff, word & FRACTION);
     let near_one = fraction | ONE;
     match fraction {
-        ..=0x3_988e => Interval { twos, word: near_one, is_upper: false },
-        0x3_988f..0xb_b67a => Interval { twos, word: near_one, is_upper: true },
-        _ => Interval { twos: twos + 1, word: near_one - 0x0010_0000, is_upper: false },
+        ..=0x3_988e => Interval {
+            twos,
+            word: near_one,
+            is_upper: false,
+        },
+        0x3_988f..0xb_b67a => Interval {
+            twos,
+            word: near_one,
+            is_upper: true,
+        },
+        _ => Interval {
+            twos: twos + 1,
+            word: near_one - 0x0010_0000,
+            is_upper: false,
+        },
     }
 }
 
@@ -125,27 +156,45 @@ fn log_of_ratio(share: f64, word: i64, (middle, shift): (f64, i64)) -> Pair {
     let [one, two, three, four, five, six] = LOG;
     let series = square
         * square
-        * (one + square * (two + square * (three + square * (four + square * (five + square * six)))));
+        * (one
+            + square * (two + square * (three + square * (four + square * (five + square * six)))));
     let rest = series + ratio_low * (ratio_high + ratio);
     let square = ratio_high * ratio_high;
     let whole = cut(3.0 + square + rest);
     let part = rest - ((whole - 3.0) - square);
     let (big, small) = (ratio_high * whole, ratio_low * whole + part * ratio);
     let result = cut(big + small);
-    Pair { high: result, low: small - (result - big) }
+    Pair {
+        high: result,
+        low: small - (result - big),
+    }
 }
 
 fn log2(base: f64) -> Pair {
-    let Interval { twos, word, is_upper } = interval(high(base));
+    let Interval {
+        twos,
+        word,
+        is_upper,
+    } = interval(high(base));
     let share = f64::from_bits((base.to_bits() & 0xffff_ffff) | from_high(word).to_bits());
     let middle = if is_upper { (1.5, 1 << 18) } else { (1.0, 0) };
-    let (from_high_part, from_low_part) = if is_upper { (HALF_LOG_HIGH, HALF_LOG_LOW) } else { (0.0, 0.0) };
-    let Pair { high: p_high, low: p_low } = log_of_ratio(share, word, middle);
+    let (from_high_part, from_low_part) = if is_upper {
+        (HALF_LOG_HIGH, HALF_LOG_LOW)
+    } else {
+        (0.0, 0.0)
+    };
+    let Pair {
+        high: p_high,
+        low: p_low,
+    } = log_of_ratio(share, word, middle);
     let z_high = CP_HIGH * p_high;
     let z_low = CP_LOW * p_high + p_low * CP + from_low_part;
     let exponent = i32::try_from(twos).map_or(0.0, f64::from);
     let result = cut(((z_high + z_low) + from_high_part) + exponent);
-    Pair { high: result, low: z_low - (((result - exponent) - from_high_part) - z_high) }
+    Pair {
+        high: result,
+        low: z_low - (((result - exponent) - from_high_part) - z_high),
+    }
 }
 
 struct Split {
@@ -157,13 +206,19 @@ fn whole_part(value: f64) -> Split {
     let word = high(value);
     let size = word & 0x7fff_ffff;
     if size <= 0x3fe0_0000 {
-        return Split { twos: 0, whole: 0.0 };
+        return Split {
+            twos: 0,
+            whole: 0.0,
+        };
     }
     let rounded = word + (0x0010_0000 >> ((size >> 20) - 0x3ff + 1));
     let places = ((rounded & 0x7fff_ffff) >> 20) - 0x3ff;
     let whole = from_high(rounded & 0xffff_ffff & !(FRACTION >> places));
     let twos = ((rounded & FRACTION) | 0x0010_0000) >> (20 - places);
-    Split { twos: if word < 0 { -twos } else { twos }, whole }
+    Split {
+        twos: if word < 0 { -twos } else { twos },
+        whole,
+    }
 }
 
 #[must_use]
@@ -186,17 +241,27 @@ pub fn power(base: f64, exponent: f64) -> f64 {
     if f64::from(whole).to_bits() == exponent.to_bits() || base <= 0.0 {
         return pow(base, whole);
     }
-    if exponent.to_bits() == 0.5_f64.to_bits() { square_root(base) } else { raised_to(base, exponent) }
+    if exponent.to_bits() == 0.5_f64.to_bits() {
+        square_root(base)
+    } else {
+        raised_to(base, exponent)
+    }
 }
 
 fn raised_to(base: f64, exponent: f64) -> f64 {
     let log = log2(base);
     let power = cut(exponent);
-    let (p_low, p_high) = ((exponent - power) * log.high + exponent * log.low, power * log.high);
+    let (p_low, p_high) = (
+        (exponent - power) * log.high + exponent * log.low,
+        power * log.high,
+    );
     let Split { twos, whole } = whole_part(p_low + p_high);
     let p_high = p_high - whole;
     let near = cut(p_low + p_high);
-    let (big, small) = (near * LG2_HIGH, (p_low - (near - p_high)) * LG2 + near * LG2_LOW);
+    let (big, small) = (
+        near * LG2_HIGH,
+        (p_low - (near - p_high)) * LG2 + near * LG2_LOW,
+    );
     let sum = big + small;
     let lost = small - (sum - big);
     let c = tail(sum, sum * sum);
@@ -208,7 +273,10 @@ fn square_root(value: f64) -> f64 {
     if value <= 0.0 {
         return 0.0;
     }
-    let (word, exponent) = (value.to_bits() & 0x000f_ffff_ffff_ffff, value.to_bits() >> 52);
+    let (word, exponent) = (
+        value.to_bits() & 0x000f_ffff_ffff_ffff,
+        value.to_bits() >> 52,
+    );
     let is_odd = exponent % 2 == 0;
     let fraction = u128::from(word | 0x0010_0000_0000_0000) << if is_odd { 55 } else { 54 };
     let root = (0..54).rev().fold(0_u128, |root, bit| {
@@ -274,23 +342,55 @@ mod tests {
         ];
         for (base, exponent, bits) in cases {
             let base = f64::from_bits(base);
-            assert_eq!(pow(base, exponent).to_bits(), bits, "pow({base}, {exponent})");
+            assert_eq!(
+                pow(base, exponent).to_bits(),
+                bits,
+                "pow({base}, {exponent})"
+            );
         }
     }
 
     #[test]
     fn power_gives_the_bits_of_the_browser_between_whole_exponents() {
         let cases = [
-            (0x3fea_aaaa_aaaa_aaab_u64, 0x3fb7_0a3d_70a3_d70a_u64, 0x3fef_7aac_c0c7_ad25_u64),
-            (0x3fe5_5555_5555_5555, 0x3ff1_70a3_d70a_3d71, 0x3fe4_91a1_b08e_796e),
-            (0x3fea_aaaa_aaaa_aaab, 0x4000_b851_eb85_1eb8, 0x3fe5_dc4d_4cfc_7122),
-            (0x3fd5_5555_5555_5555, 0x3ff8_0000_0000_0000, 0x3fc8_a234_5cc0_4425),
-            (0x3fe0_0000_0000_0000, 0x3fe0_0000_0000_0000, 0x3fe6_a09e_667f_3bcd),
-            (0x3fea_aaaa_aaaa_aaab, 0x4008_0000_0000_0000, 0x3fe2_84bd_a12f_684c),
+            (
+                0x3fea_aaaa_aaaa_aaab_u64,
+                0x3fb7_0a3d_70a3_d70a_u64,
+                0x3fef_7aac_c0c7_ad25_u64,
+            ),
+            (
+                0x3fe5_5555_5555_5555,
+                0x3ff1_70a3_d70a_3d71,
+                0x3fe4_91a1_b08e_796e,
+            ),
+            (
+                0x3fea_aaaa_aaaa_aaab,
+                0x4000_b851_eb85_1eb8,
+                0x3fe5_dc4d_4cfc_7122,
+            ),
+            (
+                0x3fd5_5555_5555_5555,
+                0x3ff8_0000_0000_0000,
+                0x3fc8_a234_5cc0_4425,
+            ),
+            (
+                0x3fe0_0000_0000_0000,
+                0x3fe0_0000_0000_0000,
+                0x3fe6_a09e_667f_3bcd,
+            ),
+            (
+                0x3fea_aaaa_aaaa_aaab,
+                0x4008_0000_0000_0000,
+                0x3fe2_84bd_a12f_684c,
+            ),
         ];
         for (base, exponent, bits) in cases {
             let (base, exponent) = (f64::from_bits(base), f64::from_bits(exponent));
-            assert_eq!(power(base, exponent).to_bits(), bits, "power({base}, {exponent})");
+            assert_eq!(
+                power(base, exponent).to_bits(),
+                bits,
+                "power({base}, {exponent})"
+            );
         }
     }
 

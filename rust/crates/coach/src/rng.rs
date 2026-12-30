@@ -36,7 +36,8 @@ impl CoachRng {
         self.state = self.state.wrapping_add(STEP);
         let first = self.state;
         let mixed = (first ^ (first >> 15)).wrapping_mul(first | 1);
-        let mixed = mixed ^ mixed.wrapping_add((mixed ^ (mixed >> 7)).wrapping_mul(mixed | 0b11_1101));
+        let mixed =
+            mixed ^ mixed.wrapping_add((mixed ^ (mixed >> 7)).wrapping_mul(mixed | 0b11_1101));
         mixed ^ (mixed >> 14)
     }
 
@@ -54,7 +55,11 @@ impl CoachRng {
     }
 
     pub fn pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T> {
-        if items.is_empty() { None } else { items.get(self.int(items.len())) }
+        if items.is_empty() {
+            None
+        } else {
+            items.get(self.int(items.len()))
+        }
     }
 }
 
@@ -66,18 +71,38 @@ mod tests {
     fn draws_what_the_typescript_generator_draws() {
         let mut rng = CoachRng::new(7000);
         let drawn = [rng.draw(), rng.draw(), rng.draw()].map(f64::to_bits);
-        assert_eq!(drawn, [0x3fef_b01e_0320_0000, 0x3fe5_a30e_e5c0_0000, 0x3fe4_31db_1c80_0000]);
-        assert_eq!((0..5).map(|_| rng.int(37)).collect::<alloc::vec::Vec<_>>(), [13, 20, 36, 4, 13]);
+        assert_eq!(
+            drawn,
+            [
+                0x3fef_b01e_0320_0000,
+                0x3fe5_a30e_e5c0_0000,
+                0x3fe4_31db_1c80_0000
+            ]
+        );
+        assert_eq!(
+            (0..5).map(|_| rng.int(37)).collect::<alloc::vec::Vec<_>>(),
+            [13, 20, 36, 4, 13]
+        );
     }
 
     #[test]
     fn cuts_the_fraction_like_math_floor() {
-        assert_eq!([0.0, 0.99, 1.0, 1.5, 7.999, 2_147_483_646.75].map(whole_part), [0, 0, 1, 1, 7, 2_147_483_646]);
+        assert_eq!(
+            [0.0, 0.99, 1.0, 1.5, 7.999, 2_147_483_646.75].map(whole_part),
+            [0, 0, 1, 1, 7, 2_147_483_646]
+        );
     }
 
     #[test]
     fn spreads_seeds_like_the_typescript_search() {
-        assert_eq!([sample_seed(7000, 0), sample_seed(7000, 1), sample_seed(123_456_789, 23)], SEEDS);
+        assert_eq!(
+            [
+                sample_seed(7000, 0),
+                sample_seed(7000, 1),
+                sample_seed(123_456_789, 23)
+            ],
+            SEEDS
+        );
     }
 
     const SEEDS: [u32; 3] = [1_528_756_618, 2_035_708_730, 237_955_838];

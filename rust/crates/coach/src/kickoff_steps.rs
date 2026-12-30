@@ -30,9 +30,22 @@ struct Worth {
 
 fn first_block(ground: &KickoffGround, player: &FieldPlayer, at: Square) -> f64 {
     let c = &ground.c;
-    let near = c.board.theirs().iter().filter(|rival| standing(rival) && rival.at.is_beside(at));
+    let near = c
+        .board
+        .theirs()
+        .iter()
+        .filter(|rival| standing(rival) && rival.at.is_beside(at));
     near.fold(0.0, |best, target| {
-        let odds = block_from(c, &BlockFromArgs { attacker: player, target, from: at, helper: None, is_blitz: false });
+        let odds = block_from(
+            c,
+            &BlockFromArgs {
+                attacker: player,
+                target,
+                from: at,
+                helper: None,
+                is_blitz: false,
+            },
+        );
         let hit = hit_value(c, &odds, target_value(c, player, target))
             - odds.attacker_down * (c.turnover + c.w.own_down);
         hit.max(best)
@@ -46,30 +59,64 @@ fn contact_cost(ground: &KickoffGround, at: Square) -> f64 {
 fn receiver_worth(ground: &KickoffGround, player: &FieldPlayer, at: Square) -> Worth {
     let landing = ground.landing;
     if let Some(under) = under_square(ground, player).filter(|under| under.at == at) {
-        return Worth { value: under.value, what: "gets under the ball" };
+        return Worth {
+            value: under.value,
+            what: "gets under the ball",
+        };
     }
     let block = FIRST_BLOCK * first_block(ground, player, at);
     let contact = contact_cost(ground, at);
     if block > contact {
-        return Worth { value: block, what: "steps up to block" };
+        return Worth {
+            value: block,
+            what: "steps up to block",
+        };
     }
-    let is_corner = landing.is_some_and(|landing| landing.x.abs_diff(at.x) == 1 && landing.y.abs_diff(at.y) == 1);
-    let corner = if is_corner { ground.c.w.cage_corner } else { 0.0 };
-    let away = landing.map_or(0, |landing| distance(at, landing)).max(CLOSE_ENOUGH);
-    Worth { value: corner - CLOSING * f64::from(away) - contact, what: "drops towards the ball" }
+    let is_corner = landing
+        .is_some_and(|landing| landing.x.abs_diff(at.x) == 1 && landing.y.abs_diff(at.y) == 1);
+    let corner = if is_corner {
+        ground.c.w.cage_corner
+    } else {
+        0.0
+    };
+    let away = landing
+        .map_or(0, |landing| distance(at, landing))
+        .max(CLOSE_ENOUGH);
+    Worth {
+        value: corner - CLOSING * f64::from(away) - contact,
+        what: "drops towards the ball",
+    }
 }
 
 fn kicker_worth(ground: &KickoffGround, player: &FieldPlayer, at: Square) -> Worth {
     let squares = team_squares(ground);
-    let here = squares.iter().copied().chain(under_square(ground, player)).filter(|square| square.at == at);
-    let best = here.reduce(|best, square| if best.value >= square.value { best } else { square });
+    let here = squares
+        .iter()
+        .copied()
+        .chain(under_square(ground, player))
+        .filter(|square| square.at == at);
+    let best = here.reduce(|best, square| {
+        if best.value >= square.value {
+            best
+        } else {
+            square
+        }
+    });
     let is_marking = best.is_some_and(|best| best.role == Role::Mark);
     let across = |landing: Square| (CLOSING / 2.0) * f64::from((at.row() - landing.row()).abs());
     let lane = ground.landing.map_or(0.0, across);
-    let contact = if is_marking { 0.0 } else { contact_cost(ground, at) };
+    let contact = if is_marking {
+        0.0
+    } else {
+        contact_cost(ground, at)
+    };
     Worth {
         value: best.map_or(0.0, |best| best.value) - lane - contact,
-        what: if is_marking { "marks a likely receiver" } else { "closes the lane to the ball" },
+        what: if is_marking {
+            "marks a likely receiver"
+        } else {
+            "closes the lane to the ball"
+        },
     }
 }
 
@@ -78,17 +125,29 @@ pub fn kickoff_steps(ground: &KickoffGround, player: &FieldPlayer) -> Vec<Kickof
     if ground.landing == Some(player.at) {
         return Vec::new();
     }
-    let worth = if ground.kicking { kicker_worth } else { receiver_worth };
+    let worth = if ground.kicking {
+        kicker_worth
+    } else {
+        receiver_worth
+    };
     let here = worth(ground, player, player.at).value;
     let step = |at: Square| {
         let Worth { value, what } = worth(ground, player, at);
-        KickoffStep { player: player.clone(), at, value: value - here, what }
+        KickoffStep {
+            player: player.clone(),
+            at,
+            value: value - here,
+            what,
+        }
     };
     free_neighbours(ground, player).map(step).collect()
 }
 
 #[must_use]
-pub fn best_kickoff_step(steps: &[KickoffStep], is_open: impl Fn(Square) -> bool) -> Option<&KickoffStep> {
+pub fn best_kickoff_step(
+    steps: &[KickoffStep],
+    is_open: impl Fn(Square) -> bool,
+) -> Option<&KickoffStep> {
     let mut best: Option<&KickoffStep> = None;
     for step in steps.iter().filter(|step| is_open(step.at)) {
         if step.value > best.map_or(WORTHWHILE, |best| best.value) {

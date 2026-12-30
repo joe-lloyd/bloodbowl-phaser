@@ -12,7 +12,9 @@ use super::{
     target_tile::{Leave, TargetTile, Tone},
 };
 use crate::{
-    iso::{TILE_HEIGHT, TILE_WIDTH, grid_point_to_pixel, grid_to_pixel, pixel_to_grid, square_corners},
+    iso::{
+        TILE_HEIGHT, TILE_WIDTH, grid_point_to_pixel, grid_to_pixel, pixel_to_grid, square_corners,
+    },
     show::Show,
     stage::{Ease, Node, Paint, Pen, Point, Prop, Repeat, Size, Stage, Stroke, Tween},
 };
@@ -362,10 +364,8 @@ impl Pitch {
 
     #[must_use]
     pub fn is_crowd_square(&self, square: Square) -> bool {
-        let is_near = square.x >= -1
-            && square.y >= -1
-            && square.x <= self.cols
-            && square.y <= self.rows;
+        let is_near =
+            square.x >= -1 && square.y >= -1 && square.x <= self.cols && square.y <= self.rows;
         is_near && !self.is_on_pitch(square)
     }
 

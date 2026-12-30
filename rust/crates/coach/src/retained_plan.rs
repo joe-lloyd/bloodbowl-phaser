@@ -8,7 +8,7 @@ use domain::{
 };
 
 use crate::{
-    activation::{Activation, Intent, PlanIdentity, plan_identity, plain_activation},
+    activation::{Activation, Intent, PlanIdentity, plain_activation, plan_identity},
     board::{BallView, Board},
     cells::{Key, key},
 };
@@ -57,7 +57,10 @@ fn ball_key(ball: &BallView) -> BallKey {
 
 impl Possession {
     fn of(board: &Board) -> Self {
-        Self { first: ball_key(&board.balls.first), second: board.balls.second.as_ref().map(ball_key) }
+        Self {
+            first: ball_key(&board.balls.first),
+            second: board.balls.second.as_ref().map(ball_key),
+        }
     }
 }
 
@@ -79,18 +82,29 @@ pub struct RetainedPlan {
 }
 
 const fn is_travel(intent: &Intent) -> bool {
-    matches!(intent, Intent::Reposition { .. } | Intent::Score { .. } | Intent::Carrier { .. })
+    matches!(
+        intent,
+        Intent::Reposition { .. } | Intent::Score { .. } | Intent::Carrier { .. }
+    )
 }
 
 impl RetainedPlan {
     #[must_use]
     pub fn of(board: &Board, activation: Rc<Activation>) -> Self {
-        Self { activation, turn_left: None, turn: TurnKey::of(board.game), possession: Possession::of(board) }
+        Self {
+            activation,
+            turn_left: None,
+            turn: TurnKey::of(board.game),
+            possession: Possession::of(board),
+        }
     }
 
     #[must_use]
     pub fn with_turn_left(&self, turn_left: f64) -> Self {
-        Self { turn_left: Some(turn_left), ..self.clone() }
+        Self {
+            turn_left: Some(turn_left),
+            ..self.clone()
+        }
     }
 
     #[must_use]
@@ -109,7 +123,10 @@ impl RetainedPlan {
 
     #[must_use]
     pub fn plain(&self) -> Self {
-        Self { activation: Rc::new(plain_activation(&self.activation)), ..self.clone() }
+        Self {
+            activation: Rc::new(plain_activation(&self.activation)),
+            ..self.clone()
+        }
     }
 
     #[must_use]
@@ -118,7 +135,11 @@ impl RetainedPlan {
             identity: plan_identity(&self.activation),
             turn: self.turn,
             possession: self.possession,
-            chance: self.activation.intent.route().map(|route| route.chance().to_bits()),
+            chance: self
+                .activation
+                .intent
+                .route()
+                .map(|route| route.chance().to_bits()),
             turn_left: self.turn_left.map(f64::to_bits),
         }
     }

@@ -45,7 +45,8 @@ pub fn opponent_can_score(board: &Board) -> bool {
     match first_ball(board) {
         BallView::None { .. } => false,
         BallView::Loose { at, .. } => board.theirs().iter().any(|player| {
-            distance(player.at, *at) + to_goal_of(board, *at, player.team) <= turns * next_turn_reach(player)
+            distance(player.at, *at) + to_goal_of(board, *at, player.team)
+                <= turns * next_turn_reach(player)
         }),
         BallView::Carried { carrier, at, .. } => {
             carrier.team == board.us || can_their_carrier_score(board, carrier, *at)
@@ -58,9 +59,14 @@ pub fn can_still_score(board: &Board, available: &Available) -> bool {
     let Some(carrier) = carrier_of(board).filter(|carrier| carrier.team == board.us) else {
         return can_score_without_carrier(board, available);
     };
-    let own = if available.has(carrier.id) { all_moves(board, carrier) } else { 0 };
+    let own = if available.has(carrier.id) {
+        all_moves(board, carrier)
+    } else {
+        0
+    };
     let carry_reach = own + board.turns_left * next_turn_reach(carrier);
-    to_goal(board, carrier.at) <= carry_reach || can_score_by_transfer(board, available, (carrier, carry_reach))
+    to_goal(board, carrier.at) <= carry_reach
+        || can_score_by_transfer(board, available, (carrier, carry_reach))
 }
 
 fn all_moves(board: &Board, player: &Player) -> i32 {
@@ -75,22 +81,39 @@ fn can_score_without_carrier(board: &Board, available: &Available) -> bool {
     let Some(at) = first_ball(board).at() else {
         return false;
     };
-    board.ours().iter().filter(|player| available.has(player.id)).any(|player| {
-        distance(player.at, at) + to_goal(board, at)
-            <= all_moves(board, player) + board.turns_left * next_turn_reach(player)
-    })
+    board
+        .ours()
+        .iter()
+        .filter(|player| available.has(player.id))
+        .any(|player| {
+            distance(player.at, at) + to_goal(board, at)
+                <= all_moves(board, player) + board.turns_left * next_turn_reach(player)
+        })
 }
 
-fn can_score_by_transfer(board: &Board, available: &Available, (carrier, carry_reach): (&FieldPlayer, i32)) -> bool {
+fn can_score_by_transfer(
+    board: &Board,
+    available: &Available,
+    (carrier, carry_reach): (&FieldPlayer, i32),
+) -> bool {
     let can_pass = can_throw(carrier) && available.allows(carrier.id, Action::Pass);
     let can_hand_off = available.allows(carrier.id, Action::Handoff);
     if board.turns_left == 0 && !can_pass && !can_hand_off {
         return false;
     }
-    let is_thrown = if board.turns_left > 0 { can_throw(carrier) } else { can_pass };
+    let is_thrown = if board.turns_left > 0 {
+        can_throw(carrier)
+    } else {
+        can_pass
+    };
     let transfer_reach = carry_reach + if is_thrown { PASS_REACH } else { 1 };
-    board.ours().iter().filter(|mate| mate.id != carrier.id).any(|mate| {
-        let turns = board.turns_left + i32::from(available.has(mate.id));
-        to_goal(board, mate.at) <= turns * next_turn_reach(mate) && distance(carrier.at, mate.at) <= transfer_reach
-    })
+    board
+        .ours()
+        .iter()
+        .filter(|mate| mate.id != carrier.id)
+        .any(|mate| {
+            let turns = board.turns_left + i32::from(available.has(mate.id));
+            to_goal(board, mate.at) <= turns * next_turn_reach(mate)
+                && distance(carrier.at, mate.at) <= transfer_reach
+        })
 }

@@ -31,22 +31,40 @@ pub struct RazzleArgs<'b, 'a> {
 fn after_first<'a>(board: &Board<'a>, first: &Activation) -> Board<'a> {
     let Activation { player, intent, .. } = first;
     if let Some(route) = intent.route() {
-        return project_board(board, &[BoardMove { player, at: route.to }]);
+        return project_board(
+            board,
+            &[BoardMove {
+                player,
+                at: route.to,
+            }],
+        );
     }
     let Some(target) = intent.target() else {
         return project_board(board, &[]);
     };
     let floored = target.changed(|target| target.status = Status::Prone);
-    project_board(board, &[BoardMove { player: &floored, at: target.at }])
+    project_board(
+        board,
+        &[BoardMove {
+            player: &floored,
+            at: target.at,
+        }],
+    )
 }
 
 const fn declared(command: &Command) -> Option<&DeclareAction> {
-    if let Command::DeclareAction(declared) = command { Some(declared) } else { None }
+    if let Command::DeclareAction(declared) = command {
+        Some(declared)
+    } else {
+        None
+    }
 }
 
 fn second_actions(candidates: &[Candidate], first: &Activation) -> ListedActions {
     let mut listed = ListedActions::default();
-    let own = candidates.iter().filter_map(|candidate| declared(&candidate.command));
+    let own = candidates
+        .iter()
+        .filter_map(|candidate| declared(&candidate.command));
     for second in own.filter(|second| second.player == first.player.id) {
         if razzle_dazzle_allows(first.action, second.action) {
             listed.add(second.player, second.action);
@@ -66,12 +84,16 @@ fn second_worth(args: RazzleArgs, first: &Activation) -> f64 {
         available: allowed.into(),
         skill_plans: true,
     });
-    let own = plans.iter().filter(|plan| plan.player.id == first.player.id);
+    let own = plans
+        .iter()
+        .filter(|plan| plan.player.id == first.player.id);
     own.fold(0.0, |best, plan| plan.value.max(best))
 }
 
 fn razzle_variant(candidates: &[Candidate], index: usize) -> Option<usize> {
-    let plain = candidates.get(index).and_then(|candidate| declared(&candidate.command))?;
+    let plain = candidates
+        .get(index)
+        .and_then(|candidate| declared(&candidate.command))?;
     if plain.razzle_dazzle == Some(true) {
         return None;
     }
@@ -82,7 +104,9 @@ fn razzle_variant(candidates: &[Candidate], index: usize) -> Option<usize> {
             && second.against == plain.against
             && second.block_replacement == plain.block_replacement
     };
-    candidates.iter().position(|candidate| declared(&candidate.command).is_some_and(is_variant))
+    candidates
+        .iter()
+        .position(|candidate| declared(&candidate.command).is_some_and(is_variant))
 }
 
 struct Priced {
@@ -95,9 +119,21 @@ fn priced(args: RazzleArgs, pick: RazzlePick) -> Option<Priced> {
     let razzle = razzle_variant(args.candidates, pick.index)?;
     let now = second_worth(args, pick.activation);
     let w = args.w;
-    let later = [Use { worth: w.carrier_knockdown + w.stop_score * w.touchdown, rate: w.carrier_threat_rate }];
+    let later = [Use {
+        worth: w.carrier_knockdown + w.stop_score * w.touchdown,
+        rate: w.carrier_threat_rate,
+    }];
     let turns = f64::from(match_turns_left(args.board));
-    Some(Priced { razzle, now, hold: hold_worth(Hold { now, later: &later, turns, held: 1 }) })
+    Some(Priced {
+        razzle,
+        now,
+        hold: hold_worth(Hold {
+            now,
+            later: &later,
+            turns,
+            held: 1,
+        }),
+    })
 }
 
 #[must_use]
@@ -125,7 +161,11 @@ pub fn best_razzle<'b>(args: RazzleArgs, picks: &[RazzlePick<'b>]) -> Option<Raz
         if worth > top {
             top = worth;
             let cost = price.hold / args.w.touchdown;
-            best = Some(RazzleOption { index: price.razzle, activation: pick.activation, cost });
+            best = Some(RazzleOption {
+                index: price.razzle,
+                activation: pick.activation,
+                cost,
+            });
         }
     }
     best

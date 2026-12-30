@@ -16,8 +16,8 @@ use domain::{
 use crate::{
     activation_context::{ContextArgs, context},
     activations::{
-        Activation, ActivationsArgs, BlitzBlock, ContinuationPlansArgs, Intent, activations, actor_turn_left,
-        continuation_plans, plan_identity,
+        Activation, ActivationsArgs, BlitzBlock, ContinuationPlansArgs, Intent, activations,
+        actor_turn_left, continuation_plans, plan_identity,
     },
     available::{Available, ListedActions},
     board::{Board, FieldPlayer, carried_by, focus_ball, read_board},
@@ -67,7 +67,11 @@ pub struct Planner {
 
 #[must_use]
 pub const fn default_weight_file() -> WeightFile {
-    WeightFile { weights: DEFAULT_WEIGHTS, rosters: None, game_types: None }
+    WeightFile {
+        weights: DEFAULT_WEIGHTS,
+        rosters: None,
+        game_types: None,
+    }
 }
 
 struct Asked<'b, 'a> {
@@ -83,17 +87,28 @@ struct Acting<'b, 'a> {
 }
 
 fn at(index: usize) -> CoachChoice {
-    CoachChoice { index, ..CoachChoice::default() }
+    CoachChoice {
+        index,
+        ..CoachChoice::default()
+    }
 }
 
 fn others_available<'a>(m: &Match, actor: &FieldPlayer) -> Available<'a> {
-    let others = legal_actions(m).players.into_iter().filter(|entry| entry.player != actor.id);
-    others.map(|entry| (entry.player, entry.actions)).collect::<ListedActions>().into()
+    let others = legal_actions(m)
+        .players
+        .into_iter()
+        .filter(|entry| entry.player != actor.id);
+    others
+        .map(|entry| (entry.player, entry.actions))
+        .collect::<ListedActions>()
+        .into()
 }
 
 fn is_blitz_block_used(m: &Match, actor: &FieldPlayer) -> bool {
     m.active.as_ref().is_some_and(|active| {
-        active.player == actor.id && active.action == Some(Action::Blitz) && active.blitz_block_used == Some(true)
+        active.player == actor.id
+            && active.action == Some(Action::Blitz)
+            && active.blitz_block_used == Some(true)
     })
 }
 
@@ -107,7 +122,11 @@ impl<'a> Acting<'_, 'a> {
             w: Rc::clone(w),
             player: self.actor.clone(),
             action: self.action,
-            blitz_block: if is_blitz_block_used(m, self.actor) { BlitzBlock::Used } else { BlitzBlock::Ahead },
+            blitz_block: if is_blitz_block_used(m, self.actor) {
+                BlitzBlock::Used
+            } else {
+                BlitzBlock::Ahead
+            },
             available: Available::later(move || others_available(m, &own)),
             skill_plans: true,
             turn_left: None,
@@ -116,7 +135,10 @@ impl<'a> Acting<'_, 'a> {
 
     fn is_done(&self, intent: &Intent) -> bool {
         let board = &self.asked.board;
-        if let Intent::Score { route } | Intent::Carrier { route } | Intent::Reposition { route, .. } = intent {
+        if let Intent::Score { route }
+        | Intent::Carrier { route }
+        | Intent::Reposition { route, .. } = intent
+        {
             return self.actor.at == route.to;
         }
         matches!(intent, Intent::Fumblerooski { .. }) && carried_by(board, self.actor.id).is_none()
@@ -132,7 +154,11 @@ impl<'a> Acting<'_, 'a> {
             skill_plans: true,
         });
         let is_reposition = matches!(intent, Intent::Reposition { .. });
-        let routes = if is_reposition { c.move_routes(self.actor) } else { c.routes(self.actor) };
+        let routes = if is_reposition {
+            c.move_routes(self.actor)
+        } else {
+            c.routes(self.actor)
+        };
         let route = routes.get(planned.to)?;
         (route.chance() + JUST_AS_GOOD >= planned.chance()).then(|| route.clone())
     }
@@ -160,25 +186,47 @@ fn declarable(asked: &Asked, limit: usize) -> Vec<Choice> {
         available: available_actions(asked.candidates).into(),
         skill_plans: true,
     });
-    let choice =
-        |activation| Some(Choice { index: declaration_index(asked.candidates, &activation)?, activation });
+    let choice = |activation| {
+        Some(Choice {
+            index: declaration_index(asked.candidates, &activation)?,
+            activation,
+        })
+    };
     plans.into_iter().filter_map(choice).take(limit).collect()
 }
 
 fn ending(candidates: &[Candidate]) -> Option<CoachChoice> {
-    let is_end =
-        |candidate: &Candidate| matches!(candidate.kind, CandidateKind::EndTurn | CandidateKind::EndActivation);
+    let is_end = |candidate: &Candidate| {
+        matches!(
+            candidate.kind,
+            CandidateKind::EndTurn | CandidateKind::EndActivation
+        )
+    };
     candidates.iter().position(is_end).map(at)
 }
 
-fn named<K>(known: Option<&Vec<(K, Vec<Override>)>>, is_wanted: impl Fn(&K) -> bool) -> Option<&[Override]> {
-    known?.iter().find(|(name, _)| is_wanted(name)).map(|(_, own)| own.as_slice())
+fn named<K>(
+    known: Option<&Vec<(K, Vec<Override>)>>,
+    is_wanted: impl Fn(&K) -> bool,
+) -> Option<&[Override]> {
+    known?
+        .iter()
+        .find(|(name, _)| is_wanted(name))
+        .map(|(_, own)| own.as_slice())
 }
 
 impl Planner {
     #[must_use]
     pub fn new(file: Rc<WeightFile>, variety: Option<Variety>, manner: Manner) -> Self {
-        Self { file, variety, plan: None, memory: None, desk: Rc::default(), fitted: Vec::new(), manner }
+        Self {
+            file,
+            variety,
+            plan: None,
+            memory: None,
+            desk: Rc::default(),
+            fitted: Vec::new(),
+            manner,
+        }
     }
 
     #[must_use]
@@ -201,7 +249,11 @@ impl Planner {
     }
 
     fn fit(&self, game_type: MatchType, roster: &str) -> Weights {
-        let WeightFile { weights, rosters, game_types } = &*self.file;
+        let WeightFile {
+            weights,
+            rosters,
+            game_types,
+        } = &*self.file;
         let typed = match game_types {
             Some(_) => named(game_types.as_ref(), |known| *known == game_type).unwrap_or_default(),
             None => game_type_weights(game_type),
@@ -213,13 +265,22 @@ impl Planner {
 
     pub fn weights(&mut self, m: &Match, team: TeamId) -> Rc<Weights> {
         let game_type = m.format.game_type;
-        let roster = m.find_team(team).map_or_else(|| Arc::from(""), |team| Arc::clone(&team.card.roster));
-        let known = self.fitted.iter().find(|known| known.game_type == game_type && known.roster == roster);
+        let roster = m
+            .find_team(team)
+            .map_or_else(|| Arc::from(""), |team| Arc::clone(&team.card.roster));
+        let known = self
+            .fitted
+            .iter()
+            .find(|known| known.game_type == game_type && known.roster == roster);
         if let Some(known) = known {
             return Rc::clone(&known.weights);
         }
         let weights = Rc::new(self.fit(game_type, &roster));
-        self.fitted.push(Fitted { game_type, roster, weights: Rc::clone(&weights) });
+        self.fitted.push(Fitted {
+            game_type,
+            roster,
+            weights: Rc::clone(&weights),
+        });
         weights
     }
 
@@ -227,40 +288,78 @@ impl Planner {
         if self.variety.is_some() && self.plan.is_none() {
             self.plan = rng.pick(&GAME_PLANS);
         }
-        self.plan_choice(m, point, rng).unwrap_or_else(|| heuristic_coach(m, point, rng))
+        self.plan_choice(m, point, rng)
+            .unwrap_or_else(|| heuristic_coach(m, point, rng))
     }
 
-    fn plan_choice(&mut self, m: &Match, point: &DecisionPoint, rng: &mut CoachRng) -> Option<CoachChoice> {
+    fn plan_choice(
+        &mut self,
+        m: &Match,
+        point: &DecisionPoint,
+        rng: &mut CoachRng,
+    ) -> Option<CoachChoice> {
         if m.pending.is_none() && point.phase == Phase::Setup {
             return setup_choice(m, point, rng);
         }
         let (board, w) = (self.board(m, point.team), self.weights(m, point.team));
-        let asked = Asked { board, w, candidates: &point.candidates };
+        let asked = Asked {
+            board,
+            w,
+            candidates: &point.candidates,
+        };
         if let Some(pending) = &m.pending {
             return self.pending_choice(&asked, pending);
         }
         match point.phase {
             Phase::Kickoff => kickoff_choice(&asked),
             Phase::Play => self.play_choice(&asked, rng),
-            Phase::Setup | Phase::SandboxIdle | Phase::Touchdown | Phase::Halftime | Phase::GameOver => None,
+            Phase::Setup
+            | Phase::SandboxIdle
+            | Phase::Touchdown
+            | Phase::Halftime
+            | Phase::GameOver => None,
         }
     }
 
     fn pending_choice(&self, asked: &Asked, pending: &Pending) -> Option<CoachChoice> {
-        let Asked { board, w, candidates } = asked;
+        let Asked {
+            board,
+            w,
+            candidates,
+        } = asked;
         if let Pending::KickoffEvent(pending) = pending {
             return Some(kickoff_pick(PickArgs { board, w, pending }, candidates));
         }
         let planned = self.memory.as_ref().map(|held| &*held.activation);
-        decide(DecideArgs { board, w, pending, candidates, skill_plans: true, planned }).map(at)
+        decide(DecideArgs {
+            board,
+            w,
+            pending,
+            candidates,
+            skill_plans: true,
+            planned,
+        })
+        .map(at)
     }
 
     fn play_choice(&mut self, asked: &Asked, rng: &mut CoachRng) -> Option<CoachChoice> {
         let m = asked.board.game;
-        let acting = m.active.as_ref().filter(|active| !awaiting_declaration(m, active.player)).and_then(|active| {
-            let actor = asked.board.ours().iter().find(|player| player.id == active.player)?;
-            Some(Acting { asked, actor, action: active.action? })
-        });
+        let acting = m
+            .active
+            .as_ref()
+            .filter(|active| !awaiting_declaration(m, active.player))
+            .and_then(|active| {
+                let actor = asked
+                    .board
+                    .ours()
+                    .iter()
+                    .find(|player| player.id == active.player)?;
+                Some(Acting {
+                    asked,
+                    actor,
+                    action: active.action?,
+                })
+            });
         if let Some(acting) = acting {
             return self.active_choice(&acting);
         }
@@ -269,7 +368,11 @@ impl Planner {
     }
 
     fn declare_choice(&mut self, asked: &Asked, rng: &mut CoachRng) -> Option<CoachChoice> {
-        let Asked { board, w, candidates } = asked;
+        let Asked {
+            board,
+            w,
+            candidates,
+        } = asked;
         let choosing = self.variety.zip(self.plan);
         let mut options = declarable(asked, if choosing.is_some() { usize::MAX } else { 1 });
         if options.is_empty() {
@@ -278,14 +381,30 @@ impl Planner {
         let place = choosing.map_or(Some(0), |(variety, plan)| {
             let choosing = Choosing { plan, variety, rng };
             let chosen = choose_plan(&options, |option| &option.activation, choosing)?;
-            options.iter().position(|option| core::ptr::eq(option, chosen))
+            options
+                .iter()
+                .position(|option| core::ptr::eq(option, chosen))
         })?;
         let Choice { activation, index } = options.swap_remove(place);
-        let args = RazzleArgs { board, w, candidates };
-        let index = razzle_index(args, RazzlePick { activation: &activation, index });
+        let args = RazzleArgs {
+            board,
+            w,
+            candidates,
+        };
+        let index = razzle_index(
+            args,
+            RazzlePick {
+                activation: &activation,
+                index,
+            },
+        );
         let note = self.note(&activation);
         self.memory = Some(RetainedPlan::of(board, Rc::new(activation)));
-        Some(CoachChoice { index, note, ..CoachChoice::default() })
+        Some(CoachChoice {
+            index,
+            note,
+            ..CoachChoice::default()
+        })
     }
 
     fn note(&self, plan: &Activation) -> Option<String> {
@@ -296,12 +415,20 @@ impl Planner {
         let index = next_step(asked.candidates, plan)?;
         let step = asked.candidates.get(index)?;
         let path = route_ahead(&asked.board.game.format, plan, step);
-        Some(CoachChoice { index, note: self.note(plan), path, open_path: None })
+        Some(CoachChoice {
+            index,
+            note: self.note(plan),
+            path,
+            open_path: None,
+        })
     }
 
     fn active_choice(&mut self, acting: &Acting) -> Option<CoachChoice> {
         let who = (acting.actor.id, acting.action);
-        let stored = self.memory.clone().filter(|held| held.is_current(&acting.asked.board, who));
+        let stored = self
+            .memory
+            .clone()
+            .filter(|held| held.is_current(&acting.asked.board, who));
         let mut plans = None;
         if let Some(stored) = &stored {
             let choice = self.retained_step(acting, stored, &mut plans);
@@ -311,8 +438,12 @@ impl Planner {
             self.memory = None;
         }
         let plans = plans.unwrap_or_else(|| self.activation_plans(acting, stored.as_ref()));
-        let step = plans.first().and_then(|plan| self.step_choice(acting.asked, plan));
-        step.or_else(|| place_of_kind(acting.asked.candidates, CandidateKind::EndActivation).map(at))
+        let step = plans
+            .first()
+            .and_then(|plan| self.step_choice(acting.asked, plan));
+        step.or_else(|| {
+            place_of_kind(acting.asked.candidates, CandidateKind::EndActivation).map(at)
+        })
     }
 
     fn retained_step(
@@ -324,11 +455,16 @@ impl Planner {
         let plan = &*stored.activation;
         if acting.is_done(&plan.intent) {
             let end = place_of_kind(acting.asked.candidates, CandidateKind::EndActivation)?;
-            return Some(CoachChoice { note: self.note(plan), ..at(end) });
+            return Some(CoachChoice {
+                note: self.note(plan),
+                ..at(end)
+            });
         }
         let Some(planned) = plan.intent.route().filter(|_| stored.does_travel()) else {
             let own = plans.insert(self.activation_plans(acting, Some(stored)));
-            let resumed = own.iter().find(|option| plan_identity(option) == plan_identity(plan))?;
+            let resumed = own
+                .iter()
+                .find(|option| plan_identity(option) == plan_identity(plan))?;
             return self.step_choice(acting.asked, resumed);
         };
         let route = acting.open_route(&plan.intent, planned)?;
@@ -336,7 +472,11 @@ impl Planner {
         Some(with_open_path(step, &route))
     }
 
-    fn activation_plans(&mut self, acting: &Acting, current: Option<&RetainedPlan>) -> Vec<Activation> {
+    fn activation_plans(
+        &mut self,
+        acting: &Acting,
+        current: Option<&RetainedPlan>,
+    ) -> Vec<Activation> {
         let args = acting.continuation_args();
         let Some(current) = current.filter(|_| args.board.balls.is_single()) else {
             return continuation_plans(&args);
@@ -345,12 +485,19 @@ impl Planner {
         if current.turn_left.is_none() {
             self.memory = Some(current.with_turn_left(turn_left));
         }
-        continuation_plans(&ContinuationPlansArgs { turn_left: Some(turn_left), ..args })
+        continuation_plans(&ContinuationPlansArgs {
+            turn_left: Some(turn_left),
+            ..args
+        })
     }
 }
 
 fn kickoff_choice(asked: &Asked) -> Option<CoachChoice> {
-    let Asked { board, w, candidates } = asked;
+    let Asked {
+        board,
+        w,
+        candidates,
+    } = asked;
     match kickoff_turn_of(board.game) {
         Some(turn) => kickoff_turn_choice(asked, turn),
         None => kick_choice(board, candidates, w),
@@ -358,19 +505,40 @@ fn kickoff_choice(asked: &Asked) -> Option<CoachChoice> {
 }
 
 fn kickoff_turn_choice(asked: &Asked, turn: &KickoffTurn) -> Option<CoachChoice> {
-    let Asked { board, w, candidates } = asked;
+    let Asked {
+        board,
+        w,
+        candidates,
+    } = asked;
     let available = available_actions(candidates);
     let has_actor = place_of_kind(candidates, CandidateKind::EndActivation).is_some();
-    match kickoff_move(TurnArgs { board, w, turn, candidates, available: &available }) {
+    match kickoff_move(TurnArgs {
+        board,
+        w,
+        turn,
+        candidates,
+        available: &available,
+    }) {
         KickoffMove::Choice(choice) => return Some(choice),
         KickoffMove::Plan { plan, note } => {
-            let index = if has_actor { next_step(candidates, &plan) } else { declaration_index(candidates, &plan) };
+            let index = if has_actor {
+                next_step(candidates, &plan)
+            } else {
+                declaration_index(candidates, &plan)
+            };
             if let Some(index) = index {
-                return Some(CoachChoice { note: Some(note), ..at(index) });
+                return Some(CoachChoice {
+                    note: Some(note),
+                    ..at(index)
+                });
             }
         }
         KickoffMove::Done => {}
     }
-    let done = if has_actor { CandidateKind::EndActivation } else { CandidateKind::EndTurn };
+    let done = if has_actor {
+        CandidateKind::EndActivation
+    } else {
+        CandidateKind::EndTurn
+    };
     place_of_kind(candidates, done).map(at)
 }

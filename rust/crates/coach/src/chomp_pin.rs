@@ -16,7 +16,9 @@ use crate::{
     block_assists::{Contact, Placed, block_strengths},
     block_dice::{BlockFaces, Face},
     block_strength::{BlockRoll, BlockStage, Pools, block_pools, expected_block},
-    board::{BallView, Board, BoardMove, FieldPlayer, carrier_of, distance, first_ball, project_board},
+    board::{
+        BallView, Board, BoardMove, FieldPlayer, carrier_of, distance, first_ball, project_board,
+    },
     chance::{d6, dodge_out},
     exact::pow,
     late_plans::{lone_blitzer_strip, reaches_goal},
@@ -29,7 +31,11 @@ const STAYS: f64 = 0.0;
 const MOVES: f64 = 1.0;
 
 const fn frees(face: Face, least: f64) -> Face {
-    let knockdown = if face.is_attacker_down { 0.0 } else { face.knockdown.max(least) };
+    let knockdown = if face.is_attacker_down {
+        0.0
+    } else {
+        face.knockdown.max(least)
+    };
     Face { knockdown, ..face }
 }
 
@@ -54,21 +60,38 @@ struct HitOn {
 impl HitOn {
     fn of(board: &Board, chomper: &FieldPlayer, hitter: &FieldPlayer) -> Self {
         let contact = Contact {
-            attacker: Placed { player: hitter, at: hitter.at },
-            defender: Placed { player: chomper, at: chomper.at },
+            attacker: Placed {
+                player: hitter,
+                at: hitter.at,
+            },
+            defender: Placed {
+                player: chomper,
+                at: chomper.at,
+            },
             active_team: hitter.team,
         };
-        let matchup = Matchup { is_blitz: true, ..Matchup::of(hitter, chomper) };
+        let matchup = Matchup {
+            is_blitz: true,
+            ..Matchup::of(hitter, chomper)
+        };
         Self {
             share: reliability(hitter),
-            pools: block_pools(&matchup, block_strengths(board, contact), BlockStage::Declared),
+            pools: block_pools(
+                &matchup,
+                block_strengths(board, contact),
+                BlockStage::Declared,
+            ),
             faces: block_faces(board, &matchup),
             pushed: if immovable(&matchup) { STAYS } else { MOVES },
         }
     }
 
     fn odds(&self, pushed: f64) -> f64 {
-        let roll = BlockRoll { pools: self.pools, faces: freeing_faces(&self.faces, pushed), reroll: 0.0 };
+        let roll = BlockRoll {
+            pools: self.pools,
+            faces: freeing_faces(&self.faces, pushed),
+            reroll: 0.0,
+        };
         self.share * expected_block(&roll).knockdown
     }
 
@@ -83,10 +106,15 @@ impl HitOn {
 
 fn mates_free(board: &Board, chomper: &FieldPlayer, target: &FieldPlayer) -> f64 {
     let is_near = |mate: &&FieldPlayer| {
-        mate.at.is_beside(chomper.at) && mate.id != target.id && mate.team == target.team && mate.has_tackle_zone()
+        mate.at.is_beside(chomper.at)
+            && mate.id != target.id
+            && mate.team == target.team
+            && mate.has_tackle_zone()
     };
     let mates = board.everyone().iter().filter(is_near);
-    mates.fold(0.0, |best: f64, mate| best.max(HitOn::of(board, chomper, mate).free()))
+    mates.fold(0.0, |best: f64, mate| {
+        best.max(HitOn::of(board, chomper, mate).free())
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -106,7 +134,11 @@ impl Spot<'_> {
     }
 
     fn escape_at(&self, board: &Board, at: Square) -> f64 {
-        if self.is_marked_at(board, at) { dodge_out(self.target) } else { 1.0 }
+        if self.is_marked_at(board, at) {
+            dodge_out(self.target)
+        } else {
+            1.0
+        }
     }
 }
 
@@ -124,7 +156,11 @@ fn run_worth(c: &Context, target: &FieldPlayer) -> f64 {
         BallView::Loose { .. } => true,
         BallView::None { .. } => false,
     };
-    if is_theirs { c.removal(target).scorer * scoring(c, target) } else { 0.0 }
+    if is_theirs {
+        c.removal(target).scorer * scoring(c, target)
+    } else {
+        0.0
+    }
 }
 
 fn blitzed_from(c: &Context, target: &FieldPlayer, at: Square) -> f64 {
@@ -137,7 +173,9 @@ fn blitzed_from(c: &Context, target: &FieldPlayer, at: Square) -> f64 {
 
 fn threat_worth(c: &Context, target: &FieldPlayer) -> f64 {
     let carrier = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us);
-    carrier.map_or(0.0, |carrier| c.w.ball_loss * lone_blitzer_strip(c, carrier, target))
+    carrier.map_or(0.0, |carrier| {
+        c.w.ball_loss * lone_blitzer_strip(c, carrier, target)
+    })
 }
 
 fn blitzes_free(c: &Context, spot: Spot) -> f64 {
@@ -157,14 +195,19 @@ fn held_worth(c: &Context, spot: Spot) -> f64 {
         return 0.0;
     }
     let free = run_worth(c, target) + threat_worth(c, target);
-    let freed_by_mate = mates_free(&c.board, chomper, target) * spot.escape_at(&c.board, target.at) * free;
+    let freed_by_mate =
+        mates_free(&c.board, chomper, target) * spot.escape_at(&c.board, target.at) * free;
     let broken = blitzes_free(c, spot).max(freed_by_mate);
     (dodge_out(target) * free - broken).max(0.0)
 }
 
 #[must_use]
 pub fn pin_worth(c: &Context, chomper: &FieldPlayer, target: &FieldPlayer) -> f64 {
-    if target.has_condition(ConditionKind::Chomped) { 0.0 } else { BITES * held_worth(c, Spot { target, chomper }) }
+    if target.has_condition(ConditionKind::Chomped) {
+        0.0
+    } else {
+        BITES * held_worth(c, Spot { target, chomper })
+    }
 }
 
 fn chomper_of<'b>(board: &'b Board, target: &Player) -> Option<&'b FieldPlayer> {
@@ -177,7 +220,9 @@ pub fn pin_hold(board: &Board, target: &FieldPlayer) -> f64 {
     let Some(chomper) = chomper_of(board, target) else {
         return 0.0;
     };
-    1.0 - HitOn::of(board, chomper, target).free().max(mates_free(board, chomper, target))
+    1.0 - HitOn::of(board, chomper, target)
+        .free()
+        .max(mates_free(board, chomper, target))
 }
 
 #[derive(Clone, Copy)]
@@ -188,12 +233,16 @@ struct Pin {
 
 fn pin_on(c: &Context, target: &FieldPlayer) -> Option<Pin> {
     let chomper = chomper_of(&c.board, target)?;
-    Some(Pin { chomper_at: chomper.at, held: held_worth(c, Spot { target, chomper }) })
+    Some(Pin {
+        chomper_at: chomper.at,
+        held: held_worth(c, Spot { target, chomper }),
+    })
 }
 
 impl Pin {
     fn does_keep(&self, format: &Format, (from, square): (Square, Square)) -> bool {
-        push_landing_at(format, from, square) != PushLanding::Pitch || distance(self.chomper_at, square) == 1
+        push_landing_at(format, from, square) != PushLanding::Pitch
+            || distance(self.chomper_at, square) == 1
     }
 }
 
@@ -207,7 +256,9 @@ pub struct PinKept<'b> {
 impl PinKept<'_> {
     #[must_use]
     pub fn at(&self, square: Square) -> f64 {
-        let pin = self.pin.filter(|pin| pin.does_keep(self.format, (self.from, square)));
+        let pin = self
+            .pin
+            .filter(|pin| pin.does_keep(self.format, (self.from, square)));
         pin.map_or(0.0, |pin| pin.held)
     }
 }
@@ -218,9 +269,15 @@ pub fn pin_kept<'b, 'a>(
     target: &FieldPlayer,
     price: impl FnOnce() -> Context<'a>,
 ) -> PinKept<'b> {
-    let pin = chomper_of(board, target)
-        .map(|chomper| Pin { chomper_at: chomper.at, held: held_worth(&price(), Spot { target, chomper }) });
-    PinKept { format: &board.game.format, from: target.at, pin }
+    let pin = chomper_of(board, target).map(|chomper| Pin {
+        chomper_at: chomper.at,
+        held: held_worth(&price(), Spot { target, chomper }),
+    });
+    PinKept {
+        format: &board.game.format,
+        from: target.at,
+        pin,
+    }
 }
 
 #[must_use]
@@ -243,11 +300,19 @@ fn pin_change(c: &Context, plan: &Activation, pinned: &[&FieldPlayer]) -> f64 {
     let Some(to) = plan.intent.route().map(|route| route.to) else {
         return 0.0;
     };
-    let board = Rc::new(project_board(&c.board, &[BoardMove { player: &plan.player, at: to }]));
+    let board = Rc::new(project_board(
+        &c.board,
+        &[BoardMove {
+            player: &plan.player,
+            at: to,
+        }],
+    ));
     let after = Context { board, ..c.clone() };
     let aim = plan.intent.target().map(|target| target.id);
     let others = pinned.iter().filter(|target| aim != Some(target.id));
-    others.fold(0.0, |change, target| change + (held_on(&after, target) - held_on(c, target)))
+    others.fold(0.0, |change, target| {
+        change + (held_on(&after, target) - held_on(c, target))
+    })
 }
 
 #[must_use]

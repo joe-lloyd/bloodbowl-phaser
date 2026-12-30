@@ -48,7 +48,8 @@ fn replacement_of(chosen: &ActionSelected) -> Option<BlockReplacement> {
 
 impl Interaction {
     fn steps_for(&self, entry: Entry) -> Vec<PlanStep> {
-        let kicks = entry.action == Action::ThrowTeamMate && self.kicker.get() == Some(entry.player);
+        let kicks =
+            entry.action == Action::ThrowTeamMate && self.kicker.get() == Some(entry.player);
         if kicks {
             kick_team_mate_steps()
         } else {
@@ -156,7 +157,10 @@ impl Interaction {
             return self.notify(format!("Cannot Stand Up: {reason}"));
         }
         let game = self.show.live();
-        if !game.find(player).is_some_and(|player| player.is(Status::Active)) {
+        if !game
+            .find(player)
+            .is_some_and(|player| player.is(Status::Active))
+        {
             return self.deselect_player();
         }
         self.steps
@@ -282,10 +286,7 @@ impl Interaction {
 
     fn is_cancelled(&self, player: PlayerId) -> bool {
         let command = Command::CancelAction(CancelAction { player });
-        matches!(
-            self.show.command(&command),
-            Outcome::Done | Outcome::Later
-        )
+        matches!(self.show.command(&command), Outcome::Done | Outcome::Later)
     }
 
     fn finish_activation(&self, player: PlayerId) {
@@ -388,7 +389,10 @@ impl Interaction {
 
     pub(super) fn pending_gates(&self, player: PlayerId, action: Action) -> Vec<ActivationGate> {
         let game = self.show.live();
-        let Some(player) = game.find(player).filter(|_| game.active_as(player).is_none()) else {
+        let Some(player) = game
+            .find(player)
+            .filter(|_| game.active_as(player).is_none())
+        else {
             return Vec::new();
         };
         let mates: Vec<&Player> = game.teammates_of(player.id).collect();
@@ -480,7 +484,10 @@ impl Interaction {
 
     pub(super) fn resume_active_player(&self) {
         let game = self.show.live();
-        let active = game.active.as_ref().filter(|active| active.action.is_some());
+        let active = game
+            .active
+            .as_ref()
+            .filter(|active| active.action.is_some());
         let player = active.and_then(|active| game.find(active.player));
         if let Some(player) = player.filter(|player| self.show.viewer().coaches(player.team)) {
             self.select_player(player.id);

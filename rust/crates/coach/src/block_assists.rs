@@ -1,5 +1,6 @@
 use domain::{
-    ids::TeamId, rules::pitch_squares::barricade_between, square::Square, state::player::Player, state::words::Stat,
+    ids::TeamId, rules::pitch_squares::barricade_between, square::Square, state::player::Player,
+    state::words::Stat,
 };
 
 use crate::{
@@ -28,7 +29,11 @@ pub struct Strength {
 }
 
 fn near_places(board: &Board, at: Square) -> u64 {
-    let near = board.ground.open.near(key(at)).filter_map(|cell| board.place_at(cell));
+    let near = board
+        .ground
+        .open
+        .near(key(at))
+        .filter_map(|cell| board.place_at(cell));
     near.fold(0, |near, place| near | bit(place))
 }
 
@@ -43,7 +48,13 @@ fn assists(board: &Board, helpers: &Helpers, side: &Side) -> i32 {
     if near_opponent == 0 {
         return 0;
     }
-    let place = |player: &Player| board.everyone().iter().position(|held| held.id == player.id).map_or(0, bit);
+    let place = |player: &Player| {
+        board
+            .everyone()
+            .iter()
+            .position(|held| held.id == player.id)
+            .map_or(0, bit)
+    };
     helpers.count(Aided {
         team: side.subject.team,
         subject: place(side.subject),
@@ -55,12 +66,28 @@ fn assists(board: &Board, helpers: &Helpers, side: &Side) -> i32 {
 
 #[must_use]
 pub fn block_strengths(board: &Board, contact: Contact) -> Strength {
-    let Contact { attacker, defender, active_team } = contact;
+    let Contact {
+        attacker,
+        defender,
+        active_team,
+    } = contact;
     let has_cover = barricade_between(&board.game.format, attacker.at, defender.at);
     let helpers = board.helpers();
-    let count = |subject, opponent| assists(board, helpers, &Side { subject, opponent, active_team });
+    let count = |subject, opponent| {
+        assists(
+            board,
+            helpers,
+            &Side {
+                subject,
+                opponent,
+                active_team,
+            },
+        )
+    };
     Strength {
         attacker_st: attacker.player.stats.get(Stat::St) + count(attacker.player, defender),
-        defender_st: defender.player.stats.get(Stat::St) + i32::from(has_cover) + count(defender.player, attacker),
+        defender_st: defender.player.stats.get(Stat::St)
+            + i32::from(has_cover)
+            + count(defender.player, attacker),
     }
 }

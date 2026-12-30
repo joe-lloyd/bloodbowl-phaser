@@ -8,7 +8,8 @@ use domain::{
         pitch_squares::obstacle_kind_at,
         roll_targets::AccuracyRoll,
         throw_teammate::{
-            fails_landing_outright, is_right_stuff_eligible, is_throwable_mate, short_throw_aims, team_mate_modes,
+            fails_landing_outright, is_right_stuff_eligible, is_throwable_mate, short_throw_aims,
+            team_mate_modes,
         },
         weather::weather_effects,
     },
@@ -26,7 +27,8 @@ use crate::{
     activation_context::{Context, gamble, tier_for},
     block_activations::struck_value,
     board::{
-        Board, BoardMove, FieldPlayer, distance, loose_ball, neighbours, on_pitch, project_board, standing, to_goal,
+        Board, BoardMove, FieldPlayer, distance, loose_ball, neighbours, on_pitch, project_board,
+        standing, to_goal,
     },
     cells::{Cells, key},
     chance::{RollKind, RollTarget, d6},
@@ -35,7 +37,9 @@ use crate::{
     late_plans::{final_ball_loss, injury_risk_value, player_worth},
     late_reach::next_turn_reach,
     routes::Route,
-    scatter_odds::{AccuracyCounts, Fall, Place, STEPS, Scatter, accuracy_counts, scatter_from, swoop_from},
+    scatter_odds::{
+        AccuracyCounts, Fall, Place, STEPS, Scatter, accuracy_counts, scatter_from, swoop_from,
+    },
     threat_targets::team_share,
 };
 
@@ -47,15 +51,22 @@ const FARTHEST_BAND: i32 = 3;
 
 #[must_use]
 pub fn throw_reach(mate: &Player) -> i32 {
-    THROW_REACH + if mate.has(Skill::Swoop) { SWOOP_REACH } else { 0 }
+    THROW_REACH
+        + if mate.has(Skill::Swoop) {
+            SWOOP_REACH
+        } else {
+            0
+        }
 }
 
-pub fn throwers_for<'b>(board: &'b Board, carrier: &FieldPlayer) -> impl Iterator<Item = &'b FieldPlayer> {
+pub fn throwers_for<'b>(
+    board: &'b Board,
+    carrier: &FieldPlayer,
+) -> impl Iterator<Item = &'b FieldPlayer> {
     let own = carrier.id;
-    board
-        .ours()
-        .iter()
-        .filter(move |mate| mate.id != own && standing(mate) && team_mate_modes(mate).next().is_some())
+    board.ours().iter().filter(move |mate| {
+        mate.id != own && standing(mate) && team_mate_modes(mate).next().is_some()
+    })
 }
 
 #[must_use]
@@ -102,12 +113,17 @@ const fn band(kind: PassType) -> i32 {
 }
 
 fn throw_odds(board: &Board, thrower: &FieldPlayer, aim: Square) -> ThrowOdds {
-    let modifier = weather_effects(board.weather).passing_ability + i32::from(thrower.has(Skill::StrongArm))
+    let modifier = weather_effects(board.weather).passing_ability
+        + i32::from(thrower.has(Skill::StrongArm))
         - range_value(thrower.at, aim).map_or(FARTHEST_BAND, band)
         - board.marks_at(thrower.at);
     let pa = thrower.stats.get(Stat::Pa);
     let AccuracyCounts { accurate, fumble } = accuracy_counts(pa, modifier, AccuracyRoll::Throw);
-    let hungry = if thrower.has(Skill::AlwaysHungry) { 1.0 / 6.0 } else { 0.0 };
+    let hungry = if thrower.has(Skill::AlwaysHungry) {
+        1.0 / 6.0
+    } else {
+        0.0
+    };
     let thrown = 1.0 - hungry;
     ThrowOdds {
         superb: (thrown * f64::from(accurate)) / 6.0,
@@ -124,17 +140,32 @@ fn lethal_flight(mate: &Player, victim: &Player) -> bool {
 
 fn target_worth(c: &Context, victim: &FieldPlayer) -> f64 {
     let is_struck = victim.team != c.board.us && standing(victim) && !is_carrying(&c.board, victim);
-    if is_struck { c.w.knockdown * (player_worth(c, victim) - 1.0) } else { 0.0 }
+    if is_struck {
+        c.w.knockdown * (player_worth(c, victim) - 1.0)
+    } else {
+        0.0
+    }
 }
 
 fn crash_worth(c: &Context, mate: &Player, victim: &FieldPlayer) -> f64 {
-    let blow = Blow { claws: false, blow: i32::from(lethal_flight(mate, victim)) };
-    struck_value(c, victim, knockdown_casualty(&c.board.game.format, victim, blow)) + target_worth(c, victim)
+    let blow = Blow {
+        claws: false,
+        blow: i32::from(lethal_flight(mate, victim)),
+    };
+    struck_value(
+        c,
+        victim,
+        knockdown_casualty(&c.board.game.format, victim, blow),
+    ) + target_worth(c, victim)
 }
 
 fn downed_cost(c: &Context, mate: &FieldPlayer) -> f64 {
     let scorer = team_share(c.board.ours().iter().map(|player| &**player), mate).scorer;
-    let role = if is_carrying(&c.board, mate) { 0.0 } else { c.w.scorer_down * scorer };
+    let role = if is_carrying(&c.board, mate) {
+        0.0
+    } else {
+        c.w.scorer_down * scorer
+    };
     injury_risk_value(c, mate)
         + role
         + fall_casualty_chance(&c.board.game.format, mate) * (c.casualty + c.w.scorer_out * scorer)
@@ -179,23 +210,51 @@ impl<'b, 'a> Coming<'b, 'a> {
             return 0.0;
         }
         let loss = self.c.w.ball_loss;
-        self.turnover + if self.is_last { final_ball_loss(&self.c.board, at, loss) } else { loss }
+        self.turnover
+            + if self.is_last {
+                final_ball_loss(&self.c.board, at, loss)
+            } else {
+                loss
+            }
     }
 
     fn crash(&self, victim: &FieldPlayer, at: Square) -> Worth {
-        let own = if victim.team == self.c.board.us && !self.is_carrying { self.turnover } else { 0.0 };
-        Worth { lands: 0.0, value: crash_worth(self.c, self.mate, victim) - own - self.hurt - self.dropped(at) }
+        let own = if victim.team == self.c.board.us && !self.is_carrying {
+            self.turnover
+        } else {
+            0.0
+        };
+        Worth {
+            lands: 0.0,
+            value: crash_worth(self.c, self.mate, victim) - own - self.hurt - self.dropped(at),
+        }
     }
 
-    fn comes_down(&self, (at, flight): (Square, Flight), free: f64, landing: &dyn Fn(Square) -> f64) -> Worth {
+    fn comes_down(
+        &self,
+        (at, flight): (Square, Flight),
+        free: f64,
+        landing: &dyn Fn(Square) -> f64,
+    ) -> Worth {
         let Self { c, mate, .. } = self;
-        if let Some(victim) = c.board.occupant(at).filter(|occupant| occupant.id != mate.id) {
+        if let Some(victim) = c
+            .board
+            .occupant(at)
+            .filter(|occupant| occupant.id != mate.id)
+        {
             return self.crash(victim, at);
         }
         let short = i32::from(flight == Flight::Subpar);
         let needed = mate.stats.get(Stat::Ag) + short + c.board.marks_at(at);
-        let lands = if fails_landing_outright(mate) { 0.0 } else { free * d6(needed) };
-        Worth { lands, value: lands * landing(at) - (1.0 - lands) * (self.hurt + self.dropped(at)) }
+        let lands = if fails_landing_outright(mate) {
+            0.0
+        } else {
+            free * d6(needed)
+        };
+        Worth {
+            lands,
+            value: lands * landing(at) - (1.0 - lands) * (self.hurt + self.dropped(at)),
+        }
     }
 }
 
@@ -224,8 +283,18 @@ impl Priced {
 }
 
 impl<'b, 'a> Pricing<'b, 'a> {
-    fn of(coming: &'b Coming<'b, 'a>, thrower: &'b FieldPlayer, landing: &'b dyn Fn(Square) -> f64) -> Self {
-        Self { coming, thrower, landing, superb: Worths::default(), subpar: Worths::default() }
+    fn of(
+        coming: &'b Coming<'b, 'a>,
+        thrower: &'b FieldPlayer,
+        landing: &'b dyn Fn(Square) -> f64,
+    ) -> Self {
+        Self {
+            coming,
+            thrower,
+            landing,
+            superb: Worths::default(),
+            subpar: Worths::default(),
+        }
     }
 
     fn on_pitch(&mut self, at: Square, flight: Flight) -> Worth {
@@ -242,16 +311,28 @@ impl<'b, 'a> Pricing<'b, 'a> {
     }
 
     fn off_pitch(&self, turnover: f64) -> Worth {
-        let Coming { hurt, is_carrying, .. } = *self.coming;
-        let lost = if is_carrying { self.coming.dropped(self.thrower.at) } else { turnover };
-        Worth { lands: 0.0, value: -(hurt * 2.0 + lost) }
+        let Coming {
+            hurt, is_carrying, ..
+        } = *self.coming;
+        let lost = if is_carrying {
+            self.coming.dropped(self.thrower.at)
+        } else {
+            turnover
+        };
+        Worth {
+            lands: 0.0,
+            value: -(hurt * 2.0 + lost),
+        }
     }
 
     fn fumbled(&mut self, chance: f64, priced: &mut Priced) {
         let format = self.coming.c.board.game.format;
         for at in STEPS.map(|step| self.thrower.at.plus(step)) {
-            let worth =
-                if on_pitch(&format, at) { self.on_pitch(at, Flight::Subpar) } else { self.off_pitch(self.coming.turnover) };
+            let worth = if on_pitch(&format, at) {
+                self.on_pitch(at, Flight::Subpar)
+            } else {
+                self.off_pitch(self.coming.turnover)
+            };
             priced.add(chance, worth);
         }
     }
@@ -260,9 +341,14 @@ impl<'b, 'a> Pricing<'b, 'a> {
         let format = self.coming.c.board.game.format;
         for place in places {
             let worth = match place.fall {
-                Fall::On(at) if obstacle_kind_at(&format, at) == Some(ObstacleKind::SewerPit) => self.off_pitch(0.0),
+                Fall::On(at) if obstacle_kind_at(&format, at) == Some(ObstacleKind::SewerPit) => {
+                    self.off_pitch(0.0)
+                }
                 Fall::On(at) => self.on_pitch(at, flight),
-                Fall::AgainstWall(at) => self.coming.comes_down((at, flight), PUSHED_OFF_THE_WALL, self.landing),
+                Fall::AgainstWall(at) => {
+                    self.coming
+                        .comes_down((at, flight), PUSHED_OFF_THE_WALL, self.landing)
+                }
                 Fall::Out => self.off_pitch(self.coming.turnover),
             };
             priced.add(chance * place.share, worth);
@@ -272,17 +358,25 @@ impl<'b, 'a> Pricing<'b, 'a> {
     fn price(&mut self, launch: Launch, odds: &ThrowOdds) -> Priced {
         let Coming { c, hurt, .. } = *self.coming;
         let eaten = -odds.eaten * (hurt * 5.0 + self.coming.dropped(self.thrower.at));
-        let mut priced = Priced { value: eaten, good: 0.0 };
+        let mut priced = Priced {
+            value: eaten,
+            good: 0.0,
+        };
         if odds.fumble > 0.0 {
             match launch.mode {
                 TeamMateMode::Kick => priced.add(odds.fumble, self.off_pitch(0.0)),
                 TeamMateMode::Throw => self.fumbled(odds.fumble / 8.0, &mut priced),
             }
         }
-        let scatter = if self.thrower.has(Skill::Bullseye) { Scatter::Bullseye } else { Scatter::TeamMate };
-        for (flight, chance, scatter) in
-            [(Flight::Superb, odds.superb, scatter), (Flight::Subpar, odds.subpar, Scatter::TeamMate)]
-        {
+        let scatter = if self.thrower.has(Skill::Bullseye) {
+            Scatter::Bullseye
+        } else {
+            Scatter::TeamMate
+        };
+        for (flight, chance, scatter) in [
+            (Flight::Superb, odds.superb, scatter),
+            (Flight::Subpar, odds.subpar, Scatter::TeamMate),
+        ] {
             if chance > 0.0 {
                 let ground = &c.board.ground;
                 let places = match launch.swoop {
@@ -317,7 +411,13 @@ fn per_cell(worth: impl Fn(Square) -> f64) -> impl Fn(Square) -> f64 {
 
 pub fn landing_for<'b>(c: &'b Context<'_>, mate: &'b FieldPlayer) -> impl Fn(Square) -> f64 + 'b {
     let has_ball = is_carrying(&c.board, mate);
-    per_cell(move |at| if has_ball { carrier_landing(c, mate, at) } else { support_landing(c, mate, at) })
+    per_cell(move |at| {
+        if has_ball {
+            carrier_landing(c, mate, at)
+        } else {
+            support_landing(c, mate, at)
+        }
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -336,9 +436,21 @@ fn rough_launches(c: &Context, args: BestLaunchArgs) -> Vec<Launch> {
     let aims: Vec<Square> = short_throw_aims(&board.game.format, thrower.at)
         .filter(|aim| !must_gain || to_goal(board, *aim) < home)
         .collect();
-    let facings = if mate.has(Skill::Swoop) { SwoopFacing::ALL } else { &[] };
+    let facings = if mate.has(Skill::Swoop) {
+        SwoopFacing::ALL
+    } else {
+        &[]
+    };
     let swoops = || [None].into_iter().chain(facings.iter().copied().map(Some));
-    let of_mode = |mode| aims.iter().flat_map(move |aim| swoops().map(move |swoop| Launch { aim: *aim, mode, swoop }));
+    let of_mode = |mode| {
+        aims.iter().flat_map(move |aim| {
+            swoops().map(move |swoop| Launch {
+                aim: *aim,
+                mode,
+                swoop,
+            })
+        })
+    };
     team_mate_modes(thrower).flat_map(of_mode).collect()
 }
 
@@ -353,7 +465,10 @@ fn shortlist(pricing: &mut Pricing, launches: &[Launch], limit: usize) -> Vec<Li
     for &launch in launches {
         let odds = throw_odds(board, pricing.thrower, launch.aim);
         let value = pricing.price(launch, &odds).value;
-        let place = best.iter().position(|held| value > held.value).unwrap_or(best.len());
+        let place = best
+            .iter()
+            .position(|held| value > held.value)
+            .unwrap_or(best.len());
         if place < limit {
             best.insert(place, Listed { launch, value });
             best.truncate(limit);
@@ -364,7 +479,12 @@ fn shortlist(pricing: &mut Pricing, launches: &[Launch], limit: usize) -> Vec<Li
 
 #[must_use]
 pub fn best_launch(c: &Context, args: BestLaunchArgs) -> Option<Activation> {
-    let BestLaunchArgs { thrower, mate, landing, .. } = args;
+    let BestLaunchArgs {
+        thrower,
+        mate,
+        landing,
+        ..
+    } = args;
     let launches = rough_launches(c, args);
     if launches.is_empty() {
         return None;
@@ -373,22 +493,39 @@ pub fn best_launch(c: &Context, args: BestLaunchArgs) -> Option<Activation> {
     let mut pricing = Pricing::of(&coming, thrower, landing);
     if !coming.is_carrying {
         let best = shortlist(&mut pricing, &launches, 1);
-        return best.first().map(|listed| launch_plan(&mut pricing, listed.launch, args));
+        return best
+            .first()
+            .map(|listed| launch_plan(&mut pricing, listed.launch, args));
     }
     let sketch = |at| carrier_sketch(c, mate, at);
-    let short = shortlist(&mut Pricing::of(&coming, thrower, &sketch), &launches, AIM_SHORTLIST);
-    let plans = short.iter().map(|listed| launch_plan(&mut pricing, listed.launch, args));
+    let short = shortlist(
+        &mut Pricing::of(&coming, thrower, &sketch),
+        &launches,
+        AIM_SHORTLIST,
+    );
+    let plans = short
+        .iter()
+        .map(|listed| launch_plan(&mut pricing, listed.launch, args));
     plans.reduce(|best, plan| if plan.value > best.value { plan } else { best })
 }
 
 fn launch_plan(pricing: &mut Pricing, launch: Launch, args: BestLaunchArgs) -> Activation {
     let Coming { c, is_carrying, .. } = *pricing.coming;
-    let BestLaunchArgs { thrower, mate, route, .. } = args;
+    let BestLaunchArgs {
+        thrower,
+        mate,
+        route,
+        ..
+    } = args;
     let Launch { aim, mode, swoop } = launch;
     let odds = throw_odds(&c.board, thrower, aim);
     let Priced { value, good } = pricing.price(launch, &odds);
     let landing = mate.stats.get(Stat::Ag) + c.board.marks_at(aim);
-    let safe = if is_carrying { c.w.safe_score } else { c.w.safe_move };
+    let safe = if is_carrying {
+        c.w.safe_score
+    } else {
+        c.w.safe_move
+    };
     Activation {
         player: thrower.clone(),
         action: Action::ThrowTeamMate,
@@ -417,23 +554,46 @@ fn thrower_square(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> Opt
     let marked = |route: &Route| board.marks_at(route.to);
     let place = |route: &Route| (marked(route), to_goal(board, route.to));
     let is_better = |a: &Route, b: &Route| {
-        b.chance().total_cmp(&a.chance()).then_with(|| place(a).cmp(&place(b))).is_lt()
+        b.chance()
+            .total_cmp(&a.chance())
+            .then_with(|| place(a).cmp(&place(b)))
+            .is_lt()
     };
     let open = neighbours(&board.game.format, mate.at).filter(|at| Some(*at) != loose);
     let near = open.filter_map(|at| routes.get(at));
-    near.reduce(|best, route| if is_better(route, best) { route } else { best }).cloned()
+    near.reduce(|best, route| if is_better(route, best) { route } else { best })
+        .cloned()
 }
 
 fn moved_throw(c: &Context, args: BestLaunchArgs) -> Option<Activation> {
     let BestLaunchArgs { thrower, route, .. } = args;
     let route = route?;
     let moved = thrower.moved(route.to);
-    let board = project_board(&c.board, &[BoardMove { player: thrower, at: route.to }]);
-    let there = Context { board: Rc::new(board), ..c.clone() };
-    let plan = best_launch(&there, BestLaunchArgs { thrower: &moved, ..args })?;
+    let board = project_board(
+        &c.board,
+        &[BoardMove {
+            player: thrower,
+            at: route.to,
+        }],
+    );
+    let there = Context {
+        board: Rc::new(board),
+        ..c.clone()
+    };
+    let plan = best_launch(
+        &there,
+        BestLaunchArgs {
+            thrower: &moved,
+            ..args
+        },
+    )?;
     Some(Activation {
         player: thrower.clone(),
-        tier: if route.chance() >= c.w.safe_move { plan.tier } else { Tier::Risky },
+        tier: if route.chance() >= c.w.safe_move {
+            plan.tier
+        } else {
+            Tier::Risky
+        },
         value: gamble(c, route, plan.value),
         rolls: route.rolls().into_iter().chain(plan.rolls).collect(),
         ..plan
@@ -445,15 +605,44 @@ pub fn throw_teammate_activations(c: &Context, thrower: &FieldPlayer) -> Vec<Act
     if !standing(thrower) {
         return Vec::new();
     }
-    let mates = c.board.ours().iter().filter(|mate| throwable(thrower, mate));
-    mates.flat_map(|mate| launches_of(c, thrower, mate)).collect()
+    let mates = c
+        .board
+        .ours()
+        .iter()
+        .filter(|mate| throwable(thrower, mate));
+    mates
+        .flat_map(|mate| launches_of(c, thrower, mate))
+        .collect()
 }
 
-fn launches_of(c: &Context, thrower: &FieldPlayer, mate: &FieldPlayer) -> impl Iterator<Item = Activation> + use<> {
+fn launches_of(
+    c: &Context,
+    thrower: &FieldPlayer,
+    mate: &FieldPlayer,
+) -> impl Iterator<Item = Activation> + use<> {
     let landing = landing_for(c, mate);
-    let args = BestLaunchArgs { thrower, mate, landing: &landing, route: None };
-    let here = (distance(mate.at, thrower.at) == 1).then(|| best_launch(c, args)).flatten();
-    let square = if is_carrying(&c.board, mate) { thrower_square(c, thrower, mate) } else { None };
-    let moved = square.and_then(|route| moved_throw(c, BestLaunchArgs { route: Some(&route), ..args }));
+    let args = BestLaunchArgs {
+        thrower,
+        mate,
+        landing: &landing,
+        route: None,
+    };
+    let here = (distance(mate.at, thrower.at) == 1)
+        .then(|| best_launch(c, args))
+        .flatten();
+    let square = if is_carrying(&c.board, mate) {
+        thrower_square(c, thrower, mate)
+    } else {
+        None
+    };
+    let moved = square.and_then(|route| {
+        moved_throw(
+            c,
+            BestLaunchArgs {
+                route: Some(&route),
+                ..args
+            },
+        )
+    });
     here.into_iter().chain(moved)
 }

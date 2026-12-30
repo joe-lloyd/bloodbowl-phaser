@@ -15,7 +15,8 @@ pub struct WeightFile {
 }
 
 fn object<'a>(raw: &'a Json, place: &str) -> Result<&'a Record, String> {
-    raw.record().ok_or_else(|| format!("{place} must be a JSON object"))
+    raw.record()
+        .ok_or_else(|| format!("{place} must be a JSON object"))
 }
 
 fn number(value: &Json) -> Option<f64> {
@@ -28,7 +29,8 @@ fn number(value: &Json) -> Option<f64> {
 
 fn override_of((name, value): (&String, &Json)) -> Result<Override, String> {
     let known = Weights::known_name(name).ok_or_else(|| format!("unknown weight \"{name}\""))?;
-    let value = number(value).ok_or_else(|| format!("weight \"{name}\" must be a finite number"))?;
+    let value =
+        number(value).ok_or_else(|| format!("weight \"{name}\" must be a finite number"))?;
     Ok((known, value))
 }
 
@@ -57,11 +59,16 @@ fn game_type_overrides(raw: &Json) -> Result<Vec<(MatchType, Vec<Override>)>, St
 
 pub fn parse_weight_file(raw: &Json, rosters: &Record) -> Result<WeightFile, String> {
     let file = object(raw, "weights")?;
-    let own = file.iter().filter(|(name, _)| *name != "rosters" && *name != "gameTypes");
+    let own = file
+        .iter()
+        .filter(|(name, _)| *name != "rosters" && *name != "gameTypes");
     let own: Vec<Override> = own.map(override_of).collect::<Result<_, _>>()?;
     Ok(WeightFile {
         weights: DEFAULT_WEIGHTS.with(&own),
-        rosters: file.get("rosters").map(|raw| roster_overrides(raw, rosters)).transpose()?,
+        rosters: file
+            .get("rosters")
+            .map(|raw| roster_overrides(raw, rosters))
+            .transpose()?,
         game_types: file.get("gameTypes").map(game_type_overrides).transpose()?,
     })
 }
@@ -99,5 +106,8 @@ pub fn weight_bounds(name: &str) -> Option<Bounds> {
         return Some(Bounds { least, most });
     }
     let value = DEFAULT_WEIGHTS.weight(name)?;
-    Some(Bounds { least: value / 4.0, most: value * 4.0 })
+    Some(Bounds {
+        least: value / 4.0,
+        most: value * 4.0,
+    })
 }

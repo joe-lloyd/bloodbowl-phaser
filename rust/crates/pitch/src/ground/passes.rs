@@ -1,13 +1,13 @@
 use alloc::format;
 use domain::{rules::pass_range::PassType, square::Square};
 
-use crate::iso::{grid_point_to_pixel, grid_to_pixel};
 use super::{
     arcs::{between, toward},
     layers::Layer,
     pitch::Pitch,
     roll_tag::{TAG_COLOR, tag_style},
 };
+use crate::iso::{grid_point_to_pixel, grid_to_pixel};
 use crate::{
     maths::hypot,
     stage::{Paint, Pen, Point, Size, Stroke, TextStyle},
@@ -53,9 +53,7 @@ fn plate_style(color: u32) -> TextStyle {
 
 impl Pitch {
     fn plate(&self, (layer, text): (Layer, &str), (at, origin): (Point, f64), color: u32) {
-        let tag = self
-            .stage()
-            .text(self.readout(), text, &plate_style(color));
+        let tag = self.stage().text(self.readout(), text, &plate_style(color));
         self.stage().set_origin(tag, 0.5, origin);
         self.stage().set_position(tag, at.x, at.y);
         self.layers().add(layer, tag);
@@ -113,9 +111,8 @@ impl Pitch {
     }
 
     fn draw_intercept_band(&self, from: Square, to: Square) {
-        let middle = |square: Square| {
-            Point::new(f64::from(square.x) + 0.5, f64::from(square.y) + 0.5)
-        };
+        let middle =
+            |square: Square| Point::new(f64::from(square.x) + 0.5, f64::from(square.y) + 0.5);
         let (from, to) = (middle(from), middle(to));
         if hypot(to.x - from.x, to.y - from.y) <= 0.0 {
             return;
@@ -123,9 +120,8 @@ impl Pitch {
         let way = toward(from, to);
         let side = Point::new(-way.y * BAND_HALF, way.x * BAND_HALF);
         let corners = [(from, 1.0), (to, 1.0), (to, -1.0), (from, -1.0)];
-        let corners = corners.map(|(at, turn)| {
-            grid_point_to_pixel(at.x + side.x * turn, at.y + side.y * turn)
-        });
+        let corners = corners
+            .map(|(at, turn)| grid_point_to_pixel(at.x + side.x * turn, at.y + side.y * turn));
         let band = self.stage().graphics(self.container());
         self.layers().add(Layer::PassIntercept, band);
         self.stage().draw(band, |pen| {

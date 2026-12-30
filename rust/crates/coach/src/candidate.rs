@@ -45,9 +45,17 @@ pub enum Said {
     To(&'static str, Square),
     Meets(&'static str, PlayerId),
     MeetsBoth(PlayerId, PlayerId),
-    Jumps { over: Square, to: Square },
+    Jumps {
+        over: Square,
+        to: Square,
+    },
     Uses(BlockReplacement, PlayerId),
-    Throws { mate: PlayerId, aim: Square, mode: TeamMateMode, swoop: Option<SwoopFacing> },
+    Throws {
+        mate: PlayerId,
+        aim: Square,
+        mode: TeamMateMode,
+        swoop: Option<SwoopFacing>,
+    },
     Declares(Action, Option<TeamId>),
     DeclaresBlitz(BlockReplacement),
 }
@@ -73,7 +81,12 @@ pub struct Candidate {
 impl Candidate {
     #[must_use]
     pub const fn of(kind: CandidateKind, command: Command, label: Label) -> Self {
-        Self { kind, command, more: Vec::new(), label }
+        Self {
+            kind,
+            command,
+            more: Vec::new(),
+            label,
+        }
     }
 
     #[must_use]
@@ -93,7 +106,9 @@ pub fn square_text(at: Square) -> String {
 
 #[must_use]
 pub fn describe_player(player: &Player) -> String {
-    let place = player.at.map_or_default(|at| format!(" at {}", square_text(at)));
+    let place = player
+        .at
+        .map_or_default(|at| format!(" at {}", square_text(at)));
     format!("{} #{}{place}", player.card.position, player.card.number)
 }
 
@@ -103,7 +118,13 @@ pub fn describe(m: &Match, player: PlayerId) -> String {
 }
 
 fn thrown(m: &Match, said: &Said) -> String {
-    let Said::Throws { mate, aim, mode, swoop } = said else {
+    let Said::Throws {
+        mate,
+        aim,
+        mode,
+        swoop,
+    } = said
+    else {
         return String::new();
     };
     let verb = match mode {
@@ -111,7 +132,11 @@ fn thrown(m: &Match, said: &Said) -> String {
         TeamMateMode::Throw => "throws",
     };
     let swoop = swoop.map_or_default(|facing| format!(", swooping {facing}"));
-    format!("{verb} {} at {}{swoop}", describe(m, *mate), square_text(*aim))
+    format!(
+        "{verb} {} at {}{swoop}",
+        describe(m, *mate),
+        square_text(*aim)
+    )
 }
 
 impl Said {
@@ -120,16 +145,27 @@ impl Said {
             Self::Acts(what) => (*what).to_owned(),
             Self::To(what, at) => format!("{what} {}", square_text(*at)),
             Self::Meets(what, other) => format!("{what} {}", describe(m, *other)),
-            Self::MeetsBoth(one, other) => format!("blocks {} and {}", describe(m, *one), describe(m, *other)),
-            Self::Jumps { over, to } => format!("jumps over {} to {}", square_text(*over), square_text(*to)),
-            Self::Uses(replacement, other) => format!("uses {replacement} on {}", describe(m, *other)),
+            Self::MeetsBoth(one, other) => {
+                format!("blocks {} and {}", describe(m, *one), describe(m, *other))
+            }
+            Self::Jumps { over, to } => {
+                format!("jumps over {} to {}", square_text(*over), square_text(*to))
+            }
+            Self::Uses(replacement, other) => {
+                format!("uses {replacement} on {}", describe(m, *other))
+            }
             Self::Throws { .. } => thrown(m, self),
             Self::Declares(action, against) => {
-                let team = against.and_then(|team| m.find_team(team)).map(|team| format!(" against {}", team.card.key));
+                let team = against
+                    .and_then(|team| m.find_team(team))
+                    .map(|team| format!(" against {}", team.card.key));
                 format!("declares {action}{}", team.unwrap_or_default())
             }
             Self::DeclaresBlitz(replacement) => {
-                format!("declares Blitz (with {})", block_replacement_label(*replacement))
+                format!(
+                    "declares Blitz (with {})",
+                    block_replacement_label(*replacement)
+                )
             }
         }
     }
@@ -145,7 +181,11 @@ impl Label {
             Self::Formation(name) => setup_label(name),
             Self::Player(player, said) => format!("{} {}", describe(m, *player), said.text(m)),
             Self::Razzle(player, said) => {
-                format!("{} {} with Razzle-Dazzle", describe(m, *player), said.text(m))
+                format!(
+                    "{} {} with Razzle-Dazzle",
+                    describe(m, *player),
+                    said.text(m)
+                )
             }
         }
     }

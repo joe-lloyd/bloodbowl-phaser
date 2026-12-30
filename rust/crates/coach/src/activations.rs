@@ -6,20 +6,24 @@ use domain::{
     state::words::Action,
 };
 
-pub use crate::activation::{Activation, Intent, PlanIdentity, Role, Tier, plain_activation, plan_identity};
+pub use crate::activation::{
+    Activation, Intent, PlanIdentity, Role, Tier, plain_activation, plan_identity,
+};
 use crate::{
     activation_context::{Context, ContextArgs, context, for_activation},
     available::Available,
     ball_activations::{carrier_activations, deep_receiver_activations, handoff_activations},
     block_activations::{
-        MarkerHit, assist_activations, blitz_activations, block_activations, carrier_blitz_activations,
-        hit_keeps_turn_chance,
+        MarkerHit, assist_activations, blitz_activations, block_activations,
+        carrier_blitz_activations, hit_keeps_turn_chance,
     },
     board::{Board, FieldPlayer, ball_focuses, carried_by, carrier_of, first_ball, focus_ball},
     chance::{Sequence, Stage, sequence_chance},
     chomp_pin::with_pin_moves,
     feeding::{UnfedChanceArgs, unfed_chance},
-    feeding_support::{feed_activations, feeding_support_activations, hit_feeding_support, holds_feeding_support},
+    feeding_support::{
+        feed_activations, feeding_support_activations, hit_feeding_support, holds_feeding_support,
+    },
     foul_activations::foul_activations,
     fumblerooski_activations::fumblerooski_activations,
     gate_activations::{gate_only, gate_priced},
@@ -37,11 +41,18 @@ use crate::{
 };
 
 fn by_tier(a: &Activation, b: &Activation) -> Ordering {
-    a.tier.cmp(&b.tier).then_with(|| by_id(&a.player, &b.player))
+    a.tier
+        .cmp(&b.tier)
+        .then_with(|| by_id(&a.player, &b.player))
 }
 
 fn sort_activations(mut list: Vec<Activation>) -> Vec<Activation> {
-    list.sort_by(|a, b| b.value.partial_cmp(&a.value).unwrap_or(Ordering::Equal).then_with(|| by_tier(a, b)));
+    list.sort_by(|a, b| {
+        b.value
+            .partial_cmp(&a.value)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| by_tier(a, b))
+    });
     list
 }
 
@@ -53,13 +64,19 @@ fn own_plan(c: &Context, mate: &FieldPlayer) -> f64 {
 
 fn carrier_moves(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
     let mut plans = carrier_activations(c, player);
-    plans.extend(fumblerooski_activations(c, player, &|mate| own_plan(c, mate)));
+    plans.extend(fumblerooski_activations(c, player, &|mate| {
+        own_plan(c, mate)
+    }));
     plans
 }
 
 fn carrier_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
     let can = |action| actions.contains(&action);
-    let mut plans = if can(Action::Move) { carrier_moves(c, player) } else { Vec::new() };
+    let mut plans = if can(Action::Move) {
+        carrier_moves(c, player)
+    } else {
+        Vec::new()
+    };
     if can(Action::Handoff) {
         plans.extend(handoff_activations(c, player));
         plans.extend(launch_handoffs(c, player));
@@ -84,7 +101,12 @@ fn field_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<A
         plans.extend(block_activations(c, player));
     }
     if c.skill_plans {
-        plans.extend(actions.iter().filter_map(|action| skill_plans(c, player, *action)).flatten());
+        plans.extend(
+            actions
+                .iter()
+                .filter_map(|action| skill_plans(c, player, *action))
+                .flatten(),
+        );
     }
     if can(Action::Blitz) {
         plans.extend(blitz_activations(c, player));
@@ -104,19 +126,33 @@ fn is_carrier(c: &Context, player: &FieldPlayer) -> bool {
 }
 
 fn for_player(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
-    let mut plans =
-        if is_carrier(c, player) { carrier_options(c, player, actions) } else { field_options(c, player, actions) };
+    let mut plans = if is_carrier(c, player) {
+        carrier_options(c, player, actions)
+    } else {
+        field_options(c, player, actions)
+    };
     plans.retain(|plan| plan.value > 0.0 && actions.contains(&plan.action));
     plans
 }
 
 fn pickup_options(c: &Context, player: &FieldPlayer, actions: &[Action]) -> Vec<Activation> {
-    let known = [Action::Move, Action::Blitz, Action::Handoff].into_iter().find(|action| actions.contains(action));
+    let known = [Action::Move, Action::Blitz, Action::Handoff]
+        .into_iter()
+        .find(|action| actions.contains(action));
     let Some(action) = known else {
         return Vec::new();
     };
-    let taken = |plan| if action == Action::Move { plan } else { Activation { action, ..plan } };
-    pickup_activation(c, player).into_iter().map(taken).collect()
+    let taken = |plan| {
+        if action == Action::Move {
+            plan
+        } else {
+            Activation { action, ..plan }
+        }
+    };
+    pickup_activation(c, player)
+        .into_iter()
+        .map(taken)
+        .collect()
 }
 
 #[derive(Clone)]
@@ -151,8 +187,14 @@ pub fn activations(args: &ActivationsArgs) -> Vec<Activation> {
     }
     let mut plans = Vec::new();
     for board in ball_focuses(&args.board) {
-        let own = activations_on(ActivationsArgs { board: Rc::clone(&board), ..args.clone() });
-        plans.extend(own.into_iter().filter(|plan| !holds_other_ball(&board, plan.player.id)));
+        let own = activations_on(ActivationsArgs {
+            board: Rc::clone(&board),
+            ..args.clone()
+        });
+        plans.extend(
+            own.into_iter()
+                .filter(|plan| !holds_other_ball(&board, plan.player.id)),
+        );
     }
     best_per_plan(plans)
 }
@@ -161,7 +203,9 @@ fn extra_plans(c: &Context, plans: &[Activation], turn: &Turn) -> Vec<Activation
     let carrier = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us);
     let mut extras = carrier.map_or_default(|carrier| deep_receiver_activations(c, carrier));
     extras.extend(assist_activations(c, plans));
-    extras.extend(hit_feeding_support(c, plans, |player| turn_left(turn, player)));
+    extras.extend(hit_feeding_support(c, plans, |player| {
+        turn_left(turn, player)
+    }));
     extras.extend(feeding_support_activations(c));
     extras.extend(last_turn_receivers(c));
     extras.extend(throw_feeds(c));
@@ -169,8 +213,18 @@ fn extra_plans(c: &Context, plans: &[Activation], turn: &Turn) -> Vec<Activation
 }
 
 fn activations_on(args: ActivationsArgs) -> Vec<Activation> {
-    let ActivationsArgs { board, w, available, skill_plans } = args;
-    let c = context(ContextArgs { board, w, available, skill_plans });
+    let ActivationsArgs {
+        board,
+        w,
+        available,
+        skill_plans,
+    } = args;
+    let c = context(ContextArgs {
+        board,
+        w,
+        available,
+        skill_plans,
+    });
     let (turn, mut plans) = turn_plans(&c);
     let extras = extra_plans(&c, &plans, &turn);
     plans.extend(charge_moves(extras, &turn));
@@ -180,10 +234,17 @@ fn activations_on(args: ActivationsArgs) -> Vec<Activation> {
 }
 
 fn alone_plans<'b>(c: &'b Context, actor: Option<PlayerId>) -> Vec<Alone<'b>> {
-    let ready = c.board.ours().iter().filter(|player| Some(player.id) != actor);
+    let ready = c
+        .board
+        .ours()
+        .iter()
+        .filter(|player| Some(player.id) != actor);
     let alone = |player: &'b FieldPlayer| {
         let actions = c.available.get(player.id)?;
-        Some(Alone { player, plans: for_player(&for_activation(c, player, 0.0), player, actions) })
+        Some(Alone {
+            player,
+            plans: for_player(&for_activation(c, player, 0.0), player, actions),
+        })
     };
     ready.filter_map(alone).collect()
 }
@@ -200,7 +261,11 @@ fn turn_plans(c: &Context) -> (Turn, Vec<Activation>) {
         let lost = turn_left(&turn, player);
         if lost > 0.0 {
             let actions = c.available.get(player.id).unwrap_or_default();
-            all.extend(for_player(&for_activation(c, player, lost), player, actions));
+            all.extend(for_player(
+                &for_activation(c, player, lost),
+                player,
+                actions,
+            ));
         } else {
             all.extend(plans);
         }
@@ -221,17 +286,38 @@ fn marker_hit<'b>(plan: &'b Activation, markers: &[PlayerId]) -> Option<MarkerHi
     if !is_blitz && !matches!(plan.intent, Intent::Block { .. }) {
         return None;
     }
-    let target = plan.intent.target().filter(|target| markers.contains(&target.id))?;
-    Some(MarkerHit { attacker: &plan.player, target, route: plan.intent.route(), is_blitz })
+    let target = plan
+        .intent
+        .target()
+        .filter(|target| markers.contains(&target.id))?;
+    Some(MarkerHit {
+        attacker: &plan.player,
+        target,
+        route: plan.intent.route(),
+        is_blitz,
+    })
 }
 
 fn scores_at_least(c: &Context, (carrier, plan): (&FieldPlayer, &Activation), chance: f64) -> bool {
     let Intent::Score { route } = &plan.intent else {
         return false;
     };
-    let stages = [Stage { player: carrier, rolls: &plan.rolls }];
-    let score = sequence_chance(Sequence { stages: &stages, team_reroll: c.team_reroll });
-    let unfed = unfed_chance(c, UnfedChanceArgs { player: carrier, action: Action::Move, at: route.to });
+    let stages = [Stage {
+        player: carrier,
+        rolls: &plan.rolls,
+    }];
+    let score = sequence_chance(Sequence {
+        stages: &stages,
+        team_reroll: c.team_reroll,
+    });
+    let unfed = unfed_chance(
+        c,
+        UnfedChanceArgs {
+            player: carrier,
+            action: Action::Move,
+            at: route.to,
+        },
+    );
     score * (1.0 - unfed) >= chance
 }
 
@@ -239,13 +325,19 @@ fn hit_markers_first(c: &Context, mut plans: Vec<Activation>) -> Vec<Activation>
     let Some(carrier) = carrier_of(&c.board).filter(|carrier| carrier.team == c.board.us) else {
         return plans;
     };
-    let near = c.board.theirs().iter().filter(|rival| rival.at.is_beside(carrier.at) && rival.has_tackle_zone());
+    let near = c
+        .board
+        .theirs()
+        .iter()
+        .filter(|rival| rival.at.is_beside(carrier.at) && rival.has_tackle_zone());
     let markers: Vec<PlayerId> = near.map(|rival| rival.id).collect();
     if markers.is_empty() {
         return plans;
     }
     let others = plans.iter().filter(|plan| plan.player.id != carrier.id);
-    let chances = others.filter_map(|plan| marker_hit(plan, &markers)).map(|hit| hit_keeps_turn_chance(c, &hit));
+    let chances = others
+        .filter_map(|plan| marker_hit(plan, &markers))
+        .map(|hit| hit_keeps_turn_chance(c, &hit));
     let Some(hit_first) = chances.reduce(f64::max) else {
         return plans;
     };
@@ -271,7 +363,9 @@ fn movement_continuation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
         return carrier_moves(c, player);
     }
     let mut plans = free_run(c, player);
-    let support = feeding_support_activations(c).into_iter().chain(last_turn_receivers(c));
+    let support = feeding_support_activations(c)
+        .into_iter()
+        .chain(last_turn_receivers(c));
     plans.extend(support.filter(|plan| plan.player.id == player.id));
     plans.extend(feed_activations(c, player));
     plans
@@ -314,7 +408,11 @@ fn handoff_continuation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
 }
 
 fn pass_continuation(c: &Context, player: &FieldPlayer) -> Vec<Activation> {
-    if is_carrier(c, player) { pass_plans(c, player) } else { pickup_activation(c, player) }
+    if is_carrier(c, player) {
+        pass_plans(c, player)
+    } else {
+        pickup_activation(c, player)
+    }
 }
 
 fn usual_continuation(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activation> {
@@ -345,7 +443,11 @@ fn usual_continuation(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activati
 }
 
 fn continuation_options(c: &Context, args: &ContinuationPlansArgs) -> Vec<Activation> {
-    let own = if c.skill_plans { skill_plans(c, &args.player, args.action) } else { None };
+    let own = if c.skill_plans {
+        skill_plans(c, &args.player, args.action)
+    } else {
+        None
+    };
     own.unwrap_or_else(|| usual_continuation(c, args))
 }
 
@@ -372,17 +474,27 @@ fn continuation_boards<'a>(board: &Rc<Board<'a>>, player: PlayerId) -> Vec<Rc<Bo
 #[must_use]
 pub fn aims_at(against: Option<TeamId>, plan: &Activation) -> bool {
     let target = plan.intent.target();
-    against.zip(target).is_none_or(|(against, target)| target.team == against)
+    against
+        .zip(target)
+        .is_none_or(|(against, target)| target.team == against)
 }
 
 #[must_use]
 pub fn continuation_plans(args: &ContinuationPlansArgs) -> Vec<Activation> {
-    let against = args.board.game.active.as_ref().and_then(|active| active.against);
+    let against = args
+        .board
+        .game
+        .active
+        .as_ref()
+        .and_then(|active| active.against);
     let boards = continuation_boards(&args.board, args.player.id);
     let is_only = boards.len() == 1;
     let mut plans = Vec::new();
     for board in boards {
-        plans.extend(continuation_on(&ContinuationPlansArgs { board, ..args.clone() }));
+        plans.extend(continuation_on(&ContinuationPlansArgs {
+            board,
+            ..args.clone()
+        }));
     }
     plans.retain(|plan| aims_at(against, plan));
     if is_only { plans } else { best_per_plan(plans) }
@@ -392,7 +504,9 @@ fn continuation_context<'a>(args: &ContinuationPlansArgs<'a>) -> Context<'a> {
     context(ContextArgs {
         board: Rc::clone(&args.board),
         w: Rc::clone(&args.w),
-        available: args.available.with(args.player.id, Vec::from([args.action])),
+        available: args
+            .available
+            .with(args.player.id, Vec::from([args.action])),
         skill_plans: args.skill_plans,
     })
 }
@@ -404,7 +518,9 @@ pub fn actor_turn_left(args: &ContinuationPlansArgs) -> f64 {
 
 fn continuation_on(args: &ContinuationPlansArgs) -> Vec<Activation> {
     let turn = continuation_context(args);
-    let left = args.turn_left.unwrap_or_else(|| turn_left_for(&turn, args.player.id));
+    let left = args
+        .turn_left
+        .unwrap_or_else(|| turn_left_for(&turn, args.player.id));
     let mut options = continuation_options(&for_activation(&turn, &args.player, left), args);
     options.retain(|plan| plan.value > 0.0);
     sort_activations(options)

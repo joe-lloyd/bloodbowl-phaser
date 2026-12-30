@@ -24,7 +24,11 @@ pub struct GamePlan {
 }
 
 pub static GAME_PLANS: [GamePlan; 5] = [
-    GamePlan { name: "balanced", weights: &[], leans: &[] },
+    GamePlan {
+        name: "balanced",
+        weights: &[],
+        leans: &[],
+    },
     GamePlan {
         name: "aerial",
         weights: &[],
@@ -50,7 +54,11 @@ pub static GAME_PLANS: [GamePlan; 5] = [
     GamePlan {
         name: "grind",
         weights: &[],
-        leans: &[(Lean::Reposition(Role::Cage), 4.0), (Lean::Carrier, 2.0), (Lean::Reposition(Role::Screen), 2.0)],
+        leans: &[
+            (Lean::Reposition(Role::Cage), 4.0),
+            (Lean::Carrier, 2.0),
+            (Lean::Reposition(Role::Screen), 2.0),
+        ],
     },
     GamePlan {
         name: "bash",
@@ -72,9 +80,10 @@ const fn lean_of(intent: &Intent) -> Option<Lean> {
         Intent::ThrowTeammate(_) => Some(Lean::ThrowTeammate),
         Intent::Handoff { .. } => Some(Lean::Handoff),
         Intent::Carrier { .. } => Some(Lean::Carrier),
-        Intent::Block { .. } | Intent::Blitz { .. } | Intent::MultipleBlock { .. } | Intent::Foul { .. } => {
-            Some(Lean::Hit)
-        }
+        Intent::Block { .. }
+        | Intent::Blitz { .. }
+        | Intent::MultipleBlock { .. }
+        | Intent::Foul { .. } => Some(Lean::Hit),
         Intent::Reposition { role, .. } => Some(Lean::Reposition(*role)),
         Intent::Score { .. }
         | Intent::Pickup { .. }
@@ -92,7 +101,10 @@ const fn lean_of(intent: &Intent) -> Option<Lean> {
 impl GamePlan {
     fn lean(&self, plan: &Activation) -> f64 {
         let wanted = lean_of(&plan.intent);
-        self.leans.iter().find(|(lean, _)| Some(*lean) == wanted).map_or(0.0, |(_, worth)| *worth)
+        self.leans
+            .iter()
+            .find(|(lean, _)| Some(*lean) == wanted)
+            .map_or(0.0, |(_, worth)| *worth)
     }
 }
 
@@ -115,7 +127,9 @@ fn drawn<'o, T>(scored: &[Scored<'o, T>], floor: f64, rng: &mut CoachRng) -> Opt
         roll -= scored.score - floor;
         roll < 0.0
     });
-    picked.or_else(|| close().next_back()).map(|scored| scored.option)
+    picked
+        .or_else(|| close().next_back())
+        .map(|scored| scored.option)
 }
 
 #[must_use]
@@ -125,7 +139,10 @@ pub fn choose_plan<'o, T>(
     choosing: Choosing,
 ) -> Option<&'o T> {
     let Choosing { plan, variety, rng } = choosing;
-    let best = options.iter().map(|option| activation(option).value).fold(f64::NEG_INFINITY, f64::max);
+    let best = options
+        .iter()
+        .map(|option| activation(option).value)
+        .fold(f64::NEG_INFINITY, f64::max);
     let does_score_best = |option: &&T| {
         let plan = activation(option);
         plan.value >= best && matches!(plan.intent, Intent::Score { .. })
@@ -133,10 +150,19 @@ pub fn choose_plan<'o, T>(
     if let Some(scoring) = options.iter().find(does_score_best) {
         return Some(scoring);
     }
-    let leaned = |option| Scored { option, score: activation(option).value + plan.lean(activation(option)) };
+    let leaned = |option| Scored {
+        option,
+        score: activation(option).value + plan.lean(activation(option)),
+    };
     let scored: Vec<Scored<T>> = options.iter().map(leaned).collect();
-    let top = scored.iter().reduce(|top, next| if next.score > top.score { next } else { top })?;
+    let top = scored
+        .iter()
+        .reduce(|top, next| if next.score > top.score { next } else { top })?;
     let is_strict = variety.margin <= 0.0;
-    let drawn = if is_strict { None } else { drawn(&scored, top.score - variety.margin, rng) };
+    let drawn = if is_strict {
+        None
+    } else {
+        drawn(&scored, top.score - variety.margin, rng)
+    };
     drawn.or(Some(top.option))
 }

@@ -11,5 +11,8 @@ use domain::{
 pub fn pass_range(format: &Format, from: Square, to: Square) -> Option<PassRange> {
     let range = range_of(range_value(from, to)?);
     let stall = i32::from(ruler_crosses_stall(format, from, to));
-    Some(PassRange { modifier: range.modifier - stall, ..range })
+    Some(PassRange {
+        modifier: range.modifier - stall,
+        ..range
+    })
 }

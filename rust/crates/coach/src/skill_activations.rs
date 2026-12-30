@@ -53,8 +53,19 @@ pub fn skill_plans(c: &Context, player: &FieldPlayer, action: Action) -> Option<
 }
 
 fn securing_routes(c: &Context, player: &FieldPlayer) -> Routes {
-    let routes = routes_for(&c.board, player, Terms { pickup: Pickup::Securing, extra_used: 0 });
-    if c.team_reroll { with_team_reroll(&c.board, &routes, player) } else { routes }
+    let routes = routes_for(
+        &c.board,
+        player,
+        Terms {
+            pickup: Pickup::Securing,
+            extra_used: 0,
+        },
+    );
+    if c.team_reroll {
+        with_team_reroll(&c.board, &routes, player)
+    } else {
+        routes
+    }
 }
 
 #[must_use]
@@ -62,8 +73,13 @@ pub fn secure_ball_activations(c: &Context, player: &FieldPlayer) -> Vec<Activat
     let Some(at) = loose_ball(&c.board).filter(|_| can_carry(player)) else {
         return Vec::new();
     };
-    let others: Vec<&Player> =
-        c.board.everyone().iter().filter(|other| other.id != player.id).map(|other| &**other).collect();
+    let others: Vec<&Player> = c
+        .board
+        .everyone()
+        .iter()
+        .filter(|other| other.id != player.id)
+        .map(|other| &**other)
+        .collect();
     if !can_secure_ball(player, Some(at), &others) {
         return Vec::new();
     }
@@ -77,7 +93,15 @@ pub fn secure_ball_activations(c: &Context, player: &FieldPlayer) -> Vec<Activat
     } else {
         c.w.pickup + pickup_pace(c, player)
     };
-    let cost = feeding_cost(c, FeedingCostArgs { player, action, at, carrying: Some(true) });
+    let cost = feeding_cost(
+        c,
+        FeedingCostArgs {
+            player,
+            action,
+            at,
+            carrying: Some(true),
+        },
+    );
     let value = gamble(c, route, gain) - cost;
     if pickup_score_value(c, player) > value {
         return Vec::new();
@@ -85,7 +109,9 @@ pub fn secure_ball_activations(c: &Context, player: &FieldPlayer) -> Vec<Activat
     Vec::from([Activation {
         player: player.clone(),
         action,
-        intent: Intent::SecureBall { route: route.clone() },
+        intent: Intent::SecureBall {
+            route: route.clone(),
+        },
         tier: tier_for(route.chance(), c.w.pickup_min, Tier::Pickup),
         value,
         own: None,
@@ -102,11 +128,21 @@ struct Struck<'b> {
 fn both_blocks(c: &Context, player: &FieldPlayer, [first, second]: [&Struck; 2]) -> Activation {
     let down = 1.0 - (1.0 - first.odds.attacker_down) * (1.0 - second.odds.attacker_down);
     let action = Action::MultipleBlock;
-    let cost = feeding_cost(c, FeedingCostArgs { player, action, at: player.at, carrying: None });
+    let cost = feeding_cost(
+        c,
+        FeedingCostArgs {
+            player,
+            action,
+            at: player.at,
+            carrying: None,
+        },
+    );
     Activation {
         player: player.clone(),
         action,
-        intent: Intent::MultipleBlock { targets: [first.target.clone(), second.target.clone()] },
+        intent: Intent::MultipleBlock {
+            targets: [first.target.clone(), second.target.clone()],
+        },
         tier: sure_tier(c, 1.0 - down),
         value: first.worth + second.worth - down * (c.turnover + c.w.own_down) - cost,
         own: None,
@@ -118,17 +154,33 @@ fn multiple_block_activations(c: &Context, player: &FieldPlayer) -> Vec<Activati
     if !standing(player) || !player.has(Skill::MultipleBlock) {
         return Vec::new();
     }
-    let reduced = player.changed(|player| player.now.stats.st = player.now.stats.st.saturating_sub(2).max(1));
-    let no_reroll = Context { team_reroll: false, ..c.clone() };
+    let reduced =
+        player.changed(|player| player.now.stats.st = player.now.stats.st.saturating_sub(2).max(1));
+    let no_reroll = Context {
+        team_reroll: false,
+        ..c.clone()
+    };
     let struck = |target| {
-        let args =
-            BlockFromArgs { attacker: &reduced, target, from: player.at, helper: None, is_blitz: false };
+        let args = BlockFromArgs {
+            attacker: &reduced,
+            target,
+            from: player.at,
+            helper: None,
+            is_blitz: false,
+        };
         let odds = block_from(&no_reroll, &args);
-        Struck { target, odds, worth: hit_value(c, &odds, target_value(c, player, target)) }
+        Struck {
+            target,
+            odds,
+            worth: hit_value(c, &odds, target_value(c, player, target)),
+        }
     };
     let targets: Vec<Struck> = beside(c.board.theirs(), player).map(struck).collect();
     let pairs = targets.iter().enumerate().flat_map(|(place, first)| {
-        targets.iter().skip(place.saturating_add(1)).map(move |second| [first, second])
+        targets
+            .iter()
+            .skip(place.saturating_add(1))
+            .map(move |second| [first, second])
     });
     pairs.map(|pair| both_blocks(c, player, pair)).collect()
 }

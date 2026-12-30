@@ -102,7 +102,11 @@ fn does_fly_over(format: &Format, at: Square) -> bool {
 }
 
 fn left_flight(format: &Format, Step { at, before }: Step) -> Fall {
-    if is_hard(format, at) { Fall::AgainstWall(before) } else { Fall::Out }
+    if is_hard(format, at) {
+        Fall::AgainstWall(before)
+    } else {
+        Fall::Out
+    }
 }
 
 struct Spread<'a> {
@@ -134,7 +138,14 @@ impl Spread<'_> {
             self.tally.add(Fall::On(step.at), share);
         } else {
             for way in STEPS {
-                self.visit(Step { at: step.at.plus(way), before: step.at }, rolls - 1, share / 8.0);
+                self.visit(
+                    Step {
+                        at: step.at.plus(way),
+                        before: step.at,
+                    },
+                    rolls - 1,
+                    share / 8.0,
+                );
             }
         }
     }
@@ -157,8 +168,19 @@ const fn rolls_of(scatter: Scatter) -> i32 {
 #[must_use]
 pub fn scatter_from(ground: &Ground, aim: Square, scatter: Scatter) -> Rc<[Place]> {
     ground.memo.get_or::<Scatters>((scatter, key(aim)), || {
-        let mut spread = Spread { format: &ground.format, scatter, tally: Tally::default() };
-        spread.visit(Step { at: aim, before: aim }, rolls_of(scatter), 1.0);
+        let mut spread = Spread {
+            format: &ground.format,
+            scatter,
+            tally: Tally::default(),
+        };
+        spread.visit(
+            Step {
+                at: aim,
+                before: aim,
+            },
+            rolls_of(scatter),
+            1.0,
+        );
         spread.tally.places.into()
     })
 }
@@ -203,7 +225,10 @@ pub struct AccuracyCounts {
 
 #[must_use]
 pub fn accuracy_counts(pa: i32, modifier: i32, kind: AccuracyRoll) -> AccuracyCounts {
-    let mut counts = AccuracyCounts { accurate: 0, fumble: 0 };
+    let mut counts = AccuracyCounts {
+        accurate: 0,
+        fumble: 0,
+    };
     for roll in 1..=6 {
         if fumbles(roll, modifier, kind) {
             counts.fumble += 1;

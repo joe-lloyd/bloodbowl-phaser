@@ -29,8 +29,7 @@ use super::{
 };
 use crate::show::Outcome;
 
-const TOO_FAR: &str =
-    "Out of range — a team-mate can only be thrown to Quick or Short range!";
+const TOO_FAR: &str = "Out of range — a team-mate can only be thrown to Quick or Short range!";
 
 const fn swoop_of(pick: FinishPick) -> Option<SwoopFacing> {
     match pick {
@@ -235,8 +234,7 @@ impl Interaction {
         };
         let Some(first) = self.first_target.get() else {
             self.first_target.set(Some(target));
-            return self
-                .notify("First target selected — choose a different adjacent opponent.");
+            return self.notify("First target selected — choose a different adjacent opponent.");
         };
         if first == target {
             return;

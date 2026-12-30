@@ -45,24 +45,45 @@ fn lopsided(lanes: i32, count: usize) -> f64 {
 
 fn nearby(from: Square) -> impl Iterator<Item = Square> {
     let steps = (-REACH..=REACH).flat_map(|x| (-REACH..=REACH).map(move |y| (x, y)));
-    steps.filter(|step| *step != (0, 0)).map(move |(x, y)| Square::of(from.column() + x, from.row() + y))
+    steps
+        .filter(|step| *step != (0, 0))
+        .map(move |(x, y)| Square::of(from.column() + x, from.row() + y))
 }
 
 fn shelter_depth(player: &Player, tuning: &Tuning) -> i32 {
-    if tuning.kicking && exposure(player) > WORTH_SHELTERING { SHELTERED_DEPTH } else { 0 }
+    if tuning.kicking && exposure(player) > WORTH_SHELTERING {
+        SHELTERED_DEPTH
+    } else {
+        0
+    }
 }
 
 fn shifts_of(tuning: &Tuning, positions: &[FormationPosition], place: usize) -> Vec<Shift> {
-    let Tuning { players, frame, kicking } = *tuning;
-    let position = positions.get(place).filter(|position| position.role != Some(DeploymentRole::Deep));
-    let found = position.and_then(|from| Some((from, players.iter().find(|player| player.id == from.player)?)));
+    let Tuning {
+        players,
+        frame,
+        kicking,
+    } = *tuning;
+    let position = positions
+        .get(place)
+        .filter(|position| position.role != Some(DeploymentRole::Deep));
+    let found = position.and_then(|from| {
+        Some((
+            from,
+            players.iter().find(|player| player.id == from.player)?,
+        ))
+    });
     let Some((from, player)) = found else {
         return Vec::new();
     };
     let from = square_of(from);
     let lanes = lane_sum(frame, positions.iter().map(square_of));
     let balance = lopsided(lanes, positions.len());
-    let standing = Standing { player, frame, kicking };
+    let standing = Standing {
+        player,
+        frame,
+        kicking,
+    };
     let deepest = frame.spot_of(from).back.max(shelter_depth(player, tuning));
     let worth = standing_worth(standing, from);
     let shift = |to: Square| {
@@ -74,7 +95,10 @@ fn shifts_of(tuning: &Tuning, positions: &[FormationPosition], place: usize) -> 
             - LOPSIDED * (lopsided(moved, positions.len()) - balance);
         Shift { gain, place, to }
     };
-    nearby(from).filter(|to| frame.spot_of(*to).back <= deepest).map(shift).collect()
+    nearby(from)
+        .filter(|to| frame.spot_of(*to).back <= deepest)
+        .map(shift)
+        .collect()
 }
 
 fn shifted(positions: &[FormationPosition], shift: &Shift) -> Vec<FormationPosition> {
@@ -86,8 +110,14 @@ fn shifted(positions: &[FormationPosition], shift: &Shift) -> Vec<FormationPosit
     next
 }
 
-fn best_shift(format: &Format, tuning: &Tuning, positions: &[FormationPosition]) -> Option<Vec<FormationPosition>> {
-    let mut shifts: Vec<Shift> = (0..positions.len()).flat_map(|place| shifts_of(tuning, positions, place)).collect();
+fn best_shift(
+    format: &Format,
+    tuning: &Tuning,
+    positions: &[FormationPosition],
+) -> Option<Vec<FormationPosition>> {
+    let mut shifts: Vec<Shift> = (0..positions.len())
+        .flat_map(|place| shifts_of(tuning, positions, place))
+        .collect();
     shifts.retain(|shift| shift.gain > WORTH_MOVING);
     shifts.sort_by(|a, b| b.gain.partial_cmp(&a.gain).unwrap_or(Ordering::Equal));
     let is_legal = |next: &Vec<FormationPosition>| {
@@ -100,11 +130,18 @@ fn best_shift(format: &Format, tuning: &Tuning, positions: &[FormationPosition])
         };
         validate_frame_formation(format, args).valid
     };
-    shifts.iter().map(|shift| shifted(positions, shift)).find(is_legal)
+    shifts
+        .iter()
+        .map(|shift| shifted(positions, shift))
+        .find(is_legal)
 }
 
 #[must_use]
-pub fn tune_setup(format: &Format, start: Vec<FormationPosition>, tuning: &Tuning) -> Vec<FormationPosition> {
+pub fn tune_setup(
+    format: &Format,
+    start: Vec<FormationPosition>,
+    tuning: &Tuning,
+) -> Vec<FormationPosition> {
     let mut positions = start;
     for _ in 0..positions.len().saturating_mul(2) {
         let Some(next) = best_shift(format, tuning, &positions) else {

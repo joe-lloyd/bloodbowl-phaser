@@ -16,9 +16,9 @@ const BALL_GOLD: u32 = 0x00f5_c542;
 
 fn drop_squares(game: &Match, carrier: &Player) -> Vec<Square> {
     let is_occupied = |square| game.player_at(square).is_some();
-    carrier.at.map_or_else(Vec::new, |from| {
-        ball_drop_squares(game, from, is_occupied)
-    })
+    carrier
+        .at
+        .map_or_else(Vec::new, |from| ball_drop_squares(game, from, is_occupied))
 }
 
 impl Interaction {
@@ -44,11 +44,8 @@ impl Interaction {
             x: click.square.column(),
             y: click.square.row(),
         });
-        let is_dropped = is_legal
-            && matches!(
-                self.show.command(&command),
-                Outcome::Done | Outcome::Later
-            );
+        let is_dropped =
+            is_legal && matches!(self.show.command(&command), Outcome::Done | Outcome::Later);
         if !is_dropped {
             return self.notify(format!(
                 "Pick a gold square next to {} to leave the ball.",

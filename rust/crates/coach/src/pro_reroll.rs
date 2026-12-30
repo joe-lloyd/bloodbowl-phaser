@@ -7,7 +7,9 @@ use domain::{
 };
 
 use crate::{
-    block_dice::{BlockFaces, Chooser, DIE_FACES, Face, PickedOdds, each_outcome, kept_type, picked_face_odds},
+    block_dice::{
+        BlockFaces, Chooser, DIE_FACES, Face, PickedOdds, each_outcome, kept_type, picked_face_odds,
+    },
     candidates::Candidate,
     chance::{BlockOdds, d6},
     decision_picks::best,
@@ -36,7 +38,11 @@ fn worth_of(types: &[BlockFace], worth: &DiceWorth) -> f64 {
         return 0.0;
     };
     let gain = face.knockdown * worth.gain + face.strip * worth.strip_gain;
-    gain - if face.is_attacker_down { worth.loss } else { 0.0 }
+    gain - if face.is_attacker_down {
+        worth.loss
+    } else {
+        0.0
+    }
 }
 
 fn each_reroll(types: &[BlockFace], index: usize, mut visit: impl FnMut(&[BlockFace])) {
@@ -64,7 +70,9 @@ fn brawled(types: &[BlockFace]) -> Option<usize> {
 }
 
 fn brawler_gain(types: &[BlockFace], worth: &DiceWorth) -> f64 {
-    brawled(types).map_or(0.0, |index| rerolled_worth(types, index, worth) - worth_of(types, worth))
+    brawled(types).map_or(0.0, |index| {
+        rerolled_worth(types, index, worth) - worth_of(types, worth)
+    })
 }
 
 fn reroll_gain(command: &Command, types: &[BlockFace], worth: &DiceWorth) -> Option<f64> {
@@ -79,9 +87,15 @@ fn reroll_gain(command: &Command, types: &[BlockFace], worth: &DiceWorth) -> Opt
 }
 
 #[must_use]
-pub fn pro_pick(worth: &DiceWorth, pending: &BlockDicePending, candidates: &[Candidate]) -> Option<usize> {
+pub fn pro_pick(
+    worth: &DiceWorth,
+    pending: &BlockDicePending,
+    candidates: &[Candidate],
+) -> Option<usize> {
     let types: Vec<BlockFace> = pending.options.iter().map(|die| die.0).collect();
-    best(candidates, |command| reroll_gain(command, &types, worth).filter(|gain| *gain > 0.0))
+    best(candidates, |command| {
+        reroll_gain(command, &types, worth).filter(|gain| *gain > 0.0)
+    })
 }
 
 fn brawls(types: &[BlockFace], worth: &DiceWorth) -> bool {
@@ -103,7 +117,11 @@ impl Tally<'_> {
         let again = if face.is_attacker_down { open } else { 0.0 };
         odds.strip += weight * (again * fresh.strip + (1.0 - again) * face.strip);
         odds.knockdown += weight * (again * fresh.knockdown + (1.0 - again) * face.knockdown);
-        let stays_down = if face.is_attacker_down { 1.0 - again } else { 0.0 };
+        let stays_down = if face.is_attacker_down {
+            1.0 - again
+        } else {
+            0.0
+        };
         odds.attacker_down += weight * (again * fresh.attacker_down + stays_down);
     }
 }
@@ -117,12 +135,22 @@ pub struct BrawlerOddsArgs<'b> {
 
 #[must_use]
 pub fn brawler_block_odds(args: BrawlerOddsArgs) -> BlockOdds {
-    let BrawlerOddsArgs { worth, dice, reroll } = args;
+    let BrawlerOddsArgs {
+        worth,
+        dice,
+        reroll,
+    } = args;
     let fresh = picked_face_odds(&worth.faces, dice, worth.chooser);
-    let mut tally = Tally { worth, fresh, odds: BlockOdds::default() };
-    each_outcome(dice, &worth.faces, |types, weight| match brawled(types).filter(|_| brawls(types, worth)) {
-        Some(index) => each_reroll(types, index, |dice| tally.add(dice, weight / 6.0, 0.0)),
-        None => tally.add(types, weight, reroll),
+    let mut tally = Tally {
+        worth,
+        fresh,
+        odds: BlockOdds::default(),
+    };
+    each_outcome(dice, &worth.faces, |types, weight| {
+        match brawled(types).filter(|_| brawls(types, worth)) {
+            Some(index) => each_reroll(types, index, |dice| tally.add(dice, weight / 6.0, 0.0)),
+            None => tally.add(types, weight, reroll),
+        }
     });
     tally.odds
 }

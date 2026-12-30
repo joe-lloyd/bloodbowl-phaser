@@ -34,7 +34,11 @@ fn groups_of(point: &DecisionPoint) -> Vec<CommandGroup> {
         match groups.iter_mut().find(|group| group.kind == kind) {
             Some(group) => group.places.push(place),
             None => {
-                groups.push(CommandGroup { kind, places: Vec::from([place]), weight: weight_of(candidate.kind) });
+                groups.push(CommandGroup {
+                    kind,
+                    places: Vec::from([place]),
+                    weight: weight_of(candidate.kind),
+                });
             }
         }
     }
@@ -49,7 +53,12 @@ pub fn random_coach(point: &DecisionPoint, rng: &mut CoachRng) -> CoachChoice {
         roll -= group.weight;
         roll <= 0.0
     });
-    let places = drawn.or_else(|| groups.last()).map_or_default(|group| group.places.as_slice());
+    let places = drawn
+        .or_else(|| groups.last())
+        .map_or_default(|group| group.places.as_slice());
     let index = rng.pick(places).copied().unwrap_or(0);
-    CoachChoice { index, ..CoachChoice::default() }
+    CoachChoice {
+        index,
+        ..CoachChoice::default()
+    }
 }

@@ -16,7 +16,9 @@ async fn bytes_of(answer: Promise) -> Result<Uint8Array, JsValue> {
 }
 
 fn text_of(value: &JsValue) -> Result<String, JsValue> {
-    value.as_string().ok_or_else(|| JsValue::from_str("A job needs texts"))
+    value
+        .as_string()
+        .ok_or_else(|| JsValue::from_str("A job needs texts"))
 }
 
 fn fetches(scope: &DedicatedWorkerGlobalScope, paths: &JsValue) -> Result<Vec<Promise>, JsValue> {

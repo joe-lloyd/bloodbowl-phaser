@@ -60,7 +60,10 @@ impl Stride<'_> {
             let rules = &self.walk.rules;
             let target = rules.rush_target;
             let movement = rules.check_in_place(d6(target));
-            self.rolls.push(RollTarget { movement, ..RollTarget::of(RollKind::Rush, target) });
+            self.rolls.push(RollTarget {
+                movement,
+                ..RollTarget::of(RollKind::Rush, target)
+            });
         }
     }
 
@@ -69,7 +72,8 @@ impl Stride<'_> {
         if zones.marks.at(self.from) == 0 {
             return;
         }
-        let row = SquareRules::row_from(zones, self.from, self.dodging) + i32::from(zones.markers.at(to));
+        let row =
+            SquareRules::row_from(zones, self.from, self.dodging) + i32::from(zones.markers.at(to));
         let clear = clear_at(rules.clears_from(zones, self.from), row);
         self.rolls.push(RollTarget {
             movement: rules.check_leaving(zones, (self.from, Leaving::Walk), clear),
@@ -82,7 +86,10 @@ impl Stride<'_> {
     fn cross(&mut self, to: Key) {
         if self.walk.crosses(self.from, to) {
             let movement = self.walk.rules.check_in_place(d6(RECKLESS_CROSSING_TARGET));
-            self.rolls.push(RollTarget { movement, ..RollTarget::of(RollKind::Barricade, RECKLESS_CROSSING_TARGET) });
+            self.rolls.push(RollTarget {
+                movement,
+                ..RollTarget::of(RollKind::Barricade, RECKLESS_CROSSING_TARGET)
+            });
         }
     }
 
@@ -90,9 +97,16 @@ impl Stride<'_> {
         self.rush(self.used);
         self.rush(self.used + 1);
         let Walk { rules, zones, .. } = self.walk;
-        if let Some(edge) = rules.jumps.as_ref().map(|jumps| jumps.edge(zones, self.from, to)) {
+        if let Some(edge) = rules
+            .jumps
+            .as_ref()
+            .map(|jumps| jumps.edge(zones, self.from, to))
+        {
             let movement = rules.check_leaving(zones, (self.from, Leaving::Jump), edge.clear);
-            self.rolls.push(RollTarget { movement, ..RollTarget::of(RollKind::Jump, edge.target) });
+            self.rolls.push(RollTarget {
+                movement,
+                ..RollTarget::of(RollKind::Jump, edge.target)
+            });
         }
         self.used += 2;
     }
@@ -112,7 +126,8 @@ impl Stride<'_> {
         }
         let landing = self.walk.rules.landing;
         if self.walk.rules.ball == Some(to) {
-            self.rolls.push(RollTarget::of(landing.kind, landing.target));
+            self.rolls
+                .push(RollTarget::of(landing.kind, landing.target));
         }
         self.from = to;
     }
@@ -120,7 +135,8 @@ impl Stride<'_> {
 
 impl Walk {
     fn crosses(&self, from: Key, to: Key) -> bool {
-        self.ground.fenced.has(from) && barricade_between(&self.ground.format, from.square(), to.square())
+        self.ground.fenced.has(from)
+            && barricade_between(&self.ground.format, from.square(), to.square())
     }
 
     pub(crate) fn node(&self, id: NodeId) -> Option<Node> {
@@ -130,12 +146,22 @@ impl Walk {
         let before = level.checked_sub(1)?;
         let last = self.waves.get(usize::from(before))?;
         let is_open = |from: &Key| self.zones.marks.at(*from) == 0 && !self.crosses(*from, cell);
-        let from = NodeId::on_wave(OnWave { level: before, cell: last.near(cell).find(is_open)? });
-        Some(Node { cell, from, has_jumped: false })
+        let from = NodeId::on_wave(OnWave {
+            level: before,
+            cell: last.near(cell).find(is_open)?,
+        });
+        Some(Node {
+            cell,
+            from,
+            has_jumped: false,
+        })
     }
 
     fn trail(&self, node: NodeId) -> Trail {
-        let mut trail = Trail { cells: [Key::default(); LONGEST], first: LONGEST };
+        let mut trail = Trail {
+            cells: [Key::default(); LONGEST],
+            first: LONGEST,
+        };
         let mut place = node;
         while let Some(node) = self.node(place).filter(|_| trail.first > 0) {
             trail.first -= 1;
@@ -149,7 +175,13 @@ impl Walk {
 
     fn rolls_to(&self, node: NodeId, rolls: &mut Vec<RollTarget>) {
         rolls.clear();
-        let mut stride = Stride { walk: self, rolls, from: self.start, used: 0, dodging: Dodging::First };
+        let mut stride = Stride {
+            walk: self,
+            rolls,
+            from: self.start,
+            used: 0,
+            dodging: Dodging::First,
+        };
         for to in self.trail(node).iter() {
             stride.go(to);
         }
@@ -189,27 +221,60 @@ pub struct Route {
     outcome: Cell<Outcome>,
 }
 
-const SURE: Outcome = Outcome { success: CERTAIN, held: IMPOSSIBLE };
-const NOT_YET: Outcome = Outcome { success: -1.0, held: IMPOSSIBLE };
+const SURE: Outcome = Outcome {
+    success: CERTAIN,
+    held: IMPOSSIBLE,
+};
+const NOT_YET: Outcome = Outcome {
+    success: -1.0,
+    held: IMPOSSIBLE,
+};
 
 impl Route {
     pub(crate) const fn walked(leg: Leg, to: Square, squares: i32) -> Self {
         let outcome = Cell::new(if leg.is_certain { SURE } else { NOT_YET });
-        Self { to, squares, way: Way::Walked(leg), outcome }
+        Self {
+            to,
+            squares,
+            way: Way::Walked(leg),
+            outcome,
+        }
     }
 
     #[must_use]
     pub fn standing(to: Square, chance: f64) -> Self {
-        let told = Told { path: Vec::new(), rolls: Vec::new() };
-        let outcome = Cell::new(Outcome { success: chance, held: IMPOSSIBLE });
-        Self { to, squares: 0, way: Way::Told(Rc::new(told)), outcome }
+        let told = Told {
+            path: Vec::new(),
+            rolls: Vec::new(),
+        };
+        let outcome = Cell::new(Outcome {
+            success: chance,
+            held: IMPOSSIBLE,
+        });
+        Self {
+            to,
+            squares: 0,
+            way: Way::Told(Rc::new(told)),
+            outcome,
+        }
     }
 
     #[must_use]
     pub fn plain(&self) -> Self {
-        let told = Told { path: self.path(), rolls: self.rolls() };
-        let outcome = Cell::new(Outcome { success: self.chance(), held: IMPOSSIBLE });
-        Self { to: self.to, squares: self.squares, way: Way::Told(Rc::new(told)), outcome }
+        let told = Told {
+            path: self.path(),
+            rolls: self.rolls(),
+        };
+        let outcome = Cell::new(Outcome {
+            success: self.chance(),
+            held: IMPOSSIBLE,
+        });
+        Self {
+            to: self.to,
+            squares: self.squares,
+            way: Way::Told(Rc::new(told)),
+            outcome,
+        }
     }
 
     #[must_use]
@@ -245,7 +310,8 @@ impl Route {
         if self.outcome.get().success < 0.0
             && let Way::Walked(leg) = &self.way
         {
-            self.outcome.set(leg.walk.outcome_at(leg.node, &leg.rerolls));
+            self.outcome
+                .set(leg.walk.outcome_at(leg.node, &leg.rerolls));
         }
         self.outcome.get()
     }
@@ -272,8 +338,16 @@ impl Route {
     pub fn with_rerolls(&self, rerolls: Rerolls) -> Self {
         match &self.way {
             Way::Walked(leg) if !leg.is_certain => {
-                let way = Way::Walked(Leg { rerolls, ..leg.clone() });
-                Self { to: self.to, squares: self.squares, way, outcome: Cell::new(NOT_YET) }
+                let way = Way::Walked(Leg {
+                    rerolls,
+                    ..leg.clone()
+                });
+                Self {
+                    to: self.to,
+                    squares: self.squares,
+                    way,
+                    outcome: Cell::new(NOT_YET),
+                }
             }
             Way::Walked(_) | Way::Told(_) => self.clone(),
         }
@@ -295,5 +369,8 @@ pub fn squares_before_dice(route: &Route) -> usize {
             && walk.rules.ball != Some(*to)
             && !walk.crosses(from, *to)
     };
-    (0..).zip(walk.trail(leg.node).iter()).take_while(is_free).count()
+    (0..)
+        .zip(walk.trail(leg.node).iter())
+        .take_while(is_free)
+        .count()
 }

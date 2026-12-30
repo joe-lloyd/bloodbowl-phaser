@@ -1,6 +1,9 @@
 use alloc::vec::Vec;
 
-use super::{geometry::Rect, textures::{Page, PageId}};
+use super::{
+    geometry::Rect,
+    textures::{Page, PageId},
+};
 use crate::tasks::Moment;
 
 pub struct Flattening {

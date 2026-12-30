@@ -37,11 +37,19 @@ pub enum Load {
 }
 
 #[must_use]
-pub fn landed_board<'a>(board: &Board<'a>, (mate, at): (&FieldPlayer, Square), load: Load) -> LandedBoard<'a> {
+pub fn landed_board<'a>(
+    board: &Board<'a>,
+    (mate, at): (&FieldPlayer, Square),
+    load: Load,
+) -> LandedBoard<'a> {
     let landed = mate.moved(at);
     let change = |ball: &BallView| match ball {
         BallView::Carried { id, carrier, .. } if carrier.id == mate.id => match load {
-            Load::Ball => BallView::Carried { id: *id, at, carrier: landed.clone() },
+            Load::Ball => BallView::Carried {
+                id: *id,
+                at,
+                carrier: landed.clone(),
+            },
             Load::Nothing => BallView::Loose { id: *id, at },
         },
         BallView::Carried { .. } | BallView::Loose { .. } | BallView::None { .. } => ball.clone(),
@@ -58,7 +66,11 @@ pub fn is_carrying(board: &Board, mate: &Player) -> bool {
 
 fn carrier_standing(c: &Context, at: Square) -> f64 {
     let Context { board, w, .. } = c;
-    let progress = if board.turns_left == 0 || c.goal == Goal::Protect { 0.0 } else { w.advance * c.urgency };
+    let progress = if board.turns_left == 0 || c.goal == Goal::Protect {
+        0.0
+    } else {
+        w.advance * c.urgency
+    };
     -f64::from(to_goal(board, at)) * progress
         - f64::from(board.marks_at(at)) * w.carrier_marked
         - f64::from(threats(board, at)) * w.carrier_threat
@@ -78,7 +90,11 @@ pub fn carrier_sketch(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
     landing_or_score(c, at, |goal| {
         let stand = better_standing(c, mate, at);
         let does_run = goal <= next_turn_reach(mate) && c.available.has(mate.id);
-        if does_run { stand.max(c.w.touchdown * SKETCHED_RUN) } else { stand }
+        if does_run {
+            stand.max(c.w.touchdown * SKETCHED_RUN)
+        } else {
+            stand
+        }
     })
 }
 
@@ -94,28 +110,49 @@ fn landed_runs(c: &Context, mate: &FieldPlayer, at: Square) -> Rc<[f64]> {
     c.board.memo.get_or::<LandedRuns>(place, || {
         let LandedBoard { after, landed } = landed_board(&c.board, (mate, at), Load::Ball);
         let plain = routes_for(&after, &landed, Terms::default());
-        let routes = if c.team_reroll { with_team_reroll(&after, &plain, &landed) } else { plain };
-        routes.iter().filter(|route| to_goal(&c.board, route.to) == 0).map(Route::chance).collect()
+        let routes = if c.team_reroll {
+            with_team_reroll(&after, &plain, &landed)
+        } else {
+            plain
+        };
+        routes
+            .iter()
+            .filter(|route| to_goal(&c.board, route.to) == 0)
+            .map(Route::chance)
+            .collect()
     })
 }
 
 #[must_use]
 pub fn carrier_landing(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
-    let price = |chance: &f64| scoring_value_at(c, at, &ScoringValueArgs::of(mate, *chance, c.w.ball_loss));
+    let price =
+        |chance: &f64| scoring_value_at(c, at, &ScoringValueArgs::of(mate, *chance, c.w.ball_loss));
     landing_or_score(c, at, |goal| {
         let stand = better_standing(c, mate, at);
         let MovesLeft { normal, rushes } = moves_left(&c.board, mate, 0);
         if goal > normal + rushes || !c.available.has(mate.id) {
             return stand;
         }
-        landed_runs(c, mate, at).iter().map(price).fold(stand, f64::max)
+        landed_runs(c, mate, at)
+            .iter()
+            .map(price)
+            .fold(stand, f64::max)
     })
 }
 
 fn best_pickup(c: &Context, mate: &FieldPlayer, ball: Square) -> f64 {
-    let args = PickupTargetArgs { player: mate, square: ball, opponents: c.board.theirs() };
+    let args = PickupTargetArgs {
+        player: mate,
+        square: ball,
+        opponents: c.board.theirs(),
+    };
     let roll = RollTarget::of(RollKind::Pickup, pickup_target(c.board.game, &args));
-    chain(&[roll], &rerolls_for(mate, |skill| skill_reroll_available(c.board.game, mate.id, skill)))
+    chain(
+        &[roll],
+        &rerolls_for(mate, |skill| {
+            skill_reroll_available(c.board.game, mate.id, skill)
+        }),
+    )
 }
 
 fn loose_ball_landing(c: &Context, (mate, at): (&FieldPlayer, Square), ball: Square) -> f64 {
@@ -129,18 +166,23 @@ fn loose_ball_landing(c: &Context, (mate, at): (&FieldPlayer, Square), ball: Squ
         return 0.0;
     }
     let LandedBoard { after, landed } = landed_board(board, (mate, at), Load::Nothing);
-    let there = routes_for(&after, &landed, Terms::default()).get(ball).map_or(0.0, Route::chance);
+    let there = routes_for(&after, &landed, Terms::default())
+        .get(ball)
+        .map_or(0.0, Route::chance);
     (there - here).max(0.0) * c.w.pickup
 }
 
 fn receiver_landing(c: &Context, (mate, at): (&FieldPlayer, Square), carrier: &FieldPlayer) -> f64 {
     let board = &c.board;
     let does_reach_goal = to_goal(board, at) == 0 && to_goal(board, mate.at) != 0;
-    if !does_reach_goal || board.marks_at(at) != 0 || !c.available.allows(carrier.id, Action::Pass) {
+    if !does_reach_goal || board.marks_at(at) != 0 || !c.available.allows(carrier.id, Action::Pass)
+    {
         return 0.0;
     }
     match range_value(carrier.at, at) {
-        Some(PassType::QuickPass | PassType::ShortPass | PassType::LongPass) => c.w.touchdown * RECEIVER_SHARE,
+        Some(PassType::QuickPass | PassType::ShortPass | PassType::LongPass) => {
+            c.w.touchdown * RECEIVER_SHARE
+        }
         Some(PassType::LongBomb) | None => 0.0,
     }
 }
@@ -150,19 +192,40 @@ fn landed_blitz(c: &Context, (mate, at): (&FieldPlayer, Square), carrier: &Field
         return 0.0;
     }
     let LandedBoard { after, landed } = landed_board(&c.board, (mate, at), Load::Nothing);
-    let there = Context { board: Rc::new(after), ..c.clone() };
-    let args = BlockFromArgs { attacker: &landed, target: carrier, from: at, helper: None, is_blitz: true };
+    let there = Context {
+        board: Rc::new(after),
+        ..c.clone()
+    };
+    let args = BlockFromArgs {
+        attacker: &landed,
+        target: carrier,
+        from: at,
+        helper: None,
+        is_blitz: true,
+    };
     let hit = block_from(&there, &args);
-    gamble(c, 1.0 - hit.attacker_down, hit_value(c, &hit, target_value(c, &landed, carrier)))
+    gamble(
+        c,
+        1.0 - hit.attacker_down,
+        hit_value(c, &hit, target_value(c, &landed, carrier)),
+    )
 }
 
 fn landing_support(c: &Context, (mate, at): (&FieldPlayer, Square)) -> f64 {
     match first_ball(&c.board) {
         BallView::Loose { at: ball, .. } => loose_ball_landing(c, (mate, at), *ball),
         BallView::None { .. } => 0.0,
-        BallView::Carried { carrier, .. } if carrier.team == c.board.us => receiver_landing(c, (mate, at), carrier),
-        BallView::Carried { carrier, .. } if !carrier.at.is_beside(at) || carrier.at.is_beside(mate.at) => 0.0,
-        BallView::Carried { carrier, .. } => c.w.mark_carrier.max(landed_blitz(c, (mate, at), carrier)),
+        BallView::Carried { carrier, .. } if carrier.team == c.board.us => {
+            receiver_landing(c, (mate, at), carrier)
+        }
+        BallView::Carried { carrier, .. }
+            if !carrier.at.is_beside(at) || carrier.at.is_beside(mate.at) =>
+        {
+            0.0
+        }
+        BallView::Carried { carrier, .. } => {
+            c.w.mark_carrier.max(landed_blitz(c, (mate, at), carrier))
+        }
     }
 }
 
@@ -176,5 +239,6 @@ impl Family for Supports {
 #[must_use]
 pub fn support_landing(c: &Context, mate: &FieldPlayer, at: Square) -> f64 {
     let place = (c.board.serial_of(mate), key(at));
-    c.shared_memo().get_or::<Supports>(place, || landing_support(c, (mate, at)))
+    c.shared_memo()
+        .get_or::<Supports>(place, || landing_support(c, (mate, at)))
 }

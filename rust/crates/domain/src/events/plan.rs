@@ -86,7 +86,11 @@ record!(TargetRollPreview {
     square: Square = "square", lines: Vec<PreviewLine> = "lines", danger: bool = "danger", anchor: Anchor = "anchor",
 });
 
-record!(PlanOption { pick: FinishPick = "pick", label: String = "label", name: String = "name" });
+record!(PlanOption {
+    pick: FinishPick = "pick",
+    label: String = "label",
+    name: String = "name"
+});
 
 record!(PlanChoice { label: String = "label", picked: FinishPick = "picked", options: Vec<PlanOption> = "options" });
 

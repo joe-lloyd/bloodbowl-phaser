@@ -24,7 +24,12 @@ use crate::{
     routes::{Route, fall_risk},
 };
 
-const PUNT_AIMS: [Square; 4] = [Square::new(1, 0), Square::new(-1, 0), Square::new(0, 1), Square::new(0, -1)];
+const PUNT_AIMS: [Square; 4] = [
+    Square::new(1, 0),
+    Square::new(-1, 0),
+    Square::new(0, 1),
+    Square::new(0, -1),
+];
 const LANDINGS: f64 = 36.0;
 
 type Worths = Box<Cells<Option<f64>>>;
@@ -72,7 +77,9 @@ fn run_chance(c: &Context, held: &Held) -> f64 {
 
 impl Punt<'_, '_> {
     fn progress(&self, at: Square) -> f64 {
-        let Context { board, w, urgency, .. } = self.c;
+        let Context {
+            board, w, urgency, ..
+        } = self.c;
         if board.turns_left == 0 {
             return 0.0;
         }
@@ -85,9 +92,14 @@ impl Punt<'_, '_> {
             return -reply_loss(self.c, at);
         }
         let mut rivals = board.theirs().iter();
-        let is_contested =
-            rivals.any(|rival| distance(rival.at, at) <= next_turn_reach(rival) && rival.has_tackle_zone());
-        if is_contested { -w.ball_loss } else { self.progress(at) - w.pickup }
+        let is_contested = rivals.any(|rival| {
+            distance(rival.at, at) <= next_turn_reach(rival) && rival.has_tackle_zone()
+        });
+        if is_contested {
+            -w.ball_loss
+        } else {
+            self.progress(at) - w.pickup
+        }
     }
 
     fn kept(&self, holder: &FieldPlayer, at: Square) -> f64 {
@@ -95,7 +107,11 @@ impl Punt<'_, '_> {
             return self.progress(at);
         }
         let loss = reply_loss(self.c, at);
-        if loss == 0.0 { 0.0 } else { -loss * strip_chance(self.c, holder, at) }
+        if loss == 0.0 {
+            0.0
+        } else {
+            -loss * strip_chance(self.c, holder, at)
+        }
     }
 
     fn held(&self, held: &Held) -> f64 {
@@ -114,34 +130,75 @@ impl Punt<'_, '_> {
         let Some(route) = routes.get(at) else {
             return f64::NEG_INFINITY;
         };
-        let args = PickupTargetArgs { player: collector, square: at, opponents: c.board.theirs() };
+        let args = PickupTargetArgs {
+            player: collector,
+            square: at,
+            opponents: c.board.theirs(),
+        };
         let mut rolls = route.rolls();
-        rolls.push(RollTarget::of(RollKind::Pickup, pickup_target(c.board.game, &args)));
-        let stages = [Stage { player: collector, rolls: &rolls }];
-        let sequence = Sequence { stages: &stages, team_reroll: c.team_reroll };
-        let reached = sequence_outcome(sequence, |player, skill| skill_reroll_available(c.board.game, player.id, skill));
+        rolls.push(RollTarget::of(
+            RollKind::Pickup,
+            pickup_target(c.board.game, &args),
+        ));
+        let stages = [Stage {
+            player: collector,
+            rolls: &rolls,
+        }];
+        let sequence = Sequence {
+            stages: &stages,
+            team_reroll: c.team_reroll,
+        };
+        let reached = sequence_outcome(sequence, |player, skill| {
+            skill_reroll_available(c.board.game, player.id, skill)
+        });
         let chance = reached.success;
         let used = i32::try_from(route.path().len()).ok();
-        let worth = self.held(&Held { holder: collector, at, used });
+        let worth = self.held(&Held {
+            holder: collector,
+            at,
+            used,
+        });
         chance * worth + (1.0 - chance) * (self.unclaimed(at) - self.turnover)
     }
 
     fn rest(&self, at: Square) -> f64 {
-        let collected = self.collectors.iter().map(|collector| self.collect(collector, at));
+        let collected = self
+            .collectors
+            .iter()
+            .map(|collector| self.collect(collector, at));
         collected.fold(self.unclaimed(at), f64::max)
     }
 
     fn caught(&self, catcher: &FieldPlayer, at: Square) -> (f64, f64) {
         let c = self.c;
         let is_ours = catcher.team == c.board.us;
-        let opponents = if is_ours { c.board.theirs() } else { c.board.ours() };
-        let args = CatchTargetArgs { player: catcher, opponents, origin: CatchOrigin::Handoff };
+        let opponents = if is_ours {
+            c.board.theirs()
+        } else {
+            c.board.ours()
+        };
+        let args = CatchTargetArgs {
+            player: catcher,
+            opponents,
+            origin: CatchOrigin::Handoff,
+        };
         let chance = d6(catch_target(c.board.game, &args) + 1);
         if is_ours {
             let used = c.available.has(catcher.id).then_some(0);
-            return (chance, self.held(&Held { holder: catcher, at, used }));
+            return (
+                chance,
+                self.held(&Held {
+                    holder: catcher,
+                    at,
+                    used,
+                }),
+            );
         }
-        let loss = if c.board.turns_left == 0 { reply_loss(c, at) } else { c.w.ball_loss };
+        let loss = if c.board.turns_left == 0 {
+            reply_loss(c, at)
+        } else {
+            c.w.ball_loss
+        };
         (chance, -self.turnover - loss)
     }
 
@@ -151,7 +208,11 @@ impl Punt<'_, '_> {
         }
         let rest = self.rest(at);
         let own = self.carrier.id;
-        let under = self.c.board.occupant(at).filter(|under| under.id != own && standing(under));
+        let under = self
+            .c
+            .board
+            .occupant(at)
+            .filter(|under| under.id != own && standing(under));
         let worth = under.map_or(rest, |catcher| {
             let (chance, worth) = self.caught(catcher, at);
             chance * worth + (1.0 - chance) * rest
@@ -161,7 +222,10 @@ impl Punt<'_, '_> {
     }
 
     fn out(&mut self, exit: Square) -> f64 {
-        let worth = self.crowd.at(key(exit)).unwrap_or_else(|| self.unclaimed(exit) - self.turnover);
+        let worth = self
+            .crowd
+            .at(key(exit))
+            .unwrap_or_else(|| self.unclaimed(exit) - self.turnover);
         self.crowd.put(key(exit), Some(worth));
         worth
     }
@@ -192,7 +256,10 @@ impl Punt<'_, '_> {
     fn best_kick(&mut self, starts: &[Option<Route>], aim: Square) -> Kick {
         let (c, carrier) = (self.c, self.carrier);
         let kept = self.kept(carrier, carrier.at);
-        let mut best = Kick { route: None, value: f64::NEG_INFINITY };
+        let mut best = Kick {
+            route: None,
+            value: f64::NEG_INFINITY,
+        };
         for start in starts {
             let from = start.as_ref().map_or(carrier.at, |route| route.to);
             let worth = self.punt_from(from, aim);
@@ -203,7 +270,10 @@ impl Punt<'_, '_> {
                 gamble(c, route, worth - kept) - fall_risk(route) * c.w.ball_loss
             });
             if value > best.value {
-                best = Kick { route: start.clone(), value };
+                best = Kick {
+                    route: start.clone(),
+                    value,
+                };
             }
         }
         best
@@ -216,8 +286,14 @@ struct Kick {
 }
 
 fn collectors_for<'b>(c: &'b Context, carrier: &FieldPlayer) -> Vec<&'b FieldPlayer> {
-    let mates = c.board.ours().iter().filter(|mate| mate.id != carrier.id && standing(mate) && can_carry(mate));
-    mates.filter(|mate| c.available.allows(mate.id, Action::Move)).collect()
+    let mates = c
+        .board
+        .ours()
+        .iter()
+        .filter(|mate| mate.id != carrier.id && standing(mate) && can_carry(mate));
+    mates
+        .filter(|mate| c.available.allows(mate.id, Action::Move))
+        .collect()
 }
 
 #[must_use]
@@ -226,12 +302,20 @@ pub fn punt_activations(c: &Context, carrier: &FieldPlayer) -> Vec<Activation> {
         c,
         carrier,
         collectors: collectors_for(c, carrier),
-        turnover: if c.board.turns_left == 0 { 0.0 } else { c.turnover },
+        turnover: if c.board.turns_left == 0 {
+            0.0
+        } else {
+            c.turnover
+        },
         landed: Worths::default(),
         crowd: Worths::default(),
     };
     let routes = c.plain_routes(carrier);
-    let walks = routes.iter().filter(|route| to_goal(&c.board, route.to) > 0).cloned().map(Some);
+    let walks = routes
+        .iter()
+        .filter(|route| to_goal(&c.board, route.to) > 0)
+        .cloned()
+        .map(Some);
     let starts: Vec<Option<Route>> = [None].into_iter().chain(walks).collect();
     let plan = |aim: &Square| {
         let Kick { route, value } = punt.best_kick(&starts, *aim);

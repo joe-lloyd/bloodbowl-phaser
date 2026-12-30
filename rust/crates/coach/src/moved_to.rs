@@ -15,5 +15,7 @@ impl Family for Copies {
 
 #[must_use]
 pub fn moved_to(board: &Board, player: &FieldPlayer, at: Square) -> FieldPlayer {
-    board.memo.get_or::<Copies>((board.serial_of(player), key(at)), || player.moved(at))
+    board
+        .memo
+        .get_or::<Copies>((board.serial_of(player), key(at)), || player.moved(at))
 }

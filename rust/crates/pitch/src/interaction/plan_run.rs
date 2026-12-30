@@ -25,8 +25,7 @@ use super::{
     state::{Click, FinishKind, PlanFinish},
 };
 
-const TOO_FAR: &str =
-    "Out of range — a team-mate can only be thrown to Quick or Short range!";
+const TOO_FAR: &str = "Out of range — a team-mate can only be thrown to Quick or Short range!";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Walk {
@@ -119,7 +118,10 @@ impl Interaction {
     }
 
     pub(super) fn plan_finish_at(self: &Rc<Self>, game: &Match, kind: FinishKind, click: Click) {
-        if self.current_finish().is_some_and(|finish| finish.at == click.square) {
+        if self
+            .current_finish()
+            .is_some_and(|finish| finish.at == click.square)
+        {
             return self.start_plan();
         }
         let is_refused = (kind == FinishKind::Handoff && self.refuses_target(game, click))
@@ -239,10 +241,7 @@ impl Interaction {
     }
 
     async fn take_leg(&self, player: PlayerId, leg: &MoveLeg) -> Result<(), Halted> {
-        let path = self
-            .leg_path(player, leg)
-            .await
-            .ok_or(Halted::Declined)?;
+        let path = self.leg_path(player, leg).await.ok_or(Halted::Declined)?;
         let landing = path.first().filter(|_| leg.stride == Stride::Jump);
         let command = match landing {
             Some(step) => Command::Jump(Jump {
@@ -324,11 +323,7 @@ impl Interaction {
         }
     }
 
-    fn finish_walk(
-        &self,
-        (player, finish): (PlayerId, Option<PlanFinish>),
-        walked: Walk,
-    ) -> bool {
+    fn finish_walk(&self, (player, finish): (PlayerId, Option<PlanFinish>), walked: Walk) -> bool {
         match walked {
             Walk::Cancelled => {
                 self.refresh_player_visualization(player);
