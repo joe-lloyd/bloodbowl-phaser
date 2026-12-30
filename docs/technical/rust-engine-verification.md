@@ -1,7 +1,7 @@
 # Rust match engine verification
 
 The [mutation results](rust-domain-mutations.tsv.gz) cover the Rust domain at
-`7faaffe7e`. They include every candidate, its source location, the enclosing
+`2961bb744`. They include every candidate, its source location, the enclosing
 function or data item and the observation that determined its result.
 
 ## Mutation testing
@@ -51,7 +51,9 @@ Tests added during the run cover the exact limits on movements, throws,
 setup, roll previews and arena passes, plus fixture metadata, activation
 state and presentation order. Of 498 initially surviving variants reached
 by the expanded test binaries, 312 failed. One also failed the second replay.
-The final count credits each variant once.
+The final count credits each variant once. After the pass geometry helper
+began accepting the pitch area directly, all 41 of its file’s candidates
+were rerun. The same 34 failed tests, six survived and one failed to build.
 
 All 17 interrupted runs were repeated individually with an unchanged control.
 Five iterator mutations failed the targeted neighbour test. Nine variants
