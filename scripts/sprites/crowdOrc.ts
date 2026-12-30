@@ -6,11 +6,11 @@ import manifest from "../../src/game/presentation/spriteManifest.json";
 import { encodePng, readLayerFiles } from "./spriteFiles";
 
 const MODEL = "orc_lineman";
-const OUTPUT = "public/sprites/crowd";
 
 const art = parseLayeredModels(manifest).get(MODEL);
 const layer = readLayerFiles(`public/sprites/bloodbowl/${MODEL}/layered/m/base`);
 if (!art || !layer.palette) throw new Error(`${MODEL} has no smooth art`);
+const OUTPUT = "public/sprites/crowd";
 const JERKIN = { primary: 0x6b4a2e, secondary: 0xb09a5e };
 
 const names = CROWD_ORC_FACINGS.flatMap((facing) =>
