@@ -78,14 +78,10 @@ pub(crate) fn add_crowd_injury(m: &mut Match, op: CrowdInjury) -> Flow {
     })
 }
 
-const fn already_begun(_: &mut Match) -> Flow {
-    Ok(())
-}
-
 pub(crate) fn fall_while_walking(m: &mut Match, op: CrowdInjury, turnover: Option<&str>) -> Flow {
     let begun = if starts_at_once(m) { Some(open(m, &op)?) } else { None };
     if begun.is_some() {
-        m.add_next(already_begun)?;
+        m.add_next(|_| Ok(()))?;
     }
     if let Some(reason) = turnover {
         m.trigger_turnover(reason)?;

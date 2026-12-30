@@ -74,9 +74,8 @@ impl Card {
         };
         brush.begin(gl, frame, size);
         for call in &frame.calls {
-            if pages.bind(gl, call.page) {
-                Brush::draw(gl, call, size.1);
-            }
+            pages.bind(gl, call.page);
+            Brush::draw(gl, call, size.1);
         }
     }
 }

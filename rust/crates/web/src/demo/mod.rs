@@ -13,7 +13,7 @@ use screen::{CanvasFonts, Fit, Frames, Picture, Pointers, Screen};
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::HtmlCanvasElement;
 
-use art::{checkers, frame_name, players};
+use art::{Art, checkers, frame_name, players};
 use board::{COLUMNS, ROWS, WHITE, diamond, pitch, shapes, square, style, tag_style};
 use hands::{Hands, open_on};
 use motion::{Player, start, start_walking};
@@ -168,19 +168,24 @@ fn count_on_screen(stage: &Stage, counts: &Rc<Counts>) {
     });
 }
 
-fn build(stage: &Stage, screen: &Screen) -> Result<Vec<Rc<Player>>, JsValue> {
+async fn stream(stage: Stage, screen: Rc<Screen>, art: Art) {
+    let Art { page, pixels, info } = art;
+    screen.stream_pixels(page, pixels.clone()).await;
+    stage.add_texture("checkers", info);
+    tile(&stage);
+    silhouette(&stage);
+    loop {
+        screen.restored().await;
+        screen.stream_pixels(page, pixels.clone()).await;
+        stage.redraw();
+    }
+}
+
+fn build(stage: &Stage, screen: &Rc<Screen>) -> Result<Vec<Rc<Player>>, JsValue> {
     let art = players(stage);
     screen.show_picture(art.page, Picture::Pixels(art.pixels))?;
     stage.add_texture("players", art.info);
-    let late = checkers(stage);
-    let arrived = screen.stream_pixels(late.page, late.pixels);
-    let waiting = stage.clone();
-    stage.spawn(async move {
-        arrived.await;
-        waiting.add_texture("checkers", late.info);
-        tile(&waiting);
-        silhouette(&waiting);
-    });
+    stage.spawn(stream(stage.clone(), Rc::clone(screen), checkers(stage)));
     let grass = pitch(stage);
     stage.set_visible(grass, Visibility::Shown);
     shapes(stage);
@@ -192,7 +197,7 @@ fn build(stage: &Stage, screen: &Screen) -> Result<Vec<Rc<Player>>, JsValue> {
 
 struct Show {
     stage: Stage,
-    screen: Screen,
+    screen: Rc<Screen>,
     fit: Fit,
     team: Vec<Rc<Player>>,
     counts: Rc<Counts>,
@@ -231,7 +236,7 @@ fn set_up(canvas: &HtmlCanvasElement) -> Result<Show, JsValue> {
     let fit = Fit::new(canvas, &container)?;
     let size = fit.refit()?.unwrap_or(Size::new(1.0, 1.0));
     let stage = Stage::new(Rc::new(CanvasFonts::new()?), size);
-    let screen = Screen::new(canvas, &stage)?;
+    let screen = Rc::new(Screen::new(canvas, &stage)?);
     let team = build(&stage, &screen)?;
     let counts = Rc::new(Counts::default());
     count_on_screen(&stage, &counts);

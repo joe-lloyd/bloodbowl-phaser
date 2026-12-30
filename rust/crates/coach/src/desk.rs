@@ -3,13 +3,17 @@ use core::cell::{Cell, RefCell};
 
 use domain::{square::Square, variants::Format};
 
-use crate::cells::{Cells, Key, Rows, key};
+use crate::{
+    board_memo::Drawer,
+    cells::{Cells, Key, Rows, key},
+};
 
 #[derive(Clone)]
 pub struct Ground {
     pub format: Format,
     pub open: Rows,
     pub fenced: Rows,
+    pub memo: Drawer,
 }
 
 fn fenced_cells(format: &Format) -> Rows {
@@ -29,7 +33,7 @@ impl Ground {
         for square in format.layout.squares().filter(|&square| format.layout.is_playable(square)) {
             open.insert(key(square));
         }
-        Self { format: *format, open, fenced: fenced_cells(format) }
+        Self { format: *format, open, fenced: fenced_cells(format), memo: Drawer::default() }
     }
 
     #[must_use]
