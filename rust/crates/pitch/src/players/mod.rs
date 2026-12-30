@@ -2,6 +2,8 @@ mod actions;
 mod board_events;
 mod boxes;
 mod cast;
+mod crowd_punch;
+pub(crate) use crowd_punch::CrowdPunch;
 mod effects;
 mod follow_up;
 mod hit_area;

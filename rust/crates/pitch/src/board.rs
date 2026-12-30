@@ -14,7 +14,7 @@ use crate::{
     interaction::Interaction,
     match_camera::{MatchCamera, Scene},
     phases::Phases,
-    players::Players,
+    players::{CrowdPunch, Players},
     show::Show,
     walls::Walls,
 };
@@ -43,10 +43,9 @@ pub struct Board {
 impl Board {
     #[must_use]
     pub fn build(show: &Show) -> Self {
-        let art = Art::new(show);
         let scenery = Scenery::new(show);
         let pitch = Pitch::new(show);
-        let players = Players::new(show, &art, &pitch);
+        let players = Players::new(show, &Art::new(show), &pitch);
         Dugouts::install(show, &scenery, &players);
         let ball = Ball::new(show, &pitch, &players);
         let grounds = scenery.grounds();
@@ -65,6 +64,7 @@ impl Board {
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
+        CrowdPunch::install(&players, &camera);
         Callouts::install(show, &players, &camera);
         Phases::install(show);
         MatchCamera::follow(

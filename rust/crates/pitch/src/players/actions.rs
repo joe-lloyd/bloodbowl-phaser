@@ -7,6 +7,7 @@ use domain::{
         PlayerPushedIntoCrowd, PlayerStepStarted, PlayerThrowGesture, PushedBy,
     },
     ids::PlayerId,
+    square::Square,
     state::{
         player::Player,
         words::{Phase, TeamMateMode},
@@ -138,6 +139,10 @@ impl Actions {
 
     fn change_status(self: &Rc<Self>, player: &Player) {
         let (id, is_placed) = (player.id, player.at.is_some());
+        if self.players.in_crowd.borrow_mut().remove(&id).is_some() {
+            self.settle(id);
+            return;
+        }
         match self.show.seen().phase {
             Phase::Play if is_placed => self.settle_later(id),
             Phase::Play => self.settle(id),
@@ -238,11 +243,7 @@ impl Actions {
         Some(DodgeMotion::past(marker, dodge.failed.then_some(height)))
     }
 
-    fn shove(
-        self: &Rc<Self>,
-        (moved, pushed): (&PlayerMoved, &PushedBy),
-        played: Option<Moment>,
-    ) -> Task {
+    fn shove(self: &Rc<Self>, (from, pushed): (Square, &PushedBy), played: Option<Moment>) -> Task {
         let blocker = self.sprite(pushed.by).filter(|_| pushed.blocked);
         let Some(blocker) = blocker else {
             let (landed, show) = (self.dice_landed(), self.show.clone());
@@ -252,7 +253,7 @@ impl Actions {
                 show.stage().wait(CHAIN_PUSH_DELAY_MS).await;
             });
         };
-        let target = self.players.pitch.get_pixel_position(moved.from);
+        let target = self.players.pitch.get_pixel_position(from);
         let (dice, barging) = (self.show.playback().dice(), Rc::clone(&blocker));
         blocker.move_next(async move {
             dice.landed().await;
@@ -325,7 +326,7 @@ impl Actions {
         let pushed = moved.pushed.as_ref().filter(|_| is_shoved);
         let shoved = pushed.map(|pushed| {
             sprite.await_shove();
-            self.shove((moved, pushed), played.clone())
+            self.shove((moved.from, pushed), played.clone())
         });
         let start = if has_barged {
             Start::Barged
@@ -474,11 +475,52 @@ impl Actions {
         }
     }
 
-    fn push_into_crowd(&self, push: &PlayerPushedIntoCrowd) {
+    fn push_into_crowd(self: &Rc<Self>, push: &PlayerPushedIntoCrowd) {
         let Some(sprite) = self.sprite(push.player) else {
             return;
         };
+        self.players
+            .in_crowd
+            .borrow_mut()
+            .insert(push.player, push.clone());
         let played = self.follow_up.plays_after(push.awaits_follow_up);
+        if self.show.device().has_reduced_motion || !sprite.can_stagger() {
+            self.fade_out(sprite, played);
+            return;
+        }
+        self.stagger_off(&sprite, (push, played));
+    }
+
+    fn stagger_off(
+        self: &Rc<Self>,
+        sprite: &Sprite,
+        (push, played): (&PlayerPushedIntoCrowd, Option<Moment>),
+    ) {
+        sprite.await_shove();
+        let shoved = push
+            .pushed
+            .as_ref()
+            .map(|by| self.shove((push.exit_square, by), played.clone()));
+        let blocked = push.pushed.as_ref().is_some_and(|push| push.blocked);
+        let to = self.players.pitch.get_pixel_position(push.into);
+        let (dice, show) = (self.dice_landed(), self.show.clone());
+        let (victim, queued) = (Rc::clone(sprite), sprite.queue_move());
+        sprite.move_next(async move {
+            dice.await;
+            once_played(played).await;
+            if let Some(shoved) = shoved {
+                shoved.await;
+            }
+            if blocked {
+                show.tell(&Event::PitchCue(PitchCue::Contact));
+            }
+            let result = victim.stagger_into_crowd(to).await;
+            drop(queued);
+            result
+        });
+    }
+
+    fn fade_out(&self, sprite: Sprite, played: Option<Moment>) {
         let players = Rc::clone(&self.players);
         self.show.stage().spawn_for(sprite.node(), async move {
             once_played(played).await;

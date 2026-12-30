@@ -197,7 +197,7 @@ impl CrewRoom {
         })
     }
 
-    async fn load(show: Show, key: String, path: String) -> Result<(), Missing> {
+    pub(crate) async fn load(show: Show, key: String, path: String) -> Result<(), Missing> {
         let files = show.files();
         let atlas = files.json(&format!("{path}.json"));
         let picture = files.picture(&format!("{path}.png"), Filter::Linear);

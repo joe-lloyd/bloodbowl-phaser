@@ -326,10 +326,14 @@ fn push_towards(m: &mut Match, args: ExecutePushArgs) -> Flow {
         from,
         to: None,
         pit: None,
+        crowd: None,
     };
     let link = match push_landing_at(&m.format, from, direction) {
         PushLanding::Wall => return push_into_wall(m, &chain, (link, direction)),
-        PushLanding::Crowd => link,
+        PushLanding::Crowd => PushLink {
+            crowd: Some(direction),
+            ..link
+        },
         PushLanding::Pit => PushLink {
             pit: Some(direction),
             ..link

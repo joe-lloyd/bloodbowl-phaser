@@ -7,6 +7,7 @@ use alloc::{
 use core::cell::{Cell, RefCell};
 
 use domain::{
+    events::PlayerPushedIntoCrowd,
     ids::{PlayerId, TeamId},
     rules::player_location::{PlayerBox, player_box_of},
     square::Square,
@@ -33,6 +34,7 @@ pub struct Players {
     pub(super) show: Show,
     pub(super) pitch: Rc<Pitch>,
     pub(super) cast: Rc<Cast>,
+    pub(crate) in_crowd: RefCell<BTreeMap<PlayerId, PlayerPushedIntoCrowd>>,
     sprites: RefCell<BTreeMap<PlayerId, Rc<PlayerSprite>>>,
     boxes: RefCell<Option<Weak<dyn Boxes>>>,
     raised: Cell<Option<PlayerId>>,
@@ -62,6 +64,7 @@ impl Players {
             show: show.clone(),
             pitch: Rc::clone(pitch),
             cast: Cast::new(show, art),
+            in_crowd: RefCell::default(),
             sprites: RefCell::default(),
             boxes: RefCell::default(),
             raised: Cell::default(),
@@ -130,8 +133,17 @@ impl Players {
         self.sprites.borrow_mut().insert(player.id, sprite);
     }
 
+    pub(crate) fn is_in_crowd(&self, id: PlayerId) -> bool {
+        self.in_crowd.borrow().contains_key(&id)
+    }
+
     pub fn place_players_on_pitch(&self) {
-        for player in self.show.seen().everyone() {
+        for player in self
+            .show
+            .seen()
+            .everyone()
+            .filter(|player| !self.is_in_crowd(player.id))
+        {
             if let Some(square) = player.at {
                 self.place_player_sprite(player, square);
             } else if let Some(sprite) = self.sprite(player.id) {
@@ -148,6 +160,9 @@ impl Players {
     pub fn sync_player_statuses(&self) {
         let game = self.show.seen();
         for (id, sprite) in &*self.sprites.borrow() {
+            if self.is_in_crowd(*id) {
+                continue;
+            }
             if game.find(*id).is_some_and(|player| player.at.is_some()) {
                 sprite.update_status();
             } else {
@@ -157,6 +172,7 @@ impl Players {
     }
 
     pub fn reconcile_board(&self) {
+        self.in_crowd.borrow_mut().clear();
         self.place_players_on_pitch();
         let game = self.show.seen();
         for (id, sprite) in &*self.sprites.borrow() {

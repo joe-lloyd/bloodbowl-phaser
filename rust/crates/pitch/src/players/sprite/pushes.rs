@@ -146,7 +146,25 @@ impl PlayerSprite {
     }
 
     pub async fn animate_stagger(self: Rc<Self>, to: Point) -> Moved {
-        let (from, fall) = (self.position(), self.fall_from_shove());
+        let fall = self.fall_from_shove();
+        self.stagger(to, fall).await?;
+        self.land_shove();
+        Ok(())
+    }
+
+    pub async fn stagger_into_crowd(self: Rc<Self>, to: Point) -> Moved {
+        let fall = if self.act.clip.get() == Clip::Fall {
+            Fall::Lying
+        } else {
+            Fall::Reeling
+        };
+        self.stagger(to, fall).await?;
+        self.act.held.set(None);
+        Ok(())
+    }
+
+    async fn stagger(self: &Rc<Self>, to: Point, fall: Fall) -> Moved {
+        let from = self.position();
         if fall != Fall::Lying {
             self.face(to, from);
             self.play(Clip::Idle, Start::Fresh);
@@ -162,7 +180,7 @@ impl PlayerSprite {
             Fall::Felled => KNOCK_MS,
             Fall::Lying | Fall::Reeling => STAGGER_MS,
         };
-        let this = Rc::clone(&self);
+        let this = Rc::clone(self);
         let reel = Tween::count(0.0, duration).duration(duration);
         let reel = reel.on_update(move |elapsed| this.show_stagger(&stagger, elapsed));
         self.stage().tween(reel).await?;
@@ -170,7 +188,6 @@ impl PlayerSprite {
         if fall == Fall::Felled {
             self.play(Clip::Fall, Start::Kept);
         }
-        self.land_shove();
         Ok(())
     }
 

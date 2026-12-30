@@ -1,10 +1,16 @@
 use alloc::{boxed::Box, format, string::String, vec::Vec};
 
-use domain::{events::Event, state::words::Status};
+use domain::{
+    events::{CrowdAttacks, Event, PlayerPushedIntoCrowd},
+    square::Square,
+    state::words::{Phase, Status},
+};
 
 use super::Dugouts;
 use crate::{
+    camera::CameraController,
     ground::Scenery,
+    players::CrowdPunch,
     rig::{Art2d, Rig, player},
     stage::Node,
 };
@@ -57,4 +63,49 @@ fn a_reserve_walks_off_through_the_sideline() {
     assert_eq!(walked[0], "99.0 222.7 true");
     assert_eq!(walked[39], "396.0 123.7 true");
     assert!(walked.iter().all(|line| line.ends_with("true")));
+}
+
+fn kickoff_at_the_edge() -> Rig {
+    let rig = Rig::new(&[(0, (5, 0)), (1, (12, 3))], Art2d::Whole);
+    let scenery = Scenery::new(&rig.show);
+    let camera = CameraController::new(&rig.show, scenery.grounds());
+    Dugouts::install(&rig.show, &scenery, &rig.players);
+    CrowdPunch::install(&rig.players, &camera);
+    rig.change(|game| {
+        game.phase = Phase::Kickoff;
+        game.players[0].at = None;
+    });
+    rig
+}
+
+#[test]
+fn the_crowd_strikes_before_a_kickoff_victim_is_taken_to_the_dugout() {
+    let rig = kickoff_at_the_edge();
+    let victim = rig.players.sprite(player(0)).unwrap();
+    let push = PlayerPushedIntoCrowd {
+        player: player(0),
+        exit_square: Square::new(5, 0),
+        into: Square::new(5, -1),
+        pushed: None,
+        awaits_follow_up: None,
+    };
+    rig.show.tell(&Event::PlayerPushedIntoCrowd(push));
+    rig.players.refresh_dugouts();
+    rig.show.tell(&Event::CrowdAttacks(CrowdAttacks {
+        player: player(0),
+        presentation_id: "crowd".into(),
+    }));
+    for _ in 0..40 {
+        rig.show.step(100.0);
+    }
+    let told = rig.told();
+    assert!(told.iter().any(|event| event == "shown crowd"), "{told:?}");
+    assert!(victim.is_visible());
+    let mut gone = rig.show.live().players[0].clone();
+    gone.status = Status::Reserve;
+    rig.show.tell(&Event::PlayerStatusChanged(Box::new(gone)));
+    for _ in 0..60 {
+        rig.show.step(100.0);
+    }
+    assert!(!victim.is_visible());
 }

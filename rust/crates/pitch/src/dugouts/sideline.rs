@@ -30,6 +30,7 @@ impl Dugouts {
                 Surroundings {
                     show: show.clone(),
                     cast: Rc::clone(players.cast()),
+                    players: Rc::downgrade(players),
                     crew_room: Rc::clone(scenery.crew_room()),
                     bench: bench.clone(),
                 },

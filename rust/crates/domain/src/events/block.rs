@@ -1,5 +1,6 @@
 use alloc::{string::String, vec::Vec};
 
+use super::match_events::PushedBy;
 use crate::{
     ids::{PlayerId, TeamId},
     square::Square,
@@ -63,7 +64,13 @@ record!(KoRecoveryRolled {
     recovered: bool = "recovered"
 });
 
+record!(CrowdAttacks {
+    player: PlayerId = "playerId",
+    presentation_id: String = "presentationId",
+});
+
 record!(PlayerPushedIntoCrowd {
+    into: Square = "into", pushed: Option<PushedBy> = "pushed" as maybe,
     player: PlayerId = "playerId", exit_square: Square = "exitSquare",
     awaits_follow_up: Option<bool> = "awaitsFollowUp" as maybe,
 });

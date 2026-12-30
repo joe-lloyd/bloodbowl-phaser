@@ -215,7 +215,7 @@ fn eye_gouge(m: &mut Match, attacker: PlayerId, target: PlayerId) -> Flow {
 fn land_link(m: &mut Match, landing: &mut Landing, (link, pushed): (PushLink, Pushed)) -> Flow {
     let PushLink { player, from, .. } = link;
     let Some(to) = link.to else {
-        return leave_the_pitch(m, landing, link);
+        return leave_the_pitch(m, landing, (link, pushed));
     };
     let falls = pushed == Pushed::Down;
     let by = landing.chain.pushed_by;
@@ -344,7 +344,11 @@ fn settle(m: &mut Match, held: HeldPush) -> Flow {
     target.map_or(Ok(()), |target| settle_pushed_target(m, &landing, target))
 }
 
-fn leave_the_pitch(m: &mut Match, landing: &mut Landing, link: PushLink) -> Flow {
+fn leave_the_pitch(
+    m: &mut Match,
+    landing: &mut Landing,
+    (link, pushed): (PushLink, Pushed),
+) -> Flow {
     let PushLink {
         player, from, pit, ..
     } = link;
@@ -376,6 +380,11 @@ fn leave_the_pitch(m: &mut Match, landing: &mut Landing, link: PushLink) -> Flow
     m.emit(Event::PlayerPushedIntoCrowd(PlayerPushedIntoCrowd {
         player,
         exit_square: from,
+        into: link.crowd.unwrap_or(from),
+        pushed: Some(PushedBy {
+            by: landing.chain.pushed_by,
+            blocked: pushed != Pushed::Along,
+        }),
         awaits_follow_up,
     }))?;
     landing.later(

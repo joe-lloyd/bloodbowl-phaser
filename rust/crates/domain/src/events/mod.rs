@@ -22,11 +22,12 @@ pub use ball::{
 };
 pub use block::{
     ArmorRolled, BlockAnalysis, BlockDialog, BlockResultChosen, BlockResultSelected, BlockRollData,
-    BrawlerRerollBlockDie, CasualtyCause, FollowUpPrompt, FollowUpResponse, InjuryResult,
-    InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted, PlayerClimbedOutOfPit,
-    PlayerFellIntoPit, PlayerKilled, PlayerKnockedDown, PlayerPushedIntoCrowd,
-    PlayerPushedIntoWall, ProRerollBlockDie, PushTier, ResumeBallAndChain, ResumeBlitzMove,
-    RollBlockDice, SelectPushDirection, ShownBlockAnalysis, TeamRerollBlock, VeteranRerollBlock,
+    BrawlerRerollBlockDie, CasualtyCause, CrowdAttacks, FollowUpPrompt, FollowUpResponse,
+    InjuryResult, InjuryRolled, KeepBlockDice, KoRecoveryRolled, PlayerCasualtyInflicted,
+    PlayerClimbedOutOfPit, PlayerFellIntoPit, PlayerKilled, PlayerKnockedDown,
+    PlayerPushedIntoCrowd, PlayerPushedIntoWall, ProRerollBlockDie, PushTier, ResumeBallAndChain,
+    ResumeBlitzMove, RollBlockDice, SelectPushDirection, ShownBlockAnalysis, TeamRerollBlock,
+    VeteranRerollBlock,
 };
 pub use kickoff::{
     BallFlight, DriveEffectExpired, DriveEffectGranted, KickoffAirbornePositionChanged,
@@ -186,6 +187,7 @@ events! {
         DriveEffectExpired(DriveEffectExpired) = "driveEffectExpired",
         KoRecoveryRolled(KoRecoveryRolled) = "koRecoveryRolled",
         TouchbackAwarded(TouchbackAwarded) = "touchbackAwarded",
+        CrowdAttacks(CrowdAttacks) = "crowdAttacks",
         PlayerPushedIntoCrowd(PlayerPushedIntoCrowd) = "playerPushedIntoCrowd",
         PlayerPushedIntoWall(PlayerPushedIntoWall) = "playerPushedIntoWall",
         PlayerFellIntoPit(PlayerFellIntoPit) = "playerFellIntoPit",

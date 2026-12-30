@@ -1,7 +1,9 @@
 use alloc::{boxed::Box, format, string::String};
 
 use crate::{
-    events::{CasualtyCause, Event, InjuryResult, InjuryRolled, PlayerCasualtyInflicted},
+    events::{
+        CasualtyCause, CrowdAttacks, Event, InjuryResult, InjuryRolled, PlayerCasualtyInflicted,
+    },
     game::{Flow, Match},
     ids::PlayerId,
     inducements::apothecary::{ApothecaryOffer, offer_apothecary},
@@ -22,6 +24,7 @@ use crate::{
 };
 
 const INTO_CROWD_MS: u32 = 800;
+const CROWD_ATTACK_MS: u32 = 6_000;
 const AFTER_CROWD_MS: u32 = 600;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,7 +116,6 @@ fn injury_roll_type(m: &Match, player: PlayerId) -> Flow<String> {
 
 fn roll_injury(m: &mut Match, player: PlayerId) -> Flow<i32> {
     let roll_type = injury_roll_type(m, player)?;
-    m.wait(INTO_CROWD_MS);
     m.roll_2d6(&roll_type, None)
 }
 
@@ -130,6 +132,16 @@ fn open(m: &mut Match, op: &CrowdInjury) -> Flow<Ball> {
         format!("{name} is pushed into the crowd!")
     };
     m.emit(Event::Notification(text))?;
+    if op.fall.trapdoor.is_some() {
+        m.wait(INTO_CROWD_MS);
+    } else {
+        let presentation_id = m.next_presentation("crowd-attack");
+        m.emit(Event::CrowdAttacks(CrowdAttacks {
+            player: op.player,
+            presentation_id,
+        }))?;
+        m.await_presentation(CROWD_ATTACK_MS);
+    }
     Ok(ball)
 }
 

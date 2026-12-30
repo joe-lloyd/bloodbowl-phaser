@@ -132,7 +132,7 @@ pub fn ball_and_chain(m: &mut Match, op: BallAndChain) -> Flow {
     let next = deviates_to(m, op, from)?;
     match landing_at(&m.format, next) {
         PushLanding::Wall | PushLanding::Pit => stop_at_obstacle(m, square),
-        PushLanding::Crowd => lurch_off_the_pitch(m, square, from),
+        PushLanding::Crowd => lurch_off_the_pitch(m, square, (from, next)),
         PushLanding::Pitch => swing_into(m, square, next),
     }
 }
@@ -146,7 +146,11 @@ fn stop_at_obstacle(m: &mut Match, square: ChainSquare) -> Flow {
     m.add(move |m| finish_ball_and_chain_square(m, square))
 }
 
-fn lurch_off_the_pitch(m: &mut Match, square: ChainSquare, exit_square: Square) -> Flow {
+fn lurch_off_the_pitch(
+    m: &mut Match,
+    square: ChainSquare,
+    (exit_square, into): (Square, Square),
+) -> Flow {
     let player = square.fanatic;
     let text = format!("{} lurches off the pitch!", m.player(player)?.name());
     m.emit(Event::Notification(text))?;
@@ -154,6 +158,8 @@ fn lurch_off_the_pitch(m: &mut Match, square: ChainSquare, exit_square: Square) 
     m.emit(Event::PlayerPushedIntoCrowd(PlayerPushedIntoCrowd {
         player,
         exit_square,
+        into,
+        pushed: None,
         awaits_follow_up: None,
     }))?;
     let fall = CrowdFall {

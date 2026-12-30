@@ -14,6 +14,7 @@ pub struct PushLink {
     pub from: Square,
     pub to: Option<Square>,
     pub pit: Option<Square>,
+    pub crowd: Option<Square>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

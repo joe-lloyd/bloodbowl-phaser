@@ -1,7 +1,7 @@
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
-    rc::Rc,
+    rc::{Rc, Weak},
     vec::Vec,
 };
 use core::cell::RefCell;
@@ -21,8 +21,8 @@ use crate::{
     iso::grid_point_to_pixel,
     playback::Drawing,
     players::{
-        Cast, DugoutPose, Leaving, NO_HIT_AREA, PLAYER_HIT_AREA, PlayerSprite, SQUARE_HIT_AREA,
-        Stance, Start,
+        Cast, DugoutPose, Leaving, NO_HIT_AREA, PLAYER_HIT_AREA, PlayerSprite, Players,
+        SQUARE_HIT_AREA, Stance, Start,
     },
     show::Show,
     stage::{Ease, Point, Prop, Size, Stroke, Tween},
@@ -41,6 +41,7 @@ const BOXES: [(PlayerBox, BenchBox); 4] = [
 pub(super) struct Surroundings {
     pub(super) show: Show,
     pub(super) cast: Rc<Cast>,
+    pub(super) players: Weak<Players>,
     pub(super) crew_room: Rc<CrewRoom>,
     pub(super) bench: Bench,
 }
@@ -131,7 +132,12 @@ impl Dugout {
             let seats: Vec<Point> = self.around.bench.seats(bench_box).collect();
             let last = seats.last().copied();
             let mut seats = seats.into_iter().chain(last.into_iter().cycle());
-            let squad = game.squad(self.team);
+            let players = self.around.players.upgrade();
+            let squad = game.squad(self.team).filter(|player| {
+                players
+                    .as_ref()
+                    .is_none_or(|players| !players.is_in_crowd(player.id))
+            });
             for player in squad.filter(|player| player_box_of(player) == place) {
                 if let Some(seat) = seats.next() {
                     let at = grid_point_to_pixel(seat.x, seat.y);
