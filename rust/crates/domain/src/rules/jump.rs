@@ -102,8 +102,7 @@ pub fn legal_jump_targets(format: &Format, args: LegalJumpTargetsArgs) -> Vec<Ju
 
 #[must_use]
 pub fn jump_rushes(used: i32, ma: i32) -> i32 {
-    used
-        .saturating_add(JUMP_COST)
+    used.saturating_add(JUMP_COST)
         .saturating_sub(ma)
         .clamp(0, JUMP_COST)
 }

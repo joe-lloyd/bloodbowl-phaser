@@ -39,6 +39,9 @@ interface RustGamePageProps {
   saveSlot?: MatchSaveRepository | undefined;
 }
 
+const isRoute = (state: unknown): state is RouteState =>
+  typeof state === "object" && state !== null;
+
 function savedLocalMatch(): MatchSave | undefined {
   const save = readMatchSave();
   return save && !save.computer ? save : undefined;
@@ -80,8 +83,8 @@ export function RustGamePage(props: RustGamePageProps) {
   const navigate = useNavigate();
   const [eventBus] = useState(() => new HostEventBus());
   const [start] = useState(() => {
-    const route: RouteState | null = location.state;
-    return startOf(props, route ?? {});
+    const route: unknown = location.state;
+    return startOf(props, isRoute(route) ? route : {});
   });
   const match = useRef<RustMatch | null>(null);
 
@@ -89,7 +92,7 @@ export function RustGamePage(props: RustGamePageProps) {
   useSound(eventBus);
   useRustMatch(start, eventBus, match);
   useEffect(() => {
-    if (!start) navigate("/");
+    if (!start) void navigate("/");
   }, [start, navigate]);
 
   if (!start) return null;

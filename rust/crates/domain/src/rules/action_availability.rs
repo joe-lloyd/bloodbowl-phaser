@@ -115,7 +115,7 @@ pub struct ActionAvailabilityInput<'a> {
     pub ball_position: Option<Square>,
     pub opponents: &'a [&'a Player],
     pub teammates: &'a [&'a Player],
-    pub reachable: &'a [Square],
+    pub reachable: &'a SquareSet,
     pub turn: TurnFlags<'a>,
     pub has_moved_in_action: bool,
 }
@@ -154,20 +154,18 @@ fn is_held_in_place(player: &Player) -> bool {
     player.has_condition(ConditionKind::Rooted) || player.has_condition(ConditionKind::Chomped)
 }
 
-fn does_end_next_to(target: &Player, end_squares: &[Square]) -> bool {
-    target
-        .at
-        .is_some_and(|at| end_squares.iter().any(|square| square.is_beside(at)))
+fn is_among(target: &Player, near: &SquareSet) -> bool {
+    target.at.is_some_and(|at| near.has(at))
 }
 
 #[must_use]
-pub fn can_blitz_to(target: &Player, end_squares: &[Square]) -> bool {
-    target.is(Status::Active) && does_end_next_to(target, end_squares)
+pub fn can_blitz_to(target: &Player, near: &SquareSet) -> bool {
+    target.is(Status::Active) && is_among(target, near)
 }
 
 #[must_use]
-pub fn can_foul_from(target: &Player, end_squares: &[Square]) -> bool {
-    is_down(target) && does_end_next_to(target, end_squares)
+pub fn can_foul_from(target: &Player, near: &SquareSet) -> bool {
+    is_down(target) && is_among(target, near)
 }
 
 struct ActingBoard<'a> {
@@ -180,7 +178,8 @@ struct ActingBoard<'a> {
 
 impl<'a> ActingBoard<'a> {
     fn new(format: &'a Format, input: &'a ActionAvailabilityInput<'a>, here: Square) -> Self {
-        let ends: SquareSet = input.reachable.iter().copied().chain([here]).collect();
+        let mut ends = *input.reachable;
+        ends.insert(here);
         Self {
             format,
             input,
@@ -188,7 +187,7 @@ impl<'a> ActingBoard<'a> {
             near: ends.beside(),
             is_ball_reachable: input
                 .ball_position
-                .is_some_and(|ball| input.reachable.contains(&ball)),
+                .is_some_and(|ball| input.reachable.has(ball)),
         }
     }
 
@@ -396,7 +395,6 @@ impl<'a> ActingBoard<'a> {
         let ActionAvailabilityInput {
             player: attacker,
             opponents,
-            reachable,
             ..
         } = *self.input;
         if !self.is_fresh() {
@@ -411,7 +409,7 @@ impl<'a> ActingBoard<'a> {
             has_reachable_block_replacement_target(HasReachableBlockReplacementTargetArgs {
                 attacker,
                 opponents: &targets,
-                reachable,
+                near: &self.near,
                 replacement,
             })
         };
@@ -496,7 +494,7 @@ pub fn acts_from_here(format: &Format, action: Action, args: ActsFromHereArgs) -
         ball_position,
         opponents,
         teammates,
-        reachable: &[],
+        reachable: &SquareSet::default(),
         turn: TurnFlags::unspent(&spend),
         has_moved_in_action: false,
     };

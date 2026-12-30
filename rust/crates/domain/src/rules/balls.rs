@@ -1,5 +1,6 @@
 use crate::{
     game::{Flow, Match, fault},
+    rules::square_set::SquareSet,
     square::Square,
     state::{
         player::Player,
@@ -42,7 +43,7 @@ pub fn ground_balls(m: &Match) -> impl Iterator<Item = GroundBall> {
 }
 
 #[must_use]
-pub fn ball_in_reach(m: &Match, here: Square, reachable: &[Square]) -> Option<Square> {
+pub fn ball_in_reach(m: &Match, here: Square, reachable: &SquareSet) -> Option<Square> {
     let mut lying = ground_balls(m).map(|ball| ball.at);
     let is_held = lying.any(|at| at == here);
     if is_held {
@@ -50,7 +51,7 @@ pub fn ball_in_reach(m: &Match, here: Square, reachable: &[Square]) -> Option<Sq
     }
     ground_balls(m)
         .map(|ball| ball.at)
-        .find(|at| reachable.contains(at))
+        .find(|at| reachable.has(*at))
 }
 
 #[must_use]

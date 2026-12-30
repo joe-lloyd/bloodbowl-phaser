@@ -23,14 +23,14 @@ fn is_able_to_act(player: &Player) -> bool {
 }
 
 #[must_use]
-pub fn act_first_blocks(m: &Match, player: &Player, teammates: &[&Player]) -> bool {
+pub fn act_first_blocks(m: &Match, player: &Player) -> bool {
     if !m.turn.activated.is_empty()
         || m.active.is_some()
         || has_potion_effect(m, player.id, PotionEffect::ActFirst)
     {
         return false;
     }
-    teammates.iter().any(|mate| {
+    m.squad(player.team).any(|mate| {
         mate.id != player.id
             && is_able_to_act(mate)
             && has_potion_effect(m, mate.id, PotionEffect::ActFirst)

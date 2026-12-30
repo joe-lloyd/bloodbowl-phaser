@@ -463,10 +463,22 @@ fn choose_follow_up(m: &mut Match, command: &ChooseFollowUp) -> Flow {
         return fault("no-pending-follow-up");
     };
     m.held_follow_up = None;
-    if command.follow_up {
-        m.follow_up_push(pending.attacker, pending.target)?;
+    let attacker = pending.attacker;
+    if !command.follow_up {
+        return m.finish_block_activation(attacker);
     }
-    m.finish_block_activation(pending.attacker)
+    let was_thirsty = is_thirsty(m, attacker);
+    m.follow_up_push(attacker, pending.target)?;
+    if was_thirsty && !is_thirsty(m, attacker) {
+        m.finish_caller_later(move |m| m.finish_block_activation(attacker));
+        return Ok(());
+    }
+    m.finish_block_activation(attacker)
+}
+
+fn is_thirsty(m: &Match, player: PlayerId) -> bool {
+    m.active_as(player)
+        .is_some_and(|active| active.bloodlust_unsated == Some(true))
 }
 
 fn touchback(m: &mut Match, command: &Touchback) -> Flow {

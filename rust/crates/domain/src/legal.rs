@@ -7,7 +7,8 @@ use crate::{
     inducements::match_inducements::spend_for,
     kickoff::kickoff_turn::{is_turn_running, kickoff_turn_allows},
     managers::{
-        formation_manager::get_built_in_formations, movement_manager::get_available_movements,
+        formation_manager::get_built_in_formations,
+        movement_manager::{get_available_movements, squares_in_reach},
         setup_manager::get_setup_status,
     },
     rules::{
@@ -20,6 +21,7 @@ use crate::{
             block_replacement_label, direct_action, legal_block_replacement_targets,
         },
         handoff::legal_handoff_targets,
+        square_set::SquareSet,
         turn_spend::{Targeted, open_targets},
     },
     service::activation::can_activate,
@@ -31,7 +33,7 @@ use crate::{
         turn::Razzle,
         words::{Action, BlockReplacement, Concession, Phase, Status, SubPhase},
     },
-    validators::jump_reach::MoveReach,
+    validators::jump_reach::{Ground, MoveReach},
     wire::record,
 };
 
@@ -64,13 +66,19 @@ record!(LegalActions {
     can_end_turn: bool = "canEndTurn", setup: Option<SetupActions> = "setup" as maybe,
 });
 
-struct Acting<'a> {
+struct Field<'a> {
+    m: &'a Match,
+    opponents: Vec<&'a Player>,
+    ground: Ground,
+}
+
+struct Acting<'f, 'a> {
     m: &'a Match,
     player: &'a Player,
     here: Square,
-    opponents: Vec<&'a Player>,
+    opponents: &'f [&'a Player],
     teammates: Vec<&'a Player>,
-    reachable: Vec<Square>,
+    reachable: SquareSet,
 }
 
 fn all<'a>(players: impl Iterator<Item = &'a Player>) -> Vec<PlayerId> {
@@ -107,28 +115,34 @@ fn first_of_two_actions(m: &Match, player: PlayerId) -> Option<Action> {
         .copied()
 }
 
-impl<'a> Acting<'a> {
-    fn new(m: &'a Match, player: &'a Player) -> Option<Self> {
+impl<'a> Field<'a> {
+    fn of(m: &'a Match, team: TeamId) -> Self {
+        Self {
+            m,
+            opponents: m.opponents_of(team).collect(),
+            ground: Ground::of(&m.format, m.everyone()),
+        }
+    }
+
+    fn acting(&self, player: &'a Player) -> Option<Acting<'_, 'a>> {
+        let m = self.m;
         let here = player.at.filter(|_| can_activate(m, player.id))?;
-        let reachable = get_available_movements(m, player, MoveReach::Jump);
-        Some(Self {
+        Some(Acting {
             m,
             player,
             here,
-            opponents: m.opponents_of(player.team).collect(),
+            opponents: &self.opponents,
             teammates: m.teammates_of(player.id).collect(),
-            reachable: reachable
-                .into_iter()
-                .map(|reached| reached.square)
-                .collect(),
+            reachable: squares_in_reach(m, &self.ground, player),
         })
     }
+}
 
-    fn ends(&self) -> Vec<Square> {
-        [self.here]
-            .into_iter()
-            .chain(self.reachable.iter().copied())
-            .collect()
+impl<'a> Acting<'_, 'a> {
+    fn beside_ends(&self) -> SquareSet {
+        let mut ends = self.reachable;
+        ends.insert(self.here);
+        ends.beside()
     }
 
     fn adjacent(&self) -> impl Iterator<Item = &'a Player> {
@@ -156,7 +170,7 @@ impl<'a> Acting<'a> {
                 player: self.player,
                 ball_position: ball_in_reach(m, self.here, &self.reachable)
                     .or_else(|| m.ball_square(0)),
-                opponents: &self.opponents,
+                opponents: self.opponents,
                 teammates: &self.teammates,
                 reachable: &self.reachable,
                 turn: TurnFlags::of(&m.turn, &ledger),
@@ -173,11 +187,11 @@ impl<'a> Acting<'a> {
         if rivals.len() < 2 {
             return Against { blitz, foul };
         }
-        let ends = self.ends();
-        let reaches = |team: TeamId, is_near: fn(&Player, &[Square]) -> bool| {
+        let near = self.beside_ends();
+        let reaches = |team: TeamId, is_near: fn(&Player, &SquareSet) -> bool| {
             self.opponents
                 .iter()
-                .any(|other| other.team == team && is_near(other, &ends))
+                .any(|other| other.team == team && is_near(other, &near))
         };
         Against {
             blitz: blitz
@@ -287,18 +301,18 @@ impl<'a> Acting<'a> {
     }
 
     fn with_targets(&self, entry: PlayerActions) -> PlayerActions {
-        let ends = self.ends();
+        let near = self.beside_ends();
         let walks = get_available_movements(self.m, self.player, MoveReach::Walk);
         let blitz_targets = || {
             self.opponents
                 .iter()
                 .copied()
-                .filter(|target| can_blitz_to(target, &ends))
+                .filter(|target| can_blitz_to(target, &near))
         };
         let aimed = |action: ReplacementAction| ReplacementAction {
             direct_targets: Some(all(legal_block_replacement_targets(
                 self.player,
-                &self.opponents,
+                self.opponents,
                 action.replacement,
             ))),
             blitz_targets: Some(all(blitz_targets())),
@@ -337,10 +351,11 @@ fn play_actions(m: &Match, focus: Option<PlayerId>) -> Vec<PlayerActions> {
     let Some(team) = m.active_team.filter(|_| is_turn_running(m)) else {
         return Vec::new();
     };
-    let entry = |player: &Player| {
-        let acting = Acting::new(m, player)?;
+    let field = Field::of(m, team);
+    let entry = |player| {
+        let acting = field.acting(player)?;
         let entry = acting.entry()?;
-        Some(if focus == Some(player.id) {
+        Some(if focus == Some(entry.player) {
             acting.with_targets(entry)
         } else {
             entry

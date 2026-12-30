@@ -195,28 +195,30 @@ mod tests {
         Square::new(x, y)
     }
 
+    type Push = ((i8, i8), (i8, i8), PushLanding);
+
     #[test]
     fn where_a_push_ends() {
         let sevens = format(MatchType::Sevens, Venue::Stadium);
         let street = format(MatchType::GutterBowl, Venue::GutterStreet);
         let sewer = format(MatchType::GutterBowl, Venue::GutterSewer);
-        let table: [(Format, (i8, i8), (i8, i8), PushLanding); 14] = [
-            (sevens, (0, 5), (0, 0), Pitch),
-            (sevens, (18, 5), (19, 10), Pitch),
-            (sevens, (0, 5), (-1, 5), Crowd),
-            (sevens, (19, 5), (20, 5), Crowd),
-            (sevens, (5, 0), (5, -1), Crowd),
-            (sevens, (5, 10), (5, 11), Crowd),
-            (street, (5, 0), (5, -1), Wall),
-            (street, (5, 14), (5, 15), Wall),
-            (street, (0, 0), (-1, -1), Crowd),
-            (street, (25, 14), (26, 15), Crowd),
-            (street, (3, 3), (4, 3), Wall),
-            (sewer, (3, 3), (4, 3), Pit),
-            (street, (11, 2), (12, 2), Wall),
-            (street, (11, 2), (12, 3), Pitch),
+        let table: [(Format, Push); 14] = [
+            (sevens, ((0, 5), (0, 0), Pitch)),
+            (sevens, ((18, 5), (19, 10), Pitch)),
+            (sevens, ((0, 5), (-1, 5), Crowd)),
+            (sevens, ((19, 5), (20, 5), Crowd)),
+            (sevens, ((5, 0), (5, -1), Crowd)),
+            (sevens, ((5, 10), (5, 11), Crowd)),
+            (street, ((5, 0), (5, -1), Wall)),
+            (street, ((5, 14), (5, 15), Wall)),
+            (street, ((0, 0), (-1, -1), Crowd)),
+            (street, ((25, 14), (26, 15), Crowd)),
+            (street, ((3, 3), (4, 3), Wall)),
+            (sewer, ((3, 3), (4, 3), Pit)),
+            (street, ((11, 2), (12, 2), Wall)),
+            (street, ((11, 2), (12, 3), Pitch)),
         ];
-        for (format, from, to, expected) in table {
+        for (format, (from, to, expected)) in table {
             assert_eq!(
                 push_landing_at(&format, at(from), at(to)),
                 expected,

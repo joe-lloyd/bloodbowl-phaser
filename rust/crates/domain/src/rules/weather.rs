@@ -222,66 +222,67 @@ mod tests {
         variants::Format,
     };
 
+    const TABLES: [((MatchType, Venue), [Weather; 6]); 5] = [
+        (
+            (MatchType::Sevens, Venue::Stadium),
+            [
+                Weather::SwelteringHeat,
+                Weather::VerySunny,
+                Weather::Nice,
+                Weather::Nice,
+                Weather::PouringRain,
+                Weather::Blizzard,
+            ],
+        ),
+        (
+            (MatchType::StreetBowl, Venue::Street),
+            [
+                Weather::Smog,
+                Weather::Wind,
+                Weather::Normal,
+                Weather::Normal,
+                Weather::Rain,
+                Weather::Snow,
+            ],
+        ),
+        (
+            (MatchType::BeachBowl, Venue::Beach),
+            [
+                Weather::SwelteringHeat,
+                Weather::VerySunny,
+                Weather::Nice,
+                Weather::Nice,
+                Weather::PouringRain,
+                Weather::TropicalStorm,
+            ],
+        ),
+        (
+            (MatchType::GutterBowl, Venue::GutterStreet),
+            [
+                Weather::CloudsOfSmog,
+                Weather::HowlingWinds,
+                Weather::ANormalDay,
+                Weather::ANormalDay,
+                Weather::SuddenDownpour,
+                Weather::AStormyNight,
+            ],
+        ),
+        (
+            (MatchType::GutterBowl, Venue::GutterSewer),
+            [
+                Weather::UnbearableStench,
+                Weather::SpiltSewage,
+                Weather::NoMoreDisgustingThanUsual,
+                Weather::NoMoreDisgustingThanUsual,
+                Weather::ItsGettingWarm,
+                Weather::UndergroundHeatwave,
+            ],
+        ),
+    ];
+
     #[test]
     fn the_weather_of_each_format() {
-        let table = [
-            (
-                (MatchType::Sevens, Venue::Stadium),
-                [
-                    Weather::SwelteringHeat,
-                    Weather::VerySunny,
-                    Weather::Nice,
-                    Weather::Nice,
-                    Weather::PouringRain,
-                    Weather::Blizzard,
-                ],
-            ),
-            (
-                (MatchType::StreetBowl, Venue::Street),
-                [
-                    Weather::Smog,
-                    Weather::Wind,
-                    Weather::Normal,
-                    Weather::Normal,
-                    Weather::Rain,
-                    Weather::Snow,
-                ],
-            ),
-            (
-                (MatchType::BeachBowl, Venue::Beach),
-                [
-                    Weather::SwelteringHeat,
-                    Weather::VerySunny,
-                    Weather::Nice,
-                    Weather::Nice,
-                    Weather::PouringRain,
-                    Weather::TropicalStorm,
-                ],
-            ),
-            (
-                (MatchType::GutterBowl, Venue::GutterStreet),
-                [
-                    Weather::CloudsOfSmog,
-                    Weather::HowlingWinds,
-                    Weather::ANormalDay,
-                    Weather::ANormalDay,
-                    Weather::SuddenDownpour,
-                    Weather::AStormyNight,
-                ],
-            ),
-            (
-                (MatchType::GutterBowl, Venue::GutterSewer),
-                [
-                    Weather::UnbearableStench,
-                    Weather::SpiltSewage,
-                    Weather::NoMoreDisgustingThanUsual,
-                    Weather::NoMoreDisgustingThanUsual,
-                    Weather::ItsGettingWarm,
-                    Weather::UndergroundHeatwave,
-                ],
-            ),
-        ];
-        for ((game_type, venue), expected) in table {
+        for ((game_type, venue), expected) in TABLES {
             let format = Format::of(Some(game_type), Some(venue));
             let rolled: Vec<Weather> = [2, 3, 4, 10, 11, 12]
                 .into_iter()

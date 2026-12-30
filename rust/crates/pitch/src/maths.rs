@@ -102,7 +102,7 @@ pub const fn floor(value: f64) -> f64 {
     if cut > value { cut - 1.0 } else { cut }
 }
 
-fn square_root(value: f64) -> f64 {
+pub(crate) fn square_root(value: f64) -> f64 {
     if value <= 0.0 {
         return 0.0;
     }

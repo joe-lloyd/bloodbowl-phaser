@@ -26,8 +26,15 @@ impl Match {
             self.work.queue.push_back(Box::new(task));
             return rest_of_caller(self);
         }
-        self.work.rest_of_caller = Some(Box::new(rest_of_caller));
+        self.finish_caller_later(rest_of_caller);
         self.add(task)
+    }
+
+    pub(crate) fn finish_caller_later(
+        &mut self,
+        rest_of_caller: impl FnOnce(&mut Self) -> Flow + 'static,
+    ) {
+        self.work.rest_of_caller = Some(Box::new(rest_of_caller));
     }
 
     pub fn let_caller_finish(&mut self) -> Flow {

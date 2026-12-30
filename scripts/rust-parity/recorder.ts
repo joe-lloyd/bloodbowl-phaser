@@ -72,11 +72,15 @@ export async function settle(ticks = QUIET_AFTER_COMMAND): Promise<void> {
   for (let i = 0; i < ticks; i++) await tick();
 }
 
-function scenarioState(start: Start, scenario: Scenario): GameState {
+function scenarioIn(start: Start, scenario: Scenario): GameState {
   const [home, away] = seatedTeams(start.teams);
   if (start.gameType === undefined || start.venue === undefined) return applyScenario(scenario, home, away);
   const format = { gameType: start.gameType, venue: start.venue } as MatchFormat;
-  const state = { ...withMatchFormat(format, () => applyScenario(scenario, home, away)), ...format };
+  return { ...withMatchFormat(format, () => applyScenario(scenario, home, away)), ...format };
+}
+
+function scenarioState(start: Start, scenario: Scenario): GameState {
+  const state = scenarioIn(start, scenario);
   getDriveEffects(state);
   return state;
 }
@@ -254,9 +258,9 @@ function restingSave(game: HeadlessGame): object | undefined {
   return game.isAtRest() ? { ...(matchSaveOf(game) as object), savedAt: 0 } : undefined;
 }
 
-async function legalSum(game: HeadlessGame): Promise<string> {
+async function legalNow(game: HeadlessGame): Promise<unknown> {
   const { legalActions } = await game.execute({ type: "legal-actions" });
-  return fnv1a(canonical(legalActions));
+  return legalActions;
 }
 
 const EVENTLESS: ReadonlySet<Deed | undefined> = new Set<Deed>([
@@ -301,6 +305,7 @@ export class Recorder {
     const sent = this.sent.splice(0);
     const events = EVENTLESS.has(entry.do) ? [] : sent;
     const saved = restingSave(game);
+    const legal = await legalNow(game);
     this.lines.push(
       JSON.stringify({
         ...(entry.do !== undefined && { do: entry.do }),
@@ -309,11 +314,11 @@ export class Recorder {
         ...(refusal !== undefined && { r: refusal }),
         s: stateChecksum(game),
         e: fnv1a(canonical(events)),
-        l: await legalSum(game),
+        l: fnv1a(canonical(legal)),
         m: saved === undefined ? NOT_AT_REST : fnv1a(canonical(saved)),
         ...(game.isSuspended() && { u: true }),
         ...(entry.d !== undefined && { d: entry.d }),
-        ...(this.full && { state: stateParts(game), saved, events }),
+        ...(this.full && { state: stateParts(game), saved, legal, events }),
       })
     );
     return refusal;

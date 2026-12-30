@@ -11,15 +11,16 @@ use crate::{
         movement_shared::{finish_if_spent, is_held_fast, movement_used, rise, stand_to_move},
     },
     rolls::Check,
+    rules::square_set::SquareSet,
     skill::Skill,
-    skills::movement::{move_allowance, stand_up_cost},
+    skills::movement::{move_allowance, rush_allowance, stand_up_cost},
     square::Square,
     state::{
         player::Player,
         words::{Action, Stat, Status},
     },
     validators::{
-        jump_reach::{JumpSearch, MoveReach, reach_with_jumps},
+        jump_reach::{Ground, MoveReach, Runner, reach_with_jumps},
         movement_squares::ReachableSquare,
         movement_validator::{
             FindReachableSquaresArgs, find_adjacent_squares, find_reachable_squares,
@@ -45,12 +46,12 @@ pub fn get_available_movements(
     player: &Player,
     reach: MoveReach,
 ) -> Vec<ReachableSquare> {
-    let Some(start) = player
+    if !player
         .at
-        .filter(|_| m.active_team == Some(player.team) && !is_held_fast(player))
-    else {
+        .is_some_and(|_| m.active_team == Some(player.team) && !is_held_fast(player))
+    {
         return Vec::new();
-    };
+    }
     let used = movement_used(m, player.id);
     if used >= move_allowance(&with_drive_modifiers(m, player)) {
         return Vec::new();
@@ -69,18 +70,35 @@ pub fn get_available_movements(
     match reach {
         MoveReach::Step => find_adjacent_squares(&m.format, args),
         MoveReach::Walk => find_reachable_squares(&m.format, args),
-        MoveReach::Jump => {
-            let others = [opponents.as_slice(), teammates.as_slice()].concat();
-            reach_with_jumps(
-                &m.format,
-                JumpSearch {
-                    player: &proxy,
-                    start,
-                    others: &others,
-                },
-            )
-        }
     }
+}
+
+#[must_use]
+pub fn squares_in_reach(m: &Match, ground: &Ground, player: &Player) -> SquareSet {
+    let is_free = m.active_team == Some(player.team) && !is_held_fast(player);
+    let Some(start) = player.at.filter(|_| is_free) else {
+        return SquareSet::default();
+    };
+    let used = movement_used(m, player.id);
+    let left = effective_ma(m, player) - used;
+    if left + rush_allowance(player) <= 0 {
+        return SquareSet::default();
+    }
+    let left = if player.is(Status::Prone) {
+        (left - stand_up_cost(player)).max(0)
+    } else {
+        left
+    };
+    let squares = left + rush_allowance(player);
+    reach_with_jumps(
+        &m.format,
+        ground,
+        Runner {
+            player,
+            start,
+            squares,
+        },
+    )
 }
 
 fn may_jump_up_to_block(m: &Match, player: &Player) -> bool {

@@ -9,13 +9,11 @@ use boundary::{read_recording, recordings_in, replay};
 const FEWEST: usize = 30;
 
 fn difference_in(file: &Path) -> Option<String> {
-    let name = file.display();
-    let recording = read_recording(file).unwrap();
-    let difference = replay(&recording, |_, _, _| {}).err()?;
-    Some(format!(
-        "{name}, step {}: {}",
-        difference.step, difference.what
-    ))
+    let outcome = read_recording(file).and_then(|recording| {
+        replay(&recording, |_, _, _| {})
+            .map_err(|difference| format!("step {}: {}", difference.step, difference.what))
+    });
+    Some(format!("{}, {}", file.display(), outcome.err()?))
 }
 
 fn first_differences(files: &[PathBuf]) -> Vec<String> {
@@ -28,7 +26,11 @@ fn first_differences(files: &[PathBuf]) -> Vec<String> {
             .collect();
         running
             .into_iter()
-            .filter_map(|worker| worker.join().unwrap())
+            .filter_map(|worker| {
+                worker
+                    .join()
+                    .unwrap_or_else(|_| Some("a replay panicked".to_owned()))
+            })
             .collect()
     })
 }
