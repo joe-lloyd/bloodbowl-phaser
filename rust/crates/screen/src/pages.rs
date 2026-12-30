@@ -6,27 +6,18 @@ use pitch::{
     tasks::Moment,
 };
 use wasm_bindgen::JsValue;
-use web_sys::{HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext as Gl, WebGlTexture};
+use web_sys::{
+    HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext as Gl, WebGlFramebuffer, WebGlTexture,
+};
 
 use crate::text::draw_text;
 
 const BYTES_PER_PIXEL: u32 = 4;
 const BYTES_PER_FRAME: u32 = 4_000_000;
 
-pub enum Picture {
-    Canvas(HtmlCanvasElement),
-    Bitmap(ImageBitmap),
-    Pixels(Uint8Array),
-}
-
-enum Source {
-    Picture(Picture),
-    Text(Box<TextRequest>),
-}
-
 struct Sheet {
-    texture: WebGlTexture,
-    source: Option<(Page, Source)>,
+    texture: Option<WebGlTexture>,
+    text: Option<Box<TextRequest>>,
 }
 
 struct Stream {
@@ -129,15 +120,16 @@ fn fill_rows(gl: &Gl, stream: &Stream, rows: u32) -> Result<(), JsValue> {
     )
 }
 
-fn fill(gl: &Gl, page: Page, source: &Source) -> Result<(), JsValue> {
-    match source {
-        Source::Picture(Picture::Canvas(canvas)) => fill_canvas(gl, canvas),
-        Source::Picture(Picture::Bitmap(bitmap)) => fill_bitmap(gl, bitmap),
-        Source::Picture(Picture::Pixels(pixels)) => {
-            reserve(gl, (page.width, page.height), Some(&pixels.to_vec()))
-        }
-        Source::Text(request) => fill_canvas(gl, &draw_text(request)?),
-    }
+fn written(gl: &Gl, request: &TextRequest) -> Result<WebGlTexture, JsValue> {
+    let texture = new_texture(gl, request.page.filter)?;
+    fill_canvas(gl, &draw_text(request)?)?;
+    Ok(texture)
+}
+
+fn blank(gl: &Gl, page: Page) -> Result<WebGlTexture, JsValue> {
+    let texture = new_texture(gl, page.filter)?;
+    reserve(gl, (page.width, page.height), None)?;
+    Ok(texture)
 }
 
 impl Pages {
@@ -146,38 +138,68 @@ impl Pages {
         reserve(gl, (1, 1), Some(&[0, 0, 0, 0]))?;
         self.empty = Some(texture);
         for sheet in self.sheets.values_mut() {
-            if let Some((page, source)) = &sheet.source {
-                sheet.texture = new_texture(gl, page.filter)?;
-                fill(gl, *page, source)?;
-            }
+            let text = sheet.text.as_ref();
+            sheet.texture = text.map(|request| written(gl, request)).transpose()?;
         }
-        self.sheets.retain(|_, sheet| sheet.source.is_some());
         for stream in &mut self.streams {
             stream.row = 0;
         }
         Ok(())
     }
 
-    pub(crate) fn show(&mut self, gl: &Gl, page: Page, picture: Picture) -> Result<(), JsValue> {
-        self.put(gl, page, Source::Picture(picture))
-    }
-
-    pub(crate) fn write(&mut self, gl: &Gl, request: TextRequest) -> Result<(), JsValue> {
-        self.put(gl, request.page, Source::Text(Box::new(request)))
-    }
-
-    fn put(&mut self, gl: &Gl, page: Page, source: Source) -> Result<(), JsValue> {
+    pub(crate) fn show(
+        &mut self,
+        gl: &Gl,
+        page: Page,
+        picture: &ImageBitmap,
+    ) -> Result<(), JsValue> {
         let texture = new_texture(gl, page.filter)?;
-        fill(gl, page, &source)?;
-        let source = Some((page, source));
-        self.keep(gl, page.id, Sheet { texture, source });
+        fill_bitmap(gl, picture)?;
+        self.keep(gl, page.id, texture);
         Ok(())
     }
 
-    fn keep(&mut self, gl: &Gl, id: PageId, sheet: Sheet) {
-        if let Some(old) = self.sheets.insert(id, sheet) {
-            gl.delete_texture(Some(&old.texture));
+    pub(crate) fn write(&mut self, gl: &Gl, request: TextRequest) -> Result<(), JsValue> {
+        let texture = written(gl, &request)?;
+        let page = request.page.id;
+        self.keep(gl, page, texture);
+        if let Some(sheet) = self.sheets.get_mut(&page) {
+            sheet.text = Some(Box::new(request));
         }
+        Ok(())
+    }
+
+    pub(crate) fn open_target(
+        &mut self,
+        gl: &Gl,
+        page: Page,
+    ) -> Result<WebGlFramebuffer, JsValue> {
+        let texture = blank(gl, page)?;
+        let framebuffer = gl.create_framebuffer();
+        gl.bind_framebuffer(Gl::FRAMEBUFFER, framebuffer.as_ref());
+        gl.framebuffer_texture_2d(
+            Gl::FRAMEBUFFER,
+            Gl::COLOR_ATTACHMENT0,
+            Gl::TEXTURE_2D,
+            Some(&texture),
+            0,
+        );
+        self.keep(gl, page.id, texture);
+        framebuffer.ok_or_else(|| JsValue::from_str("The browser gave no framebuffer"))
+    }
+
+    fn keep(&mut self, gl: &Gl, id: PageId, texture: WebGlTexture) {
+        let sheet = Sheet {
+            texture: Some(texture),
+            text: None,
+        };
+        if let Some(old) = self.sheets.insert(id, sheet) {
+            gl.delete_texture(old.texture.as_ref());
+        }
+    }
+
+    pub(crate) fn holds(&self, id: PageId) -> bool {
+        self.sheets.contains_key(&id)
     }
 
     pub(crate) fn stream(&mut self, page: Page, pixels: Uint8Array) -> Moment {
@@ -192,46 +214,49 @@ impl Pages {
     }
 
     pub(crate) fn pump(&mut self, gl: &Gl) -> Result<(), JsValue> {
-        let Some(mut stream) = self.streams.pop_front() else {
-            return Ok(());
-        };
-        let Page {
-            id,
-            width,
-            height,
-            filter,
-        } = stream.page;
-        if stream.row == 0 {
-            let texture = new_texture(gl, filter)?;
-            reserve(gl, (width, height), None)?;
-            let source = None;
-            self.keep(gl, id, Sheet { texture, source });
-        } else if let Some(sheet) = self.sheets.get(&id) {
-            gl.bind_texture(Gl::TEXTURE_2D, Some(&sheet.texture));
-        } else {
-            return Ok(());
-        }
-        let rows = (BYTES_PER_FRAME / (width.max(1) * BYTES_PER_PIXEL)).max(1);
-        let rows = rows.min(height - stream.row);
-        fill_rows(gl, &stream, rows)?;
-        stream.row += rows;
-        if stream.row < height {
-            self.streams.push_front(stream);
-        } else {
+        let mut room = BYTES_PER_FRAME;
+        while let Some(mut stream) = self.streams.pop_front() {
+            let stride = (stream.page.width * BYTES_PER_PIXEL).max(1);
+            let rows = (room / stride).min(stream.page.height - stream.row);
+            if rows == 0 {
+                self.streams.push_front(stream);
+                return Ok(());
+            }
+            self.fill_some(gl, &stream, rows)?;
+            room -= rows * stride;
+            stream.row += rows;
+            if stream.row < stream.page.height {
+                self.streams.push_front(stream);
+                return Ok(());
+            }
             stream.arrived.fire();
         }
         Ok(())
     }
 
+    fn fill_some(&mut self, gl: &Gl, stream: &Stream, rows: u32) -> Result<(), JsValue> {
+        let page = stream.page;
+        if stream.row == 0 {
+            let texture = blank(gl, page)?;
+            self.keep(gl, page.id, texture);
+        }
+        let sheet = self.sheets.get(&page.id);
+        let Some(texture) = sheet.and_then(|sheet| sheet.texture.as_ref()) else {
+            return Ok(());
+        };
+        gl.bind_texture(Gl::TEXTURE_2D, Some(texture));
+        fill_rows(gl, stream, rows)
+    }
+
     pub(crate) fn release(&mut self, gl: &Gl, id: PageId) {
         if let Some(sheet) = self.sheets.remove(&id) {
-            gl.delete_texture(Some(&sheet.texture));
+            gl.delete_texture(sheet.texture.as_ref());
         }
     }
 
     pub(crate) fn bind(&self, gl: &Gl, page: Option<PageId>) {
         let sheet = page.and_then(|page| self.sheets.get(&page));
-        let texture = sheet.map(|sheet| &sheet.texture);
+        let texture = sheet.and_then(|sheet| sheet.texture.as_ref());
         gl.bind_texture(Gl::TEXTURE_2D, texture.or(self.empty.as_ref()));
     }
 }

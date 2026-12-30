@@ -3,6 +3,7 @@ mod arrival;
 mod create;
 mod device;
 mod files;
+mod painters;
 mod promise;
 mod rival;
 mod text;

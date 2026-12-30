@@ -2,18 +2,18 @@ use std::{cell::RefCell, mem, rc::Rc};
 
 use js_sys::Uint8Array;
 use pitch::{
-    stage::{Frame, Page, Stage},
+    stage::{Flattening, Frame, Page, Stage},
     tasks::Moment,
 };
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::{
-    HtmlCanvasElement, WebGl2RenderingContext as Gl, WebGlContextAttributes, WebGlPowerPreference,
+    HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext as Gl, WebGlContextAttributes, WebGlPowerPreference,
 };
 
 use crate::{
-    brush::Brush,
+    brush::{Brush, Surface, Target},
     listener::Listener,
-    pages::{Pages, Picture},
+    pages::Pages,
 };
 
 struct Card {
@@ -62,20 +62,41 @@ impl Card {
         for page in stage.take_released_pages() {
             self.pages.release(&self.gl, page);
         }
-        self.pages.pump(&self.gl)
+        self.pages.pump(&self.gl)?;
+        for flattening in stage.take_flattenings() {
+            self.flatten(flattening)?;
+        }
+        Ok(())
     }
 
-    fn draw(&mut self, frame: &Frame, size: (i32, i32)) {
+    fn flatten(&mut self, flattening: Flattening) -> Result<(), JsValue> {
+        let Flattening { page, frame, done } = flattening;
+        let framebuffer = self.pages.open_target(&self.gl, page)?;
+        self.draw(
+            &frame,
+            Target {
+                surface: Surface::Texture,
+                width: page.width.cast_signed(),
+                height: page.height.cast_signed(),
+            },
+        );
+        self.gl.bind_framebuffer(Gl::FRAMEBUFFER, None);
+        self.gl.delete_framebuffer(Some(&framebuffer));
+        done.fire();
+        Ok(())
+    }
+
+    fn draw(&mut self, frame: &Frame, target: Target) {
         let Self {
             gl, pages, brush, ..
         } = self;
         let Some(brush) = brush else {
             return;
         };
-        brush.begin(gl, frame, size);
+        brush.begin(gl, frame, target);
         for call in &frame.calls {
             pages.bind(gl, call.page);
-            Brush::draw(gl, call, size.1);
+            Brush::draw(gl, call, target);
         }
     }
 }
@@ -114,9 +135,14 @@ impl Screen {
         })
     }
 
-    pub fn show_picture(&self, page: Page, picture: Picture) -> Result<(), JsValue> {
+    pub fn show_picture(&self, page: Page, picture: &ImageBitmap) -> Result<(), JsValue> {
         let Card { gl, pages, .. } = &mut *self.card.borrow_mut();
         pages.show(gl, page, picture)
+    }
+
+    #[must_use]
+    pub fn holds(&self, page: Page) -> bool {
+        self.card.borrow().pages.holds(page.id)
     }
 
     #[must_use]
@@ -138,8 +164,14 @@ impl Screen {
         let Some(frame) = stage.frame() else {
             return Ok(false);
         };
-        let (width, height) = (self.canvas.width(), self.canvas.height());
-        card.draw(&frame, (width.cast_signed(), height.cast_signed()));
+        card.draw(
+            &frame,
+            Target {
+                surface: Surface::Canvas,
+                width: self.canvas.width().cast_signed(),
+                height: self.canvas.height().cast_signed(),
+            },
+        );
         Ok(true)
     }
 }
