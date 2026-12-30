@@ -28,7 +28,6 @@
   width: 100%;
   pointer-events: none;
   height: 100%;
-  /* Allow clicks to pass through to Phaser canvas */
   z-index: 1000;
   overflow: hidden;
   /* Prevent root scrolling, let containers scroll */

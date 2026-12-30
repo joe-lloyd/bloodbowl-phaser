@@ -1,13 +1,6 @@
 import { activeLayout, activeRules } from "../game/variants/activeMatch";
-import type { Square } from "../game/variants/pitchLayouts";
 
 const SQUARE_SIZE = 60;
-
-export const TRAPDOOR_SQUARES: { readonly squares: readonly Square[] } = {
-  get squares() {
-    return activeLayout().trapdoors;
-  },
-};
 
 export function isTrapdoorSquare(x: number, y: number): boolean {
   return activeLayout().trapdoors.some(

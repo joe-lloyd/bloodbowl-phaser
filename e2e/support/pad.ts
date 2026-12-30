@@ -72,6 +72,15 @@ export class Pad {
     await expect(shown).toBeHidden();
   }
 
+  async openWithA(target: Locator): Promise<void> {
+    await expect
+      .poll(async () => {
+        if (!(await target.isVisible())) await this.press("a");
+        return target.isVisible();
+      })
+      .toBe(true);
+  }
+
   async holdUntil(button: PadButton, done: () => Promise<void>): Promise<void> {
     await this.setDown([button]);
     await done();

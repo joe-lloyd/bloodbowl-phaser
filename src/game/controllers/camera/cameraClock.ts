@@ -1,8 +1,9 @@
-import Phaser from "phaser";
 import { pitchSpeed } from "../../presentation/pitchSpeed";
 import { isDrawn, type SceneState } from "../../presentation/drawnScenes";
 
 const STILL_PX = 0.1;
+const STEP_EVENT = "step";
+const SHUTDOWN_EVENT = "shutdown";
 
 interface CameraMove {
   update(time: number, deltaMs: number): void;
@@ -30,9 +31,9 @@ export function eachFrame(scene: FramedScene, step: (deltaMs: number) => void): 
   const tick: FrameListener = (_time, deltaMs) => {
     if (isDrawn(scene)) step(deltaMs);
   };
-  events.on(Phaser.Core.Events.STEP, tick);
+  events.on(STEP_EVENT, tick);
   return () => {
-    events.off(Phaser.Core.Events.STEP, tick);
+    events.off(STEP_EVENT, tick);
   };
 }
 
@@ -48,7 +49,7 @@ export function moveCameraWhilePaused(scene: MovingCameraScene, redraw: () => vo
     Object.assign(drawn, { x, y, zoom });
     redraw();
   });
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
+  scene.events.once(SHUTDOWN_EVENT, stop);
 }
 
 export function pauseWithKeysHeld({ sys, input }: KeyedScene): void {

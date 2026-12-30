@@ -1,0 +1,27 @@
+{
+  "source": "crates",
+  "layers": {
+    "domain": {
+      "imports": [],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "coach": {
+      "imports": ["domain"],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "pitch": {
+      "imports": ["domain"],
+      "packages": [],
+      "forbid": ["clock", "randomness", "io", "env", "logging", "timers"]
+    },
+    "screen": {
+      "imports": ["domain", "pitch"],
+      "packages": ["js-sys", "wasm-bindgen", "web-sys"]
+    },
+    "boundary": {
+      "imports": ["domain", "pitch"]
+    }
+  }
+}

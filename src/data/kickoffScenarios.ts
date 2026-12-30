@@ -12,7 +12,7 @@ import {
   type RuleConfig,
   type RuleOutcome,
   type ScriptResult,
-} from "../game/rules-lab";
+} from "../game/rules-lab/catalogue";
 
 export const KICKOFF_TOPIC = "Kickoff Table";
 

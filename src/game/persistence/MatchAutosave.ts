@@ -19,6 +19,26 @@ export interface MatchAutosaveOptions {
 
 const MID_CHOICE_RETRY_MS = 1000;
 
+interface SaveBoundary {
+  whenIdle(): Promise<void>;
+  midChoice(): boolean;
+}
+
+function headlessBoundary(game: IGameService): SaveBoundary {
+  return {
+    async whenIdle() {
+      await game.getFlowContext().flowManager.whenIdle();
+      await whenEngineQuiet();
+    },
+    midChoice: () =>
+      game.getDecisionService().pending() !== null ||
+      game.captureTurnManagerState().turnoverInProgress ||
+      game.isKickoffTableResolving() ||
+      game.isBlockAwaitingChoice() ||
+      (game.kickInTheAir() !== null && !game.getKickoffEventStep()),
+  };
+}
+
 export class MatchAutosave {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
@@ -41,17 +61,17 @@ export class MatchAutosave {
   ] as const;
 
   private readonly eventBus: IEventBus;
-  private readonly gameService: IGameService;
+  private readonly boundary: SaveBoundary;
   private readonly buildSave: () => MatchSave;
   private readonly options: MatchAutosaveOptions;
   constructor(
     eventBus: IEventBus,
-    gameService: IGameService,
+    gameService: IGameService | SaveBoundary,
     buildSave: () => MatchSave,
     options: MatchAutosaveOptions = {}
   ) {
     this.eventBus = eventBus;
-    this.gameService = gameService;
+    this.boundary = "whenIdle" in gameService ? gameService : headlessBoundary(gameService);
     this.buildSave = buildSave;
     this.options = options;
   }
@@ -85,11 +105,10 @@ export class MatchAutosave {
   }
 
   private async flushRevision(revision: number): Promise<boolean> {
-    await this.gameService.getFlowContext().flowManager.whenIdle();
-    await whenEngineQuiet();
+    await this.boundary.whenIdle();
     if (this.disposed || revision !== this.revision || this.cleared())
       return false;
-    if (this.midChoice()) {
+    if (this.boundary.midChoice() || this.options.choiceOpen?.()) {
       this.schedule(Math.max(MID_CHOICE_RETRY_MS, this.options.debounceMs ?? 0));
       return false;
     }
@@ -104,24 +123,6 @@ export class MatchAutosave {
 
   private cleared(): boolean {
     return matchSaveClears() !== this.clearsBefore;
-  }
-
-  private kickBetweenTurns(): boolean {
-    return (
-      this.gameService.kickInTheAir() !== null &&
-      !this.gameService.getKickoffEventStep()
-    );
-  }
-
-  private midChoice(): boolean {
-    return (
-      this.gameService.getDecisionService().pending() !== null ||
-      this.gameService.captureTurnManagerState().turnoverInProgress ||
-      this.gameService.isKickoffTableResolving() ||
-      this.gameService.isBlockAwaitingChoice() ||
-      this.kickBetweenTurns() ||
-      this.options.choiceOpen?.() === true
-    );
   }
 
   dispose(): void {

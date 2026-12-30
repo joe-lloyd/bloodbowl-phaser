@@ -7,10 +7,8 @@ import { fixtureValue } from "../../src/testing/fixtureValue";
 import { shoppingTeamId } from "../../src/game/inducements/pregame";
 import { pregameGame } from "../utils/pregameGame";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createOnlineMatch,
-  type OnlineMatch,
-} from "../../src/network/OnlineMatch";
+import { createHeadlessOnlineMatch } from "../../src/network/headlessOnlineMatch";
+import type { OnlineMatch } from "../../src/network/OnlineMatch";
 import {
   createInMemoryTransportPair,
   type Transport,
@@ -122,7 +120,7 @@ function connect(
   };
   bus.on(GameEventNames.PlayerMoved, acknowledge);
   bus.on(GameEventNames.PassFumbled, acknowledge);
-  const match = createOnlineMatch({
+  const match = createHeadlessOnlineMatch({
     lobby: structuredClone(lobby),
     user: {
       uid,

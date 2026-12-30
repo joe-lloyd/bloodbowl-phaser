@@ -8,9 +8,8 @@ import type {
 } from "@/types/decisions";
 import { GameConfig } from "@/config/GameConfig";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
-import {
-  BITE_TARGET_LAYER,
-} from "../../elements/Pitch";
+
+const BITE_TARGET_LAYER = "bite_target";
 
 const BITE_TARGET_COLOR = 0xef4444;
 

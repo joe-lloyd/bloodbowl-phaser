@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import type { Result } from "../../boundary/career";
 import { LocalStorageMatchSaveRepository } from "../../game/persistence/MatchSaveRepository";
-import { createComputerMatch } from "../../network/ComputerMatch";
-import { setActiveOnlineMatch } from "../../network/OnlineMatch";
-import { EventBus } from "../../services/EventBus";
+import { HostEventBus } from "../../rust/HostEventBus";
+import { RustGamePage } from "../../rust/RustGamePage";
+import { scriptedMatch } from "../../rust/scriptedMatch";
+import type { EventBus } from "../../services/EventBus";
 import { scopeEventBus } from "../../services/scopedEventBus";
-import { coachFor } from "../../simulation/ai/difficulty";
 import { GamePhase } from "../../types/GameState";
 import { GameEventNames } from "../../types/events";
-import { GamePage } from "../pages/GamePage";
 import { type Drive, finish } from "./drives";
 import { PitchCall } from "./PitchCall";
 
@@ -20,15 +19,9 @@ interface Props {
   complete: (result: Result) => void;
 }
 
-export function Fixture({ drive, complete, task }: Props) {
-  const [eventBus] = useState(() => new EventBus());
-  const [ready, setReady] = useState(false);
+function useResult({ drive, complete, task }: Props, eventBus: EventBus) {
   useEffect(() => {
     const { teams, opening } = drive;
-    const match = createComputerMatch({
-      eventBus, teams, opening, humanTeamId: teams[0].id, coach: coachFor("standard"),
-    });
-    setActiveOnlineMatch(match);
     const events = scopeEventBus(eventBus);
     let passed = false;
     function done(goal?: { teamId: string; scorerId?: string }) {
@@ -47,16 +40,21 @@ export function Fixture({ drive, complete, task }: Props) {
       if (phase !== GamePhase.HALFTIME && phase !== GamePhase.GAME_OVER) return;
       done();
     });
-    queueMicrotask(() => { setReady(true); });
-    return () => {
-      events.dispose();
-      match.close();
-      setActiveOnlineMatch(null);
-    };
+    return () => { events.dispose(); };
   }, [eventBus, drive, complete, task]);
-  if (!ready) return null;
+}
+
+function RustFixture(props: Props) {
+  const { drive, task } = props;
+  const [eventBus] = useState(() => new HostEventBus());
+  const [opening] = useState(() => scriptedMatch(drive.teams, drive.opening));
+  useResult(props, eventBus);
   return <>
     <PitchCall bus={eventBus} drive={drive} />
-    <GamePage eventBus={eventBus} teams={drive.teams} driveTask={task} resumed saveSlot={isolated} />
+    <RustGamePage hostBus={eventBus} opening={opening} driveTask={task} saveSlot={isolated} />
   </>;
+}
+
+export function Fixture(props: Props) {
+  return <RustFixture {...props} />;
 }

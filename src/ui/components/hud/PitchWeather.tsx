@@ -1,7 +1,7 @@
 import { pitchSpeed } from "../../../game/presentation/pitchSpeed";
 import { useEffect, useRef, useState } from "react";
 import type { IEventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GamePhase, SubPhase } from "../../../types/GameState";
 import { GameEventNames } from "../../../types/events";
 import { useEventBus } from "../../hooks/useEventBus";
@@ -28,15 +28,15 @@ function usePitchWeather(eventBus: IEventBus) {
     eventBus.emit(GameEventNames.UI_PitchWeather, { shelter: next?.shelter ?? null });
   };
   const refresh = () => {
-    if (!ServiceContainer.isInitialized()) return;
-    const service = ServiceContainer.getInstance().gameService;
+    if (!MatchRegistry.isInitialized()) return;
+    const service = MatchRegistry.getInstance().gameService;
     const state = service.getState();
     if (state.phase === GamePhase.GAME_OVER) show(null);
     else if (state.subPhase !== SubPhase.INTRO && !service.isKickoffTableResolving())
       show(atmosphere[state.weather]);
   };
   useEventBus(eventBus, GameEventNames.UI_WeatherRevealed, () => {
-    const state = ServiceContainer.getInstance().gameService.getState();
+    const state = MatchRegistry.getInstance().gameService.getState();
     show(atmosphere[state.weather]);
   });
   useEventBus(eventBus, GameEventNames.UI_PitchReady, refresh);

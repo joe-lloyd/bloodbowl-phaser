@@ -6,7 +6,7 @@ import {
   getActiveOnlineMatch,
   type ChatMessage,
 } from "../../../network/OnlineMatch";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import {
   classifyDiceRowNature,
   classifyEntryNature,
@@ -131,9 +131,9 @@ function rerollHeadline(source: RerollSource, skill = "Skill Re-roll"): string {
 }
 
 function teamIdForPlayer(playerId: string): string | undefined {
-  if (!ServiceContainer.isInitialized()) return undefined;
+  if (!MatchRegistry.isInitialized()) return undefined;
   try {
-    return ServiceContainer.getInstance().gameService.getPlayerById(playerId)
+    return MatchRegistry.getInstance().gameService.getPlayerById(playerId)
       ?.teamId;
   } catch {
     return undefined;

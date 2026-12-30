@@ -3,7 +3,7 @@ import type { EventBus } from "../../../services/EventBus";
 import { useEventBus } from "../../hooks/useEventBus";
 import { GameEventNames, type RefereeCallStep } from "../../../types/events";
 import { type ReactionDecisionRequest } from "../../../types/decisions";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { DiceWatch } from "../../../game/presentation/diceWatch";
 import { BRIBE_DECISION, bribesLeft } from "../../../game/inducements/bribes";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
@@ -108,7 +108,7 @@ export const SentOffCard: React.FC<{ eventBus: EventBus }> = ({ eventBus }) => {
     };
   }, [outcomeId]);
 
-  if (!card || !ServiceContainer.isInitialized()) return null;
+  if (!card || !MatchRegistry.isInitialized()) return null;
   const stays = card.outcome && card.outcome.result !== "sent-off";
   return (
     <DialogShell
@@ -137,7 +137,7 @@ function CardActions({
   onContinue: () => void;
 }) {
   if (card.bribeAsk) {
-    const team = ServiceContainer.getInstance().gameService.getTeam(
+    const team = MatchRegistry.getInstance().gameService.getTeam(
       card.teamId
     );
     return (
@@ -160,7 +160,7 @@ function CardActions({
 }
 
 function CardSteps({ card }: { card: Card }) {
-  const { gameService } = ServiceContainer.getInstance();
+  const { gameService } = MatchRegistry.getInstance();
   const name =
     gameService.getPlayerById(card.playerId)?.playerName ?? "The player";
   const { argued, bribed, outcome } = card;

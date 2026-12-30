@@ -21,7 +21,7 @@ import {
   playerAt,
   playerStanding,
   turnoverHappened,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const armourCheckCount = (r: ScriptResult): number =>
   r.events.filter(

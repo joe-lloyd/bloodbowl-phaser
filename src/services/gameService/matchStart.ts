@@ -1,3 +1,4 @@
+import { weatherRolled } from "@/game/rules/weather";
 import { oneBall } from "@/game/rules/balls";
 import {
   activateMatchFormat,
@@ -107,10 +108,6 @@ export function readyForWeather(parts: GameParts, teamId: string): boolean {
     skipUnaffordableInducements(parts);
   }
   return true;
-}
-
-export function weatherRolled(state: GameState): boolean {
-  return (state.weatherReady?.length ?? 0) >= 2;
 }
 
 export function beginCoinFlip(parts: GameParts): void {

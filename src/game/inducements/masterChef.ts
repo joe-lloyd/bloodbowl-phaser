@@ -3,7 +3,7 @@ import { GameEventNames } from "../../types/events";
 import { type GameState } from "../../types/GameState";
 import { Inducement } from "../../types/Inducements";
 import { type PairSeating, pairTeams } from "../seating";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { currentHalf } from "../teamRerolls";
 import { inducementCount } from "./inventory";
 

@@ -5,7 +5,7 @@ import { GameEventNames } from "../../types/events";
 import { useEventBus } from "./useEventBus";
 import { useAfterDice } from "./useAfterDice";
 import { getActiveOnlineMatch } from "../../network/OnlineMatch";
-import { ServiceContainer } from "../../services/ServiceContainer";
+import { MatchRegistry } from "../../services/MatchServices";
 
 type DecisionType = DecisionRequest["type"];
 type RequestOf<T extends DecisionType> = Extract<DecisionRequest, { type: T }>;
@@ -67,9 +67,9 @@ export function useGameDecision<T extends DecisionType>(
   options: DecisionRequestOptions<T>
 ) {
   const [request, setRequest] = useDecisionRequest(eventBus, options);
-  if (!request || !ServiceContainer.isInitialized() || !mayAnswer(options.type))
+  if (!request || !MatchRegistry.isInitialized() || !mayAnswer(options.type))
     return null;
-  const gameService = ServiceContainer.getInstance().gameService;
+  const gameService = MatchRegistry.getInstance().gameService;
   return {
     request,
     gameService,

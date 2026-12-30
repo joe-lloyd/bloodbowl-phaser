@@ -18,7 +18,7 @@ test("Use the menus with a controller: pick a pitch, go back, close a dialog and
   await pad.press("left");
   await expect(page.getByTestId("pitch-sevens")).toHaveAttribute("data-pad-focus", "");
 
-  await pad.press("a");
+  await pad.pressWhile("a", page.getByTestId("pitch-sevens"));
   await expect(page).toHaveURL(/\/select-team/);
   await expect
     .poll(async () => {
@@ -28,7 +28,7 @@ test("Use the menus with a controller: pick a pitch, go back, close a dialog and
     .toBe(true);
 
   await pad.bumpTo("pitch-deathbowl");
-  await pad.press("a");
+  await pad.pressWhile("a", page.getByTestId("pitch-deathbowl"));
   const rules = page.getByRole("dialog", { name: "Deathbowl rules" });
   await page.getByRole("button", { name: "Rules" }).click();
   await pad.wake();
@@ -57,14 +57,14 @@ test("Pick a team with a controller and stay on its card", async ({ page }) => {
   await page.goto("/");
   await pad.wake();
   await pad.bumpTo("pitch-sevens");
-  await pad.press("a");
+  await pad.pressWhile("a", page.getByTestId("pitch-sevens"));
   await expect(page).toHaveURL(/\/select-team/);
   await expect(page.locator("[data-pad-main] [data-pad-focus]")).toHaveCount(1);
 
   const home = page.getByRole("button", { name: /^Home:/ });
   await pad.bumpTo(home);
-  await pad.press("a");
   const teams = page.getByRole("dialog");
+  await pad.openWithA(teams);
   await pad.bumpTo(teams.getByRole("button", { name: /Bretonian/ }));
   await pad.pressWhile("a", teams);
   await expect(home).toContainText("Bretonian");

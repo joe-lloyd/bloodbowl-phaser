@@ -3,12 +3,13 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { missingArt } from "./scripts/missing-art.ts";
 import { offlineManifest } from "./scripts/offline-manifest.ts";
+import { rustWeb } from "./scripts/rust-web.ts";
 import { standLayers } from "./scripts/stand-layers.ts";
 
 export const BROWSER_TARGETS = ["es2020", "edge88", "firefox78", "chrome87", "safari14"];
 
 export default defineConfig({
-  plugins: [react(), standLayers(), offlineManifest(), missingArt()],
+  plugins: [rustWeb(), react(), standLayers(), offlineManifest(), missingArt()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("src", import.meta.url)),
@@ -28,7 +29,6 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: "phaser", test: /[\\/]node_modules[\\/]phaser[\\/]/ },
             { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
           ],
         },

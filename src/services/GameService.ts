@@ -26,7 +26,7 @@ import {
 import { type BallAndChainSquare } from "@/game/operations/BallAndChainOperation";
 import { FoulController } from "@/game/controllers/FoulController";
 import { type IRNGService } from "./rng/RNGService.js";
-import { RerollArbiter, DecisionService } from "@/game/skills";
+import type { RerollArbiter, DecisionService } from "@/game/skills";
 import { type RerollSource } from "@/types/decisions";
 import { Inducement, type InducementOffer } from "@/types/Inducements";
 import { type BlockReplacement } from "@/types/BlockReplacement";

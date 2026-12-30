@@ -19,7 +19,7 @@ import {
   turnoverHappened,
   sawEvent,
   blockDiceCount,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 import { GameEventNames } from "../../types/events";
 import { PlayerStatus } from "../../types/Player";
 

@@ -1,3 +1,4 @@
+import type { GameState } from "../../types/GameState";
 import type { PassType } from "../controllers/PassController";
 import type { WeatherTableId } from "../variants/gameTypeRules";
 import { activeMatchFormat, activeRules } from "../variants/activeMatch";
@@ -207,4 +208,8 @@ const WEATHER_DESCRIPTIONS: Record<Weather, string> = {
 
 export function weatherDescription(weather: Weather): string {
   return WEATHER_DESCRIPTIONS[weather];
+}
+
+export function weatherRolled(state: GameState): boolean {
+  return (state.weatherReady?.length ?? 0) >= 2;
 }

@@ -106,7 +106,29 @@ export function summaryTable(runs: readonly CellRun[]): string {
     `| ${header.join(" | ")} |`,
     `| ${header.map(() => "---").join(" | ")} |`,
     ...runs.map((run) => `| ${cellLine(run)} |`),
+    ...rustTable(runs),
   ].join("\n");
+}
+
+function rustTable(runs: readonly CellRun[]): string[] {
+  const lines: string[] = [];
+  for (const { name, rows } of runs) {
+    const paired = rows.flatMap(({ ms, rust }) => rust ? { ms, ...rust } : []);
+    if (paired.length === 0) continue;
+    const timings = (key: "ms" | "hardMs" | "standardMs") =>
+      [0.5, 0.9].map((q) => percentile(paired.map((row) => row[key]), q).toFixed(2)).join(" / ");
+    const fields = [name, paired.length, timings("ms"), timings("hardMs"), timings("standardMs")];
+    lines.push(`| ${fields.join(" | ")} |`);
+  }
+  if (lines.length === 0) return [];
+  return [
+    "",
+    "Same declarations, median / p90 in milliseconds. Rust timings exclude loading the board. Cut rates above apply to TypeScript.",
+    "",
+    "| Cell | Positions | TypeScript Hard | Rust Hard | Rust Standard |",
+    "| --- | ---: | ---: | ---: | ---: |",
+    ...lines,
+  ];
 }
 
 export function byGameType(run: CellRun): string {

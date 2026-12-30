@@ -157,8 +157,6 @@ function narrowed(previous: ScreenRect, area: ScreenRect): boolean {
   );
 }
 
-export const CAMERA_INTRO_MS = 1250;
-
 export class CameraController {
   private camera: CameraLens;
   private readonly worldMidpoint: Readonly<Point>;
@@ -293,29 +291,6 @@ export class CameraController {
       state,
       duration,
     });
-  }
-
-  public intro(duration = CAMERA_INTRO_MS): void {
-    this.cancelCameraWork();
-    const target = this.overviewFraming();
-    this.view = { kind: "overview" };
-    if (reducedMotion()) {
-      this.snap(target);
-      return;
-    }
-
-    const centre = this.camera.roundPixels
-      ? {
-          x:
-            Math.floor(target.centre.x - this.camera.width / 2) +
-            this.camera.width / 2,
-          y:
-            Math.floor(target.centre.y - this.camera.height / 2) +
-            this.camera.height / 2,
-        }
-      : target.centre;
-    this.snap({ centre, zoom: target.zoom * 0.72 });
-    this.camera.zoomTo(target.zoom, duration, "Cubic.easeInOut", true);
   }
 
   public overview(duration = MOVE_MS): void {
@@ -657,10 +632,6 @@ export class CameraController {
     this.reset(duration);
   }
 
-  public shake(duration = 220, intensity = 0.006): void {
-    this.camera.shake(duration, intensity);
-  }
-
   public zoomAt(x: number, y: number, factor: number): void {
     this.takeOver();
     this.coachZoomed = true;
@@ -694,10 +665,6 @@ export class CameraController {
 
   public letGoOfZoom(): void {
     this.heldZoom = null;
-  }
-
-  public holdsClose(): boolean {
-    return this.heldZoom !== null;
   }
 
   public trackCursor(point: Point): void {

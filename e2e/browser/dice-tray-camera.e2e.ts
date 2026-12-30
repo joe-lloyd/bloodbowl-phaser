@@ -42,7 +42,7 @@ test("Play a turn: a block stays clear of the dice tray and the coach can pan wh
     const shown = await app.pitch.viewportPoint(square);
     expect(shown.y).toBeLessThan(trayTop);
   }
-  expect(await page.evaluate(`(${PITCH_SCENE}).sys.isPaused()`)).toBe(true);
+  expect(await page.evaluate(`(${PITCH_SCENE}).paused()`)).toBe(true);
 
   const before = await centreOf(page);
   await page.keyboard.down("ArrowRight");
@@ -54,5 +54,5 @@ test("Play a turn: a block stays clear of the dice tray and the coach can pan wh
     .toBeGreaterThan(100);
   await page.keyboard.up("ArrowRight");
   await page.screenshot({ path: test.info().outputPath("panned.png") });
-  expect(await page.evaluate(`(${PITCH_SCENE}).sys.isPaused()`)).toBe(true);
+  expect(await page.evaluate(`(${PITCH_SCENE}).paused()`)).toBe(true);
 });

@@ -13,14 +13,14 @@ export type PlayerLocation =
   | { kind: "pitch"; square: { x: number; y: number } }
   | { kind: "dugout"; box: DugoutBox };
 
-export function resolvePlayerLocation(player: Player): PlayerLocation {
+function resolvePlayerLocation(player: Player): PlayerLocation {
   const box = playerBoxOf(player);
   return box === "pitch"
     ? { kind: "pitch", square: { ...player.gridPosition! } }
     : { kind: "dugout", box };
 }
 
-export type BallRepresentation =
+type BallRepresentation =
   | { kind: "none" }
   | { kind: "loose"; square: { x: number; y: number } }
   | {
@@ -50,13 +50,6 @@ export function resolveBallRepresentation(
   return carrier
     ? { kind: "carried", playerId: carrier.id, square: { ...ball } }
     : { kind: "loose", square: { ...ball } };
-}
-
-export function isActivatedThisTurn(
-  state: Pick<GameState, "turn">,
-  playerId: string
-): boolean {
-  return state.turn.activatedPlayerIds.has(playerId);
 }
 
 export function findBoardStateConflicts(

@@ -1,0 +1,53 @@
+use alloc::format;
+
+use crate::{
+    events::{Event, SkillTriggered},
+    game::{Flow, Match},
+    operations::special_action_target::{AdjacentTarget, Duel, PLAIN_TARGET, adjacent_target},
+    rolls::Check,
+    skill::Skill,
+    state::words::ConditionKind,
+};
+
+const BITES_ON: i32 = 3;
+
+fn resolve(m: &mut Match, duel: Duel) -> Flow {
+    let Duel { attacker, target } = duel;
+    let chomper = m.player(attacker)?;
+    let (name, team) = (chomper.card.name.clone(), Some(chomper.team));
+    let check = Check {
+        reason: "Chomp",
+        target: BITES_ON,
+        modifier: 0,
+        player: Some(&name),
+        team,
+    };
+    if !m.roll_skill_check(check)?.success {
+        return m.emit(Event::Notification("The bite misses.".into()));
+    }
+    let bitten = m.player_mut(target)?;
+    bitten.add_condition(ConditionKind::Chomped, Some(attacker));
+    let bitten_name = bitten.card.name.clone();
+    let effect = format!("Chomp: {bitten_name} is Chomped — pinned while Marked");
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        attacker,
+        Skill::MonstrousMouth,
+        effect,
+    )))?;
+    m.emit_status(target)?;
+    m.emit(Event::Notification(format!(
+        "{bitten_name} is caught in the monstrous maw!"
+    )))
+}
+
+const RULES: AdjacentTarget = AdjacentTarget {
+    not_adjacent: "Target must be Marked by the chomper!",
+    skill: Skill::MonstrousMouth,
+    effect: "Chomp: {attacker} bites at {target}",
+    resolve,
+    ..PLAIN_TARGET
+};
+
+pub fn chomp(m: &mut Match, op: Duel) -> Flow {
+    adjacent_target(m, op, &RULES)
+}

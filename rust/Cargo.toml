@@ -1,0 +1,73 @@
+[workspace]
+members = ["crates/*", "xtask"]
+default-members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+[workspace.dependencies]
+boundary = { path = "crates/boundary" }
+coach = { path = "crates/coach" }
+domain = { path = "crates/domain" }
+js-sys = "=0.3.107"
+pitch = { path = "crates/pitch" }
+screen = { path = "crates/screen" }
+serde_json = "1"
+wasm-bindgen = "=0.2.130"
+web-sys = "=0.3.107"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "forbid"
+let_underscore_drop = "forbid"
+non_ascii_idents = "forbid"
+unreachable_pub = "deny"
+unused = { level = "deny", priority = -1 }
+unexpected_cfgs = { level = "deny", check-cfg = ["cfg(kani)"] }
+
+[workspace.lints.cargo]
+unused_dependencies = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+missing_errors_doc = "allow"
+allow_attributes = "forbid"
+allow_attributes_without_reason = "forbid"
+as_conversions = "forbid"
+dbg_macro = "forbid"
+disallowed_methods = "forbid"
+exit = "forbid"
+expect_used = "forbid"
+indexing_slicing = "forbid"
+infinite_loop = "forbid"
+let_underscore_must_use = "forbid"
+map_err_ignore = "forbid"
+mem_forget = "forbid"
+panic = "forbid"
+print_stderr = "forbid"
+print_stdout = "forbid"
+string_slice = "forbid"
+todo = "forbid"
+too_many_lines = "forbid"
+unimplemented = "forbid"
+unreachable = "forbid"
+unused_result_ok = "forbid"
+unwrap_used = "forbid"
+wildcard_enum_match_arm = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+overflow-checks = true
+strip = "debuginfo"
+
+[profile.mutants]
+inherits = "test"
+debug = "none"
+incremental = true
+opt-level = 1

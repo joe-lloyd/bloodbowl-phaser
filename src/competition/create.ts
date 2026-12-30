@@ -8,7 +8,7 @@ import { getRosterByRosterName } from "../data/RosterTemplates";
 import { loadTeams, saveTeams } from "../game/managers/TeamManager";
 import { validateInsignificant } from "../game/rules/insignificant";
 import { validateRosterLegality } from "../game/rules/rosterLegality";
-import type { Difficulty } from "../simulation/ai/difficulty";
+import type { Difficulty } from "../game/difficulty";
 import { type Team } from "../types/Team";
 import {
   computeStandings,

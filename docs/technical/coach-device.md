@@ -35,6 +35,19 @@ game keeps 8.
 
 ## Run it
 
+Use `--compare-rust --cells normal-8,vampire-8` to time the two Rust coaches
+on the same boards as Hard. The timing page passes each declaration's save to
+a separate worker after the TypeScript search finishes. Each Rust coach starts
+from that save with a fresh time bank.
+The timer covers `Rival.choose()`, including candidate enumeration. It excludes
+worker startup, loading WebAssembly and restoring the save. Only TypeScript
+plays the selected move. Different choices are possible because each search
+has its own random stream and time budget.
+
+The paired table reports the median and 90th percentile for each coach. The
+deadline and sample counts in the first table describe the TypeScript search.
+The 4 and 24 sample experiments stay TypeScript only.
+
 You need `adb`, a phone with USB debugging allowed for this computer, and
 Chrome on the phone past its first-run screens. The phone must stay unlocked
 and awake: Chrome freezes a hidden tab's workers. The script stops if the

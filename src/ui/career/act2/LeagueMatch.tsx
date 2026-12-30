@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Career } from "../../../boundary/career";
 import type { ActTwo } from "../../../boundary/careerActTwo";
 import { clearMatchSave } from "../../../game/persistence/MatchSaveRepository";
-import { type MatchSave, restoreMatchSave } from "../../../headless/serialization";
-import { type ComputerMatchOptions, createComputerMatch } from "../../../network/ComputerMatch";
-import { type OnlineMatch, setActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { EventBus } from "../../../services/EventBus";
+import type { RustMatchStart } from "../../../rust/RustMatch";
+import { RustGamePage } from "../../../rust/RustGamePage";
 import { shuffled } from "../../../game/rules/homeLeague";
-import { coachFor } from "../../../simulation/ai/difficulty";
 import { type MatchExit, MatchExitContext } from "../../components/hud/matchExit";
-import { GamePage } from "../../pages/GamePage";
 import { applyCup, cupTeams, cupTitle } from "./cup";
 import { matchInProgress, matchSlot } from "./matchSlot";
 import { redeal } from "./signing";
@@ -40,7 +36,7 @@ interface Props {
   finish: (next: Career) => void;
 }
 
-type Opening = Pick<ComputerMatchOptions, "teams" | "gameType" | "venue" | "progressionEnabled" | "forecast" | "startingScore">;
+type Opening = Pick<RustMatchStart, "teams" | "gameType" | "venue" | "progressionEnabled" | "forecast" | "startingScore">;
 type Ended = Parameters<MatchExit["leave"]>[0];
 
 interface Booking {
@@ -77,32 +73,11 @@ function cupGame({ run, two }: Pick<Props, "run" | "two">): Booking {
   };
 }
 
-function resume(save: MatchSave) {
-  const restored = restoreMatchSave(save);
-  return { teams: restored.teams, resume: restored };
-}
-
 function BookedMatch({ uid, run, two, booking, finish }: Props) {
-  const [eventBus] = useState(() => new EventBus());
   const [slot] = useState(() => matchSlot(uid));
   const [save] = useState(() => matchInProgress(uid, run, two));
   const [opening] = useState(booking.opening);
   const ourId = opening.teams[0].id;
-  const [match, setMatch] = useState<OnlineMatch | null>(null);
-  useEffect(() => {
-    const created = createComputerMatch({
-      eventBus, humanTeamId: ourId, coach: coachFor(difficulty),
-      autosave: { difficulty, slot, keepsFullTime: true },
-      ...(save ? resume(save) : opening),
-    });
-    setActiveOnlineMatch(created);
-    queueMicrotask(() => { setMatch(created); });
-    return () => {
-      created.close();
-      setActiveOnlineMatch(null);
-    };
-  }, [eventBus, opening, ourId, save, slot]);
-  if (!match) return null;
   const exit: MatchExit = {
     label: "Back to the club",
     leave: ended => {
@@ -110,9 +85,19 @@ function BookedMatch({ uid, run, two, booking, finish }: Props) {
       clearMatchSave(slot);
     },
   };
-  return <MatchExitContext.Provider value={exit}>
-    <GamePage eventBus={eventBus} teams={match.teams} progressionEnabled={opening.progressionEnabled ?? false} driveTask={booking.task} saveSlot={slot} resumed={save !== undefined} />
-  </MatchExitContext.Provider>;
+  const task = booking.task;
+  const game = <RustGamePage
+    opening={{
+      ...opening,
+      teams: save ? structuredClone(save.teams) : opening.teams,
+      save,
+      computer: { humanTeamId: ourId, difficulty },
+      keepsFullTime: true,
+    }}
+    driveTask={task}
+    saveSlot={slot}
+  />;
+  return <MatchExitContext.Provider value={exit}>{game}</MatchExitContext.Provider>;
 }
 
 export function ActTwoMatch({ tryout, promotion, story, two: saved, ...rest }: Omit<Props, "booking"> & ActTwoOuting) {

@@ -30,6 +30,7 @@
         "game/controllers/interaction",
         "game/elements",
         "game/presentation",
+        "rust",
         "scenes",
         "ui"
       ],

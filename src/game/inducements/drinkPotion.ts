@@ -1,7 +1,7 @@
 import { type FlowContext } from "../core/GameFlowManager";
 import { CasualtyOperation } from "../operations/CasualtyOperation";
 import { SKILL_ROLL_TABLE } from "../progression/progression";
-import { type DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { Inducement } from "@/types/Inducements";
 import { type Player } from "@/types/Player";
 import { SkillCategory, type SkillType, hasSkill } from "@/types/Skills";

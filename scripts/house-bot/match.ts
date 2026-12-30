@@ -9,7 +9,8 @@ import {
 import { watchMatch } from "../../src/firebase/matchPresence";
 import { fetchMatch } from "../../src/firebase/matchSaves";
 import { noDelay } from "../../src/game/core/GameFlowManager";
-import { createOnlineMatch, type OnlineMatch } from "../../src/network/OnlineMatch";
+import { createHeadlessOnlineMatch } from "../../src/network/headlessOnlineMatch";
+import type { OnlineMatch } from "../../src/network/OnlineMatch";
 import { EventBus } from "../../src/services/EventBus";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { type Coach } from "../../src/simulation/coach";
@@ -133,7 +134,7 @@ function follow(table: Table, live: Live, turnSeconds: number): () => void {
 }
 
 async function openTable(seating: Seating, lobby: LobbyDoc): Promise<Table> {
-  const match = createOnlineMatch({
+  const match = createHeadlessOnlineMatch({
     lobby,
     user: seating.user,
     eventBus: new EventBus(),

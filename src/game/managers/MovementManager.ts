@@ -15,7 +15,7 @@ import {
 import { MovementValidator } from "../validators/MovementValidator";
 import { GameEventNames } from "../../types/events";
 import { DodgeController } from "../controllers/DodgeController";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { type FlowContext } from "../core/GameFlowManager";
 import { moveAllowance, standUpCost } from "../skills/movement";
 import {

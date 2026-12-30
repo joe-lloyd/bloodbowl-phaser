@@ -1,24 +1,21 @@
 # Architecture
 
-React owns navigation and coaching controls. Phaser renders the pitch. A shared
-TypeScript engine owns game rules and runs without a browser through the
-headless API and simulation CLI.
+React owns navigation and coaching controls. Rust runs each live match, resolves
+decisions and draws the board, including the dice tray. Development and production
+use the same WebAssembly build. Run `pnpm rust:web` to rebuild it explicitly.
 
 ## Entry points
 
-| Area            | Start here                                              | Responsibility                                         |
-| --------------- | ------------------------------------------------------- | ------------------------------------------------------ |
-| Browser startup | [`src/main.ts`](../../src/main.ts)                      | Mount the React app                                    |
-| Navigation      | [`App.tsx`](../../src/ui/App.tsx)                       | Menus, teams, competitions and match routes            |
-| Match view      | [`GamePage.tsx`](../../src/ui/pages/GamePage.tsx)       | Create and dispose Phaser; connect HUD and match state |
-| Scene assets    | [`BootScene.ts`](../../src/scenes/BootScene.ts)         | Load match assets                                      |
-| Match rendering | [`GameScene.ts`](../../src/scenes/GameScene.ts)         | Render and interact with the live board                |
-| Rule service    | [`GameService.ts`](../../src/services/GameService.ts)   | Engine commands, state and rule orchestration          |
-| Headless API    | [`HeadlessGame.ts`](../../src/headless/HeadlessGame.ts) | Command dispatch, snapshots and decisions              |
-| Simulation      | [`src/simulation/`](../../src/simulation/)              | Coaches, candidate actions, invariants and recordings  |
-
-Phaser starts for match and Sandbox views. Menu and team pages are React routes;
-there is no Phaser menu-scene hierarchy to maintain.
+| Area | Start here | Responsibility |
+| --- | --- | --- |
+| Navigation | [App.tsx](../../src/ui/App.tsx) | Menus, teams, competitions and match routes |
+| Match view | [useRustMatch.ts](../../src/rust/useRustMatch.ts) | Start and dispose a match |
+| Browser bridge | [RustMatch.ts](../../src/rust/RustMatch.ts) | Bind the canvas, controls, events and saves |
+| Match host | [host](../../rust/crates/web/src/host/) | WebAssembly entry points, commands and queries |
+| Rules | [domain](../../rust/crates/domain/src/) | The match state and its transitions |
+| Rendering | [pitch](../../rust/crates/pitch/src/) and [painter](../../rust/crates/painter/src/) | Scene, input, animation and drawing |
+| Computer coach | [coach](../../rust/crates/coach/src/) | Candidate selection and scoring |
+| Simulations | [runMatch.ts](../../src/simulation/runMatch.ts) and [sim](../../rust/crates/sim/src/) | Run coach pairs and generate recordings |
 
 ## Layers
 
@@ -42,33 +39,33 @@ to `screens`. Everything else there is `rules`.
 Files that broke this when the list was written are in
 [`oxlint-suppressions.json`](../../oxlint-suppressions.json) under `house/layers`,
 with a count each. A count may only go down. When you fix one, lower its number by
-hand, because `oxlint --prune-suppressions` also drops other entries. Most of the
-list is the event bus and types from `src/services/` and `src/headless/`, and the
-waits in `game/presentation/` that let an animation finish before the next roll.
+hand, because `oxlint --prune-suppressions` also drops other entries. The layer rules cover TypeScript. The Rust workspace has separate
+crate boundaries and checks.
 
 ## Commands, rules and presentation
 
-The UI sends actions through the game service. `GameService` is a facade:
-[`gameService/parts.ts`](../../src/services/gameService/parts.ts) builds the
-managers it delegates to, and the other modules in
-[`src/services/gameService/`](../../src/services/gameService/) hold its longer
-steps, such as declaring an action, ending an activation and the end of a
-drive. Operations in
-[`src/game/operations/`](../../src/game/operations/) resolve gameplay, with
-validators, managers and skill hooks enforcing their rules. The flow queue
-coordinates paced operations and decisions such as re-rolls or pushes.
-[`EventBus`](../../src/services/EventBus.ts) carries engine events to the
-presentation layer.
+[MatchRegistry](../../src/services/MatchServices.ts) connects the HUD to the
+active match. [RustGameService](../../src/rust/RustGameService.ts) reads the
+[mirror](../../src/rust/Mirror.ts) and queries Rust for decisions, movement
+and eligibility. Commands go to the host, which returns state changes and
+events. The event bus delivers those events to React and the match log.
+Online games use [lockstep](../../src/rust/lockstep.ts) to send commands to
+the other coach. Both browsers run the rules locally.
 
-[`src/types/`](../../src/types/) defines live domain objects.
-[`RosterTemplates.ts`](../../src/data/RosterTemplates.ts) defines roster data.
-[`skillCatalog.ts`](../../src/data/skillCatalog.ts) contains public skill metadata
-and original UI hints. Private book files are not runtime dependencies.
+[Rule searches](../../src/rust/ruleSearch.ts) run a host without a canvas.
+[Competition fixtures](../../src/competition/playFixture.ts) use Rust for
+computer matches, then apply the result to the competition in TypeScript.
+The browser still manages rosters, season draws and saved teams.
 
-[`src/game/presentation/`](../../src/game/presentation/) owns the match style
-(`matchStyle.ts`) and rendering policy. Sprite animation timing is independent of the render-on-change
-optimisation. Art generation is documented in the
-[sprite pipeline](../../scripts/sprites/README.md).
+The simulation CLI sends a fresh opening or saved position to Rust and reads
+the result, including any requested training or study data. The terminal,
+parity tests, custom JavaScript coaches and explicit `BB_SIM_ENGINE=typescript`
+runs use the [headless reference](../../src/headless/HeadlessGame.ts). Keep
+those imports out of browser entry points.
+
+[RosterTemplates.ts](../../src/data/RosterTemplates.ts) defines roster data.
+[skillCatalog.ts](../../src/data/skillCatalog.ts) contains skill metadata and
+UI hints. See the [sprite pipeline](../../scripts/sprites/README.md) for art generation.
 
 ## Persistence
 
@@ -141,7 +138,7 @@ Away from online matches, the cloud copy of a saved match went from 42 KB to
 ## Where to put a change
 
 - Put rule calculations and legality in the engine, with headless behaviour tests.
-- Put render state, sprites and camera work in Phaser presentation code.
+- Put render state, sprites and camera work in the Rust pitch and painter crates.
 - Put menus, prompts and player-facing controls in React components.
 - Parse persisted and network data at their boundaries before handing it to rules.
 - Extend shared scenario cases when behaviour must agree across engine and UI.

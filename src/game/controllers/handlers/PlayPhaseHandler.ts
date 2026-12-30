@@ -1,14 +1,14 @@
 import type { ActionCommandService } from "./actionCommands";
 import type { PlayScene } from "./scenePorts";
-import Phaser from "phaser";
 import { type PhaseHandler } from "./PhaseHandler";
 import { type GameEventMap, type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import { registerActionCommands } from "./actionCommands";
-import { CARRIED_HEIGHT } from "../../elements/BallSprite";
 import { ISO } from "../../elements/GridUtils";
-import { PLAYER_DEPTH } from "../../elements/PlayerSprite";
 import { ActionPresentation, facingDirection } from "./actionPresentation";
+
+const CARRIED_HEIGHT = 1;
+const PLAYER_DEPTH = 100;
 
 export class PlayPhaseHandler implements PhaseHandler {
   private unsubscribes: (() => void)[] = [];
@@ -216,7 +216,7 @@ export class PlayPhaseHandler implements PhaseHandler {
 
     const bomb = this.scene.createBombSprite(p0.x, p0.y);
     pitch.markBallLanding(data.to);
-    const dist = Phaser.Math.Distance.Between(p0.x, p0.y, p1.x, p1.y);
+    const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
     const arc = Math.min(160, 50 + dist * 0.25);
 
     this.scene.tweens.addCounter({
@@ -226,9 +226,8 @@ export class PlayPhaseHandler implements PhaseHandler {
       ease: "Quad.easeInOut",
       onUpdate: (tw) => {
         const t = tw.getValue() ?? 0;
-        bomb.x = Phaser.Math.Linear(p0.x, p1.x, t);
-        bomb.y =
-          Phaser.Math.Linear(p0.y, p1.y, t) - arc * Math.sin(Math.PI * t);
+        bomb.x = p0.x + (p1.x - p0.x) * t;
+        bomb.y = p0.y + (p1.y - p0.y) * t - arc * Math.sin(Math.PI * t);
         bomb.rotation += 0.18;
       },
       onComplete: () => {
@@ -244,15 +243,12 @@ export class PlayPhaseHandler implements PhaseHandler {
     area.setDepth(PLAYER_DEPTH + centre.y + 50);
     area.fillStyle(0xff7722, 0.35);
     area.fillPoints(
-      ([
-        [data.x - 1, data.y - 1],
-        [data.x + 2, data.y - 1],
-        [data.x + 2, data.y + 2],
-        [data.x - 1, data.y + 2],
-      ] as const).map(([gx, gy]) => {
-        const p = pitch.getPointPosition(gx, gy);
-        return new Phaser.Math.Vector2(p.x, p.y);
-      }),
+      [
+        pitch.getPointPosition(data.x - 1, data.y - 1),
+        pitch.getPointPosition(data.x + 2, data.y - 1),
+        pitch.getPointPosition(data.x + 2, data.y + 2),
+        pitch.getPointPosition(data.x - 1, data.y + 2),
+      ],
       true
     );
     this.scene.tweens.add({

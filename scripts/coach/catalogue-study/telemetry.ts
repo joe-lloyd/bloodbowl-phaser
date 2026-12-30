@@ -1,3 +1,4 @@
+import type { SimulationReport, SimulationStep } from "../../../src/boundary/nativeSimulator";
 import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import type {
   CommandResponse,
@@ -69,7 +70,15 @@ function commandContext(game: HeadlessGame, command: HeadlessCommand) {
     score: { ...state.score },
   };
 }
-type Context = ReturnType<typeof commandContext>;
+function studyContext({ study }: SimulationStep) {
+  if (!study) throw new Error("Missing command context in study");
+  const players = study.players.map(([id, teamId, name, at, carrying, helper, thrall]) => ({
+    id, teamId, name, at, carrying, helper, thrall,
+  }));
+  return { ...study, players, actor: players.find((p) => p.id === study.actor) };
+}
+
+type Context = ReturnType<typeof studyContext>;
 
 function nearby(context: Context, player: Context["players"][number]) {
   return context.players.filter(
@@ -217,6 +226,26 @@ export function createTelemetry(game: HeadlessGame) {
       else observe(commandContext(game, { type: "state" }), [event]);
     });
   }
+  const record = (context: Context, command: HeadlessCommand, result: Pick<CommandResponse, "ok" | "events">) => {
+    if (result.ok) {
+      const key = optionKey(command);
+      increment(counters, `accepted:${key}`);
+      if (context.actor)
+        increment(counters, `accepted:${String(sideOf(game, context.actor.teamId))}:${key}`);
+    }
+    observe(context, result.events);
+    step++;
+  };
+  const tracked = new Set<string>(measuredEvents);
+  const onNativeStudy = (report: SimulationReport) => {
+    luck.onNativeRolls(report);
+    for (const decision of report.decisions) {
+      for (const entry of decision.steps) {
+        const events = entry.events.filter((event) => tracked.has(event.name));
+        record(studyContext(entry), entry.command, { events, ok: entry.reason === undefined });
+      }
+    }
+  };
   game.execute = async (command: unknown) => {
     const typed = command as HeadlessCommand;
 
@@ -232,19 +261,11 @@ export function createTelemetry(game: HeadlessGame) {
     } finally {
       batch = previous;
     }
-    if (response.ok) {
-      increment(counters, `accepted:${optionKey(typed)}`);
-      if (context.actor)
-        increment(
-          counters,
-          `accepted:${String(sideOf(game, context.actor.teamId))}:${optionKey(typed)}`
-        );
-    }
-    observe(context, current.events);
-    step++;
+    record(context, typed, { ok: response.ok, events: current.events });
     return response;
   };
   return {
+    onNativeStudy,
     snapshot: () => ({
       skills: [...skills.values()],
       rolls: [...rolls.values()],

@@ -8,7 +8,7 @@ import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { GameEventNames } from "../../src/types/events";
 import { type Scenario } from "../../src/types/Scenario";
-import { RerollArbiter } from "../../src/game/skills";
+import { RerollArbiter } from "../../src/game/skills/RerollArbiter";
 import { type GameState } from "../../src/types/GameState";
 import { type Team } from "../../src/types/Team";
 import { type Player } from "../../src/types/Player";

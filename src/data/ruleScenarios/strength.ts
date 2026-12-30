@@ -17,7 +17,7 @@ import {
   playerAt,
   turnoverHappened,
   blockDiceCount,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const mbTriggered = (effectPart: string) => (r: ScriptResult) =>
   sawEvent(

@@ -37,6 +37,7 @@ function Slowdown({ initial }: { initial: number }) {
     const url = new URL(location.href);
     url.searchParams.set("pauseLab", String(ms));
     history.replaceState(history.state, "", url);
+    globalThis.__rustMatch?.host.setStopDuration(ms);
     setDuration(ms);
   };
   return (

@@ -4,7 +4,7 @@ import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { useEffect, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { teamRerollsLeft } from "../../../game/teamRerolls";
 import { kitOf } from "../../../game/presentation/kits";
@@ -18,7 +18,7 @@ const SEATS = ["North", "East", "South", "West"] as const;
 const hexColor = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
 function playOrder(rotation: Rotation, activeTeamId: string | null): string[] {
-  const gs = ServiceContainer.getInstance().gameService;
+  const gs = MatchRegistry.getInstance().gameService;
   if (activeTeamId === null || gs.getTeams().length < 3) return [];
   const after = playOrderAfter(gs.getSeating(), activeTeamId, rotation);
   return [activeTeamId, ...after.slice(0, -1).map(({ id }) => id)];
@@ -34,8 +34,8 @@ function rosterLabel(team: Team) {
 }
 
 function readScoreView(): ScoreView | null {
-  if (!ServiceContainer.isInitialized()) return null;
-  const gs = ServiceContainer.getInstance().gameService;
+  if (!MatchRegistry.isInitialized()) return null;
+  const gs = MatchRegistry.getInstance().gameService;
   const state = gs.getState();
   const online = getActiveOnlineMatch();
   const seated = gs.getTeams();

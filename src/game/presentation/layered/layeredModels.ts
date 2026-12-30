@@ -40,7 +40,7 @@ export function lookOptions(model: string): readonly LookOption[] {
   return LAYERED.get(model)?.layered.options ?? [];
 }
 
-export function idleFps(model: string): number {
+function idleFps(model: string): number {
   const palette = LAYERED.get(model)?.layered.palette;
   if (palette === SMOOTH) return SMOOTH_FPS;
   return palette?.prefinished ? PREFINISHED_FPS : CLASSIC_FPS;
@@ -52,7 +52,7 @@ export function portraitFps(model: string): number {
   return count ? Math.max(5, idleFps(model) * count / (art.animations["idle"] ?? count)) : idleFps(model);
 }
 
-export interface PlayerLookRequest {
+interface PlayerLookRequest {
   readonly model: string;
   readonly appearance: PlayerAppearance | undefined;
   readonly colors: TeamColors;
@@ -118,7 +118,7 @@ export function matchArtFiles(request: PlayerLookRequest): string[] {
   return files.map((file) => `${matchBodyUrl(request)}/${file}${LAYER_FILE}`);
 }
 
-export function matchBodyUrl(request: PlayerLookRequest): string {
+function matchBodyUrl(request: PlayerLookRequest): string {
   const art = LAYERED.get(request.model);
   const body = art ? resolveLook(art, request.appearance).body : "";
   return `${MATCH_STYLE.spritePath}/${request.model}/layered/${body}`;
@@ -187,13 +187,4 @@ export function loadLookAtlas(request: LookRequest): Promise<LookAtlas> {
     atlases.set(key, pending);
   }
   return pending;
-}
-
-export function releaseLookAtlas(request: LookRequest): void {
-  const art = LAYERED.get(request.model);
-  if (!art) return;
-  const look = resolveLook(art, request.appearance);
-  atlases.delete(lookAtlasKey(request, look));
-  if (request.view?.kind === "portrait") return;
-  for (const layer of [...look.layers, ...look.shades]) layers.delete(layerUrl(request, look.body, layer));
 }

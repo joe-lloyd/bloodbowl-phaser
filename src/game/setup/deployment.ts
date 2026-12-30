@@ -13,8 +13,8 @@ import {
   type DeploymentRole,
   type FormationPosition,
 } from "../../types/SetupTypes";
-import { type Player, PlayerStatus } from "../../types/Player";
-import type { Seat, Seating } from "../seating";
+import { type Player } from "../../types/Player";
+import type { Seat } from "../seating";
 import { playerBoxOf } from "../rules/playerLocation";
 import { teamCaptain } from "../rules/teamCaptain";
 import { slotFit } from "./slotFit";
@@ -343,21 +343,4 @@ export function seatFormation(
     kicking: false,
     mustField: teamCaptain(seat.team)?.id,
   });
-}
-
-export function setUpSeats(seating: Seating, layout: PitchLayout): void {
-  for (const seat of seating.seats) {
-    const squares = new Map(
-      seatFormation(seat, layout).map(({ playerId, x, y }) => [
-        playerId,
-        { x, y },
-      ])
-    );
-    for (const player of seat.team.players) {
-      const square = squares.get(player.id);
-      if (!square) continue;
-      player.gridPosition = square;
-      player.status = PlayerStatus.ACTIVE;
-    }
-  }
 }

@@ -3,7 +3,6 @@ import path from "node:path";
 import { ChildProcess, fork } from "node:child_process";
 import { RosterName } from "../../types/Team";
 import { type Coach } from "../coach";
-import { heuristicCoach } from "../coaches/heuristic";
 import { createPlannerCoach } from "../ai/planner";
 import { DEFAULT_WEIGHTS, type Weights, parseWeights } from "../ai/weights";
 import { mutate, pointShare, standardsShare } from "../tune";
@@ -15,7 +14,7 @@ import {
   playBenchGame,
   rosterReport,
 } from "../bench";
-import { fail } from "./shared";
+import { fail, makeCoach, simulationCoach } from "./shared";
 
 export interface TuneOptions {
   generations: number;
@@ -41,10 +40,14 @@ interface TuneJob {
 
 export async function tuneWorker(): Promise<number> {
   const coaches = new Map<string, Coach>();
+  const heuristic = makeCoach("heuristic", []);
   const coach = (weights: Weights) => {
     const key = JSON.stringify(weights);
     let found = coaches.get(key);
-    if (!found) coaches.set(key, (found = createPlannerCoach({ weights })));
+    if (!found) {
+      found = simulationCoach(createPlannerCoach({ weights }), { level: "planner", weights });
+      coaches.set(key, found);
+    }
     return found;
   };
   await new Promise<void>((resolve) => {
@@ -55,7 +58,7 @@ export async function tuneWorker(): Promise<number> {
       }
       const { job, candidate, baseline, rerolls } = message.work;
       const opponent =
-        baseline === "heuristic" ? heuristicCoach : coach(baseline);
+        baseline === "heuristic" ? heuristic : coach(baseline);
       playBenchGame(job, coach(candidate), opponent, rerolls).then(
         (game) => process.send!({ game }),
         (error) =>

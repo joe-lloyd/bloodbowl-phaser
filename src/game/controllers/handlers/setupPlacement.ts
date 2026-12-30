@@ -1,4 +1,4 @@
-import type { GameScene } from "../../../scenes/GameScene";
+import type { SetupScene } from "./scenePorts";
 import type { IGameService } from "../../../services/interfaces/IGameService";
 import type { IEventBus } from "../../../services/EventBus";
 import type { Team } from "../../../types/Team";
@@ -8,7 +8,7 @@ import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { seatOf } from "../../seating";
 import { sceneSeating } from "./sceneSeating";
 
-type PlacementScene = Pick<GameScene, "teams" | "disableSetupInteraction" | "highlightSetupZone" | "enablePlacement">;
+type PlacementScene = Pick<SetupScene, "teams" | "disableSetupInteraction" | "highlightSetupZone" | "enablePlacement">;
 
 export function showSetupPlacement(context: {
   scene: PlacementScene;

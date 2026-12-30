@@ -1,0 +1,54 @@
+[package]
+name = "screen"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+js-sys.workspace = true
+pitch.workspace = true
+wasm-bindgen.workspace = true
+
+[dependencies.web-sys]
+workspace = true
+features = [
+  "AddEventListenerOptions",
+  "CanvasRenderingContext2d",
+  "CssStyleDeclaration",
+  "Document",
+  "DomRect",
+  "DomRectReadOnly",
+  "Element",
+  "Event",
+  "EventTarget",
+  "HtmlCanvasElement",
+  "HtmlCollection",
+  "HtmlElement",
+  "HtmlInputElement",
+  "ImageBitmap",
+  "KeyboardEvent",
+  "MouseEvent",
+  "MutationObserver",
+  "MutationObserverInit",
+  "Navigator",
+  "Node",
+  "NodeList",
+  "PointerEvent",
+  "ResizeObserver",
+  "TextMetrics",
+  "WebGl2RenderingContext",
+  "WebGlBuffer",
+  "WebGlContextAttributes",
+  "WebGlFramebuffer",
+  "WebGlPowerPreference",
+  "WebGlProgram",
+  "WebGlShader",
+  "WebGlTexture",
+  "WebGlUniformLocation",
+  "WebGlVertexArrayObject",
+  "WheelEvent",
+  "Window",
+]

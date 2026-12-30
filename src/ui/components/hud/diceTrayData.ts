@@ -2,7 +2,7 @@ import type { BlockResultType } from "../../../services/BlockResolutionService";
 import type { GameEventMap } from "../../../services/EventBus";
 import type { GameEventNames } from "../../../types/events";
 import type { DiceRoll, DiceTeam } from "../../dice/diceScene";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import type { Team, TeamColors } from "../../../types/Team";
 import { kitOf } from "../../../game/presentation/kits";
 import { isBlockDice, isD6, isD8, isD16 } from "../../dice/thrownDice";
@@ -48,8 +48,8 @@ export function rolledTogether(first: string | undefined, then: string | undefin
 }
 
 export function teamLook(teamId?: string): DiceTeam | null {
-  if (!ServiceContainer.isInitialized()) return null;
-  const { gameService } = ServiceContainer.getInstance();
+  if (!MatchRegistry.isInitialized()) return null;
+  const { gameService } = MatchRegistry.getInstance();
   const rollerId = teamId ?? gameService.getActiveTeamId();
   if (!rollerId) return null;
   const team = gameService.getTeam(rollerId);

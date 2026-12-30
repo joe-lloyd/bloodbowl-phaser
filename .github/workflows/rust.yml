@@ -1,0 +1,54 @@
+name: Rust engine
+
+on:
+  pull_request:
+    paths:
+      - rust/**
+      - .github/workflows/rust.yml
+  workflow_dispatch:
+    inputs:
+      mutation_file:
+        description: Optional domain file to mutation test, relative to rust/
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-engine-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: rust
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: rust
+          persist-credentials: false
+      - name: Install Kani
+        run: |
+          tools="$HOME/.cache/rust-project-tools/kani-verifier@0.69.0"
+          cargo install --locked --root "$tools" kani-verifier@0.69.0
+          "$tools/bin/cargo-kani" setup
+      - run: cargo xtask check
+      - run: cargo xtask web
+
+  mutation:
+    if: github.event_name == 'workflow_dispatch' && inputs.mutation_file != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: rust
+          persist-credentials: false
+      - name: Mutate a domain file
+        env:
+          FILE: ${{ inputs.mutation_file }}
+        run: |
+          [[ "$FILE" =~ ^crates/domain/src/([a-z0-9_]+/)*[a-z0-9_]+\.rs$ && -f "$FILE" ]]
+          cargo xtask mutate "$FILE"

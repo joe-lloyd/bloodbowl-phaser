@@ -1,5 +1,7 @@
+import { seatPlanOf } from "./seatPlan";
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { devVenueFormat } from "../testing/devVenue";
+import { type ScriptedDrive, turnsAtKickoff } from "../game/persistence/scriptedDrive";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
 import {
   clearMatchSave,
@@ -11,7 +13,6 @@ import { ServiceContainer } from "../services/ServiceContainer";
 import { scopeEventBus } from "../services/scopedEventBus";
 import { HeadlessGame } from "../headless/HeadlessGame";
 import {
-  type ComputerMatchSave,
   type RestoredMatchSave,
 } from "../headless/serialization";
 import {
@@ -27,7 +28,7 @@ import { NetworkedGameService } from "./NetworkedGameService";
 import { refusalOnceQuiet } from "./OwnershipGate";
 import { createComputerCoach, computerOwnsDecision } from "./computerCoach";
 import { type OnlineMatch } from "./OnlineMatch";
-import { possessive } from "../game/managers/TurnManager";
+import { possessive } from "../game/possessive";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import type { Weather } from "../game/rules/weather";
 import type { GameType } from "../game/variants/gameTypes";
@@ -64,7 +65,7 @@ class ComputerGameService extends NetworkedGameService {
 
 const COMPUTER_NAME = "Computer";
 
-export interface ComputerMatchOptions {
+interface ComputerMatchOptions {
   eventBus: IEventBus;
   teams: SeatedTeams;
 
@@ -75,7 +76,7 @@ export interface ComputerMatchOptions {
 
   pace?: number;
 
-  opening?: { state: GameState; kicking: string };
+  opening?: ScriptedDrive;
 
   startingScore?: Readonly<Record<string, number>>;
 
@@ -138,16 +139,6 @@ const progressionOf = (options: ComputerMatchOptions): boolean =>
 
 const noop = () => undefined;
 
-const seatPlanOf = (
-  teams: SeatedTeams,
-  humanTeamId: string,
-  difficulty: string
-): ComputerMatchSave => {
-  if (teams.length === 4) return { humanTeamId, difficulty };
-  const computer = teams.find(({ id }) => id !== humanTeamId) ?? teams[1];
-  return { computerTeamId: computer.id, difficulty };
-};
-
 function kickingSide(options: ComputerMatchOptions) {
   return options.resume?.save.drive.kickingTeamId ?? options.opening?.kicking ?? null;
 }
@@ -183,7 +174,7 @@ class ComputerSession {
     if (options.resume || fourSeats) this.autosave?.start();
     this.computerCoaches = new Map(this.computerTeamIds().map((teamId) => [teamId, this.coachFor(teamId)]));
     this.startCoaches();
-    if (import.meta.env.DEV) globalThis.__computerMatch = { game: this.game, run: (command) => this.runAs(this.myTeamId, command) };
+    if (import.meta.env.MODE === "test") globalThis.__computerMatch = { game: this.game };
     this.match = this.finishMatch();
   }
 
@@ -214,15 +205,7 @@ class ComputerSession {
     const rngState = this.options.resume?.save.rng;
     const matchStatsState = this.options.resume?.save.matchStats;
     const opening = this.options.opening;
-    const turnManagerState = this.options.resume?.save.turnManager ?? (opening && {
-      turnCounts: {
-        [opening.state.turn.teamId]: opening.state.turn.turnNumber,
-        [opening.kicking]: opening.state.turn.turnNumber - 1,
-      },
-      driveKickingTeamId: opening.kicking,
-      firstHalfKickingTeamId: opening.kicking,
-      turnoverInProgress: false,
-    });
+    const turnManagerState = this.options.resume?.save.turnManager ?? (opening && turnsAtKickoff(opening));
     return ServiceContainer.initialize({
       eventBus: this.eventBus, teams, initialState: openingState(this.options),
       seed: this.matchSeed, progressionEnabled: progressionOf(this.options),
@@ -324,7 +307,7 @@ class ComputerSession {
 }
 
 declare global {
-  var __computerMatch: { game: HeadlessGame; run: (command: HeadlessCommand) => Promise<CommandResponse> } | undefined;
+  var __computerMatch: { game: HeadlessGame } | undefined;
 }
 
 export function createComputerMatch(options: ComputerMatchOptions): OnlineMatch {

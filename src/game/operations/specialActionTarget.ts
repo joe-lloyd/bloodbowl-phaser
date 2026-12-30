@@ -3,7 +3,7 @@ import { GameEventNames } from "../../types/events";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
 import { type SkillType } from "../../types/Skills";
-import { type DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { FinishActivationOperation } from "./FinishActivationOperation";
 
 interface Square {

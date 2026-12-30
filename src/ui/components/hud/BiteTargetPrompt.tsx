@@ -3,7 +3,7 @@ import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import { type BiteTargetDecisionRequest } from "../../../types/decisions";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { useEventBus } from "../../hooks/useEventBus";
 import {
   DialogActions,
@@ -13,11 +13,11 @@ import {
 import { DecisionTeam } from "./DecisionTeam";
 
 function livePendingBite(): BiteTargetDecisionRequest | null {
-  if (!ServiceContainer.isInitialized()) return null;
+  if (!MatchRegistry.isInitialized()) return null;
   const online = getActiveOnlineMatch();
   const pending = online
     ? online.pendingDecision()
-    : ServiceContainer.getInstance().gameService.getDecisionService().pending();
+    : MatchRegistry.getInstance().gameService.getDecisionService().pending();
   return pending?.type === BITE_TARGET ? pending : null;
 }
 
@@ -49,11 +49,11 @@ export function BiteTargetPrompt({ eventBus }: { eventBus: EventBus }) {
 
   if (
     !request ||
-    !ServiceContainer.isInitialized() ||
+    !MatchRegistry.isInitialized() ||
     getActiveOnlineMatch()?.mayAct() === false
   )
     return null;
-  const gameService = ServiceContainer.getInstance().gameService;
+  const gameService = MatchRegistry.getInstance().gameService;
   const biter = gameService.getPlayerById(request.playerId)?.playerName;
 
   const biteNobody = () => {

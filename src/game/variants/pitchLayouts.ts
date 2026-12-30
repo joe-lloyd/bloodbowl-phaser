@@ -11,7 +11,7 @@ export const VENUES = [
 
 export type Venue = (typeof VENUES)[number];
 
-export type Surface = "grass" | "cobbles" | "sand" | "sewer";
+type Surface = "grass" | "cobbles" | "sand" | "sewer";
 
 export type ObstacleKind = "market-stall" | "sewer-pit";
 

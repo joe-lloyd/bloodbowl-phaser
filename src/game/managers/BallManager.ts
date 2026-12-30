@@ -25,7 +25,7 @@ import { WeatherManager } from "./WeatherManager";
 import { KickoffController } from "../controllers/KickoffController";
 import { PickupController } from "../controllers/PickupController";
 import { BallMovementController } from "../controllers/BallMovementController";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { CatchOperation } from "../operations/CatchOperation";
 import {
   kickoffOnTheBallReactor,

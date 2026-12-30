@@ -1,4 +1,4 @@
-import { DecisionService } from "@/game/skills";
+import type { DecisionService } from "@/game/skills/DecisionService";
 import {
   type InducementChoiceDecisionAnswer,
   type RerollSource,

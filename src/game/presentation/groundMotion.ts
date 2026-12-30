@@ -51,7 +51,7 @@ const keep: readonly Anchor[] = [
 
 type Pose = "cheer" | "scarf" | "fire" | "water";
 
-export interface GroundSprite {
+interface GroundSprite {
   pose: Pose;
   x: number;
   y: number;
@@ -59,16 +59,6 @@ export interface GroundSprite {
   offset: number;
 }
 
-const rows: Record<Pose, number> = { cheer: 0, scarf: 1, fire: 2, water: 3 };
-
-export function groundFrame(sprite: GroundSprite, tick: number): number {
-  const time = tick + sprite.offset;
-  const row = rows[sprite.pose];
-  if (sprite.pose === "fire") return row * 12 + time % 12;
-  if (sprite.pose === "water") return row * 12 + Math.floor(time / 2) % 12;
-  const beat = time % (35 + sprite.offset % 19);
-  return row * 12 + (beat < 24 ? beat % 12 : 0);
-}
 
 type Place = (pose: Pose, point: Anchor) => void;
 

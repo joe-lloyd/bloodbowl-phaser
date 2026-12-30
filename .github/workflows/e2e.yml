@@ -133,6 +133,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Build the native simulator before timed tests
+        working-directory: rust
+        run: cargo build --locked --release --target-dir target -p sim
       - run: >
           pnpm exec vitest run --maxWorkers=4
           --shard=${{ matrix.shard }}/${{ strategy.job-total }}

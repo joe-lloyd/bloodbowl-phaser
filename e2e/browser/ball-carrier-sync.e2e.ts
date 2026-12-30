@@ -26,12 +26,12 @@ test("Play a turn: the carrier dodges, runs and rushes into the End Zone with th
   const carrierId = await app.bridge.resolveRef("team1:0");
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
-    const carrier = scene.playerSprites.get("${carrierId}");
     window.__frames = [];
     const watch = () => {
-      const ball = scene.ballSprite;
+      const carrier = scene.player("${carrierId}");
+      const ball = scene.ball();
       window.__frames.push({
-        ball: ball?.active ? { x: ball.x, y: ball.y } : null,
+        ball: ball ? { x: ball.x, y: ball.y } : null,
         carrier: { x: carrier.x, y: carrier.y },
       });
       requestAnimationFrame(watch);
@@ -39,7 +39,7 @@ test("Play a turn: the carrier dodges, runs and rushes into the End Zone with th
     requestAnimationFrame(watch);
   })()`);
   const goal = await page.evaluate<Point>(`
-    ${PITCH_SCENE}.pitch.getPixelPosition(${String(END_ZONE.x)}, ${String(END_ZONE.y)})
+    ${PITCH_SCENE}.square(${String(END_ZONE.x)}, ${String(END_ZONE.y)})
   `);
 
   await app.hud.declareAction("team1:0", "move");

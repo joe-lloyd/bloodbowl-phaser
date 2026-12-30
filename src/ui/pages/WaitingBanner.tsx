@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type IEventBus } from "../../services/EventBus";
-import { ServiceContainer } from "../../services/ServiceContainer";
+import { MatchRegistry } from "../../services/MatchServices";
 import { GameEventNames } from "../../types/events";
 import { GamePhase } from "../../types/GameState";
 import { useEventBus } from "../hooks/useEventBus";
@@ -32,8 +32,8 @@ export function WaitingBanner({
   useEffect(() => {
     const tick = () => {
       if (dice.inAir()) return;
-      const phase = ServiceContainer.isInitialized()
-        ? ServiceContainer.getInstance().gameService.getPhase()
+      const phase = MatchRegistry.isInitialized()
+        ? MatchRegistry.getInstance().gameService.getPhase()
         : null;
       const waiting = !(phase && NO_TURN.has(phase)) && !match.mayAct();
       setLabel(waiting ? match.waitingLabel() : null);

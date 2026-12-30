@@ -7,29 +7,25 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
   page,
 }) => {
   const app = new GameApp(page);
-  await app.sandbox.open({ scenario: "block-injury-ko", seed: 69 });
+  await app.sandbox.open({ scenario: "follow-up-carrier", seed: 69 });
   const [defenders, attackers] = await app.bridge.teams();
   const blocker = fixtureValue(attackers.players[0]).id;
   const victim = fixtureValue(defenders.players[3]).id;
   await app.pitch.waitForCameraToSettle();
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
-    const victim = scene.gameService.getPlayerById("${victim}");
-    victim.skills = victim.skills.filter((skill) => !JSON.stringify(skill).includes("Fend"));
-    scene.gameService.placeBall(0, { x: 10, y: 7 });
-    scene.reconcileBallVisual();
-    const sprite = scene.playerSprites.get("${blocker}");
-    const pushed = scene.playerSprites.get("${victim}");
     window.__blockerX = [];
     window.__victimX = [];
     window.__ballX = [];
     window.eventBus.on("playerMoved", (moved) => {
-      if (moved.playerId === "${blocker}") scene.refreshDugouts();
+      if (moved.playerId === "${blocker}") window.eventBus.emit("refreshBoard");
     });
     const watch = () => {
+      const sprite = scene.player("${blocker}");
+      const pushed = scene.player("${victim}");
       if (window.__blockerX.at(-1) !== sprite.x) window.__blockerX.push(sprite.x);
       if (window.__victimX.at(-1) !== pushed.x) window.__victimX.push(pushed.x);
-      const ballX = scene.ballSprite?.x;
+      const ballX = scene.ball()?.x;
       if (window.__ballX.at(-1) !== ballX) window.__ballX.push(ballX);
       requestAnimationFrame(watch);
     };
@@ -42,7 +38,7 @@ test("Play a turn: a pushed player waits for the follow-up answer, then the bloc
   await app.hud.chooseBlockResult("pow");
   const columnX = (x: number) =>
     page.evaluate<number>(`
-      ${PITCH_SCENE}.pitch.getPixelPosition(${String(x)}, 7).x
+      ${PITCH_SCENE}.square(${String(x)}, 7).x
     `);
   const victimXs = () =>
     page.evaluate<number[]>("window.__victimX.map((x) => Math.round(x))");

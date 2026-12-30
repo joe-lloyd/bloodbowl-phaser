@@ -16,7 +16,7 @@ import {
 } from "@/types/Player";
 import { GameEventNames } from "../../types/events";
 import { DodgeController } from "../controllers/DodgeController";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { MovementValidator } from "../validators/MovementValidator";
 import { BounceOperation, dropFrom } from "../operations/BounceOperation";
 import { InOrderOperation } from "../operations/InOrderOperation";

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames } from "../../../types/events";
 import { GamePhase } from "../../../types/GameState";
 import { teamRerollsLeft } from "../../../game/teamRerolls";
@@ -27,10 +27,10 @@ export function HalfTimeCard({ eventBus }: { eventBus: EventBus }) {
   const recoveries = useRef<KoRecovery[]>([]);
 
   const refresh = () => {
-    if (!open.current || !ServiceContainer.isInitialized()) return;
+    if (!open.current || !MatchRegistry.isInitialized()) return;
 
     try {
-      const game = ServiceContainer.getInstance().gameService;
+      const game = MatchRegistry.getInstance().gameService;
       const state = game.getState();
       const teams = pairTeams(pairSeating(game.getSeating()));
       setCard({

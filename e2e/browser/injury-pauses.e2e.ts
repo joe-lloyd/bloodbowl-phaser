@@ -17,15 +17,15 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
   const heldForChoice = await page.evaluate<boolean>(`new Promise(resolve => {
     const scene = ${PITCH_SCENE};
     const resumed = () => resolve(false);
-    scene.events.once("resume", resumed);
+    const detach = scene.onResume(resumed);
     setTimeout(() => {
-      scene.events.off("resume", resumed);
-      resolve(scene.sys.isPaused());
+      detach();
+      resolve(scene.paused());
     }, 1000);
   })`);
   expect(heldForChoice).toBe(true);
   await page.evaluate(`(() => {
-    (${PITCH_SCENE}).events.on("resume", () => window.__injurySteps.push("play resumed"));
+    (${PITCH_SCENE}).onResume(() => window.__injurySteps.push("play resumed"));
   })()`);
   await app.hud.chooseBlockResult("pow");
   await expect(page.getByRole("heading", { name: "Choose a push square" })).toBeVisible();
@@ -40,13 +40,18 @@ test("Pause lab waits for the block choice, plays the impacts and holds the pitc
     const scene = ${PITCH_SCENE};
     const log = window.__injurySteps;
     let counting = false;
-    scene.events.on("prerender", () => {
-      if (counting && log.at(-1) !== "pitch changed") log.push("pitch changed");
-    });
+    const gl = document.querySelector("#game-container canvas").getContext("webgl2");
+    for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = gl[name].bind(gl);
+      gl[name] = (...args) => {
+        if (counting && log.at(-1) !== "pitch changed") log.push("pitch changed");
+        return draw(...args);
+      };
+    }
     window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
       if (stage === "thrown") {
         counting = true;
-        log.push(rollType.split(" (")[0], scene.sys.isPaused());
+        log.push(rollType.split(" (")[0], scene.paused());
       }
       if (stage === "done" && rollType.startsWith("Casualty Roll")) {
         counting = false;
@@ -94,17 +99,17 @@ test("Run the planned pass and hold the throw until the coach picks an intercept
   await expect(speed).toHaveText("0.00×");
   const stayedPaused = await page.evaluate<boolean>(`new Promise(resolve => {
     const scene = ${PITCH_SCENE};
-    scene.events.once("resume", () => resolve(false));
-    setTimeout(() => resolve(scene.sys.isPaused()), 1000);
+    scene.onResume(() => resolve(false));
+    setTimeout(() => resolve(scene.paused()), 1000);
   })`);
   expect(stayedPaused).toBe(true);
   await page.evaluate(`(() => {
     const scene = ${PITCH_SCENE};
     window.__interceptionSteps = [];
-    scene.events.once("resume", () => window.__interceptionSteps.push("resume"));
+    scene.onResume(() => window.__interceptionSteps.push("resume"));
     window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
       if (stage === "thrown" && rollType.startsWith("Interception"))
-        window.__interceptionSteps.push(scene.sys.isPaused());
+        window.__interceptionSteps.push(scene.paused());
     });
   })()`);
   await options.nth(1).click();
@@ -125,13 +130,8 @@ for (const { runner, scenario, seed, to, rerolls, ending } of [
     const markerId = await app.bridge.resolveRef("team2:0");
     await app.hud.declareAction("team1:0", "move");
     await page.evaluate(`(() => {
-      const marker = (${PITCH_SCENE}).playerSprites.get("${markerId}");
       const steps = window.__fallSteps = [];
-      const play = marker.playAction.bind(marker);
-      marker.playAction = (action, ...rest) => {
-        steps.push(action);
-        return play(action, ...rest);
-      };
+      (${PITCH_SCENE}).onSwing("${markerId}", () => steps.push("swing"));
       window.eventBus.on("ui:pitchCue", cue => steps.push(cue));
       window.eventBus.on("ui:diceThrow", ({ stage, rollType }) => {
         if (stage === "thrown" && !rollType.startsWith("Dodge")) steps.push(rollType.split(" (")[0]);

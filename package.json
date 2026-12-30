@@ -1,7 +1,7 @@
 {
   "name": "bloodbowl-sevens",
   "version": "0.1.0",
-  "description": "Blood Bowl Sevens game built with Phaser 3",
+  "description": "Blood Bowl Sevens game with a Rust engine and React UI",
   "type": "module",
   "packageManager": "pnpm@11.28.12",
   "engines": {
@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "rust:web": "cd rust && cargo xtask web",
     "build": "tsrs --noEmit && vite build",
     "build:netlify": "vite build",
     "preview": "vite preview",
@@ -78,11 +79,9 @@
     "unused": "fallow dead-code --baseline lint/fallow-baselines/dead-code.json"
   },
   "dependencies": {
-    "cannon-es": "0.20.0",
     "fflate": "0.8.3",
     "firebase": "^12.16.0",
     "fzstd": "0.1.1",
-    "phaser": "^3.80.1",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-router-dom": "^7.11.0",

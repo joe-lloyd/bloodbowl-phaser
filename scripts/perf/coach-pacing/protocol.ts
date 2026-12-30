@@ -41,12 +41,19 @@ export const probeScript = ({ cores, seed, computer }: Probe): string => `(() =>
     constructor(...args) {
       super(...args);
       this.addEventListener("message", ({ data }) => {
+        if (typeof data?.choice === "string") {
+          const choice = JSON.parse(data.choice);
+          events.push({ kind: "choice", t: Date.now(), computer: true, label: choice.label });
+          const host = globalThis.__rustMatch?.host;
+          if (host) void host.settled(false).then(() => events.push({ kind: "ready", t: Date.now() }));
+        }
         if (!data || !Array.isArray(data.scores)) return;
         const skipped = data.scores.filter((score) => score === null).length;
         events.push({ kind: "reply", t: Date.now(), id: data.id, scored: data.scores.length - skipped, skipped });
       });
     }
     postMessage(message, ...rest) {
+      if (message?.kind === "choose") events.push({ kind: "request", t: Date.now() });
       if (message && typeof message.search === "number")
         events.push({ kind: "post", t: Date.now(), id: message.id, search: message.search, deadlineAt: message.deadlineAt ?? null });
       return super.postMessage(message, ...rest);

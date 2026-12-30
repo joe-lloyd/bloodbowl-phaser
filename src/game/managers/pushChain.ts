@@ -1,5 +1,5 @@
 import { type BallId } from "../rules/balls";
-import { type BlockResultType } from "../../services/BlockResolutionService";
+import type { BlockResultType } from "../../services/BlockResolutionService";
 
 export interface Square {
   x: number;

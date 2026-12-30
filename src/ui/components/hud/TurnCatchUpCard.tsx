@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames } from "../../../types/events";
 import { GamePhase } from "../../../types/GameState";
 import { PlayerStatus } from "../../../types/Player";
@@ -17,8 +17,8 @@ import {
 const MIN_READ_MS = 5000;
 
 const service = () =>
-  ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService
+  MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService
     : null;
 
 export function TurnCatchUpCard({ eventBus }: { eventBus: EventBus }) {

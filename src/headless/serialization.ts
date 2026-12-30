@@ -21,10 +21,10 @@ import {
   PlayerStatus,
   type PlayerConditionInstance,
 } from "../types/Player";
-import { type RNGState } from "../services/rng/RNGService";
+import type { RNGState } from "../services/rng/RNGService";
 import { type MatchStatsSnapshot } from "../game/progression/MatchStats";
 import { type CompetitionContext } from "../competition/types";
-import { type TurnManagerState } from "../game/managers/TurnManager";
+import type { TurnManagerState } from "../game/managers/TurnManager";
 import { type SetupState } from "../types/SetupTypes";
 import { type InducementsMatchState } from "../types/Inducements";
 import { teamRerollsLeft } from "../game/teamRerolls";
@@ -396,6 +396,10 @@ export function applySnapshotToTeams(
       player.conditions = snap.conditions.map((c) => ({ ...c }));
     }
   }
+}
+
+export function startingDice(seed: number): RNGState {
+  return { version: 1, initialSeed: seed, currentSeed: seed };
 }
 
 export function createMatchSave(input: CreateMatchSaveInput): MatchSave {

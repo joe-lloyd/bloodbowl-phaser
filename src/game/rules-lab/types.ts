@@ -1,18 +1,30 @@
 import type { SkillType } from "../../types/Skills";
 import { type ScenarioSetup } from "../../types/Scenario";
-import {
-  type HeadlessCommand,
-  type CommandResponse,
-  type PendingDecision,
-} from "../../headless/protocol";
+import type { HeadlessCommand, CommandResponse, PendingDecision } from "../../headless/protocol";
 import { type GameSnapshot } from "../../headless/serialization";
-import type { HeadlessGame } from "../../headless/HeadlessGame";
-import { type BlockResultType } from "../../services/BlockResolutionService";
+import type { IGameService } from "../../services/interfaces/IGameService";
+import type { SeatedTeams } from "../seating";
+
+import type { BlockResultType } from "../../types/BlockResult";
 import type { RosterName } from "../../types/Team";
+
+export interface RuleService extends Pick<IGameService,
+  "getSeating" | "getState" | "getPlayerById" | "getOpponents" |
+  "getTeammates" | "getAvailableMovements" | "canActivate" | "getMovementUsed" | "hasPlayerActed"
+> {
+  getRerollArbiter(): Pick<ReturnType<IGameService["getRerollArbiter"]>, "onceAvailable">;
+}
+
+export interface RuleBoard {
+  ctx: { teams: SeatedTeams; gameService: RuleService };
+  execute(command: HeadlessCommand): Promise<CommandResponse>;
+  snapshot(): GameSnapshot;
+}
 
 export type PlayerRef = `team1:${number}` | `team2:${number}`;
 
 export type ScriptCommand = HeadlessCommand;
+export type { CommandResponse, PendingDecision } from "../../headless/protocol";
 
 export interface DecisionPolicy {
   preferBlockResult?: BlockResultType;
@@ -28,12 +40,12 @@ export interface DecisionPolicy {
   useApothecary?: boolean;
   custom?(
     pending: PendingDecision,
-    game: HeadlessGame
+    game: RuleBoard
   ): HeadlessCommand | null | undefined;
 }
 
-export interface ScriptResult {
-  game: HeadlessGame;
+export interface ScriptResult<Game extends RuleBoard = RuleBoard> {
+  game: Game;
 
   responses: CommandResponse[];
 

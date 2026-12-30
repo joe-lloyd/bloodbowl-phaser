@@ -478,10 +478,10 @@ async function settleLeg(c: GameplayInteractionController, playerId: string, leg
   }
   await c.scene.playerSettled?.(playerId);
   const end = leg.path.at(-1);
-  if (!end || stoppedShort(c, playerId, end)) return "stopped";
+  if (!end || c.gameService.isTurnoverInProgress() || stoppedShort(c, playerId, end)) return "stopped";
   if (!paused) return "complete";
   const state = c.gameService.getState();
-  if (state.activePlayer?.id !== playerId || c.gameService.isTurnoverInProgress()) return "stopped";
+  if (state.activePlayer?.id !== playerId) return "stopped";
   return "paused";
 }
 

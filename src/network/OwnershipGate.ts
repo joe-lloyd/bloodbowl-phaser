@@ -1,6 +1,6 @@
 import { isCommandOf } from "./commandKinds";
 import { whenEngineQuiet } from "../game/core/GameFlowManager";
-import { HeadlessGame } from "../headless/HeadlessGame";
+import type { HeadlessGame } from "../headless/HeadlessGame";
 import {
   type CommandResponse,
   DECISION_REPLIES,
@@ -10,6 +10,7 @@ import {
 import { GamePhase } from "../types/GameState";
 import { shoppingTeamId } from "../game/inducements/pregame";
 import { pairIds } from "../game/seating";
+import type { MatchView } from "../services/MatchServices";
 
 const THROW_TEAMMATE = "throw-teammate";
 
@@ -259,8 +260,18 @@ export function checkOwnership(
   );
 }
 
+export interface OwnershipView extends Pick<MatchView,
+    "getSeating" | "getState" | "getActiveTeamId" | "getPhase" | "getSubPhase" |
+    "getPlayerById" | "getDecisionService"> {
+  isKickUnderWay(): boolean;
+}
+
+export interface OwnershipGame extends Pick<HeadlessGame, "pendingDecision" | "snapshot"> {
+  ctx: { gameService: OwnershipView };
+}
+
 export function gateContextOf(
-  game: HeadlessGame,
+  game: OwnershipGame,
   hostTeamId: string
 ): GateContext {
   const gameService = game.ctx.gameService;
@@ -283,7 +294,7 @@ export function gateContextOf(
 }
 
 export async function refusalOnceQuiet(options: {
-  game: HeadlessGame;
+  game: OwnershipGame;
   command: HeadlessCommand;
   senderTeamId: string;
   hostTeamId: string;

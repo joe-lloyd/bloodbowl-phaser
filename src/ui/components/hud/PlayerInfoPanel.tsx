@@ -3,7 +3,7 @@ import { Title } from "../componentWarehouse/HudTitle";
 import { type Player, PlayerStatus } from "../../../types/Player";
 import type { GameState } from "../../../types/GameState";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import {
   effectiveAV,
   effectiveMA,
@@ -58,8 +58,8 @@ export const PlayerInfoPanel: React.FC<PlayerInfoPanelProps> = ({
 };
 
 function cardReadings(player: Player, isComparison: boolean) {
-  const state = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getState()
+  const state = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getState()
     : null;
   return {
     ma: state ? effectiveMA(player, state) : player.stats.MA,
@@ -74,8 +74,8 @@ function cardReadings(player: Player, isComparison: boolean) {
 }
 
 function holdsBall(player: Player, state: GameState | null): boolean {
-  const pending = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getDecisionService().pending()
+  const pending = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getDecisionService().pending()
     : null;
   const pickingUp =
     pending?.type === "reroll" &&
@@ -247,8 +247,8 @@ function PlayerChip({
   chipRef: React.RefObject<HTMLButtonElement | null>;
   onToggle: () => void;
 }) {
-  const state = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getState()
+  const state = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getState()
     : null;
   const ma = state ? effectiveMA(player, state) : player.stats.MA;
   const av = state ? effectiveAV(player, state) : player.stats.AV;

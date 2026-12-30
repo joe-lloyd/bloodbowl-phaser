@@ -3,7 +3,7 @@ import type { Player } from "../../../types/Player";
 import type { SidelineCrewInfo } from "../../../game/presentation/sidelineStaff";
 import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { DiceWatch } from "../../../game/presentation/diceWatch";
 import { useEventBus } from "../../hooks/useEventBus";
 
@@ -119,9 +119,9 @@ export function useHeldStatuses(eventBus: EventBus) {
     eventBus,
     GameEventNames.UI_DiceInAir,
     ({ thrown, landedThrough }) => {
-      if (thrown > lastThrown.current && ServiceContainer.isInitialized()) {
+      if (thrown > lastThrown.current && MatchRegistry.isInitialized()) {
         const now = new Map(
-          ServiceContainer.getInstance()
+          MatchRegistry.getInstance()
             .gameService.getTeams()
             .flatMap((team) => team.players)
             .map((player) => [player.id, statusView(player)])

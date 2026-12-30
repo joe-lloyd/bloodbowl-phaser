@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { EventBus } from "../../services/EventBus";
 import { GameEventNames } from "../../types/events";
 import { SubPhase } from "../../types/GameState";
-import { ServiceContainer } from "../../services/ServiceContainer";
+import { MatchRegistry } from "../../services/MatchServices";
 import { HudButton, HudCoin } from "../components/componentWarehouse/HudKit";
 import {
   type LobbyDoc,
@@ -22,7 +22,7 @@ import {
 } from "../components/hud/CoinTossPanel";
 import { RollBusy, RollWait } from "../components/hud/RollShell";
 import { teamLook } from "../components/hud/diceTrayData";
-import { weatherRolled } from "../../services/gameService/matchStart";
+import { weatherRolled } from "../../game/rules/weather";
 import { useEventBus } from "../hooks/useEventBus";
 import { WeatherPanel } from "../components/hud/WeatherReveal";
 import { revealAfterLanding, useWeatherThrow } from "../components/hud/weatherThrow";
@@ -63,8 +63,8 @@ export function OnlineCoinFlip(props: Props) {
 }
 
 function engineState() {
-  return ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getState()
+  return MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getState()
     : null;
 }
 
@@ -115,9 +115,9 @@ function OnlineWeather({
   useEffect(() => {
     if (!wantReady || sent.current || ready.includes(myTeamId)) return;
     if (amHost && !ready.includes(guestTeamId)) return;
-    if (!ServiceContainer.isInitialized()) return;
+    if (!MatchRegistry.isInitialized()) return;
     sent.current = true;
-    ServiceContainer.getInstance().gameService.readyForWeather(myTeamId);
+    MatchRegistry.getInstance().gameService.readyForWeather(myTeamId);
   }, [wantReady, ready, amHost, guestTeamId, myTeamId]);
   const readyUp = () => {
     setWantReady(true);
@@ -207,8 +207,8 @@ function OnlineToss({ code, lobby, match, eventBus }: Props) {
     if (!amHost || !kickingId || appliedRef.current) return;
     appliedRef.current = true;
 
-    const gs = ServiceContainer.isInitialized()
-      ? ServiceContainer.getInstance().gameService
+    const gs = MatchRegistry.isInitialized()
+      ? MatchRegistry.getInstance().gameService
       : null;
 
     if (!gs || gs.getSubPhase() !== SubPhase.INTRO) return;

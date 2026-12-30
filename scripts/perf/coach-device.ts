@@ -21,6 +21,7 @@ const { values: flags } = parseArgs({
     "max-start": { type: "string" },
     "panel-off": { type: "string" },
     "no-build": { type: "boolean", default: false },
+    "compare-rust": { type: "boolean", default: false },
   },
 });
 
@@ -44,6 +45,7 @@ process.once("SIGTERM", () => {
 
 const cellPlan = (kind: "normal" | "vampire", samples: number): CellPlan => ({
   name: `${kind}-${String(samples)}`,
+  compareRust: flags["compare-rust"] && samples === 8,
   samples,
   declarations: Number(flags.declarations),
   fixtures: kind === "normal" ? NORMAL_FIXTURES : VAMPIRE_FIXTURES,

@@ -2,7 +2,7 @@ import { type PendingDecision } from "./protocol";
 import { GameEventNames, type UIEvents } from "../types/events";
 import { type DecisionRequest } from "../types/decisions";
 import { type Player } from "../types/Player";
-import { type BlockRollData } from "../services/BlockResolutionService";
+import type { BlockRollData } from "../services/BlockResolutionService";
 
 export function requestedDecision(
   request: DecisionRequest | undefined

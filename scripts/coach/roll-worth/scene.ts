@@ -25,7 +25,7 @@ export interface Scene {
   rerolls: PerSide;
   ball: Square | null;
   toGoal: PerSide;
-  carrier: Player | undefined;
+  carrier: Pick<Player, "id"> | undefined;
   carrierSide: number;
 }
 
@@ -65,7 +65,7 @@ export interface Roll {
   roll: string;
   chance: number;
   success: boolean;
-  player: Player | undefined;
+  player: Pick<Player, "id" | "gridPosition"> | undefined;
 }
 
 const ROLLS = [
@@ -111,7 +111,7 @@ function possession({ carrierSide }: Scene, side: Side): number {
   return carrierSide === side ? 2 : 0;
 }
 
-function ballDistance({ ball }: Scene, player: Player | undefined): number {
+function ballDistance({ ball }: Scene, player: Roll["player"]): number {
   return ball && player?.gridPosition ? distance(player.gridPosition, ball) : NOWHERE;
 }
 

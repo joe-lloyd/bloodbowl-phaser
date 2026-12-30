@@ -2,7 +2,7 @@ import type { SkillType } from "../../types/Skills";
 import { type ScenarioSetup } from "../../types/Scenario";
 import { GamePhase, SubPhase } from "../../types/GameState";
 import { type RerollableRollKind } from "../../types/decisions";
-import { type BlockResultType } from "../../services/BlockResolutionService";
+import type { BlockResultType } from "../../services/BlockResolutionService";
 import {
   type RuleConfig,
   type RuleOutcome,

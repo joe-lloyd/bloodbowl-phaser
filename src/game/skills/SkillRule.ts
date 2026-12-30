@@ -1,15 +1,15 @@
 import { type Player } from "../../types/Player";
 import { type ActionType } from "../../types/events";
 import type { SkillTrigger } from "../../types/gameEvents/match";
-import {
-  type BlockResult,
-  type BlockResultType,
+import type {
+  BlockResult,
+  BlockResultType,
 } from "../../services/BlockResolutionService";
 import { type RerollableRollKind } from "../../types/decisions";
-import { DecisionService } from "./DecisionService";
-import { RerollArbiter } from "./RerollArbiter";
+import type { DecisionService } from "./DecisionService";
+import type { RerollArbiter } from "./RerollArbiter";
 import { GameOperation } from "../core/GameOperation";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { InjuryResult } from "../controllers/InjuryController";
 import { type InjuryTableKind } from "../rules/injuryTables";
 import type { CasualtyCause } from "../rules/plagueRidden";

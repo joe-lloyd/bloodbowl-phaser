@@ -5,8 +5,8 @@ import { GameEventNames } from "../../../types/events";
 import { type Team } from "../../../types/Team";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { ServiceContainer } from "../../../services/ServiceContainer";
-import { weatherRolled } from "../../../services/gameService/matchStart";
+import { MatchRegistry } from "../../../services/MatchServices";
+import { weatherRolled } from "../../../game/rules/weather";
 import { WeatherPanel } from "./WeatherReveal";
 import { useWeatherThrow } from "./weatherThrow";
 
@@ -52,7 +52,7 @@ function WeatherDialog({
   teams: { team1: Team; team2: Team };
   onDone: () => void;
 }) {
-  const { gameService } = ServiceContainer.getInstance();
+  const { gameService } = MatchRegistry.getInstance();
   const { stage, step, total } = useWeatherThrow({
     eventBus: eventBus,
     teamId: teams.team1.id,
@@ -61,8 +61,10 @@ function WeatherDialog({
   const weather = gameService.getState().weather;
 
   const roll = () => {
-    for (const team of [teams.team1, teams.team2])
-      gameService.readyForWeather(team.id);
+    for (const team of [teams.team1, teams.team2]) {
+      if (!gameService.getState().weatherReady?.includes(team.id))
+        gameService.readyForWeather(team.id);
+    }
   };
 
   return (

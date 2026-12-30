@@ -5,7 +5,7 @@ import {
   playSetup,
   skillCheckDiff,
   skillTriggered,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const wrangler = { playerIndex: 1, x: 10, y: 5 };
 const setup = playSetup({

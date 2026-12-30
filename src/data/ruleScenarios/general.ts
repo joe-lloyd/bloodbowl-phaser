@@ -22,7 +22,7 @@ import {
   armourRolls,
   blockDiceCount,
   skillOutcome,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const steadyFootingRolled = (r: ScriptResult): boolean =>
   sawEvent(

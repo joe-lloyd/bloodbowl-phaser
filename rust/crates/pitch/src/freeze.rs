@@ -1,0 +1,192 @@
+use alloc::{rc::Rc, vec::Vec};
+use core::cell::{Cell, RefCell};
+
+use domain::events::{Event, NetworkCommandRejected};
+
+use crate::{
+    show::{Show, on},
+    tasks::{Moment, Task},
+};
+
+const THAW_AFTER_LANDING_MS: f64 = 450.0;
+const STOP_MS: f64 = 400.0;
+const SLOWEST: f64 = 0.001;
+
+const PREVIEW: &str = "preview";
+const CONFIRM: &str = "confirm";
+const REROLL: &str = "reroll";
+const BLOCK_DICE: &str = "block-dice";
+const PUSH_DIRECTION: &str = "push-direction";
+const FOLLOW_UP: &str = "follow-up";
+const BLOCK_CHOICES: [&str; 4] = [PREVIEW, BLOCK_DICE, PUSH_DIRECTION, FOLLOW_UP];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dice {
+    Flying,
+    Landed,
+}
+
+pub struct Freeze {
+    show: Show,
+    choices: RefCell<Vec<&'static str>>,
+    dice: Cell<Dice>,
+    duration: Cell<f64>,
+    stopping: RefCell<Option<(Task, Moment)>>,
+    thaw: RefCell<Option<Task>>,
+}
+
+async fn slow_to_stop(show: Show, stopped: Moment, duration: f64) {
+    let (clock, stage) = (show.playback().clock(), show.stage());
+    let is_sudden = show.device().has_reduced_motion || stage.speed() < 1.0;
+    let duration = if is_sudden { 0.0 } else { duration };
+    let start = clock.now();
+    while clock.now() - start < duration {
+        let share = (clock.now() - start) / duration;
+        stage.set_speed((1.0 - share).max(SLOWEST));
+        clock.next_step().await;
+    }
+    stage.set_speed(0.0);
+    stopped.fire();
+}
+
+impl Freeze {
+    #[must_use]
+    pub fn new(show: &Show) -> Rc<Self> {
+        let freeze = Rc::new(Self {
+            show: show.clone(),
+            choices: RefCell::default(),
+            dice: Cell::new(Dice::Landed),
+            duration: Cell::new(STOP_MS),
+            stopping: RefCell::default(),
+            thaw: RefCell::default(),
+        });
+        freeze.listen_to_questions();
+        freeze.listen_to_blocks();
+        freeze
+    }
+
+    pub fn set_stop_duration(&self, ms: f64) {
+        self.duration.set(ms);
+    }
+
+    fn listen_to_questions(self: &Rc<Self>) {
+        let show = &self.show;
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::DecisionRequested(question) => this.hold(question.word()));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::DecisionResolved(answer) => this.answered(&answer.kind));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::RequestConfirmation(_) => this.hold(CONFIRM));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::ConfirmationResult(_) => this.answered(CONFIRM));
+    }
+
+    fn listen_to_blocks(self: &Rc<Self>) {
+        let show = &self.show;
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::BlockDialog(_) => this.hold(PREVIEW));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::RollBlockDice(_) => this.answered(PREVIEW));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::BlockDiceRolled(_) => {
+            this.hold(BLOCK_DICE);
+            this.answered(PREVIEW);
+        });
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::SelectPushDirection(_) => this.hold(PUSH_DIRECTION));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::FollowUpPrompt(_) => this.hold(FOLLOW_UP));
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::BlockRollCancelled | Event::TurnEnded(_) => this.clear_block());
+        let this = Rc::clone(self);
+        on!(show, Freeze, Event::NetworkCommandRejected(refusal) => this.block_refused(refusal));
+    }
+
+    fn block_refused(self: &Rc<Self>, refusal: &NetworkCommandRejected) {
+        if matches!(refusal.command_type.as_str(), "block" | "multiple-block") {
+            self.clear_block();
+        }
+    }
+
+    fn clear_block(self: &Rc<Self>) {
+        for choice in BLOCK_CHOICES {
+            self.answered(choice);
+        }
+    }
+
+    fn hold(self: &Rc<Self>, choice: &'static str) {
+        let mut choices = self.choices.borrow_mut();
+        if !choices.contains(&choice) {
+            choices.push(choice);
+        }
+        drop(choices);
+        if !self.show.playback().dice().in_air() || self.dice.get() == Dice::Flying {
+            self.stop();
+        }
+    }
+
+    fn answered(self: &Rc<Self>, choice: &str) {
+        let mut choices = self.choices.borrow_mut();
+        let was_open = choices.contains(&choice);
+        choices.retain(|open| *open != choice);
+        let is_still_asked = !choices.is_empty();
+        drop(choices);
+        if was_open && !is_still_asked && self.dice.get() == Dice::Landed {
+            let delay = if choice == REROLL {
+                THAW_AFTER_LANDING_MS
+            } else {
+                0.0
+            };
+            self.release(delay);
+        }
+    }
+
+    #[must_use]
+    pub fn dice_flight(self: &Rc<Self>, dice: Dice) -> Moment {
+        self.dice.set(dice);
+        if dice == Dice::Flying {
+            return self.stop();
+        }
+        if self.choices.borrow().is_empty() {
+            self.release(THAW_AFTER_LANDING_MS);
+        }
+        let landed = Moment::new();
+        landed.fire();
+        landed
+    }
+
+    fn keep_frozen(&self) {
+        if let Some(thaw) = self.thaw.take() {
+            thaw.cancel();
+        }
+    }
+
+    fn stop(self: &Rc<Self>) -> Moment {
+        self.keep_frozen();
+        if let Some((_, stopped)) = &*self.stopping.borrow() {
+            return stopped.clone();
+        }
+        let stopped = Moment::new();
+        let work = slow_to_stop(self.show.clone(), stopped.clone(), self.duration.get());
+        let task = self.show.playback().spawn(work);
+        self.stopping.replace(Some((task, stopped.clone())));
+        stopped
+    }
+
+    fn release(self: &Rc<Self>, delay: f64) {
+        self.keep_frozen();
+        let this = Rc::clone(self);
+        let work = async move {
+            this.show.playback().clock().wait(delay).await;
+            this.resume();
+        };
+        self.thaw.replace(Some(self.show.playback().spawn(work)));
+    }
+
+    fn resume(&self) {
+        if let Some((task, _)) = self.stopping.take() {
+            task.cancel();
+            self.show.stage().set_speed(1.0);
+        }
+    }
+}

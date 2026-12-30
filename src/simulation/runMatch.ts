@@ -8,6 +8,7 @@ import {
   formatOf,
   keepMatchFormat,
   type MatchFormat,
+  type ActiveFormat,
 } from "../game/variants/activeMatch";
 import { HeadlessGame, tick } from "../headless/HeadlessGame";
 import { stabilizeIds } from "../headless/createHeadlessGame";
@@ -20,7 +21,7 @@ import { canonical, fnv1a } from "../headless/checksum";
 import { TeamFactory } from "../game/TeamFactory";
 import { createLineupTeam } from "./lineups";
 import { GamePhase, type GameState, SubPhase } from "../types/GameState";
-import { RosterName } from "../types/Team";
+import { type Team, RosterName } from "../types/Team";
 import { type ActionType } from "../types/events";
 import {
   type Candidate,
@@ -28,6 +29,8 @@ import {
   enumerateDecision,
 } from "./candidates";
 import { type Coach } from "./coach";
+import type { SimulationReport, SimulationStep, SimulatorOpening, SimulatorStart } from "../boundary/nativeSimulator";
+import { nativeMatch } from "./nativeMatch";
 import { createRuleMonitor } from "./invariants";
 import { decisionOrderViolations } from "./decisionOrder";
 import {
@@ -39,9 +42,11 @@ import { startingFreeInducements } from "../game/inducements/catalog";
 import { getMatchInducements } from "../game/inducements/matchInducements";
 import { rollDesperateMeasures } from "../game/inducements/desperateMeasures";
 import { createCoachRng } from "./rng";
-import { type TeamTelemetry, watchMatch } from "./telemetry";
+import { type TeamTelemetry, nativeTelemetry, watchMatch } from "./telemetry";
 
-export type Lineup = "test-team" | "sevens-lineup";
+const SIM_LINEUP = "sevens-lineup";
+const NO_CANDIDATES = "no-candidates";
+export type Lineup = "test-team" | typeof SIM_LINEUP;
 
 export const RECORDING_FORMAT = "bb7-sim-recording" as const;
 
@@ -49,7 +54,7 @@ export type FindingKind =
   | "invariant"
   | "engine-error"
   | "rejected-candidate"
-  | "no-candidates"
+  | typeof NO_CANDIDATES
   | "budget-exhausted";
 
 export interface Finding {
@@ -147,7 +152,7 @@ export function refusalFinding(
 
 function recordedStep(
   command: HeadlessCommand,
-  response: CommandResponse,
+  response: Pick<CommandResponse, "ok" | "reason">,
   team: 0 | 1,
   label: string,
   note: string | undefined
@@ -195,6 +200,9 @@ export interface MatchSpec {
   kickingTeamId?: string;
 
   game?: HeadlessGame;
+  opening?: SimulatorOpening;
+  onNativeStudy?: (report: SimulationReport) => void;
+  onNativeRolls?: (report: SimulationReport) => void;
 
   gameType?: GameType;
 }
@@ -208,18 +216,25 @@ export function createSimGame(
   lineup: Lineup = "test-team",
   format: GameType | MatchFormat = DEFAULT_GAME_TYPE
 ): HeadlessGame {
-  const build =
-    lineup === "sevens-lineup" ? createLineupTeam : TeamFactory.createTestTeam;
+  return new HeadlessGame({
+    seed,
+    teams: simulationTeams(rosters, rerolls, lineup),
+    startingPhase: GamePhase.SETUP,
+    format: typeof format === "string" ? seededFormat(format, seed) : format,
+  });
+}
+
+function simulationTeams(
+  rosters: [RosterName, RosterName],
+  rerolls: number,
+  lineup: Lineup
+): [Team, Team] {
+  const build = lineup === SIM_LINEUP ? createLineupTeam : TeamFactory.createTestTeam;
   const team1 = stabilizeIds(build(rosters[0], "Home", 0xcc0000), "team1");
   const team2 = stabilizeIds(build(rosters[1], "Away", 0x0000cc), "team2");
   team1.rerolls = rerolls;
   team2.rerolls = rerolls;
-  return new HeadlessGame({
-    seed,
-    teams: [team1, team2],
-    startingPhase: GamePhase.SETUP,
-    format: typeof format === "string" ? seededFormat(format, seed) : format,
-  });
+  return [team1, team2];
 }
 
 export function seededFormat(gameType: GameType, seed: number): MatchFormat {
@@ -265,10 +280,14 @@ export async function prepareSimInducements(
   game: HeadlessGame,
   sold: boolean
 ): Promise<void> {
-  if (game.ctx.gameService.getState().inducements) return;
-  if (sold) return grantSimInducements(game);
-  if (startingFreeInducements(simGameType(game)).length === 0) return;
-  await commitSimInducements(game, []);
+  const inventory = openingInventory(game, sold);
+  if (inventory) await commitSimInducements(game, inventory);
+}
+
+function openingInventory(game: HeadlessGame, sold: boolean): InducementInventoryEntry[] | undefined {
+  if (game.ctx.gameService.getState().inducements) return undefined;
+  if (sold) return simInventory(game);
+  return startingFreeInducements(simGameType(game)).length > 0 ? [] : undefined;
 }
 
 export function holdSimDesperateMeasures(game: HeadlessGame): void {
@@ -288,10 +307,16 @@ export function holdSimDesperateMeasures(game: HeadlessGame): void {
 }
 
 export async function grantSimInducements(game: HeadlessGame): Promise<void> {
-  await commitSimInducements(
-    game,
-    game.ctx.teams.map((team) => team.id).flatMap((ownerTeamId) =>
-      SIM_INDUCEMENTS[simGameType(game)].map(([inducement, quantity]) => ({
+  await commitSimInducements(game, simInventory(game));
+}
+
+function simInventory(game: HeadlessGame): InducementInventoryEntry[] {
+  return inventoryFor(game.ctx.teams, simGameType(game));
+}
+
+function inventoryFor(teams: readonly Team[], gameType: MatchType): InducementInventoryEntry[] {
+  return teams.map((team) => team.id).flatMap((ownerTeamId) =>
+      SIM_INDUCEMENTS[gameType].map(([inducement, quantity]) => ({
         inducement,
         ownerTeamId,
         quantity,
@@ -300,8 +325,7 @@ export async function grantSimInducements(game: HeadlessGame): Promise<void> {
         provenance: "free" as const,
         duration: "match" as const,
       }))
-    )
-  );
+    );
 }
 
 async function commitSimInducements(
@@ -394,7 +418,7 @@ function withoutRefused(
 function ranOutOfBudget(final: GameSnapshot, findings: Finding[]): boolean {
   return (
     final.phase !== GamePhase.GAME_OVER &&
-    findings.every((f) => f.kind !== "no-candidates")
+    findings.every((f) => f.kind !== NO_CANDIDATES)
   );
 }
 
@@ -407,19 +431,88 @@ function matchSettings(spec: MatchSpec) {
   };
 }
 
+interface Played {
+  final: GameSnapshot;
+  steps: RecordedStep[];
+  findings: Finding[];
+  playerStats: PlayerMatchStats;
+  sides: [TeamTelemetry, TeamTelemetry];
+}
+
+function nativeFindings(step: SimulationStep, recorded: RecordedStep, index: number): Finding[] {
+  const { phase, turn, command, reason, pending } = step;
+  const at = { step: index, phase, turn };
+  if (!recorded.ok) {
+    const { kind, key, message } = refusalFinding(command, reason, recorded.label);
+    return [{ ...at, kind, key: `${kind}:${key}`, message }];
+  }
+  const issues = [...step.issues, ...decisionOrderViolations(command, pending ?? null, step)];
+  return issues.map(({ rule, message }) => ({
+    ...at,
+    kind: "invariant",
+    key: `invariant:${rule}`,
+    message,
+  }));
+}
+
+function nativePlayed(
+  teams: readonly Team[],
+  report: SimulationReport,
+  choices: [number, string?][]
+): Played {
+  const steps: RecordedStep[] = [];
+  const findings: Finding[] = [];
+  for (const [index, decision] of report.decisions.entries()) {
+    const note = choices[index]?.[1];
+    for (const step of decision.steps) {
+      const { command, reason } = step;
+      const response = reason === undefined ? { ok: true } : { ok: false, reason };
+      const recorded = recordedStep(command, response, decision.team, decision.label, note);
+      steps.push(recorded);
+      findings.push(...nativeFindings(step, recorded, steps.length - 1));
+    }
+  }
+  const { final, empty, stuck } = report;
+  if (empty !== undefined) {
+    const message = `nothing legal to do (${String(empty)} offered, all refused)`;
+    findings.push(finding(NO_CANDIDATES, stuck ?? final.phase, message, steps.length - 1, final));
+  }
+  return { final, steps, findings, playerStats: report.stats.players, sides: nativeTelemetry(teams, report) };
+}
+
+function nativeOpening(spec: MatchSpec) {
+  const { rerolls, inducements } = matchSettings(spec);
+  if (spec.game) {
+    const { game } = spec;
+    return {
+      format: formatOf(game.ctx.gameService.getState()),
+      teams: game.ctx.teams,
+      opening: spec.opening ?? { save: game.matchSave() },
+      inventory: openingInventory(game, inducements),
+    };
+  }
+  const format = seededFormat(spec.gameType ?? DEFAULT_GAME_TYPE, spec.seed);
+  const teams = simulationTeams(spec.rosters, rerolls, SIM_LINEUP);
+  const opening: SimulatorStart = {
+    start: { ...format, teams, seed: spec.seed, startingPhase: GamePhase.SETUP },
+  };
+  const free = startingFreeInducements(format.gameType).length > 0 ? [] : undefined;
+  const inventory = inducements ? inventoryFor(teams, format.gameType) : free;
+  return { teams, opening: spec.opening ?? opening, format, inventory };
+}
+
 export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   const { rerolls, coachSeed, maxCommands, inducements } = matchSettings(spec);
-  const game =
-    spec.game ??
-    createSimGame(
-      spec.seed,
-      spec.rosters,
-      rerolls,
-      "sevens-lineup",
-      spec.gameType
-    );
+  const run = nativeMatch(spec);
+  if (run) {
+    const start = nativeOpening(spec);
+    const played = run(start.opening, { coachSeed, maxCommands, inventory: start.inventory });
+    return complete(spec, start.format, nativePlayed(start.teams, played.report, played.choices));
+  }
+  const game = spec.game ?? createSimGame(spec.seed, spec.rosters, rerolls, SIM_LINEUP, spec.gameType);
   const format = formatOf(game.ctx.gameService.getState());
-  await prepareSimInducements(game, inducements);
+  const inventory = openingInventory(game, inducements);
+  if (inventory) await commitSimInducements(game, inventory);
   const rng = createCoachRng(coachSeed);
   const steps: RecordedStep[] = [];
   const findings: Finding[] = [];
@@ -456,7 +549,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
       : withoutRefused(point.candidates, refused);
     if (candidates.length === 0) {
       report(
-        "no-candidates",
+        NO_CANDIDATES,
         point.pending?.type ?? state.phase,
         `nothing legal to do (${String(point.candidates.length)} offered, all refused)`,
         snapshot()
@@ -517,24 +610,26 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   }
 
   const final = game.snapshot();
-  if (ranOutOfBudget(final, findings)) {
-    report(
-      "budget-exhausted",
-      final.phase,
-      `still in ${final.phase} after ${String(steps.length)} commands`,
-      final
-    );
-  }
-
   const playerStats = game.ctx.matchStats.captureState().players;
   const sides: [TeamTelemetry, TeamTelemetry] = [
     telemetry.team(game.ctx.teams[0].id),
     telemetry.team(game.ctx.teams[1].id),
   ];
+  return complete(spec, format, { final, steps, findings, playerStats, sides });
+}
+
+function complete(spec: MatchSpec, format: ActiveFormat, played: Played): MatchRecording {
+  const { rerolls, coachSeed, inducements } = matchSettings(spec);
+  const { final, steps, findings, playerStats, sides } = played;
+  if (ranOutOfBudget(final, findings)) {
+    const message = `still in ${final.phase} after ${String(steps.length)} commands`;
+    findings.push(finding("budget-exhausted", final.phase, message, steps.length - 1, final));
+  }
+  const teamIndex = (id: string): 0 | 1 => id === final.teams[0]?.id ? 0 : 1;
   const stats: [TeamPlayStats, TeamPlayStats] = [playStats(sides[0]), playStats(sides[1])];
   addPlayerStats(stats, playerStats, teamIndex);
   for (const message of uncreditedTouchdowns(final, playerStats))
-    report("invariant", "touchdowns-credited", message, final);
+    findings.push(finding("invariant", "touchdowns-credited", message, steps.length - 1, final));
 
   return {
     format: RECORDING_FORMAT,
@@ -544,7 +639,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     rosters: spec.rosters,
     coaches: [spec.coaches[0].name, spec.coaches[1].name],
     rerolls,
-    lineup: "sevens-lineup",
+    lineup: SIM_LINEUP,
     inducements,
     ...(format.gameType !== DEFAULT_GAME_TYPE &&
       format.gameType !== "deathbowl" && { matchFormat: format }),

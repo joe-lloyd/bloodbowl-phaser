@@ -1,13 +1,13 @@
-import { HeadlessGame } from "../headless/HeadlessGame";
-import { type HeadlessGameContext } from "../headless/createHeadlessGame";
-import { type GameSnapshot } from "../headless/serialization";
-import { type EmittedEvent, type PendingDecision } from "../headless/protocol";
+import { readShown, type RustHost } from "../boundary/rustHost";
+import type { GameSnapshot } from "../headless/serialization";
+import type { EmittedEvent, PendingDecision } from "../headless/protocol";
+import { isEventName } from "../services/eventNames";
+import type { GameEventMap, IEventBus } from "../services/EventBus";
+import type { SeatedTeams } from "../game/seating";
 import { GameConfig } from "../config/GameConfig";
-import { type Team } from "../types/Team";
-import { canvasPixelsPerScreenPixel } from "../game/presentation/screenPixels";
-import { isDrawn, type SceneState } from "../game/presentation/drawnScenes";
+import { GameEventNames } from "../types/events";
+import type { Team } from "../types/Team";
 
-const TEST_BRIDGE_KEY = "__bbTestBridge" as const;
 const TEST_BRIDGE_VERSION = 1;
 
 export interface BridgeTeam {
@@ -57,6 +57,10 @@ export interface BrowserTestBridge {
   canvasSize(): { width: number; height: number };
 }
 
+declare global {
+  var __bbTestBridge: BrowserTestBridge | undefined;
+}
+
 function bridgeAllowed(): boolean {
   return (
     (import.meta.env?.DEV === true || import.meta.env?.MODE === "e2e") &&
@@ -78,140 +82,104 @@ function cloneTeam(team: Team): BridgeTeam {
   };
 }
 
-interface BridgeCamera {
-  zoom: number;
-  width: number;
-  height: number;
-  scrollX: number;
-  scrollY: number;
-  worldView: { x: number; y: number; width: number; height: number };
-  panEffect: { isRunning: boolean };
-  zoomEffect: { isRunning: boolean };
+function canvasPoints(values: Float64Array | Int32Array) {
+  const result: { x: number; y: number }[] = [];
+  for (let i = 0; i < values.length; i += 2) {
+    const x = values[i];
+    const y = values[i + 1];
+    if (x !== undefined && y !== undefined) result.push({ x, y });
+  }
+  return result;
 }
 
-function ratioOf(scene: BridgeScene | undefined): number {
-  return scene?.scale ? canvasPixelsPerScreenPixel(scene.scale) : 1;
+function cameraState(host: RustHost) {
+  const [zoom = 1, x = 0, y = 0, pan, scale] = host.cameraState();
+  return { zoom, centre: { x, y }, panning: pan === 1, zooming: scale === 1 };
 }
 
-interface BridgeScene extends SceneState {
-  scene: { key: string };
-  scale?: { zoom: number };
-  cameras?: { main?: BridgeCamera };
-  dugouts?: Map<string, { getBounds(): { x: number; y: number }[] }>;
-  getPitch?: () =>
-    | {
-        getPixelPosition(x: number, y: number): { x: number; y: number };
-        layerNames(): string[];
-        visibleHighlights(): { x: number; y: number }[];
-      }
-    | undefined;
+let eventLog: EmittedEvent[] = [];
+let stopEventRecording: (() => void)[] = [];
+
+function stopRecording(): void {
+  for (const stop of stopEventRecording) stop();
+  stopEventRecording = [];
 }
 
-interface BridgePhaserGame {
-  scene?: { getScenes?: (active: boolean) => BridgeScene[] };
-  scale?: { width: number; height: number };
+function recordEvent(
+  bus: IEventBus,
+  name: keyof GameEventMap
+): () => void {
+  const listener = (data: GameEventMap[keyof GameEventMap]) => {
+    eventLog.push({ name, data });
+  };
+  bus.on(name, listener);
+  return () => { bus.off(name, listener); };
 }
 
-function phaserGame(): BridgePhaserGame | undefined {
-  return (globalThis as unknown as { game?: BridgePhaserGame }).game;
+function recordEvents(bus: IEventBus): void {
+  stopRecording();
+  eventLog = [];
+  for (const name of Object.values(GameEventNames)) {
+    if (isEventName(name)) stopEventRecording.push(recordEvent(bus, name));
+  }
 }
 
-function drawnScenes(): BridgeScene[] {
-  return (phaserGame()?.scene?.getScenes?.(false) ?? []).filter(isDrawn);
-}
-
-let observer: HeadlessGame | null = null;
-
-export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
+export function installBrowserTestBridge(ctx: {
+  eventBus: IEventBus;
+  teams: SeatedTeams;
+  host: RustHost;
+}): void {
   if (!bridgeAllowed() || typeof window === "undefined") return;
 
-  observer = new HeadlessGame({ ctx, autoStartOnReady: false });
-  const game = observer;
+  recordEvents(ctx.eventBus);
+  const shown = () => readShown(ctx.host.shown());
 
   const bridge: BrowserTestBridge = {
     version: TEST_BRIDGE_VERSION,
-    snapshot: () => structuredClone(game.snapshot()),
-    events: (sinceIndex = 0) =>
-      structuredClone(game.events().slice(sinceIndex)),
-    pendingDecision: () => structuredClone(game.pendingDecision()),
+    snapshot: () => structuredClone(shown().snapshot),
+    events: (sinceIndex = 0) => structuredClone(eventLog.slice(sinceIndex)),
+    pendingDecision: () => structuredClone(shown().pending ?? null),
     phase: () => {
-      const snapshot = game.snapshot();
+      const snapshot = bridge.snapshot();
       return {
         phase: snapshot.phase,
         subPhase: snapshot.subPhase,
         activeTeamId: snapshot.activeTeamId,
       };
     },
-    scenes: () => drawnScenes().map((scene) => scene.scene.key),
+    scenes: () => {
+      const match = globalThis.__rustMatch;
+      if (!match) return [];
+      if (match.start.lab?.rehearsal) return ["KickoffPlaygroundScene"];
+      return [match.start.lab ? "SandboxScene" : "GameScene"];
+    },
     teams: () => [cloneTeam(ctx.teams[0]), cloneTeam(ctx.teams[1])],
-    squareToCanvas: (gridX, gridY) => {
-      for (const scene of drawnScenes()) {
-        const pitch = scene.getPitch?.();
-        if (!pitch) continue;
-        const world = pitch.getPixelPosition(gridX, gridY);
-        const cam = scene.cameras?.main;
-        if (!cam) return { ...world };
-        const view = cam.worldView;
-        const zoomX = view.width ? cam.width / view.width : cam.zoom;
-        const zoomY = view.height ? cam.height / view.height : cam.zoom;
-        return {
-          x: ((world.x - view.x) * zoomX) / ratioOf(scene),
-          y: ((world.y - view.y) * zoomY) / ratioOf(scene),
-        };
-      }
-      return null;
-    },
+    squareToCanvas: (gridX, gridY) =>
+      canvasPoints(ctx.host.squareToCanvas(gridX, gridY))[0] ?? null,
     dugoutToCanvas: (teamId) => {
-      const scene = drawnScenes().find((candidate) => candidate.dugouts);
-      const cam = scene?.cameras?.main;
-      const points = scene?.dugouts?.get(teamId)?.getBounds() ?? [];
-      if (!cam) return points;
-      return points.map((world) => ({
-        x: ((world.x - cam.worldView.x) * cam.zoom) / ratioOf(scene),
-        y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
-      }));
+      const seat = ctx.teams.findIndex((team) => team.id === teamId);
+      return seat === -1 ? [] : canvasPoints(ctx.host.dugoutToCanvas(seat));
     },
-    cameraMoving: () =>
-      drawnScenes().some((scene) => {
-        if (scene.sys.isPaused()) return false;
-        const cam = scene.cameras?.main;
-        return !!cam && (cam.panEffect.isRunning || cam.zoomEffect.isRunning);
-      }),
-    cameraState: () => {
-      const scene = drawnScenes().find((candidate) => candidate.getPitch?.());
-      const cam = scene?.cameras?.main;
-      return cam
-        ? {
-            zoom: cam.zoom / ratioOf(scene),
-            centre: {
-              x: cam.scrollX + cam.width / 2,
-              y: cam.scrollY + cam.height / 2,
-            },
-            panning: cam.panEffect.isRunning,
-            zooming: cam.zoomEffect.isRunning,
-          }
-        : null;
+    cameraMoving: () => {
+      const current = cameraState(ctx.host);
+      return current.panning || current.zooming;
     },
-    pitchLayers: () =>
-      drawnScenes().flatMap((scene) => scene.getPitch?.()?.layerNames() ?? []),
-    pitchHighlights: () =>
-      drawnScenes().flatMap(
-        (scene) => scene.getPitch?.()?.visibleHighlights() ?? []
-      ),
+    cameraState: () => cameraState(ctx.host),
+    pitchLayers: () => ctx.host.pitchLayers(),
+    pitchHighlights: () => canvasPoints(ctx.host.visibleHighlights()),
     canvasSize: () => {
-      const scale = phaserGame()?.scale;
-      return {
-        width: scale?.width ?? GameConfig.CANVAS_WIDTH,
-        height: scale?.height ?? GameConfig.CANVAS_HEIGHT,
-      };
+      const canvas = document.querySelector<HTMLCanvasElement>("#game-container canvas");
+      return canvas
+        ? { width: canvas.width, height: canvas.height }
+        : { width: GameConfig.CANVAS_WIDTH, height: GameConfig.CANVAS_HEIGHT };
     },
   };
 
-  (globalThis as unknown as Record<string, unknown>)[TEST_BRIDGE_KEY] = bridge;
+  globalThis.__bbTestBridge = bridge;
 }
 
 export function uninstallBrowserTestBridge(): void {
+  stopRecording();
   if (!bridgeAllowed() || typeof window === "undefined") return;
-  observer = null;
-  delete (globalThis as unknown as Record<string, unknown>)[TEST_BRIDGE_KEY];
+  Reflect.deleteProperty(globalThis, "__bbTestBridge");
 }

@@ -1,5 +1,5 @@
 import { diceRollSchema } from "../../boundary/diceRoll";
-import type { ScriptResult } from "../../game/rules-lab";
+import type { ScriptResult } from "../../game/rules-lab/catalogue";
 import { z } from "zod";
 import { fixtureValue } from "../../testing/fixtureValue";
 import { SkillType } from "../../types/Skills";
@@ -21,7 +21,7 @@ import {
   rerollOffered,
   rerollUsed,
   sawEvent,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 import { appendBallRoll } from "../../game/rules/ballMovementLog";
 
 function passModifierConfig(opts: {

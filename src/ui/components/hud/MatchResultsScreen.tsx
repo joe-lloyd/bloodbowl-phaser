@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
+import type { MatchServices } from "../../../services/MatchServices";
 import { type Team } from "../../../types/Team";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { GameEventNames } from "../../../types/events";
@@ -61,7 +62,7 @@ function finishWithMatch(): void {
 }
 
 function matchKey(
-  container: ServiceContainer | null,
+  container: MatchServices | null,
   teamIds: string[],
   fixtureContext?: CompetitionContext
 ): string {
@@ -182,8 +183,8 @@ export function MatchResultsScreen({
 }: Props) {
   const navigate = useNavigate();
   const exit = useContext(MatchExitContext);
-  const container = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance()
+  const container = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance()
     : null;
   const tracker = container?.matchStats;
   const teamIds = useMemo(

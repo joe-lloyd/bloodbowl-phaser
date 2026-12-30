@@ -93,7 +93,9 @@ export class EventBus<Events extends object = GameEventMap> {
   }
 }
 
-export type IEventBus = Pick<
+export interface IEventBus extends Pick<
   EventBus,
-  "emit" | "on" | "off" | "once" | "removeAllListeners" | "listenerCount"
->;
+  "emit" | "on" | "off" | "once" | "listenerCount"
+> {
+  removeAllListeners: EventBus["removeAllListeners"];
+}

@@ -1,5 +1,6 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
 import { isViteDev } from "../boundary/viteMode";
+import { pause, whenWatched } from "./coachPacing";
 import { otherCoachTarget } from "./otherCoachTarget";
 import { nextComputerPregameCommand } from "../game/inducements/computerPurchases";
 import { whenEngineQuiet } from "../game/core/GameFlowManager";
@@ -30,7 +31,7 @@ const carriesPlans = (coach: Coach): coach is Coach & Required<Pick<Coach, "carr
 const candidateKey = ({ commands }: Candidate) => JSON.stringify(commands);
 const END_ACTIVATION = "end-activation";
 
-export interface ComputerCoachOptions {
+interface ComputerCoachOptions {
   game: HeadlessGame;
   eventBus: IEventBus;
   computerTeamId: string;
@@ -40,37 +41,6 @@ export interface ComputerCoachOptions {
   coach?: Coach & { close?(): void };
   pace?: number;
   seed?: number;
-}
-
-const READ_THE_DICE_MS = 450;
-const NEXT_ACTION_MS = 150;
-
-const PAUSES: Partial<Record<HeadlessCommand["type"], number>> = {
-  "place-player": 15,
-  "remove-player": 15,
-  [END_ACTIVATION]: 0,
-  "choose-block-result": READ_THE_DICE_MS,
-  "team-reroll-block": READ_THE_DICE_MS,
-  "keep-block-dice": READ_THE_DICE_MS,
-  "pro-reroll-block": READ_THE_DICE_MS,
-  "brawler-reroll-block": READ_THE_DICE_MS,
-  "veteran-reroll-block": READ_THE_DICE_MS,
-  "use-reroll": READ_THE_DICE_MS,
-};
-
-const pause = ({ type }: HeadlessCommand): number => PAUSES[type] ?? NEXT_ACTION_MS;
-
-function whenWatched(): Promise<void> {
-  if (typeof document === "undefined" || !document.hidden)
-    return Promise.resolve();
-  return new Promise((resolve) => {
-    const onShow = () => {
-      if (document.hidden) return;
-      document.removeEventListener("visibilitychange", onShow);
-      resolve();
-    };
-    document.addEventListener("visibilitychange", onShow);
-  });
 }
 
 function kickingTeamOf(

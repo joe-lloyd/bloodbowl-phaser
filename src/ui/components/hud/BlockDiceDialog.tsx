@@ -7,13 +7,13 @@ import {
 } from "../../../game/rules/rollPreview";
 import { type BlockAnalysis } from "../../../types/Actions";
 import type { Player } from "../../../types/Player";
-import {
-  type BlockResult,
-  type BlockRollData,
+import type {
+  BlockResult,
+  BlockRollData,
 } from "../../../services/BlockResolutionService";
 import { GameEventNames } from "@/types/events";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { DialogShell, HudButton } from "../componentWarehouse/HudKit";
 import { useHotkey } from "../../hotkeys";
 import { BlockSide } from "./BlockSide";
@@ -87,7 +87,7 @@ export const BlockDiceDialog: React.FC<BlockDiceDialogProps> = ({
         current?.attackerId === payload.attackerId &&
         current?.defenderId === payload.defenderId;
       if (online && !openRef.current && (!online.mayAct() || !sameBlock)) {
-        ServiceContainer.getInstance().gameService.previewBlock(
+        MatchRegistry.getInstance().gameService.previewBlock(
           payload.attackerId,
           payload.defenderId
         );
@@ -345,13 +345,13 @@ function blockSides({
   attackerId: string;
   defenderId: string;
 }) {
-  if (!ServiceContainer.isInitialized())
+  if (!MatchRegistry.isInitialized())
     return {
       attacker: undefined,
       defender: undefined,
       attackingTeamName: undefined,
     };
-  const service = ServiceContainer.getInstance().gameService;
+  const service = MatchRegistry.getInstance().gameService;
   const attacker = service.getPlayerById(attackerId);
   const defender = service.getPlayerById(defenderId);
   const attackingTeamId = attacker?.teamId;

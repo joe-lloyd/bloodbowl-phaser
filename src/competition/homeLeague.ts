@@ -8,7 +8,7 @@ import {
 } from "../game/rules/seasonFormat";
 import { REDRAFT_BASE_BUDGET } from "../game/rules/redraft";
 import { getTeamById, saveTeam } from "../game/managers/TeamManager";
-import type { Difficulty } from "../simulation/ai/difficulty";
+import type { Difficulty } from "../game/difficulty";
 import type { HomeLeague, SeasonFormat, Team } from "../types/Team";
 import { pickComputerTemplates } from "./computerFill";
 import {

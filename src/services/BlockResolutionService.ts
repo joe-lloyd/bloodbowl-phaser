@@ -2,18 +2,8 @@ import { type Player } from "../types/Player";
 import { type IRNGService } from "./rng/RNGService";
 import { isOpenPushSquare } from "../game/rules/pitchSquares";
 
-export type BlockResultType =
-  | "both-down"
-  | "skull"
-  | "push"
-  | "pow"
-  | "pow-dodge";
-
-export interface BlockResult {
-  type: BlockResultType;
-  icon: string;
-  label: string;
-}
+import { blockResult, type BlockResult, type BlockResultType } from "../types/BlockResult";
+export type { BlockResult, BlockResultType } from "../types/BlockResult";
 
 export interface BlockRollData {
   shownAgain?: true;
@@ -69,7 +59,7 @@ export class BlockResolutionService {
   }
 
   public static mapRollToResult(roll: number): BlockResult {
-    return this.staticCreateBlockResult(this.faceForRoll(roll));
+    return blockResult(this.faceForRoll(roll));
   }
 
   private static faceForRoll(roll: number): BlockResultType {
@@ -79,31 +69,7 @@ export class BlockResolutionService {
   }
 
   private createBlockResult(type: BlockResultType): BlockResult {
-    return BlockResolutionService.staticCreateBlockResult(type);
-  }
-
-  private static staticCreateBlockResult(type: BlockResultType): BlockResult {
-    const iconMap: Record<BlockResultType, string> = {
-      "both-down": "/assets/dice/block_dice_both_down_1765911752228.png",
-      skull: "/assets/dice/block_dice_skull_1765911765691.png",
-      push: "/assets/dice/block_dice_push_1765911780125.png",
-      pow: "/assets/dice/block_dice_pow_1765911794882.png",
-      "pow-dodge": "/assets/dice/block_dice_pow_dodge_1765911812595.png",
-    };
-
-    const labelMap: Record<BlockResultType, string> = {
-      "both-down": "Both Down",
-      skull: "Attacker Down",
-      push: "Push",
-      pow: "POW!",
-      "pow-dodge": "POW!/Dodge",
-    };
-
-    return {
-      type,
-      icon: iconMap[type],
-      label: labelMap[type],
-    };
+    return blockResult(type);
   }
 
   public selectBlockResult(

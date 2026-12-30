@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import { GamePhase, SubPhase } from "../../../types/GameState";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { type Player } from "../../../types/Player";
 import { useEventBus } from "../../hooks/useEventBus";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
@@ -51,8 +51,8 @@ export function MovePlanBar({
 
 function movesRun(phase: GamePhase): boolean {
   if (phase === GamePhase.PLAY) return true;
-  if (!ServiceContainer.isInitialized()) return false;
-  const state = ServiceContainer.getInstance().gameService.getState();
+  if (!MatchRegistry.isInitialized()) return false;
+  const state = MatchRegistry.getInstance().gameService.getState();
   return kickoffTurnOf(state)?.play.kind === "actions";
 }
 
@@ -64,8 +64,8 @@ export function KickAimHint({ eventBus, phone }: { eventBus: IEventBus; phone: b
   });
   useEventBus(eventBus, GameEventNames.BallKicked, () => { setKicked(true); });
 
-  if (kicked || !ServiceContainer.isInitialized()) return null;
-  const game = ServiceContainer.getInstance().gameService;
+  if (kicked || !MatchRegistry.isInitialized()) return null;
+  const game = MatchRegistry.getInstance().gameService;
   if (game.getSubPhase() !== SubPhase.ROLL_KICKOFF || game.getState().kick) return null;
   if (game.getKickoffEventStep() || getActiveOnlineMatch()?.mayAct() === false) return null;
   const initial = phone ? "Tap your kicker, then a square in their half" : "Choose a kicker";

@@ -870,6 +870,22 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: "follow-up-carrier",
+    name: "Follow up a block on a ball carrier",
+    description: "Push a Human carrying the ball and decide whether to follow up.",
+    seed: 69,
+    expectedOutcome: "The defender drops the ball after the follow-up choice",
+    setup: {
+      team1Placements: [{ playerIndex: 3, x: 10, y: 7, hasBall: true }],
+      team2Placements: [{ playerIndex: 0, x: 11, y: 7, status: PlayerStatus.ACTIVE }],
+      activeTeam: "team2",
+      phase: GamePhase.PLAY,
+      subPhase: SubPhase.TURN_RECEIVING,
+      team1Roster: RosterName.HUMAN,
+      team2Roster: RosterName.BLACK_ORC,
+    },
+  },
+  {
     id: "block-injury-ko",
     name: "Block → KO (Seeded)",
     description: "POW → Armor Break → Knocked Out (deterministic)",

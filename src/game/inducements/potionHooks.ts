@@ -2,7 +2,7 @@ import { type IEventBus } from "@/services/EventBus";
 import { type GameState } from "@/types/GameState";
 import { type Player, PlayerStatus } from "@/types/Player";
 import { GameEventNames } from "@/types/events";
-import { type DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { getDriveEffects } from "../kickoff/driveEffects";
 import { movePlayerToBox } from "../rules/playerLocation";
 import { killPlayer } from "./potionShared";

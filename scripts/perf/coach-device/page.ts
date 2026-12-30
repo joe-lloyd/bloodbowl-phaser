@@ -4,7 +4,7 @@ import type { SearchReply, SearchRequest } from "../../../src/simulation/ai/sear
 import type { Coach, CoachContext } from "../../../src/simulation/coach";
 import { runMatch } from "../../../src/simulation/runMatch";
 import { GamePhase } from "../../../src/types/GameState";
-import type { CellPlan, CellProgress, CoachDevice, DecisionKind, DecisionRow, Fixture } from "./protocol";
+import type { CellPlan, CellProgress, CoachDevice, DecisionKind, DecisionRow, Fixture, RustTiming } from "./protocol";
 
 interface RoundTally {
   seeds: Set<number>;
@@ -123,11 +123,33 @@ function record(row: DecisionRow): void {
   if (row.kind === "declaration") state.declarations++;
 }
 
-function watched(inner: Coach, base: Omit<RowStart, "kind">, cell: CellPlan): Coach {
+function compare(worker: Worker, context: CoachContext, seed: number): Promise<RustTiming> {
+  const text = JSON.stringify(context.game.matchSave());
+  return new Promise((resolve, reject) => {
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    worker.addEventListener("message", ({ data }: MessageEvent<RustTiming | string>) => {
+      listeners.abort();
+      if (typeof data === "string") reject(new Error(data));
+      else resolve(data);
+    }, { signal });
+    worker.addEventListener("error", (error) => {
+      listeners.abort();
+      reject(new Error(error.message));
+    }, { signal });
+    worker.postMessage({ text, seed, teamId: context.point.teamId });
+  });
+}
+
+function watched(
+  inner: Coach,
+  base: Omit<RowStart, "kind">,
+  { declarations, worker }: { declarations: number; worker: Worker | undefined }
+): Coach {
   return {
     name: inner.name,
     async choose(context) {
-      if (state.declarations >= cell.declarations) throw new CellFull("cell full");
+      if (state.declarations >= declarations) throw new CellFull("cell full");
       const kind = kindOf(context);
       const watch: Watch = {
         rounds: [],
@@ -139,12 +161,19 @@ function watched(inner: Coach, base: Omit<RowStart, "kind">, cell: CellPlan): Co
       };
       state.watch = watch;
       const started = performance.now();
+      let choice;
       try {
-        return await inner.choose(context);
+        choice = await inner.choose(context);
       } finally {
         state.watch = null;
-        if (watch.rounds.length > 0) record(rowFrom({ ...base, kind }, watch, performance.now() - started));
       }
+      if (watch.rounds.length > 0) {
+        const row = rowFrom({ ...base, kind }, watch, performance.now() - started);
+        if (worker && kind === "declaration")
+          row.rust = await compare(worker, context, base.seed + state.declarations);
+        record(row);
+      }
+      return choice;
     },
   };
 }
@@ -155,11 +184,11 @@ function fixtureFor(cell: CellPlan, game: number): Fixture {
   return { ...fixture, seed: fixture.seed + 1000 * Math.floor(game / cell.fixtures.length) };
 }
 
-async function playGame(cell: CellPlan, game: number): Promise<void> {
+async function playGame(cell: CellPlan, game: number, worker?: Worker): Promise<void> {
   const fixture = fixtureFor(cell, game);
   const hard = coachFor("hard");
   const base = { cell: cell.name, game, seed: fixture.seed, gameType: fixture.gameType, rosters: fixture.rosters };
-  const searching = watched(hard, base, cell);
+  const searching = watched(hard, base, { declarations: cell.declarations, worker });
   const standard = coachFor("standard");
   const coaches: [Coach, Coach] = game % 2 === 0 ? [searching, standard] : [standard, searching];
   try {
@@ -172,14 +201,18 @@ async function playGame(cell: CellPlan, game: number): Promise<void> {
 }
 
 async function runCell(cell: CellPlan): Promise<void> {
+  const worker = cell.compareRust
+    ? new Worker(new URL("rustWorker.ts", import.meta.url), { type: "module" })
+    : undefined;
   const original = { ...BUDGETS.hard };
   Object.assign(BUDGETS.hard, { samples: cell.samples });
   try {
     for (let game = 0; state.declarations < cell.declarations; game++) {
-      await playGame(cell, game);
+      await playGame(cell, game, worker);
       state.progress.games = game + 1;
     }
   } finally {
+    worker?.terminate();
     Object.assign(BUDGETS.hard, original);
   }
 }

@@ -3,7 +3,7 @@ import { GameEventNames } from "../../types/events";
 import { PlayerStatus } from "../../types/Player";
 import { type ScriptResult } from "./types";
 import type { SkillOutcome } from "../../types/gameEvents/match";
-import { resolveRef } from "./runner";
+import { resolveRef } from "./script";
 
 export function rerollOffered(
   result: ScriptResult,

@@ -1,7 +1,7 @@
 import { type Player } from "@/types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type BlockAnalysis } from "../../types/Actions";
-import { type BlockRollData } from "../../services/BlockResolutionService";
+import type { BlockRollData } from "../../services/BlockResolutionService";
 import { blockDiceForStrength } from "../validators/BlockValidator";
 import { GameOperation } from "../core/GameOperation";
 import { ArmourOperation } from "../operations/ArmourOperation.js";

@@ -1,0 +1,6626 @@
+{
+ "Amazon": {
+  "rosterName": "Amazon",
+  "rerollCost": 60000,
+  "leagues": [
+   "Lustrian Superleague"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Eagle Warrior",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     }
+    ]
+   },
+   {
+    "positionName": "Python Warrior",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "On the Ball"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Safe Pass"
+     }
+    ]
+   },
+   {
+    "positionName": "Piranha Warrior",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Hit and Run"
+     },
+     {
+      "type": "Jump Up"
+     }
+    ]
+   },
+   {
+    "positionName": "Jaguar Warrior",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Defensive"
+     },
+     {
+      "type": "Dodge"
+     }
+    ]
+   }
+  ]
+ },
+ "Black Orc": {
+  "rosterName": "Black Orc",
+  "rerollCost": 60000,
+  "leagues": [
+   "Badlands Brawl"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Bribery and Corruption"
+  ],
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Goblin Bruiser",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 45000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Black Orc",
+    "keywords": [
+     "Blocker",
+     "Orc"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 4,
+     "ST": 4,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 6,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Brawler"
+     },
+     {
+      "type": "Grab"
+     }
+    ]
+   },
+   {
+    "positionName": "Trained Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Bretonian": {
+  "rosterName": "Bretonian",
+  "rerollCost": 60000,
+  "leagues": [
+   "Old World Classic"
+  ],
+  "specialRules": [],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Bretonian Squire",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Bretonian Knight Catcher",
+    "keywords": [
+     "Catcher",
+     "Human"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Hit and Run"
+     },
+     {
+      "type": "Nerves of Steel"
+     }
+    ]
+   },
+   {
+    "positionName": "Bretonian Knight Thrower",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Nerves of Steel"
+     },
+     {
+      "type": "Pass"
+     }
+    ]
+   },
+   {
+    "positionName": "Grail Knight",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 7,
+     "ST": 4,
+     "AG": 3,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Steady Footing"
+     }
+    ]
+   }
+  ]
+ },
+ "Chaos Chosen": {
+  "rosterName": "Chaos Chosen",
+  "rerollCost": 50000,
+  "leagues": [
+   "Chaos Clash"
+  ],
+  "specialRules": [
+   "Favoured of"
+  ],
+  "maxBigGuys": 1,
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Beastmen",
+    "keywords": [
+     "Lineman",
+     "Beastman"
+    ],
+    "cost": 55000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Chaos Chosen",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 5,
+     "ST": 4,
+     "AG": 3,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Arm Bar"
+     }
+    ]
+   },
+   {
+    "positionName": "Chaos Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Chaos Ogre",
+    "keywords": [
+     "Big Guy",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Minotaur",
+    "keywords": [
+     "Big Guy",
+     "Minotaur"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unchannelled Fury"
+     }
+    ]
+   }
+  ]
+ },
+ "Chaos Dwarf": {
+  "rosterName": "Chaos Dwarf",
+  "rerollCost": 70000,
+  "leagues": [
+   "Badlands Brawl",
+   "Chaos Clash"
+  ],
+  "specialRules": [
+   "Favoured of Hashut"
+  ],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Hobgoblin Lineman",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Hobgoblin Sneaky Stabbas",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 60000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 5,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Shadowing"
+     },
+     {
+      "type": "Stab"
+     }
+    ]
+   },
+   {
+    "positionName": "Chaos Dwarf Blocker",
+    "keywords": [
+     "Blocker",
+     "Dwarf"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 4,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Iron Hard Skin"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Chaos Dwarf Flamesmith",
+    "keywords": [
+     "Special",
+     "Dwarf"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Brawler"
+     },
+     {
+      "type": "Breathe Fire"
+     },
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Bull Centaur Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Dwarf"
+    ],
+    "cost": 130000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Sprint"
+     },
+     {
+      "type": "Sure Feet"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Minotaur",
+    "keywords": [
+     "Big Guy",
+     "Minotaur"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unchannelled Fury"
+     }
+    ]
+   }
+  ]
+ },
+ "Chaos Renegade": {
+  "rosterName": "Chaos Renegade",
+  "rerollCost": 70000,
+  "leagues": [
+   "Chaos Clash"
+  ],
+  "specialRules": [
+   "Favoured of"
+  ],
+  "maxBigGuys": 3,
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Renegade Lineman",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Human Thrower",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Goblin",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "secondary": [
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Orc",
+    "keywords": [
+     "Lineman",
+     "Orc"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Skaven",
+    "keywords": [
+     "Lineman",
+     "Skaven"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Dark Elf",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility",
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "all"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Mutation",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Ogre",
+    "keywords": [
+     "Big Guy",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "3+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Rat Ogre",
+    "keywords": [
+     "Big Guy",
+     "Skaven"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 6,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Animal Savagery"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Prehensile Tail"
+     }
+    ]
+   },
+   {
+    "positionName": "Renegade Minotaur",
+    "keywords": [
+     "Big Guy",
+     "Minotaur"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unchannelled Fury"
+     }
+    ]
+   }
+  ]
+ },
+ "Dark Elf": {
+  "rosterName": "Dark Elf",
+  "rerollCost": 50000,
+  "leagues": [
+   "Elven Kingdoms League"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Dark Elf Lineman",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Dark Elf Runner",
+    "keywords": [
+     "Runner",
+     "Elf"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dump-Off"
+     },
+     {
+      "type": "Punt"
+     }
+    ]
+   },
+   {
+    "positionName": "Dark Elf Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Elf"
+    ],
+    "cost": 105000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     }
+    ]
+   },
+   {
+    "positionName": "Assassin",
+    "keywords": [
+     "Special",
+     "Elf"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Hit and Run"
+     },
+     {
+      "type": "Shadowing"
+     },
+     {
+      "type": "Stab"
+     }
+    ]
+   },
+   {
+    "positionName": "Witch Elf",
+    "keywords": [
+     "Special",
+     "Elf"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Jump Up"
+     }
+    ]
+   }
+  ]
+ },
+ "Dwarf": {
+  "rosterName": "Dwarf",
+  "rerollCost": 60000,
+  "leagues": [
+   "Worlds Edge Superleague"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Bribery and Corruption"
+  ],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Dwarf Lineman",
+    "keywords": [
+     "Lineman",
+     "Dwarf"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 4,
+     "ST": 3,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Defensive"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Dwarf Runner",
+    "keywords": [
+     "Runner",
+     "Dwarf"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Sprint"
+     },
+     {
+      "type": "Sure Hands"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Dwarf Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Dwarf"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Diving Tackle"
+     },
+     {
+      "type": "Tackle"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Troll Slayer",
+    "keywords": [
+     "Special",
+     "Dwarf"
+    ],
+    "cost": 95000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 5,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Hatred",
+      "parameter": "Troll"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Deathroller",
+    "keywords": [
+     "Big Guy",
+     "Dwarf",
+     "Special"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 5,
+     "ST": 7,
+     "AG": 5,
+     "PA": 6,
+     "AV": 11
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "Strength"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Break Tackle"
+     },
+     {
+      "type": "Dirty Player"
+     },
+     {
+      "type": "Juggernaut"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Secret Weapon"
+     },
+     {
+      "type": "Stand Firm"
+     }
+    ]
+   }
+  ]
+ },
+ "Elven Union": {
+  "rosterName": "Elven Union",
+  "rerollCost": 50000,
+  "leagues": [
+   "Elven Kingdoms League"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Union Lineman",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Fumblerooski"
+     }
+    ]
+   },
+   {
+    "positionName": "Union Thrower",
+    "keywords": [
+     "Thrower",
+     "Elf"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 2,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Hail Mary Pass"
+     },
+     {
+      "type": "Pass"
+     }
+    ]
+   },
+   {
+    "positionName": "Union Catcher",
+    "keywords": [
+     "Catcher",
+     "Elf"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Diving Catch"
+     },
+     {
+      "type": "Nerves of Steel"
+     }
+    ]
+   },
+   {
+    "positionName": "Union Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Elf"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Sidestep"
+     }
+    ]
+   }
+  ]
+ },
+ "Gnome": {
+  "rosterName": "Gnome",
+  "rerollCost": 50000,
+  "leagues": [
+   "Halfling Thimble Cup",
+   "Woodland League"
+  ],
+  "specialRules": [],
+  "tier": 4,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Gnome Lineman",
+    "keywords": [
+     "Lineman",
+     "Gnome"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 7
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Gnome Beastmaster",
+    "keywords": [
+     "Blocker",
+     "Gnome"
+    ],
+    "cost": 55000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Guard"
+     },
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Gnome Illusionist",
+    "keywords": [
+     "Special",
+     "Gnome"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 3,
+     "AV": 7
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Passing"
+    ],
+    "secondary": [
+     "Devious",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Trickster"
+     },
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Woodland Fox",
+    "keywords": [
+     "Animal",
+     "Runner"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 7,
+     "ST": 2,
+     "AG": 2,
+     "PA": 6,
+     "AV": 6
+    },
+    "maxAllowed": 2,
+    "primary": [],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "My Ball"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Altern Forest Treeman",
+    "keywords": [
+     "Big Guy",
+     "Treeman"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 2,
+     "ST": 6,
+     "AG": 5,
+     "PA": 5,
+     "AV": 11
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Strong Arm"
+     },
+     {
+      "type": "Take Root"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     },
+     {
+      "type": "Timmm-ber!"
+     }
+    ]
+   }
+  ]
+ },
+ "Goblin": {
+  "rosterName": "Goblin",
+  "rerollCost": 60000,
+  "leagues": [
+   "Badlands Brawl",
+   "Underworld Challenge"
+  ],
+  "specialRules": [
+   "Bribery and Corruption"
+  ],
+  "tier": 4,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Goblin Lineman",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Bomma",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 45000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Bombardier"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Secret Weapon"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Loony",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 6,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Chainsaw"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Secret Weapon"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Fanatic",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 3,
+     "ST": 7,
+     "AG": 3,
+     "PA": 6,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Devious",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Ball & Chain"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Secret Weapon"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Pogoer",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 7,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Pogo"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "'Ooligan",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 60000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 5,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dirty Player"
+     },
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Taunt"
+     }
+    ]
+   },
+   {
+    "positionName": "Doom Diver",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 6,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Swoop"
+     }
+    ]
+   },
+   {
+    "positionName": "Trained Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Halfling": {
+  "rosterName": "Halfling",
+  "rerollCost": 60000,
+  "leagues": [
+   "Halfling Thimble Cup",
+   "Woodland League"
+  ],
+  "specialRules": [],
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Halfling Hopeful",
+    "keywords": [
+     "Lineman",
+     "Halfling"
+    ],
+    "cost": 30000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 7
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Halfling Hefty",
+    "keywords": [
+     "Blocker",
+     "Halfling"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Passing"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Fend"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Halfling Catcher",
+    "keywords": [
+     "Catcher",
+     "Halfling"
+    ],
+    "cost": 55000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 7
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sprint"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Altern Forest Treeman",
+    "keywords": [
+     "Big Guy",
+     "Treeman"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 2,
+     "ST": 6,
+     "AG": 5,
+     "PA": 5,
+     "AV": 11
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Strong Arm"
+     },
+     {
+      "type": "Take Root"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     },
+     {
+      "type": "Timmm-ber!"
+     }
+    ]
+   }
+  ]
+ },
+ "High Elf": {
+  "rosterName": "High Elf",
+  "rerollCost": 50000,
+  "leagues": [
+   "Elven Kingdoms League"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "High Elf Lineman",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Phoenix Warrior",
+    "keywords": [
+     "Thrower",
+     "Elf"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 2,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Cloud Burster"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Safe Pass"
+     }
+    ]
+   },
+   {
+    "positionName": "White Lion",
+    "keywords": [
+     "Blitzer",
+     "Elf"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Claws"
+     },
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Dragon Prince",
+    "keywords": [
+     "Blitzer",
+     "Elf",
+     "Runner"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "My Ball"
+     },
+     {
+      "type": "Steady Footing"
+     }
+    ]
+   }
+  ]
+ },
+ "Human": {
+  "rosterName": "Human",
+  "rerollCost": 50000,
+  "leagues": [
+   "Old World Classic"
+  ],
+  "specialRules": [
+   "Team Captain"
+  ],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Human Lineman",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Human Thrower",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Human Catcher",
+    "keywords": [
+     "Catcher",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dodge"
+     }
+    ]
+   },
+   {
+    "positionName": "Human Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Tackle"
+     }
+    ]
+   },
+   {
+    "positionName": "Halfling Hopeful",
+    "keywords": [
+     "Lineman",
+     "Halfling"
+    ],
+    "cost": 30000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 7
+    },
+    "maxAllowed": 3,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Ogre",
+    "keywords": [
+     "Big Guy",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "3+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Imperial Nobility": {
+  "rosterName": "Imperial Nobility",
+  "rerollCost": 60000,
+  "leagues": [
+   "Old World Classic"
+  ],
+  "specialRules": [],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Imperial Lineman",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 45000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Fend"
+     }
+    ]
+   },
+   {
+    "positionName": "Imperial Thrower",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 2,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Give and Go"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Pro"
+     }
+    ]
+   },
+   {
+    "positionName": "Noble Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Pro"
+     }
+    ]
+   },
+   {
+    "positionName": "Bodyguard",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Wrestle"
+     }
+    ]
+   },
+   {
+    "positionName": "Ogre",
+    "keywords": [
+     "Big Guy",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "3+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Khorne": {
+  "rosterName": "Khorne",
+  "rerollCost": 60000,
+  "leagues": [
+   "Chaos Clash"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Favoured of Khorne"
+  ],
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Bloodborn Marauder",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     }
+    ]
+   },
+   {
+    "positionName": "Khorngor",
+    "keywords": [
+     "Beastman",
+     "Runner"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Juggernaut"
+     },
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Bloodseeker",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 105000,
+    "stats": {
+     "MA": 5,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     }
+    ]
+   },
+   {
+    "positionName": "Bloodspawn",
+    "keywords": [
+     "Big Guy",
+     "Spawn"
+    ],
+    "cost": 160000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "General",
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Claws"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Unchannelled Fury"
+     }
+    ]
+   }
+  ]
+ },
+ "Lizardmen": {
+  "rosterName": "Lizardmen",
+  "rerollCost": 70000,
+  "leagues": [
+   "Lustrian Superleague"
+  ],
+  "specialRules": [],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Skink Lineman",
+    "keywords": [
+     "Lineman",
+     "Lizardman"
+    ],
+    "cost": 60000,
+    "stats": {
+     "MA": 8,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "General",
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Chameleon Skink",
+    "keywords": [
+     "Lizardman",
+     "Thrower"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 7,
+     "ST": 2,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Passing"
+    ],
+    "secondary": [
+     "General",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "On the Ball"
+     },
+     {
+      "type": "Shadowing"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Saurus Blocker",
+    "keywords": [
+     "Blocker",
+     "Lizardman"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 5,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 6,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Juggernaut"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Kroxigor",
+    "keywords": [
+     "Big Guy",
+     "Lizardman"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 6,
+     "ST": 5,
+     "AG": 5,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Prehensile Tail"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   }
+  ]
+ },
+ "Necromantic Horror": {
+  "rosterName": "Necromantic Horror",
+  "rerollCost": 70000,
+  "leagues": [
+   "Sylvanian Spotlight"
+  ],
+  "specialRules": [
+   "Masters of Undeath"
+  ],
+  "tier": 1,
+  "apothecary": false,
+  "playerTemplates": [
+   {
+    "positionName": "Zombie Lineman",
+    "keywords": [
+     "Human",
+     "Lineman",
+     "Undead",
+     "Zombie"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 4,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Eye Gouge"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Ghoul Runner",
+    "keywords": [
+     "Ghoul",
+     "Runner",
+     "Undead"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Wraith",
+    "keywords": [
+     "Blocker",
+     "Undead",
+     "Wraith"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Foul Appearance"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Sidestep"
+     }
+    ]
+   },
+   {
+    "positionName": "Werewolf",
+    "keywords": [
+     "Blitzer",
+     "Undead",
+     "Werewolf"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Claws"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Flesh Golem",
+    "keywords": [
+     "Blocker",
+     "Construct",
+     "Undead"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 4,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   }
+  ]
+ },
+ "Night Goblin": {
+  "rosterName": "Night Goblin",
+  "rerollCost": 70000,
+  "leagues": [
+   "Badlands Brawl",
+   "Underworld Challenge"
+  ],
+  "specialRules": [
+   "Bribery and Corruption"
+  ],
+  "tier": 4,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Night Goblin Lineman",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 45000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Shadowing"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Taunt"
+     }
+    ]
+   },
+   {
+    "positionName": "Squig Herder",
+    "keywords": [
+     "Special",
+     "Goblin"
+    ],
+    "cost": 55000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 5,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Fend"
+     },
+     {
+      "type": "Squig Restraint"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Squig Hopper",
+    "keywords": [
+     "Special",
+     "Goblin",
+     "Squig"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Monstrous Mouth"
+     },
+     {
+      "type": "Pogo"
+     },
+     {
+      "type": "Squig Rage"
+     }
+    ]
+   },
+   {
+    "positionName": "Squig Wrangler",
+    "keywords": [
+     "Special",
+     "Goblin",
+     "Squig"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 3,
+     "ST": 7,
+     "AG": 3,
+     "PA": 0,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Devious",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Ball & Chain"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Squig Rage"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Cave Squig",
+    "keywords": [
+     "Special",
+     "Squig"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 3,
+     "PA": 0,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Jump Up"
+     },
+     {
+      "type": "Monstrous Mouth"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Pogo"
+     },
+     {
+      "type": "Squig Rage"
+     }
+    ]
+   },
+   {
+    "positionName": "Trained Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Norse": {
+  "rosterName": "Norse",
+  "rerollCost": 60000,
+  "leagues": [
+   "Chaos Clash",
+   "Old World Classic"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Norse Raider Lineman",
+    "keywords": [
+     "Human",
+     "Lineman"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Drunkard"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Beer Boar",
+    "keywords": [
+     "Special",
+     "Animal"
+    ],
+    "cost": 20000,
+    "stats": {
+     "MA": 5,
+     "ST": 1,
+     "AG": 3,
+     "PA": 6,
+     "AV": 6
+    },
+    "maxAllowed": 2,
+    "primary": [],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "No Ball"
+     },
+     {
+      "type": "Pick-Me-Up"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Titchy"
+     }
+    ]
+   },
+   {
+    "positionName": "Norse Berserker",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 5,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Jump Up"
+     }
+    ]
+   },
+   {
+    "positionName": "Valkyrie",
+    "keywords": [
+     "Catcher",
+     "Human",
+     "Thrower"
+    ],
+    "cost": 95000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Strip Ball"
+     }
+    ]
+   },
+   {
+    "positionName": "Ulfwerener",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 105000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Yhetee",
+    "keywords": [
+     "Big Guy",
+     "Yhetee"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Claws"
+     },
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Unchannelled Fury"
+     }
+    ]
+   }
+  ]
+ },
+ "Nurgle": {
+  "rosterName": "Nurgle",
+  "rerollCost": 60000,
+  "leagues": [
+   "Chaos Clash"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Favoured of Nurgle"
+  ],
+  "tier": 2,
+  "apothecary": false,
+  "playerTemplates": [
+   {
+    "positionName": "Rotter Lineman",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Decay"
+     },
+     {
+      "type": "Plague Ridden"
+     }
+    ]
+   },
+   {
+    "positionName": "Pestigor",
+    "keywords": [
+     "Beastman",
+     "Runner"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Horns"
+     },
+     {
+      "type": "Plague Ridden"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Steady Footing"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Bloater",
+    "keywords": [
+     "Blocker",
+     "Human"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 4,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Foul Appearance"
+     },
+     {
+      "type": "Plague Ridden"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Rotspawn",
+    "keywords": [
+     "Big Guy",
+     "Spawn"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Disturbing Presence"
+     },
+     {
+      "type": "Foul Appearance"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Pick-Me-Up"
+     },
+     {
+      "type": "Plague Ridden"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Tentacles"
+     }
+    ]
+   }
+  ]
+ },
+ "Ogre": {
+  "rosterName": "Ogre",
+  "rerollCost": 70000,
+  "leagues": [
+   "Badlands Brawl",
+   "Worlds Edge Superleague"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Low Cost Linemen"
+  ],
+  "tier": 4,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Gnoblar Lineman",
+    "keywords": [
+     "Gnoblar",
+     "Lineman"
+    ],
+    "cost": 15000,
+    "stats": {
+     "MA": 5,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Titchy"
+     }
+    ]
+   },
+   {
+    "positionName": "Ogre Runt Punter",
+    "keywords": [
+     "Big Guy",
+     "Ogre",
+     "Thrower"
+    ],
+    "cost": 145000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Passing",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Kick Team-Mate"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Ogre Blocker",
+    "keywords": [
+     "Big Guy",
+     "Blocker",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 5,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Old World Alliance": {
+  "rosterName": "Old World Alliance",
+  "rerollCost": 70000,
+  "leagues": [
+   "Old World Classic"
+  ],
+  "specialRules": [],
+  "maxBigGuys": 1,
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Human Lineman",
+    "keywords": [
+     "Lineman",
+     "Human"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Human Thrower",
+    "keywords": [
+     "Thrower",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Human Catcher",
+    "keywords": [
+     "Catcher",
+     "Human"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dodge"
+     }
+    ]
+   },
+   {
+    "positionName": "Human Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Human"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Tackle"
+     }
+    ]
+   },
+   {
+    "positionName": "Dwarf Lineman",
+    "keywords": [
+     "Lineman",
+     "Dwarf"
+    ],
+    "cost": 70000,
+    "stats": {
+     "MA": 4,
+     "ST": 3,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 3,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Defensive"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Dwarf Runner",
+    "keywords": [
+     "Runner",
+     "Dwarf"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Sprint"
+     },
+     {
+      "type": "Sure Hands"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Dwarf Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Dwarf"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Diving Tackle"
+     },
+     {
+      "type": "Tackle"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Troll Slayer",
+    "keywords": [
+     "Special",
+     "Dwarf"
+    ],
+    "cost": 95000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 5,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Dauntless"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Hatred",
+      "parameter": "Troll"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Halfling Hopeful",
+    "keywords": [
+     "Lineman",
+     "Halfling"
+    ],
+    "cost": 30000,
+    "stats": {
+     "MA": 5,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 7
+    },
+    "maxAllowed": 3,
+    "primary": [
+     "Agility"
+    ],
+    "secondary": [
+     "General",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Ogre",
+    "keywords": [
+     "Big Guy",
+     "Ogre"
+    ],
+    "cost": 140000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bone Head"
+     },
+     {
+      "type": "Loner",
+      "parameter": "3+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Altern Forest Treeman",
+    "keywords": [
+     "Big Guy",
+     "Treeman"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 2,
+     "ST": 6,
+     "AG": 5,
+     "PA": 5,
+     "AV": 11
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Strong Arm"
+     },
+     {
+      "type": "Take Root"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     },
+     {
+      "type": "Timmm-ber!"
+     }
+    ]
+   }
+  ]
+ },
+ "Orc": {
+  "rosterName": "Orc",
+  "rerollCost": 60000,
+  "leagues": [
+   "Badlands Brawl"
+  ],
+  "specialRules": [
+   "Brawlin' Brutes",
+   "Team Captain"
+  ],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Orc Lineman",
+    "keywords": [
+     "Lineman",
+     "Orc"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Goblin Lineman",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Orc Thrower",
+    "keywords": [
+     "Thrower",
+     "Orc"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Orc Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Orc"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Break Tackle"
+     }
+    ]
+   },
+   {
+    "positionName": "Big Un Blocker",
+    "keywords": [
+     "Blocker",
+     "Orc"
+    ],
+    "cost": 95000,
+    "stats": {
+     "MA": 5,
+     "ST": 4,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Taunt"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Untrained Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Shambiling Undead": {
+  "rosterName": "Shambiling Undead",
+  "rerollCost": 70000,
+  "leagues": [
+   "Sylvanian Spotlight"
+  ],
+  "specialRules": [
+   "Masters of Undeath"
+  ],
+  "tier": 2,
+  "apothecary": false,
+  "playerTemplates": [
+   {
+    "positionName": "Skeleton Lineman",
+    "keywords": [
+     "Human",
+     "Lineman",
+     "Skeleton",
+     "Undead"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Zombie Lineman",
+    "keywords": [
+     "Human",
+     "Lineman",
+     "Undead",
+     "Zombie"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 4,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Eye Gouge"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Unsteady"
+     }
+    ]
+   },
+   {
+    "positionName": "Ghoul Runner",
+    "keywords": [
+     "Ghoul",
+     "Runner",
+     "Undead"
+    ],
+    "cost": 75000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Devious",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Wight Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Human",
+     "Skeleton",
+     "Undead"
+    ],
+    "cost": 95000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 5,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Tackle"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Mummy",
+    "keywords": [
+     "Big Guy",
+     "Blocker",
+     "Human",
+     "Undead"
+    ],
+    "cost": 125000,
+    "stats": {
+     "MA": 3,
+     "ST": 5,
+     "AG": 5,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   }
+  ]
+ },
+ "Skaven": {
+  "rosterName": "Skaven",
+  "rerollCost": 50000,
+  "leagues": [
+   "Underworld Challenge"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Skaven Lineman",
+    "keywords": [
+     "Lineman",
+     "Skaven"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Mutation",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Skaven Thrower",
+    "keywords": [
+     "Thrower",
+     "Skaven"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 2,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Mutation",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Gutter Runner",
+    "keywords": [
+     "Runner",
+     "Skaven"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 9,
+     "ST": 2,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious",
+     "General"
+    ],
+    "secondary": [
+     "Mutation",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Stab"
+     }
+    ]
+   },
+   {
+    "positionName": "Skaven Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Skaven"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Strip Ball"
+     }
+    ]
+   },
+   {
+    "positionName": "Rat Ogre",
+    "keywords": [
+     "Big Guy",
+     "Skaven"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 6,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Mutation"
+    ],
+    "skills": [
+     {
+      "type": "Animal Savagery"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Prehensile Tail"
+     }
+    ]
+   }
+  ]
+ },
+ "Snotling": {
+  "rosterName": "Snotling",
+  "rerollCost": 70000,
+  "leagues": [
+   "Underworld Challenge"
+  ],
+  "specialRules": [
+   "Bribery and Corruption",
+   "Low Cost Linemen",
+   "Swarming"
+  ],
+  "tier": 4,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Snotling Lineman",
+    "keywords": [
+     "Lineman",
+     "Snotling"
+    ],
+    "cost": 15000,
+    "stats": {
+     "MA": 5,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Insignificant"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Titchy"
+     }
+    ]
+   },
+   {
+    "positionName": "Fungus Flinga",
+    "keywords": [
+     "Special",
+     "Snotling"
+    ],
+    "cost": 30000,
+    "stats": {
+     "MA": 5,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious",
+     "Passing"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bombardier"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Secret Weapon"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Titchy"
+     }
+    ]
+   },
+   {
+    "positionName": "Fun-hoppa",
+    "keywords": [
+     "Special",
+     "Snotling"
+    ],
+    "cost": 20000,
+    "stats": {
+     "MA": 6,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Pogo"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Stilty Runna",
+    "keywords": [
+     "Runner",
+     "Snotling"
+    ],
+    "cost": 20000,
+    "stats": {
+     "MA": 6,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "Devious"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Sprint"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Pump Wagon",
+    "keywords": [
+     "Big Guy",
+     "Snotling",
+     "Special"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 5,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Devious",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dirty Player"
+     },
+     {
+      "type": "Juggernaut"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Stand Firm"
+     }
+    ]
+   },
+   {
+    "positionName": "Trained Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ },
+ "Tomb Kings": {
+  "rosterName": "Tomb Kings",
+  "rerollCost": 60000,
+  "leagues": [
+   "Sylvanian Spotlight"
+  ],
+  "specialRules": [
+   "Masters of Undeath"
+  ],
+  "tier": 2,
+  "apothecary": false,
+  "playerTemplates": [
+   {
+    "positionName": "Skeleton Lineman",
+    "keywords": [
+     "Human",
+     "Lineman",
+     "Skeleton",
+     "Undead"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 5,
+     "ST": 3,
+     "AG": 4,
+     "PA": 6,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Anointed Thrower",
+    "keywords": [
+     "Human",
+     "Skeleton",
+     "Thrower",
+     "Undead"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 4,
+     "PA": 3,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Sure Hands"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Anointed Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Human",
+     "Skeleton",
+     "Undead"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 4,
+     "PA": 5,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "General",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Thick Skull"
+     }
+    ]
+   },
+   {
+    "positionName": "Tomb Guardian",
+    "keywords": [
+     "Big Guy",
+     "Blocker",
+     "Human",
+     "Undead"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 4,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Brawler"
+     },
+     {
+      "type": "Decay"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   }
+  ]
+ },
+ "Underworld Denizens": {
+  "rosterName": "Underworld Denizens",
+  "rerollCost": 70000,
+  "leagues": [
+   "Underworld Challenge"
+  ],
+  "specialRules": [
+   "Bribery and Corruption"
+  ],
+  "maxBigGuys": 1,
+  "tier": 3,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Underworld Goblin Lineman",
+    "keywords": [
+     "Lineman",
+     "Goblin"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 2,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "secondary": [
+     "General",
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Stunty"
+     }
+    ]
+   },
+   {
+    "positionName": "Underworld Snotling",
+    "keywords": [
+     "Lineman",
+     "Snotling"
+    ],
+    "cost": 15000,
+    "stats": {
+     "MA": 5,
+     "ST": 1,
+     "AG": 3,
+     "PA": 4,
+     "AV": 6
+    },
+    "maxAllowed": 6,
+    "primary": [
+     "Agility",
+     "Devious",
+     "Mutation"
+    ],
+    "secondary": [
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Insignificant"
+     },
+     {
+      "type": "Right Stuff"
+     },
+     {
+      "type": "Sidestep"
+     },
+     {
+      "type": "Stunty"
+     },
+     {
+      "type": "Titchy"
+     }
+    ]
+   },
+   {
+    "positionName": "Skaven Clanrat",
+    "keywords": [
+     "Lineman",
+     "Skaven"
+    ],
+    "cost": 50000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 3,
+    "primary": [
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "Goblin"
+     }
+    ]
+   },
+   {
+    "positionName": "Skaven Thrower",
+    "keywords": [
+     "Thrower",
+     "Skaven"
+    ],
+    "cost": 80000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 3,
+     "PA": 2,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Mutation",
+     "Passing"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "Goblin"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Sure Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Gutter Runner",
+    "keywords": [
+     "Runner",
+     "Skaven"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 9,
+     "ST": 2,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Agility",
+     "Devious",
+     "General",
+     "Mutation"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "Goblin"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Stab"
+     }
+    ]
+   },
+   {
+    "positionName": "Skaven Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Skaven"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "General",
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "Devious"
+    ],
+    "skills": [
+     {
+      "type": "Animosity",
+      "parameter": "Goblin"
+     },
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Strip Ball"
+     }
+    ]
+   },
+   {
+    "positionName": "Underworld Troll",
+    "keywords": [
+     "Big Guy",
+     "Troll"
+    ],
+    "cost": 115000,
+    "stats": {
+     "MA": 4,
+     "ST": 5,
+     "AG": 5,
+     "PA": 5,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Always Hungry"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Projectile Vomit"
+     },
+     {
+      "type": "Really Stupid"
+     },
+     {
+      "type": "Regeneration"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   },
+   {
+    "positionName": "Mutant Rat Ogre",
+    "keywords": [
+     "Big Guy",
+     "Skaven"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 6,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 9
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Mutation",
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Animal Savagery"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Prehensile Tail"
+     }
+    ]
+   }
+  ]
+ },
+ "Vampire": {
+  "rosterName": "Vampire",
+  "rerollCost": 60000,
+  "leagues": [
+   "Sylvanian Spotlight"
+  ],
+  "specialRules": [
+   "Masters of Undeath"
+  ],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Thrall Lineman",
+    "keywords": [
+     "Human",
+     "Lineman",
+     "Thrall"
+    ],
+    "cost": 40000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 3,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "General"
+    ],
+    "secondary": [
+     "Agility",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Vampire Thrower",
+    "keywords": [
+     "Thrower",
+     "Undead",
+     "Vampire"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 2,
+     "PA": 2,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Bloodlust",
+      "parameter": "2+"
+     },
+     {
+      "type": "Hypnotic Gaze"
+     },
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Vampire Blitzer",
+    "keywords": [
+     "Blitzer",
+     "Undead",
+     "Vampire"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 6,
+     "ST": 4,
+     "AG": 2,
+     "PA": 4,
+     "AV": 9
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Strength"
+    ],
+    "secondary": [],
+    "skills": [
+     {
+      "type": "Bloodlust",
+      "parameter": "3+"
+     },
+     {
+      "type": "Hypnotic Gaze"
+     },
+     {
+      "type": "Juggernaut"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Vampire Runner",
+    "keywords": [
+     "Runner",
+     "Undead",
+     "Vampire"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Bloodlust",
+      "parameter": "2+"
+     },
+     {
+      "type": "Hypnotic Gaze"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   },
+   {
+    "positionName": "Vargheist",
+    "keywords": [
+     "Big Guy",
+     "Undead",
+     "Vampire"
+    ],
+    "cost": 150000,
+    "stats": {
+     "MA": 5,
+     "ST": 5,
+     "AG": 4,
+     "PA": 6,
+     "AV": 10
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General"
+    ],
+    "skills": [
+     {
+      "type": "Bloodlust",
+      "parameter": "3+"
+     },
+     {
+      "type": "Claws"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Regeneration"
+     }
+    ]
+   }
+  ]
+ },
+ "Witch Elf": {
+  "rosterName": "Witch Elf",
+  "rerollCost": 50000,
+  "leagues": [
+   "Elven Kingdoms League"
+  ],
+  "specialRules": [],
+  "tier": 2,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Priestess",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 60000,
+    "stats": {
+     "MA": 6,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Witch Elf",
+    "keywords": [
+     "Special",
+     "Elf"
+    ],
+    "cost": 110000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 4,
+     "AV": 8
+    },
+    "maxAllowed": 6,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Jump Up"
+     }
+    ]
+   },
+   {
+    "positionName": "Death Hag",
+    "keywords": [
+     "Runner",
+     "Elf"
+    ],
+    "cost": 100000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 2,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Frenzy"
+     },
+     {
+      "type": "Pick-Me-Up"
+     },
+     {
+      "type": "Safe Pair of Hands"
+     }
+    ]
+   }
+  ]
+ },
+ "Wood Elf": {
+  "rosterName": "Wood Elf",
+  "rerollCost": 50000,
+  "leagues": [
+   "Elven Kingdoms League",
+   "Woodland League"
+  ],
+  "specialRules": [],
+  "tier": 1,
+  "apothecary": true,
+  "playerTemplates": [
+   {
+    "positionName": "Wood Elf Lineman",
+    "keywords": [
+     "Lineman",
+     "Elf"
+    ],
+    "cost": 65000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 16,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": []
+   },
+   {
+    "positionName": "Wood Elf Thrower",
+    "keywords": [
+     "Thrower",
+     "Elf"
+    ],
+    "cost": 85000,
+    "stats": {
+     "MA": 7,
+     "ST": 3,
+     "AG": 2,
+     "PA": 2,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "secondary": [
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Pass"
+     },
+     {
+      "type": "Safe Pair of Hands"
+     }
+    ]
+   },
+   {
+    "positionName": "Wood Elf Catcher",
+    "keywords": [
+     "Catcher",
+     "Elf"
+    ],
+    "cost": 90000,
+    "stats": {
+     "MA": 8,
+     "ST": 2,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Catch"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Sprint"
+     }
+    ]
+   },
+   {
+    "positionName": "Wardancer",
+    "keywords": [
+     "Blitzer",
+     "Elf"
+    ],
+    "cost": 130000,
+    "stats": {
+     "MA": 8,
+     "ST": 3,
+     "AG": 2,
+     "PA": 3,
+     "AV": 8
+    },
+    "maxAllowed": 2,
+    "primary": [
+     "Agility",
+     "General"
+    ],
+    "secondary": [
+     "Passing",
+     "Strength"
+    ],
+    "skills": [
+     {
+      "type": "Block"
+     },
+     {
+      "type": "Dodge"
+     },
+     {
+      "type": "Leap"
+     }
+    ]
+   },
+   {
+    "positionName": "Loren Forest Treeman",
+    "keywords": [
+     "Big Guy",
+     "Treeman"
+    ],
+    "cost": 120000,
+    "stats": {
+     "MA": 2,
+     "ST": 6,
+     "AG": 5,
+     "PA": 5,
+     "AV": 11
+    },
+    "maxAllowed": 1,
+    "primary": [
+     "Strength"
+    ],
+    "secondary": [
+     "Agility",
+     "General",
+     "Passing"
+    ],
+    "skills": [
+     {
+      "type": "Loner",
+      "parameter": "4+"
+     },
+     {
+      "type": "Mighty Blow"
+     },
+     {
+      "type": "Stand Firm"
+     },
+     {
+      "type": "Strong Arm"
+     },
+     {
+      "type": "Take Root"
+     },
+     {
+      "type": "Thick Skull"
+     },
+     {
+      "type": "Throw Team-mate"
+     }
+    ]
+   }
+  ]
+ }
+}

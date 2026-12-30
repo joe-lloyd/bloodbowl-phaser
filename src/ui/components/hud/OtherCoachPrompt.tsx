@@ -1,7 +1,7 @@
 import { stepPromptLine } from "./otherCoachText";
 import { useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames, type StepPrompt } from "../../../types/events";
 import { useEventBus } from "../../hooks/useEventBus";
 import { WaitingLine } from "../componentWarehouse/HudBanner";
@@ -22,8 +22,8 @@ export function OtherCoachPrompt({ eventBus }: { eventBus: IEventBus }) {
     setPrompt((open) => (open?.playerId === moved.playerId ? null : open));
   });
 
-  if (!prompt || !ServiceContainer.isInitialized()) return null;
-  const game = ServiceContainer.getInstance().gameService;
+  if (!prompt || !MatchRegistry.isInitialized()) return null;
+  const game = MatchRegistry.getInstance().gameService;
   const teamId = game.getPlayerById(prompt.playerId)?.teamId;
   const team = teamId ? game.getTeam(teamId) : undefined;
   if (!team) return null;

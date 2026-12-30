@@ -1,7 +1,5 @@
-import {
-  BlockResolutionService,
-  type BlockRollData,
-} from "../services/BlockResolutionService";
+import type { BlockRollData } from "../services/BlockResolutionService";
+import { blockResult } from "../types/BlockResult";
 import { GameEventNames } from "../types/events";
 import { getSkill, SkillType } from "../types/Skills";
 import type { MatchFixture } from "./fixtures";
@@ -13,7 +11,7 @@ interface Block {
   strength: [number, number];
 }
 
-const PUSH = BlockResolutionService.mapRollToResult(3);
+const PUSH = blockResult("push");
 
 function sides(fx: MatchFixture, attacking: 1 | 2 = 1) {
   const attacker = livePlayer(fx, attacking, 0);

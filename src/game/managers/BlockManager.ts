@@ -14,9 +14,9 @@ import {
   consumeOffensiveAssist,
   offensiveAssistBonus,
 } from "../kickoff/driveEffects";
-import {
-  type BlockResult,
-  type BlockRollData,
+import type {
+  BlockResult,
+  BlockRollData,
 } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
 import { ArmourOperation } from "../operations/ArmourOperation.js";

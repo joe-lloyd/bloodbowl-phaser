@@ -2,7 +2,7 @@ import { kickoffTurnOf } from "../../../game/kickoff/kickRecord";
 import type { BlockReplacement } from "../../../types/BlockReplacement";
 import { type UIEvents } from "../../../types/events";
 import { useState } from "react";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { type Player } from "../../../types/Player";
 import { GamePhase, type GameState } from "../../../types/GameState";
 import type { ActionType, GameEventNames, MovementHalf } from "../../../types/events";
@@ -41,8 +41,8 @@ export function actingSide(
   player: Player | null
 ): string | null {
   if (turnData.phase !== GamePhase.KICKOFF) return turnData.activeTeamId;
-  if (!player || !ServiceContainer.isInitialized()) return null;
-  const { gameService } = ServiceContainer.getInstance();
+  if (!player || !MatchRegistry.isInitialized()) return null;
+  const { gameService } = MatchRegistry.getInstance();
   const state = gameService.getState();
   const acts =
     kickoffTurnOf(state)?.play.kind === "actions" &&
@@ -51,14 +51,14 @@ export function actingSide(
 }
 
 export function leavesBall(player: Player | null): boolean {
-  if (!player || !ServiceContainer.isInitialized()) return false;
-  const gs = ServiceContainer.getInstance().gameService;
+  if (!player || !MatchRegistry.isInitialized()) return false;
+  const gs = MatchRegistry.getInstance().gameService;
   return mayLeaveBall(gs.getState(), gs.getPlayerById(player.id) ?? player);
 }
 
 export function razzleDazzle(player: Player | null) {
-  const state = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getState()
+  const state = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getState()
     : null;
   if (!player || !state)
     return {
@@ -96,8 +96,8 @@ function menuTurnFlags({
 }
 
 function movementUsed(player: Player, turnData: MenuTurnData): number {
-  if (ServiceContainer.isInitialized())
-    return ServiceContainer.getInstance().gameService.getMovementUsed(
+  if (MatchRegistry.isInitialized())
+    return MatchRegistry.getInstance().gameService.getMovementUsed(
       player.id
     );
   const used = turnData.movementUsed;
@@ -136,8 +136,8 @@ export function readMenuAvailability({
     return EMPTY_AVAILABILITY;
   }
   try {
-    if (!ServiceContainer.isInitialized()) return EMPTY_AVAILABILITY;
-    const gs = ServiceContainer.getInstance().gameService;
+    if (!MatchRegistry.isInitialized()) return EMPTY_AVAILABILITY;
+    const gs = MatchRegistry.getInstance().gameService;
     const live = gs.getPlayerById(selectedPlayer.id) ?? selectedPlayer;
     const reachable = gs.getAvailableMovements(selectedPlayer.id, "jump");
     const here = live.gridPosition;
@@ -178,8 +178,8 @@ export function readMenuTargets(
   player: Player | null,
   turnData: MenuTurnData
 ): RivalTarget[] {
-  if (!player?.gridPosition || !ServiceContainer.isInitialized()) return [];
-  const gs = ServiceContainer.getInstance().gameService;
+  if (!player?.gridPosition || !MatchRegistry.isInitialized()) return [];
+  const gs = MatchRegistry.getInstance().gameService;
   const rivals = gs.getTeams().filter(({ id }) => id !== player.teamId);
   if (rivals.length < 2) return [];
   const ledger = spendFor(gs.getState(), player.teamId, turnData.spend ?? freshSpend());

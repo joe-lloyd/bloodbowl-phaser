@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Title } from "../componentWarehouse/HudTitle";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import {
   calculateTeamValue,
   type PendingDevelopment,
@@ -405,8 +405,8 @@ type DraftOfferPending = Extract<
 >;
 
 function panelRng() {
-  return ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().rngService
+  return MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().rngService
     : { rollDie: (sides: number) => 1 + Math.floor(Math.random() * sides) };
 }
 

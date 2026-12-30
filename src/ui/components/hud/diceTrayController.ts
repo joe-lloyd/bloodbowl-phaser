@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 import type { EventBus, GameEventMap } from "../../../services/EventBus";
 import { GamePhase } from "../../../types/GameState";
 import { GameEventNames } from "../../../types/events";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { soundSettings } from "../../sound/settings";
 import type { DiceRoll, DiceThrow } from "../../dice/diceScene";
 import type { BlockRollData } from "../../../services/BlockResolutionService";
@@ -62,12 +62,12 @@ function joinsThrow(waiting: Queued, next: Queued): boolean {
 function isOpeningWeather({ rollType }: RollEvent): boolean {
   return (
     rollType === WEATHER_ROLL &&
-    ServiceContainer.getInstance().gameService.getPhase() === GamePhase.SETUP
+    MatchRegistry.getInstance().gameService.getPhase() === GamePhase.SETUP
   );
 }
 function teamName(teamId: string): string {
-  return ServiceContainer.isInitialized()
-    ? (ServiceContainer.getInstance().gameService.getTeam(teamId)?.name ?? "")
+  return MatchRegistry.isInitialized()
+    ? (MatchRegistry.getInstance().gameService.getTeam(teamId)?.name ?? "")
     : "";
 }
 export class DiceTrayController {
@@ -261,8 +261,8 @@ export class DiceTrayController {
   private onBlockRolled = (payload: BlockRollData) => {
     const faces = payload.results.map((r) => r.type);
     const values = faces.map((face) => BLOCK_VALUE[face]);
-    const attacker = ServiceContainer.isInitialized()
-      ? ServiceContainer.getInstance().gameService.getPlayerById(
+    const attacker = MatchRegistry.isInitialized()
+      ? MatchRegistry.getInstance().gameService.getPlayerById(
           payload.attackerId
         )
       : undefined;

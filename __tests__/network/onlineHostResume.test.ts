@@ -5,7 +5,7 @@ import {
 } from "../utils/firestoreCloudWrites";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createOnlineMatch } from "../../src/network/OnlineMatch";
+import { createHeadlessOnlineMatch } from "../../src/network/headlessOnlineMatch";
 import { createInMemoryTransportPair } from "../../src/network/transport";
 import { GameEventNames } from "../../src/types/events";
 import { reopenBlockChoice } from "../../src/network/reopenBlockChoice";
@@ -40,7 +40,7 @@ function seatedPlayers(team1: Team, team2: Team): LobbyDoc["players"] {
 
 function hostedMatch(lobby: LobbyDoc, seed: number) {
   const [hostEnd] = createInMemoryTransportPair();
-  return createOnlineMatch({
+  return createHeadlessOnlineMatch({
     lobby,
     user: {
       uid: "host-uid",
@@ -138,7 +138,7 @@ describe("online host resume", () => {
       createdAt: null,
     };
     const [hostEnd] = createInMemoryTransportPair();
-    const match = createOnlineMatch({
+    const match = createHeadlessOnlineMatch({
       lobby,
       user: {
         uid: "host-uid",
@@ -274,7 +274,7 @@ describe("online host resume", () => {
       transport: hostEnd,
       seed: 5,
     };
-    const match = createOnlineMatch(options);
+    const match = createHeadlessOnlineMatch(options);
     const { gameService } = ServiceContainer.getInstance();
     const attackerId = fixtureValue(team1.players[0]).id;
     gameService.declareAction({ playerId: attackerId, action: "blitz" });
@@ -303,7 +303,7 @@ describe("online host resume", () => {
     ServiceContainer.reset();
 
     const resumedBus = new EventBus();
-    const resumed = createOnlineMatch({
+    const resumed = createHeadlessOnlineMatch({
       ...options,
       lobby: savedMatch(options.lobby),
       eventBus: resumedBus,
