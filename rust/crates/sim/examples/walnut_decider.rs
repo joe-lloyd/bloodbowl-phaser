@@ -248,9 +248,24 @@ impl Watch {
         self.chosen = point.candidates.get(wanted).map(|c| commands_json(m, c));
         self.deciding_team = Some(point.team);
         if point.candidates.len() != whole(d, "count") {
-            tallies.entry("zz candidate count".to_owned()).or_default().different += 1;
+            tallies.entry(format!("zz candidate count {}", self.label.split("-7").next().unwrap())).or_default().different += 1;
             self.owed = None;
             return;
+        }
+        if let Some(sum) = d.get("sum").and_then(Json::text).filter(|_| self.label.contains("clumsy")) {
+            let one = |c: &Candidate| {
+                Json::Record(domain::json::Record::from([
+                    ("kind".to_owned(), Json::Text(c.kind.word().to_owned())),
+                    ("commands".to_owned(), commands_json(m, c)),
+                    ("label".to_owned(), Json::Text(c.label.text(m))),
+                ]))
+            };
+            let found = Json::List(point.candidates.iter().map(one).collect());
+            if fnv1a(&canonical(&found)) != sum {
+                tallies.entry("zz stale after a spoiled command".to_owned()).or_default().same += 1;
+                self.owed = None;
+                return;
+            }
         }
         let mut rng = skipped(self.seed, whole(d, "drawn"));
         if let Some((kind, after)) = self.owed.take() {
@@ -259,7 +274,7 @@ impl Watch {
             }
         }
         let simple = self.label.starts_with("random") || self.label.starts_with("heuristic")
-            || self.label.starts_with("clumsy-random") || self.label.starts_with("deathbowl-");
+            || self.label.starts_with("clumsy-random") || self.label.starts_with("deathbowl-random") || self.label.starts_with("deathbowl-clumsy");
         let start = Instant::now();
         let (kind, choice) = if simple {
             let is_random = !self.label.starts_with("heuristic");
@@ -283,11 +298,19 @@ impl Watch {
         };
         let kind = if self.label.starts_with("hard") { format!("zz hard {kind}") } else { kind };
         let took = start.elapsed().as_micros();
+        let group = ["clumsy", "deathbowl", "seats", "skilled", "random", "heuristic", "hard"]
+            .into_iter()
+            .find(|name| self.label.starts_with(name))
+            .unwrap_or("330");
+        let kind = if kind.starts_with("zz") { format!("{kind} {group}") } else { format!("{group} {kind}") };
         if !kind.starts_with("zz") {
             self.owed = Some((kind.clone(), rng));
         }
         let tally = tallies.entry(kind.clone()).or_default();
         tally.micros += took;
+        if choice.index != wanted && !self.label.starts_with("hard") {
+            println!("DIFF {} {kind} wanted {wanted} found {} {}", self.label, choice.index, canonical(d));
+        }
         if choice.index != wanted {
             tally.different += 1;
             if tally.first.is_none() {

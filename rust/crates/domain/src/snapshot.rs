@@ -1,7 +1,7 @@
 use alloc::{string::String, vec::Vec};
 
 use crate::{
-    game::Match,
+    game::{Match, with_optional_state},
     ids::TeamId,
     json::{Json, Record},
     rules::team_rerolls::team_rerolls_left,
@@ -108,32 +108,18 @@ fn put_balls(balls: &[BallSlot], into: &mut Out) {
     }
 }
 
+macro_rules! put_each {
+    ($($field:ident = $key:literal),+) => {
+        fn put_optional(game: &Match, into: &mut Out) {
+            $(into.maybe($key, game.$field.as_ref());)+
+        }
+    };
+}
+
+with_optional_state!(put_each);
+
 impl Match {
-    fn put_rerolls(&self, into: &mut Out) {
-        into.maybe("bribes", self.bribes.as_ref());
-        into.maybe("weatherReady", self.weather_ready.as_ref());
-        into.maybe("teamRerollsUsed", self.team_rerolls_used.as_ref());
-        into.maybe("leaderRerolls", self.leader_rerolls.as_ref());
-        into.maybe("veteranRerollsUsed", self.veteran_rerolls_used.as_ref());
-        into.maybe("briberyRerollsUsed", self.bribery_rerolls_used.as_ref());
-    }
-
-    fn put_drive(&self, into: &mut Out) {
-        into.maybe("driveEffects", self.drive_effects.as_ref());
-        into.maybe("lostBall", self.lost_ball.as_ref());
-        into.maybe("stallingPlayerIds", self.stalling.as_ref());
-        into.maybe("seriousKnockoutIds", self.serious_knockouts.as_ref());
-        into.maybe("turnUsage", self.turn_usage.as_ref());
-        into.maybe("raisedDead", self.raised_dead.as_ref());
-        into.maybe("fanFactors", self.fan_factors.as_ref());
-    }
-
-    fn put_extras(&self, into: &mut Out) {
-        into.maybe("inducements", self.inducements.as_ref());
-        into.maybe("pregameInducements", self.pregame.as_ref());
-        into.maybe("matchInducements", self.match_inducements.as_ref());
-        into.maybe("kick", self.kick.as_ref());
-        into.maybe("result", self.result.as_ref());
+    fn put_format(&self, into: &mut Out) {
         into.flags(&[
             ("knockout", self.is_knockout),
             ("paysWinnings", self.pays_winnings),
@@ -168,10 +154,8 @@ impl Match {
         into.put("activeTeamId", &self.active_team);
         into.put("turn", &turn_json(&self.turn, names));
         into.put("score", &self.score);
-        into.maybe("points", self.points.as_ref());
-        self.put_rerolls(&mut into);
-        self.put_drive(&mut into);
-        self.put_extras(&mut into);
+        put_optional(self, &mut into);
+        self.put_format(&mut into);
         into.put("weather", &self.weather);
         put_balls(&self.balls, &mut into);
         into.put("activePlayer", &self.active);

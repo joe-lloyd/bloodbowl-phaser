@@ -1,6 +1,4 @@
-import fs from "node:fs";
 import path from "node:path";
-import { gunzipSync } from "node:zlib";
 import { canonical } from "../../src/headless/checksum";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { MatchSave } from "../../src/headless/serialization";
@@ -33,14 +31,18 @@ function reseeded(save: MatchSave, dice: Dice): MatchSave {
   return dice === "as played" ? save : { ...save, rng: { version: 1, initialSeed: dice, currentSeed: dice } };
 }
 
-export async function recordHarvested(file: string, out: string, dice: Dice): Promise<number> {
-  const steps = JSON.parse(gunzipSync(fs.readFileSync(file)).toString()) as HarvestedStep[];
+export interface Harvested {
+  name: string;
+  steps: HarvestedStep[];
+}
+
+export async function recordHarvested({ name, steps }: Harvested, out: string, dice: Dice): Promise<number> {
   const save = steps[0]?.save as MatchSave | undefined;
   if (!save) return 0;
   const game = new HeadlessGame({ matchSave: reseeded(save, dice), lazySnapshots: true });
   const recorder = new Recorder(game, undefined, false);
   for (const index of steps.keys()) await playStep(recorder, steps, [index, dice]);
   const variant = dice === "as played" ? "played" : String(dice);
-  recorder.write(path.join(out, `${path.basename(file, ".json.gz")}-${variant}.jsonl.gz`));
+  recorder.write(path.join(out, `${name}-${variant}.jsonl.gz`));
   return steps.length;
 }

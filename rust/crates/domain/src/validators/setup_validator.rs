@@ -6,6 +6,7 @@ use crate::{
     square::Square,
     state::{setup::Restriction, words::RestrictionId},
     variants::{Format, Frame, Span},
+    wire::record,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,13 +15,7 @@ pub struct SetupPlayerLimits {
     pub maximum: i32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SetupZone {
-    pub min_x: i8,
-    pub max_x: i8,
-    pub min_y: i8,
-    pub max_y: i8,
-}
+record!(#[derive(Copy, Eq)] SetupZone { min_x: i8 = "minX", max_x: i8 = "maxX", min_y: i8 = "minY", max_y: i8 = "maxY" });
 
 #[derive(Clone, Copy)]
 pub struct ValidatePlacementArgs<'a> {

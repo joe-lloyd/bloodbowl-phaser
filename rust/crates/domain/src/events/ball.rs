@@ -35,6 +35,15 @@ record!(PassAttempted {
     scatter_path: Option<Vec<Square>> = "scatterPath" as maybe,
 });
 
+impl PassApproach {
+    #[must_use]
+    pub fn of(flight: PassAttempted, until: Json) -> Self {
+        let PassAttempted { presentation_id, progress, player, from, to, pass_type, accurate, .. } = flight;
+        let PassAttempted { final_position, scatter_path, .. } = flight;
+        Self { presentation_id, progress, player, from, to, pass_type, accurate, final_position, scatter_path, until }
+    }
+}
+
 record!(PassCompleted {
     player: PlayerId = "playerId", catcher: PlayerId = "catcherId", action: PassAction = "action",
     position: Square = "position",

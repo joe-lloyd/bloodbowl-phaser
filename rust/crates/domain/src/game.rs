@@ -203,6 +203,21 @@ pub struct Match {
     pub work: Work,
 }
 
+macro_rules! with_optional_state {
+    ($then:ident) => {
+        $then! {
+            points = "points", bribes = "bribes", weather_ready = "weatherReady", team_rerolls_used = "teamRerollsUsed",
+            leader_rerolls = "leaderRerolls", veteran_rerolls_used = "veteranRerollsUsed",
+            bribery_rerolls_used = "briberyRerollsUsed", drive_effects = "driveEffects", lost_ball = "lostBall",
+            stalling = "stallingPlayerIds", serious_knockouts = "seriousKnockoutIds", turn_usage = "turnUsage",
+            raised_dead = "raisedDead", fan_factors = "fanFactors", inducements = "inducements",
+            pregame = "pregameInducements", match_inducements = "matchInducements", kick = "kick", result = "result"
+        }
+    };
+}
+
+pub(crate) use with_optional_state;
+
 const FIRST_VERSION: i32 = 1;
 
 fn no_stats(players: &[Player]) -> MatchStats {
