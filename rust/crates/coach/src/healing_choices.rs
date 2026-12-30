@@ -12,7 +12,7 @@ use domain::{
     state::{
         inducements::Inducement,
         player::Player,
-        questions::{CasualtyType, Location, ReactionQuestion, ResultKind, SeenApothecary},
+        questions::{ApothecaryQuestion, CasualtyType, Location, ReactionQuestion, ResultKind},
         words::Status,
     },
 };
@@ -34,7 +34,7 @@ fn turns_left(v: Valuer) -> f64 {
     f64::from(match_turns_left(v.board))
 }
 
-fn patched_worth(v: Valuer, pending: &SeenApothecary, patient: &Player) -> f64 {
+fn patched_worth(v: Valuer, pending: &ApothecaryQuestion, patient: &Player) -> f64 {
     let turns = turns_left(v);
     let rest = turns_worth(v, patient, turns);
     match pending.result {
@@ -56,7 +56,7 @@ fn hurt_later(v: Valuer<'_, '_>, saved: f64) -> impl Fn(&Player) -> Use {
 }
 
 #[must_use]
-pub fn apothecary_choice(v: Valuer, pending: &SeenApothecary, candidates: &[Candidate]) -> Option<usize> {
+pub fn apothecary_choice(v: Valuer, pending: &ApothecaryQuestion, candidates: &[Candidate]) -> Option<usize> {
     let game = v.board.game;
     let patient = game.find(pending.player)?;
     let now = patched_worth(v, pending, patient);

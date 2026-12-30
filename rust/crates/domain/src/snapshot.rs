@@ -245,20 +245,26 @@ impl Match {
         Ok(Json::Record(into.record))
     }
 
-    fn put_state(&self, into: &mut Out) {
-        into.put("snapshot", &self.snapshot(into.names));
+    fn state(&self, names: &Names, stats: &'static str) -> Record {
+        let mut into = out(names);
+        into.put("snapshot", &self.snapshot(names));
         into.put("pending", &self.pending);
-        into.put("rng", &self.dice_json(into.names));
+        into.put("rng", &self.dice_json(names));
+        into.put(stats, &self.stats);
+        into.record
+    }
+
+    #[must_use]
+    pub fn whole_state(&self) -> Json {
+        Json::Record(self.state(&self.names(), "stats"))
     }
 
     #[must_use]
     pub fn online_state(&self) -> Json {
         let names = &self.names();
-        let mut into = out(names);
-        self.put_state(&mut into);
-        into.put("teams", &self.rosters_json(names));
-        into.put("matchStats", &self.stats);
-        Json::Record(into.record)
+        let mut record = self.state(names, "matchStats");
+        record.insert("teams".into(), Json::List(self.rosters_json(names)));
+        Json::Record(record)
     }
 
     fn dice_json(&self, names: &Names) -> Json {
@@ -266,15 +272,6 @@ impl Match {
         into.put("version", &DICE_VERSION);
         into.put("initialSeed", &self.dice.initial());
         into.put("currentSeed", &self.dice.current());
-        Json::Record(into.record)
-    }
-
-    #[must_use]
-    pub fn whole_state(&self) -> Json {
-        let names = &self.names();
-        let mut into = out(names);
-        self.put_state(&mut into);
-        into.put("stats", &self.stats);
         Json::Record(into.record)
     }
 }
