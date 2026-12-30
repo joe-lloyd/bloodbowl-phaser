@@ -38,6 +38,7 @@ test("Kick off: after a Charge! the lone charger acts, then the receiving team p
       { timeout: 20_000 }
     )
     .toBe("PLAY");
+  await page.evaluate(() => globalThis.__rustMatch?.host.settled(false));
   await app.pitch.clickPlayer("team2:3");
   await expect(app.hud.actionButton("move")).toBeVisible({ timeout: 10_000 });
   await page.screenshot({

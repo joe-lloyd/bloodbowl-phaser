@@ -35,6 +35,12 @@ pub(super) fn install(table: &Table) {
     let cursor = Rc::clone(&pad);
     on!(show, Pad, Event::Pad(command) => cursor.handle(command));
     let cursor = Rc::clone(&pad);
+    on!(show, Pad, Event::PlayerPlaced(placed) => {
+        if cursor.carried.get().is_some_and(|held| held.player == placed.player) {
+            cursor.release();
+        }
+    });
+    let cursor = Rc::clone(&pad);
     on!(show, Pad, Event::PlayerRemoved(player) => {
         if cursor.benched.get() == Some(*player) {
             cursor.benched.set(None);
@@ -193,11 +199,19 @@ impl Pad {
     }
 
     fn put_back(&self) {
+        if let Some(held) = self.carried.get()
+            && let Some(sprite) = self.table.players.on_board(held.player)
+        {
+            sprite.set_position(held.from);
+        }
+        self.release();
+    }
+
+    fn release(&self) {
         let Some(held) = self.carried.take() else {
             return;
         };
         if let Some(sprite) = self.table.players.on_board(held.player) {
-            sprite.set_position(held.from);
             sprite.set_raised(false);
         }
         self.marker.set_carrying(false);

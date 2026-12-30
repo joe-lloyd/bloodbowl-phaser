@@ -7,7 +7,7 @@ use crate::{
     rig::{Art2d, Rig, player},
 };
 use domain::{
-    events::Event,
+    events::{Event, PlayerPlaced},
     ids::TeamId,
     json::{Json, Record},
     state::words::{Phase, SubPhase},
@@ -82,4 +82,25 @@ fn sleeping_during_a_setup_move_puts_the_player_back() {
     assert_ne!(sprite.position(), start);
     send(&table, "sleep", Record::new());
     assert_eq!(sprite.position(), start);
+}
+
+#[test]
+fn a_loaded_formation_takes_the_player_from_the_cursor() {
+    let table = board(Phase::Setup);
+    let id = player(1);
+    let sprite = table.players.sprite(id).unwrap();
+    send(&table, "press", Record::new());
+    send(&table, "press", Record::new());
+    let placed = PlayerPlaced {
+        player: id,
+        x: 4,
+        y: 2,
+    };
+    table.show.tell(&Event::PlayerPlaced(placed));
+    let to = table
+        .pitch
+        .get_pixel_position(domain::square::Square::of(4, 2));
+    sprite.set_position(to);
+    send(&table, "sleep", Record::new());
+    assert_eq!(sprite.position(), to);
 }
