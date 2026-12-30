@@ -349,6 +349,9 @@ export class HeadlessGame {
       case GameEventNames.ReadyToStart:
         this.startOnReady();
         return;
+      case GameEventNames.DecisionResolved:
+        if (this.pending?.type === data.type) this.pending = null;
+        return;
       case GameEventNames.DecisionRequested: {
         if (this.pending?.type === "follow-up") {
           this.heldFollowUp = this.pending;

@@ -66,8 +66,7 @@ const fn chosen(player: PlayerId, action: Action, against: Option<TeamId>) -> Ac
 impl Interaction {
     pub(super) fn plan_jump_at(&self, square: Square) {
         let game = self.show.live();
-        let player = self.selected.get().and_then(|player| game.find(player));
-        let Some(player) = player else {
+        let Some(player) = self.selected_on(&game) else {
             return;
         };
         let targets: Vec<_> = self.planned_jump_targets(&game, player);
@@ -244,7 +243,7 @@ impl Interaction {
         if self.last_waypoint().unwrap_or(end) == to {
             self.go_plan().await;
         } else {
-            self.add_waypoint(to);
+            self.add_waypoint(to, &self.board());
         }
     }
 

@@ -3,17 +3,17 @@ use alloc::vec::Vec;
 use domain::{
     events::{ActionStep, Event, MovementHalf, StepId, UpdateActionSteps},
     game::Match,
-    ids::PlayerId,
     kickoff::drive_effects::with_drive_modifiers,
     rules::{
         fumblerooski::may_leave_ball,
         jump::{JUMP_COST, JumpTarget, LegalJumpTargetsArgs, legal_jump_targets, route_squares},
     },
-    skills::movement::{move_allowance, stand_up_cost},
+    skills::movement::move_allowance,
     state::{
         player::Player,
         words::{ConditionKind, Status},
     },
+    validators::movement_validator::standing_cost,
 };
 
 use super::{
@@ -21,14 +21,6 @@ use super::{
     controller::Interaction,
     state::{PlanStep, StepShown},
 };
-
-fn standing_cost(mover: &Player) -> i32 {
-    if mover.is(Status::Prone) {
-        stand_up_cost(mover)
-    } else {
-        0
-    }
-}
 
 pub(super) fn movement_started(game: &Match, mover: &Player) -> i32 {
     game.turn.movement_used.count(mover.id) + standing_cost(mover)
@@ -97,9 +89,9 @@ impl Interaction {
         (!targets.is_empty()).then_some(MovementHalf::Jump)
     }
 
-    pub(super) fn ball_leaver(&self, game: &Match) -> Option<PlayerId> {
+    pub(super) fn ball_leaver<'a>(&self, game: &'a Match) -> Option<&'a Player> {
         let player = game.find(self.selected.get()?)?;
-        may_leave_ball(game, player).then_some(player.id)
+        may_leave_ball(game, player).then_some(player)
     }
 
     fn steps_to_show(&self) -> Vec<(PlanStep, Option<MovementHalf>)> {

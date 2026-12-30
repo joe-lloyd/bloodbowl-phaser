@@ -58,6 +58,10 @@ impl Interaction {
     }
 
     pub(super) fn enter_action_mode(&self, entry: Entry) {
+        self.enter_on(entry, &self.board());
+    }
+
+    fn enter_on(&self, entry: Entry, board: &Match) {
         self.mode.set(Some(entry.action));
         self.replacement.set(entry.replacement);
         self.has_moved_in_action.set(false);
@@ -79,13 +83,17 @@ impl Interaction {
         self.steps.replace(steps);
         self.is_aiming_jump.set(false);
         self.show_steps();
+        self.announce_mode(entry);
+        self.visualize_on(board, entry.player);
+    }
+
+    fn announce_mode(&self, entry: Entry) {
         self.show.tell(&Event::ActionModeChanged(ActionModeChanged {
             player: entry.player,
             action: entry.action,
             block_replacement: entry.replacement,
             auto_select_move: true,
         }));
-        self.refresh_player_visualization(entry.player);
     }
 
     fn plan_without_declaring(&self, chosen: &ActionSelected, entry: Entry) -> bool {
@@ -136,6 +144,8 @@ impl Interaction {
 
     fn declare_now(self: &Rc<Self>, chosen: &ActionSelected, entry: Entry) {
         let ActionSelected { action, player, .. } = *chosen;
+        let before = self.board();
+        let sequence = self.sequence.get();
         let is_declared = self.declare(DeclareAction {
             block_replacement: entry.replacement,
             razzle_dazzle: chosen.razzle_dazzle.filter(|is_on| *is_on),
@@ -144,7 +154,10 @@ impl Interaction {
             ..DeclareAction::of(player, action)
         });
         if is_declared {
-            self.enter_action_mode(entry);
+            if self.sequence.get() != sequence {
+                return self.announce_mode(entry);
+            }
+            self.enter_on(entry, &before);
             self.select_half(chosen.half);
         } else {
             self.notify(format!("Cannot declare {action} (Already used?)"));
@@ -152,6 +165,12 @@ impl Interaction {
     }
 
     async fn stand_up_step(self: Rc<Self>, player: PlayerId) {
+        if let Some(action) = self.mode.get()
+            && self.is_rolling_activation()
+            && !self.settle_activation_roll(player, action).await
+        {
+            return;
+        }
         let command = Command::StandUp(StandUp { player });
         if let Err(reason) = self.run(&command).await {
             return self.notify(format!("Cannot Stand Up: {reason}"));
@@ -183,10 +202,7 @@ impl Interaction {
 
     fn leave_ball_step(&self) {
         let game = self.show.live();
-        let carrier = self
-            .ball_leaver(&game)
-            .and_then(|carrier| game.find(carrier));
-        let Some(carrier) = carrier else {
+        let Some(carrier) = self.ball_leaver(&game) else {
             return;
         };
         if self.mode.get() != Some(Action::Move) {

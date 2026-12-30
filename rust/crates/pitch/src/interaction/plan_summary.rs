@@ -55,29 +55,19 @@ struct Ending<'a> {
     finish: PlanFinish,
 }
 
-const fn title_of(action: Action) -> &'static str {
-    match action {
-        Action::Move => "Move",
-        Action::Blitz => "Blitz",
-        Action::Pass => "Pass",
-        Action::Handoff => "Hand-off",
-        Action::Foul => "Foul",
-        Action::ThrowBomb => "Bomb",
-        Action::ThrowTeamMate => "Throw Team-mate",
-        Action::Block
-        | Action::MultipleBlock
-        | Action::Punt
-        | Action::SecureBall
-        | Action::Special
-        | Action::Stab
-        | Action::BreatheFire
-        | Action::Vomit
-        | Action::Gaze
-        | Action::Chomp
-        | Action::Chainsaw
-        | Action::BallAndChain
-        | Action::Forgoe => "Plan",
-    }
+const PLAN_TITLES: &[(Action, &str)] = &[
+    (Action::Move, "Move"),
+    (Action::Blitz, "Blitz"),
+    (Action::Pass, "Pass"),
+    (Action::Handoff, "Hand-off"),
+    (Action::Foul, "Foul"),
+    (Action::ThrowBomb, "Bomb"),
+    (Action::ThrowTeamMate, "Throw Team-mate"),
+];
+
+fn title_of(action: Action) -> &'static str {
+    let title = PLAN_TITLES.iter().find(|(kind, _)| *kind == action);
+    title.map_or("Plan", |(_, text)| *text)
 }
 
 fn named(player: &Player) -> String {

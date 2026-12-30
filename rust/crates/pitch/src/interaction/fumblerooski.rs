@@ -31,10 +31,7 @@ impl Interaction {
 
     pub(super) fn drop_ball_at(&self, click: Click) {
         let game = self.show.live();
-        let carrier = self
-            .ball_leaver(&game)
-            .and_then(|carrier| game.find(carrier));
-        let Some(carrier) = carrier else {
+        let Some(carrier) = self.ball_leaver(&game) else {
             return;
         };
         let is_legal =

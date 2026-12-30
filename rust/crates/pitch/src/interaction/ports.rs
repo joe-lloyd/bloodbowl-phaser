@@ -23,6 +23,12 @@ pub trait InteractionPitch {
 
     fn clear_layer(&self, layer: Layer);
 
+    fn mark_target(&self, square: Square, color: u32) {
+        self.highlight_square(square, color);
+    }
+
+    fn remove_targets(&self) {}
+
     fn highlight_square(&self, square: Square, color: u32);
 
     fn highlight_crowd_square(&self, square: Square, color: u32);
@@ -75,6 +81,14 @@ impl InteractionPitch for Pitch {
 
     fn clear_pass_visualization(&self) {
         Self::clear_pass_visualization(self);
+    }
+
+    fn mark_target(&self, square: Square, color: u32) {
+        self.highlight_target(square, color);
+    }
+
+    fn remove_targets(&self) {
+        self.clear_layer(Layer::BiteTarget);
     }
 
     fn clear_layer(&self, layer: Layer) {

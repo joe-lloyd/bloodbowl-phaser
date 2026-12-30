@@ -264,13 +264,13 @@ impl Interaction {
         let game = self.show.live();
         let end = leg.path.last().map(|step| step.square);
         let is_there = end.is_some_and(|end| has_arrived(&game, player, end));
-        if !is_there || !is_same_turn(before, &game) {
+        if !is_there || game.turns.turnover || !is_same_turn(before, &game) {
             return Settled::Stopped;
         }
         if !was_asked {
             return Settled::Complete;
         }
-        if game.active_as(player).is_none() || game.turns.turnover {
+        if game.active_as(player).is_none() {
             return Settled::Stopped;
         }
         Settled::Paused

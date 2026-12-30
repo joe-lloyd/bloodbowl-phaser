@@ -14,7 +14,7 @@ use domain::{
     state::{
         kick::KickoffPlay,
         player::Player,
-        questions::Pending,
+        questions::{Pending, Spell},
         words::{Action, BlockReplacement, Phase},
     },
 };
@@ -45,6 +45,8 @@ pub struct Interaction {
     pub(super) scene: Rc<dyn InteractionScene>,
     pub(super) confirmations: Confirmations,
     pub(super) selected: Cell<Option<PlayerId>>,
+    pub(super) bite_targets: RefCell<Vec<PlayerId>>,
+    pub(super) spell: Cell<Option<Spell>>,
     pub(super) hovered: Cell<Option<Square>>,
     pub(super) waypoints: RefCell<Vec<RouteStep>>,
     pub(super) finish: Cell<Option<PlanFinish>>,
@@ -84,6 +86,8 @@ impl Interaction {
             scene: ports.scene,
             confirmations: Confirmations::new(show),
             selected: Cell::default(),
+            bite_targets: RefCell::default(),
+            spell: Cell::default(),
             hovered: Cell::default(),
             waypoints: RefCell::default(),
             finish: Cell::default(),
@@ -136,6 +140,10 @@ impl Interaction {
 
     pub(super) fn notify(&self, text: impl Into<String>) {
         self.show.tell(&Event::Notification(text.into()));
+    }
+
+    pub(super) fn selected_on<'a>(&self, game: &'a Match) -> Option<&'a Player> {
+        game.find(self.selected.get()?)
     }
 
     pub(super) fn is_local(&self) -> bool {
@@ -237,14 +245,14 @@ impl Interaction {
     }
 
     pub(super) fn on_square_clicked(self: &Rc<Self>, square: Square) {
-        if self.is_busy.get() || self.is_rolling_activation() {
-            return;
-        }
         let game = self.show.live();
         let click = Click {
             square,
             player: game.player_at(square).map(|player| player.id),
         };
+        if self.pick_target(&game, click) || self.is_busy.get() || self.is_rolling_activation() {
+            return;
+        }
         if let Some(pending) = &game.pending {
             return self.answer_pending(pending, click);
         }
@@ -258,6 +266,7 @@ impl Interaction {
     }
 
     pub(super) fn on_square_hovered(&self, square: Square) {
+        self.preview_fireball(square);
         let player = self.board().player_at(square).map(|player| player.id);
         self.show
             .tell(&player.map_or(Event::HidePlayerInfo, Event::ShowPlayerInfo));

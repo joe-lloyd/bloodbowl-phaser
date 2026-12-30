@@ -1,3 +1,4 @@
+import { settleActivationRoll } from "./activationRoll";
 import type { ActionType, MovementHalf } from "@/types/events";
 import type { TeamMateMode } from "../../rules/throwTeammate";
 import { errorText } from "../../../ui/errorText";
@@ -153,27 +154,27 @@ function declareNow(
   }
 }
 
-function standUpStep(c: GameplayInteractionController, playerId: string): void {
-  c.gameService
-    .standUp(playerId)
-    .then(() => {
-      const after = c.gameService.getPlayerById(playerId);
-      if (after?.status !== PlayerStatus.ACTIVE) {
-        c.deselectPlayer();
-        return;
-      }
-      c.actionSteps = c.actionSteps.filter((s) => s.id !== "standup");
+async function standUpStep(c: GameplayInteractionController, playerId: string): Promise<void> {
+  const action = c.currentActionMode;
+  try {
+    if (action && c.rollingActivation() && !(await settleActivationRoll(c, playerId, action))) return;
+    await c.gameService.standUp(playerId);
+    const after = c.gameService.getPlayerById(playerId);
+    if (after?.status !== PlayerStatus.ACTIVE) {
+      c.deselectPlayer();
+      return;
+    }
+    c.actionSteps = c.actionSteps.filter((s) => s.id !== "standup");
 
-      c.currentStepId = c.actionSteps[0]?.id ?? "move";
-      showSteps(c);
-      afterMove(c, playerId);
-    })
-    .catch((error: unknown) => {
-      c.eventBus.emit(
-        GameEventNames.UI_Notification,
-        `Cannot Stand Up: ${errorText(error)}`
-      );
-    });
+    c.currentStepId = c.actionSteps[0]?.id ?? "move";
+    showSteps(c);
+    afterMove(c, playerId);
+  } catch (error) {
+    c.eventBus.emit(
+      GameEventNames.UI_Notification,
+      `Cannot Stand Up: ${errorText(error)}`
+    );
+  }
 }
 
 function jumpStep(c: GameplayInteractionController, playerId: string): void {
@@ -228,7 +229,7 @@ function switchStep(
   if (c.currentStepId === LEAVE_BALL_STEP.id) c.pitch.clearLayer("highlight");
 
   if (data.stepId === "standup" && c.selectedPlayerId) {
-    standUpStep(c, c.selectedPlayerId);
+    void standUpStep(c, c.selectedPlayerId);
     return;
   }
   if (data.stepId === "jump" && !c.jumpTargeting && c.selectedPlayerId) {

@@ -30,7 +30,17 @@ pub(super) const fn is_special(action: Action) -> bool {
     )
 }
 
-const fn finish_step(action: Action) -> Option<PlanStep> {
+const THROWS: [(Action, PlanStep); 4] = [
+    (Action::Pass, step(StepId::Pass, "Pass")),
+    (Action::Punt, step(StepId::Punt, "Punt (pick direction)")),
+    (Action::ThrowBomb, step(StepId::Bomb, "Throw Bomb")),
+    (
+        Action::ThrowTeamMate,
+        step(StepId::Throw, "Throw Team-mate"),
+    ),
+];
+
+fn finish_step(action: Action) -> Option<PlanStep> {
     Some(match action {
         Action::Stab
         | Action::BreatheFire
@@ -38,15 +48,16 @@ const fn finish_step(action: Action) -> Option<PlanStep> {
         | Action::Chomp
         | Action::Chainsaw
         | Action::Gaze => SELECT_TARGET,
-        Action::Pass => step(StepId::Pass, "Pass"),
-        Action::Punt => step(StepId::Punt, "Punt (pick direction)"),
-        Action::ThrowBomb => step(StepId::Bomb, "Throw Bomb"),
+        Action::Pass | Action::Punt | Action::ThrowBomb | Action::ThrowTeamMate => {
+            return THROWS
+                .into_iter()
+                .find_map(|(kind, step)| (action == kind).then_some(step));
+        }
         Action::BallAndChain => step(StepId::Swing, "Swing (pick a direction)"),
         Action::Blitz | Action::Block => step(StepId::Block, "Block"),
         Action::Handoff => step(StepId::Handoff, "Handoff"),
         Action::Foul => step(StepId::Foul, "Foul"),
         Action::MultipleBlock => step(StepId::MultipleBlock, "Select Two Targets"),
-        Action::ThrowTeamMate => step(StepId::Throw, "Throw Team-mate"),
         Action::SecureBall => step(StepId::Move, "Move to secure the ball"),
         Action::Move | Action::Special | Action::Forgoe => return None,
     })

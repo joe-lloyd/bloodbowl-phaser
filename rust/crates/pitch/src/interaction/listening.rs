@@ -26,6 +26,7 @@ impl Interaction {
         self.show
             .listen(Rank::Gameplay, move |_| this.news.take().fire());
         self.listen_to_pushes();
+        self.listen_to_targets();
         self.listen_to_choices();
         self.listen_to_the_plan();
         self.listen_to_the_engine();

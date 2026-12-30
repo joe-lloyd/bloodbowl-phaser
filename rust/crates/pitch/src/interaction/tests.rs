@@ -2,10 +2,11 @@ use alloc::{format, rc::Rc, string::String, vec, vec::Vec};
 use core::cell::RefCell;
 
 use domain::{
+    commands::Command,
     dice::Dice,
     events::{
         ActionPlan, ActionSelected, ConfirmationResult, Event, FinishPick, PickFinish, PlanStage,
-        PreviewLine, RoutePreview, StepSelected,
+        PreviewLine, RoutePreview, StepSelected, WizardTargeting,
     },
     game::{Match, Voice},
     ids::{PlayerId, TeamId},
@@ -13,6 +14,7 @@ use domain::{
     square::Square,
     state::{
         player::Stats,
+        questions::{ChoiceKind, InducementQuestion, Pending, Spell},
         turn::BallSlot,
         words::{Action, Status},
     },
@@ -374,12 +376,16 @@ fn a_foul_counts_every_assist() {
     assert_eq!(hands.deeds(), ["foul"]);
 }
 
-#[test]
-fn a_roll_before_acting_waits_for_go_in_a_local_match() {
-    let hands = Hands::on(&[(OURS, (5, 5)), FAR], |game| {
+fn bone_head_move() -> Hands {
+    Hands::on(&[(OURS, (5, 5)), FAR], |game| {
         learn(game, 0, Skill::BoneHead);
         game.dice = Dice::new(seed_for(&[6]));
-    });
+    })
+}
+
+#[test]
+fn a_roll_before_acting_waits_for_go_in_a_local_match() {
+    let hands = bone_head_move();
     hands.act(0, Action::Move);
     hands.press((7, 5));
     assert_eq!(
@@ -392,12 +398,7 @@ fn a_roll_before_acting_waits_for_go_in_a_local_match() {
     assert_eq!(hands.place_of(0), Some(at((7, 5))));
 }
 
-#[test]
-fn a_roll_before_acting_is_confirmed_first_against_the_computer() {
-    let hands = Hands::on(&[(OURS, (5, 5)), FAR], |game| {
-        learn(game, 0, Skill::BoneHead);
-        game.dice = Dice::new(seed_for(&[6]));
-    });
+fn confirm_move(hands: &Hands) {
     hands.rig.show.set_viewer(Viewer {
         company: Company::Computer,
         team: Some(TeamId::FIRST),
@@ -417,6 +418,12 @@ fn a_roll_before_acting_is_confirmed_first_against_the_computer() {
         alternative: None,
         action_id,
     }));
+}
+
+#[test]
+fn a_roll_before_acting_is_confirmed_first_against_the_computer() {
+    let hands = bone_head_move();
+    confirm_move(&hands);
     assert_eq!(hands.deeds(), ["declare-action"]);
     assert_eq!(hands.count("diceRoll"), 1);
 }
@@ -500,4 +507,71 @@ fn a_press_off_the_pitch_and_a_new_turn_put_the_player_down() {
     ));
     hands.wait();
     assert_eq!(selected(&hands), None);
+}
+
+#[test]
+fn a_raging_squig_waits_for_a_valid_target_before_reopening_its_activation() {
+    let spots = [(OURS, (5, 5)), (OURS, (6, 5)), (OURS, (5, 4)), FAR];
+    let hands = Hands::on(&spots, |game| {
+        learn(game, 0, Skill::SquigRage);
+        game.dice = Dice::new(seed_for(&[1, 2, 2]));
+    });
+    confirm_move(&hands);
+    assert!(matches!(
+        hands.rig.show.live().pending,
+        Some(Pending::Bite(_))
+    ));
+    hands.deeds();
+    hands.press((4, 4));
+    assert_eq!(hands.deeds(), Vec::<&str>::new());
+    hands.press((5, 4));
+    assert_eq!(hands.deeds(), ["choose-bite-target"]);
+    let game = hands.rig.show.live();
+    assert!(game.pending.is_none());
+    assert!(game.players[2].is(Status::Prone));
+    assert!(game.players[1].is(Status::Active));
+    assert_eq!(hands.count("actionMustBeRedeclared"), 1);
+}
+
+#[test]
+fn zap_needs_an_offered_player_and_fireball_can_land_on_an_empty_square() {
+    let hands = Hands::on(&[(OURS, (4, 4)), FAR], |game| {
+        game.pending = Some(Pending::Inducement(InducementQuestion {
+            kind: ChoiceKind::SportsWizard,
+            chooser: TeamId::FIRST,
+            players: vec![player(1)],
+            stats: None,
+            skills: None,
+            item: None,
+            spells: Some(vec![Spell::Zap, Spell::Fireball]),
+            optional: true,
+        }));
+    });
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&sent);
+    hands.rig.show.set_desk(move |command| {
+        if let Command::ChooseInducement(answer) = command {
+            log.borrow_mut()
+                .push((answer.spell, answer.player, answer.x, answer.y));
+        }
+    });
+    let aim = |spell| {
+        hands.send(&Event::WizardTargeting(WizardTargeting {
+            spell: Some(spell),
+        }));
+    };
+    aim(Spell::Zap);
+    hands.press((4, 4));
+    hands.press((3, 4));
+    hands.press(FAR.1);
+    aim(Spell::Fireball);
+    hands.hover((0, 0));
+    hands.press((0, 0));
+    assert_eq!(
+        sent.take(),
+        [
+            (Some(Spell::Zap), Some(player(1)), None, None),
+            (Some(Spell::Fireball), None, Some(0), Some(0)),
+        ]
+    );
 }

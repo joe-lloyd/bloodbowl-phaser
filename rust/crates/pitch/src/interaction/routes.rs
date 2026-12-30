@@ -259,10 +259,9 @@ impl Interaction {
         find_path(&game.format, args)
     }
 
-    pub(super) fn add_waypoint(&self, square: Square) {
+    pub(super) fn add_waypoint(&self, square: Square, shown: &Match) {
         let game = self.show.live();
-        let player = self.selected.get().and_then(|player| game.find(player));
-        let Some(player) = player else {
+        let Some(player) = self.selected_on(&game) else {
             return;
         };
         let found = self.find_leg(&game, player, square);
@@ -272,7 +271,7 @@ impl Interaction {
         let steps = found.path.iter().map(RouteStep::from);
         self.waypoints.borrow_mut().extend(steps);
         self.draw_current_path();
-        self.refresh_player_visualization(player.id);
+        self.visualize_on(shown, player.id);
     }
 
     fn paint_route(
@@ -375,22 +374,25 @@ impl Interaction {
     }
 
     pub(super) fn refresh_player_visualization(&self, player: PlayerId) {
-        let game = self.board();
+        self.visualize_on(&self.board(), player);
+    }
+
+    pub(super) fn visualize_on(&self, game: &Match, player: PlayerId) {
         let Some(player) = game.find(player) else {
             return;
         };
         self.sync_steps();
-        if !is_own_actor(&game, player) {
+        if !is_own_actor(game, player) {
             return;
         }
         if self.mode.get() == Some(Action::BallAndChain) || self.is_aiming() {
             self.pitch.clear_layer(Layer::RangeOverlay);
             self.pitch.clear_layer(Layer::SprintRisk);
         } else {
-            self.draw_move_range(&game, player);
+            self.draw_move_range(game, player);
         }
         self.pitch
-            .draw_tackle_zones(&tackle_zone_squares(&game, player));
+            .draw_tackle_zones(&tackle_zone_squares(game, player));
     }
 
     fn are_routes_in_mode(&self) -> bool {
@@ -451,14 +453,14 @@ impl Interaction {
         true
     }
 
-    fn extend_route(&self, start: Square, to: Square) {
+    fn extend_route(&self, (start, to): (Square, Square), shown: &Match) {
         self.is_aiming_jump.set(false);
         let route = self.waypoints.borrow().clone();
         let before = route.iter().rev().nth(1).map_or(start, |step| step.square);
         if !route.is_empty() && before.is_beside(to) {
             self.waypoints.borrow_mut().pop();
         }
-        self.add_waypoint(to);
+        self.add_waypoint(to, shown);
         if self.waypoints.borrow().len() < route.len() {
             self.waypoints.replace(route);
         }
@@ -477,7 +479,7 @@ impl Interaction {
             return;
         }
         if self.declare_move_if_none(player, self.planned_action_for(player)) {
-            self.extend_route(start, to);
+            self.extend_route((start, to), &game);
         }
     }
 }
