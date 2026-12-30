@@ -11,7 +11,9 @@ use crate::{
         in_order_operation::in_order,
     },
     rolls::Check,
-    rules::{balls::ball_at, roll_preview::rush_roll_modifier, steady_footing::steady_footing_saves},
+    rules::{
+        balls::ball_at, roll_preview::rush_roll_modifier, steady_footing::steady_footing_saves,
+    },
     skills::{
         contexts::RushDeclaredContext,
         folds::fold_rush_declared,
@@ -30,7 +32,12 @@ pub struct RushAttempt {
 fn announce_rush(m: &mut Match, attempt: RushAttempt) -> Flow {
     let RushAttempt { attacker, rush, .. } = attempt;
     let modifiers = rush_modifier(m, m.player(attacker)?);
-    let mut ctx = RushDeclaredContext { player: attacker, rush, modifiers, triggers: Vec::new() };
+    let mut ctx = RushDeclaredContext {
+        player: attacker,
+        rush,
+        modifiers,
+        triggers: Vec::new(),
+    };
     fold_rush_declared(m, &[attacker], &mut ctx)?;
     m.announce(ctx.triggers)
 }
@@ -42,7 +49,13 @@ pub fn rush_succeeds(m: &mut Match, attempt: RushAttempt) -> Flow<bool> {
     let mut roll = |m: &mut Match| {
         let modifier = rush_roll_modifier(m, m.player(attacker)?);
         let target = m.format.rules.rush_target;
-        m.roll_skill_check(Check { reason: "Rush", target, modifier, player: Some(&name), team })
+        m.roll_skill_check(Check {
+            reason: "Rush",
+            target,
+            modifier,
+            player: Some(&name),
+            team,
+        })
     };
     let offer = WithRerollOfferArgs::of(attacker, RollKind::Rush, &mut roll);
     Ok(with_reroll_offer(m, offer)?.success || steady_footing_saves(m, attacker)?)
@@ -50,7 +63,10 @@ pub fn rush_succeeds(m: &mut Match, attempt: RushAttempt) -> Flow<bool> {
 
 pub fn trip_on_the_rush(m: &mut Match, attacker: PlayerId) -> Flow {
     m.player_mut(attacker)?.status = Status::Prone;
-    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown { player: attacker, spill: Some(true) }))?;
+    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown {
+        player: attacker,
+        spill: Some(true),
+    }))?;
     m.emit_status(attacker)?;
     let square = m.player(attacker)?.at;
     let mut after: Vec<Task> = vec![Box::new(move |m| armour(m, Armour::of(attacker)))];

@@ -10,7 +10,8 @@ use crate::{
     state::{inducements::Inducement, questions::RerollSource},
 };
 
-const REGENERATION_REROLLS: [Inducement; 2] = [Inducement::MortuaryAssistant, Inducement::PlagueDoctor];
+const REGENERATION_REROLLS: [Inducement; 2] =
+    [Inducement::MortuaryAssistant, Inducement::PlagueDoctor];
 const REGENERATES_ON: i32 = 4;
 
 fn spend_helper(m: &mut Match, team: TeamId) -> Flow<Option<Inducement>> {
@@ -22,7 +23,11 @@ fn spend_helper(m: &mut Match, team: TeamId) -> Flow<Option<Inducement>> {
     Ok(None)
 }
 
-pub fn reroll_failed_regeneration(m: &mut Match, player: PlayerId, failed_roll: Option<i32>) -> Flow<bool> {
+pub fn reroll_failed_regeneration(
+    m: &mut Match,
+    player: PlayerId,
+    failed_roll: Option<i32>,
+) -> Flow<bool> {
     let hurt = m.player(player)?;
     let team = hurt.team;
     if !hurt.has(Skill::Regeneration) {
@@ -43,8 +48,16 @@ pub fn reroll_failed_regeneration(m: &mut Match, player: PlayerId, failed_roll: 
         }))?;
     }
     let is_regenerated = roll >= REGENERATES_ON;
-    let ending = if is_regenerated { " — the casualty is ignored" } else { "" };
+    let ending = if is_regenerated {
+        " — the casualty is ignored"
+    } else {
+        ""
+    };
     let effect = format!("{helper} re-rolls Regeneration: {roll}{ending}");
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::Regeneration, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::Regeneration,
+        effect,
+    )))?;
     Ok(is_regenerated)
 }

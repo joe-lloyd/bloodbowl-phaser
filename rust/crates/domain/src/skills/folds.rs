@@ -6,10 +6,11 @@ use crate::{
     skills::{
         contexts::{
             ActionDeclaredContext, ActivationDeclaredContext, ActivationGate, ArmourBreakContext,
-            BlockDeclaredContext, BlockDiceRolledContext, BlockResultContext, CasualtyContext, CatchContext,
-            DodgeDeclaredContext, DodgeResolvedContext, FollowUpContext, HandoffDeclaredContext, InjuryRollContext,
-            JumpDeclaredContext, PassDeclaredContext, PassResultContext, PickupContext, PushContext,
-            RushDeclaredContext, StandUpRollContext, TeamRerollGateContext, TurnEndingContext,
+            BlockDeclaredContext, BlockDiceRolledContext, BlockResultContext, CasualtyContext,
+            CatchContext, DodgeDeclaredContext, DodgeResolvedContext, FollowUpContext,
+            HandoffDeclaredContext, InjuryRollContext, JumpDeclaredContext, PassDeclaredContext,
+            PassResultContext, PickupContext, PushContext, RushDeclaredContext, StandUpRollContext,
+            TeamRerollGateContext, TurnEndingContext,
         },
         rules::{
             Hook,
@@ -72,9 +73,24 @@ pub fn fold_block_result(m: &mut Match, ctx: &mut BlockResultContext) -> Flow {
 
 #[must_use]
 pub fn block_participants(m: &Match, attacker: PlayerId, defender: PlayerId) -> Vec<PlayerId> {
-    let beside = |player| m.find(player).and_then(|player| player.at).map(|at| adjacent_standing(m, at));
-    let near: Vec<PlayerId> = [attacker, defender].into_iter().filter_map(beside).flatten().collect();
-    gather_participants(m, Involved { actor: attacker, target: Some(defender), others: &near })
+    let beside = |player| {
+        m.find(player)
+            .and_then(|player| player.at)
+            .map(|at| adjacent_standing(m, at))
+    };
+    let near: Vec<PlayerId> = [attacker, defender]
+        .into_iter()
+        .filter_map(beside)
+        .flatten()
+        .collect();
+    gather_participants(
+        m,
+        Involved {
+            actor: attacker,
+            target: Some(defender),
+            others: &near,
+        },
+    )
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -86,12 +102,19 @@ pub struct Involved<'a> {
 
 #[must_use]
 pub fn gather_participants(m: &Match, involved: Involved) -> Vec<PlayerId> {
-    let Involved { actor, target, others } = involved;
+    let Involved {
+        actor,
+        target,
+        others,
+    } = involved;
     let placed = |player: &PlayerId| m.find(*player)?.at.map(|at| ((at.y, at.x), *player));
     let mut by_position: Vec<_> = others.iter().filter_map(placed).collect();
     by_position.sort_by_key(|(at, _)| *at);
     let mut participants = Vec::from([actor]);
-    for player in target.into_iter().chain(by_position.into_iter().map(|(_, player)| player)) {
+    for player in target
+        .into_iter()
+        .chain(by_position.into_iter().map(|(_, player)| player))
+    {
         if !participants.contains(&player) {
             participants.push(player);
         }
@@ -105,12 +128,18 @@ fn is_standing_beside(player: &Player, square: Square) -> bool {
 
 #[must_use]
 pub fn adjacent_standing(m: &Match, square: Square) -> Vec<PlayerId> {
-    m.everyone().filter(|player| is_standing_beside(player, square)).map(|player| player.id).collect()
+    m.everyone()
+        .filter(|player| is_standing_beside(player, square))
+        .map(|player| player.id)
+        .collect()
 }
 
 #[must_use]
 pub fn adjacent_standing_of(m: &Match, square: Square, list: &[PlayerId]) -> Vec<PlayerId> {
-    let is_near = |player: &&PlayerId| m.find(**player).is_some_and(|player| is_standing_beside(player, square));
+    let is_near = |player: &&PlayerId| {
+        m.find(**player)
+            .is_some_and(|player| is_standing_beside(player, square))
+    };
     list.iter().filter(is_near).copied().collect()
 }
 
@@ -120,11 +149,18 @@ pub fn activation_declared<'a>(
     action: Action,
     teammates: &'a [&'a Player],
 ) -> ActivationDeclaredContext<'a> {
-    let mut ctx =
-        ActivationDeclaredContext { player, action, teammates, gates: Vec::new(), triggers: Vec::new() };
+    let mut ctx = ActivationDeclaredContext {
+        player,
+        action,
+        teammates,
+        gates: Vec::new(),
+        triggers: Vec::new(),
+    };
     if does_roll_to_act(player) {
         for known in player.skills.iter() {
-            let rule = ACTIVATION_DECLARED.iter().find(|(skill, _)| *skill == known.skill);
+            let rule = ACTIVATION_DECLARED
+                .iter()
+                .find(|(skill, _)| *skill == known.skill);
             if let Some((_, rule)) = rule.filter(|(skill, _)| skill_in_effect(player, *skill)) {
                 rule(&mut ctx);
             }
@@ -134,19 +170,27 @@ pub fn activation_declared<'a>(
 }
 
 #[must_use]
-pub fn activation_gates(player: &Player, action: Action, teammates: &[&Player]) -> Vec<ActivationGate> {
+pub fn activation_gates(
+    player: &Player,
+    action: Action,
+    teammates: &[&Player],
+) -> Vec<ActivationGate> {
     activation_declared(player, action, teammates).gates
 }
 
 #[must_use]
 pub fn does_roll_to_act(player: &Player) -> bool {
-    ACTIVATION_DECLARED.iter().any(|(skill, _)| player.has(*skill))
+    ACTIVATION_DECLARED
+        .iter()
+        .any(|(skill, _)| player.has(*skill))
 }
 
 pub fn fold_action_declared(ctx: &mut ActionDeclaredContext) {
     let player = ctx.player;
     for known in player.skills.iter() {
-        let rule = ACTION_DECLARED.iter().find(|(skill, _)| *skill == known.skill);
+        let rule = ACTION_DECLARED
+            .iter()
+            .find(|(skill, _)| *skill == known.skill);
         if let Some((_, rule)) = rule.filter(|(skill, _)| skill_in_effect(player, *skill)) {
             rule(ctx);
         }

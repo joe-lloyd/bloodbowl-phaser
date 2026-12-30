@@ -31,8 +31,13 @@ fn lifted_balls(m: &Match, scored: Scored) -> Flow<Vec<BallId>> {
     let team = m.player(scorer)?.team;
     let other = other_ball(ball);
     let holder = m.ball_square(other).and_then(|at| m.player_at(at));
-    let holds = !is_stray(m, other) && holder.is_some_and(|holder| holder.team == team && holder.is(Status::Active));
-    Ok(if holds { Vec::from([ball, other]) } else { Vec::from([ball]) })
+    let holds = !is_stray(m, other)
+        && holder.is_some_and(|holder| holder.team == team && holder.is(Status::Active));
+    Ok(if holds {
+        Vec::from([ball, other])
+    } else {
+        Vec::from([ball])
+    })
 }
 
 fn count_touchdown(m: &mut Match, scorer: PlayerId) -> Flow {
@@ -40,7 +45,11 @@ fn count_touchdown(m: &mut Match, scorer: PlayerId) -> Flow {
     m.score.add(team, 1);
     let score = m.score.count(team);
     award_points(m, scorer, PointsReason::Touchdown)?;
-    m.emit(Event::Touchdown(Touchdown { team, score, scorer: Some(scorer) }))?;
+    m.emit(Event::Touchdown(Touchdown {
+        team,
+        score,
+        scorer: Some(scorer),
+    }))?;
     let name = Arc::clone(&m.team(team)?.card.name);
     let detail = format!(
         "{} scores for {name}, touchdown {score}. The ball re-enters in the centre.",
@@ -79,14 +88,28 @@ pub fn score_touchdown(m: &mut Match, scored: Scored) -> Flow {
 
 fn landing(m: &mut Match, ball: BallId, square: Square) -> Flow {
     let occupant = m.player_at(square);
-    let catcher = occupant.filter(|player| player.is(Status::Active) && may_take_ball(m, player, ball));
+    let catcher =
+        occupant.filter(|player| player.is(Status::Active) && may_take_ball(m, player, ball));
     if let Some(player) = catcher.map(|player| player.id) {
         m.place_ball(ball, square)?;
-        let options = CatchOptions { origin: Some(CatchOrigin::Bounce), ball: Some(ball), ..CatchOptions::default() };
-        return m.add_next(move |m| catch(m, Catch { player, options, pass: None }));
+        let options = CatchOptions {
+            origin: Some(CatchOrigin::Bounce),
+            ball: Some(ball),
+            ..CatchOptions::default()
+        };
+        return m.add_next(move |m| {
+            catch(
+                m,
+                Catch::of(player, options),
+            )
+        });
     }
     if occupant.is_some() || other_ball_square(m, ball) == Some(square) {
-        let on = Bounce { ball: Some(ball), bounces: Some(1), ..Bounce::at(square) };
+        let on = Bounce {
+            ball: Some(ball),
+            bounces: Some(1),
+            ..Bounce::at(square)
+        };
         return m.add_next(move |m| bounce(m, on));
     }
     m.place_ball(ball, square)?;
@@ -101,8 +124,18 @@ pub struct BallReentry {
 pub fn ball_reentry(m: &mut Match, op: BallReentry) -> Flow {
     let label = format!("Ball {} re-enters", ball_name(op.ball));
     let square = centre_square(m, &label, &[])?;
-    log_drive(m, label, format!("It drops onto square {}, {}.", square.x, square.y))?;
+    log_drive(
+        m,
+        label,
+        format!("It drops onto square {}, {}.", square.x, square.y),
+    )?;
     let presentation = m.next_presentation("ball-flight");
-    m.emit(Event::BallFlight(BallFlight { kind: "drop".into(), from: None, via: Vec::new(), to: square, presentation }))?;
+    m.emit(Event::BallFlight(BallFlight {
+        kind: "drop".into(),
+        from: None,
+        via: Vec::new(),
+        to: square,
+        presentation,
+    }))?;
     landing(m, op.ball, square)
 }

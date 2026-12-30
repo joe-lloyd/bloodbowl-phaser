@@ -32,7 +32,10 @@ record!(BlockRollData {
     veteran_reroll_available: Option<bool> = "veteranRerollAvailable" as maybe,
 });
 
-record!(BlockResultChosen { attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId" });
+record!(BlockResultChosen {
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId"
+});
 
 record!(ArmorRolled {
     player: PlayerId = "playerId", roll: i32 = "roll", armor: i32 = "armor", broken: bool = "broken",
@@ -54,7 +57,11 @@ record!(PlayerCasualtyInflicted {
 
 record!(PlayerKilled { causer: Option<PlayerId> = "causerId" as maybe, victim: PlayerId = "victimId" });
 
-record!(KoRecoveryRolled { player: PlayerId = "playerId", roll: i32 = "roll", recovered: bool = "recovered" });
+record!(KoRecoveryRolled {
+    player: PlayerId = "playerId",
+    roll: i32 = "roll",
+    recovered: bool = "recovered"
+});
 
 record!(PlayerPushedIntoCrowd {
     player: PlayerId = "playerId", exit_square: Square = "exitSquare",
@@ -62,12 +69,23 @@ record!(PlayerPushedIntoCrowd {
 });
 
 record!(PlayerPushedIntoWall {
-    player: PlayerId = "playerId", square: Square = "square", wall: Square = "wall", fell: bool = "fell",
+    player: PlayerId = "playerId",
+    square: Square = "square",
+    wall: Square = "wall",
+    fell: bool = "fell",
 });
 
-record!(PlayerFellIntoPit { player: PlayerId = "playerId", from: Square = "from", pit: Square = "pit" });
+record!(PlayerFellIntoPit {
+    player: PlayerId = "playerId",
+    from: Square = "from",
+    pit: Square = "pit"
+});
 
-record!(PlayerClimbedOutOfPit { player: PlayerId = "playerId", pit: Square = "pit", to: Square = "to" });
+record!(PlayerClimbedOutOfPit {
+    player: PlayerId = "playerId",
+    pit: Square = "pit",
+    to: Square = "to"
+});
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BlockAnalysis {
@@ -87,7 +105,9 @@ record!(ShownBlockAnalysis {
 });
 
 record!(BlockDialog {
-    attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId", analysis: ShownBlockAnalysis = "analysis",
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId",
+    analysis: ShownBlockAnalysis = "analysis",
 });
 
 record!(RollBlockDice {
@@ -108,20 +128,38 @@ record!(FollowUpResponse {
     attacker: PlayerId = "attackerId", follow_up: bool = "followUp", target: Option<Square> = "targetSquare" as maybe,
 });
 
-record!(ResumeBlitzMove { player: PlayerId = "playerId" });
+record!(ResumeBlitzMove {
+    player: PlayerId = "playerId"
+});
 
-record!(ResumeBallAndChain { player: PlayerId = "playerId" });
+record!(ResumeBallAndChain {
+    player: PlayerId = "playerId"
+});
 
-record!(KeepBlockDice { attacker: PlayerId = "attackerId" });
+record!(KeepBlockDice {
+    attacker: PlayerId = "attackerId"
+});
 
-record!(TeamRerollBlock { attacker: PlayerId = "attackerId" });
+record!(TeamRerollBlock {
+    attacker: PlayerId = "attackerId"
+});
 
-record!(ProRerollBlockDie { attacker: PlayerId = "attackerId", die_index: i32 = "dieIndex" });
+record!(ProRerollBlockDie {
+    attacker: PlayerId = "attackerId",
+    die_index: i32 = "dieIndex"
+});
 
-record!(BrawlerRerollBlockDie { attacker: PlayerId = "attackerId" });
+record!(BrawlerRerollBlockDie {
+    attacker: PlayerId = "attackerId"
+});
 
-record!(VeteranRerollBlock { attacker: PlayerId = "attackerId" });
+record!(VeteranRerollBlock {
+    attacker: PlayerId = "attackerId"
+});
 
 record!(BlockResultSelected {
-    index: i32 = "index", attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId", result: BlockDie = "result",
+    index: i32 = "index",
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId",
+    result: BlockDie = "result",
 });

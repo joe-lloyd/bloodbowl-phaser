@@ -18,6 +18,7 @@ use crate::{
     skill::Skill,
     skills::skill_in_effect::skill_in_effect,
     state::player::Player,
+    table::entry_of,
 };
 
 pub(crate) enum Rule<C> {
@@ -29,7 +30,7 @@ pub(crate) struct Hook<C: 'static>(pub(crate) &'static [(Skill, Rule<C>)]);
 
 impl<C> Hook<C> {
     fn rule(&self, skill: Skill) -> Option<&Rule<C>> {
-        self.0.iter().find(|(known, _)| *known == skill).map(|(_, rule)| rule)
+        entry_of(self.0, &skill)
     }
 
     fn skills_of(&self, player: &Player) -> Vec<Skill> {
@@ -40,8 +41,10 @@ impl<C> Hook<C> {
     }
 
     fn apply(&self, m: &mut Match, player: PlayerId, (skill, ctx): (Skill, &mut C)) -> Flow {
-        let Some(rule) = self.rule(skill).filter(|_| m.find(player).is_some_and(|held| skill_in_effect(held, skill)))
-        else {
+        let Some(rule) = self.rule(skill).filter(|_| {
+            m.find(player)
+                .is_some_and(|held| skill_in_effect(held, skill))
+        }) else {
             return Ok(());
         };
         match rule {

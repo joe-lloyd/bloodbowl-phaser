@@ -26,7 +26,10 @@ pub fn drive_effects_empty(effects: &DriveEffects) -> bool {
     effects.free_rerolls.is_empty()
         && effects.owed_assists.is_empty()
         && effects.modifiers.is_empty()
-        && effects.conditions.as_ref().is_none_or(alloc::vec::Vec::is_empty)
+        && effects
+            .conditions
+            .as_ref()
+            .is_none_or(alloc::vec::Vec::is_empty)
         && effects.flooded.is_none()
 }
 
@@ -39,12 +42,17 @@ pub fn add_drive_condition(m: &mut Match, condition: DriveCondition) -> Flow {
 
 #[must_use]
 pub fn has_drive_condition(m: &Match, condition: DriveCondition) -> bool {
-    let conditions = m.drive_effects.as_ref().and_then(|effects| effects.conditions.as_ref());
+    let conditions = m
+        .drive_effects
+        .as_ref()
+        .and_then(|effects| effects.conditions.as_ref());
     conditions.is_some_and(|conditions| conditions.contains(&condition))
 }
 
 fn modifiers_of<'a>(m: &'a Match, player: &Player) -> Option<&'a DriveModifiers> {
-    m.drive_effects.as_ref().and_then(|effects| effects.modifiers.get(player.id))
+    m.drive_effects
+        .as_ref()
+        .and_then(|effects| effects.modifiers.get(player.id))
 }
 
 #[must_use]
@@ -54,7 +62,9 @@ pub fn misses_this_turn(m: &Match, player: &Player, turn_number: i32) -> bool {
 
 #[must_use]
 pub fn free_rerolls_for(m: &Match, team: TeamId) -> i32 {
-    m.drive_effects.as_ref().map_or(0, |effects| effects.free_rerolls.count(team))
+    m.drive_effects
+        .as_ref()
+        .map_or(0, |effects| effects.free_rerolls.count(team))
 }
 
 pub fn consume_free_reroll(m: &mut Match, team: TeamId) -> Flow<bool> {
@@ -73,7 +83,10 @@ pub fn consume_free_reroll(m: &mut Match, team: TeamId) -> Flow<bool> {
 
 #[must_use]
 pub fn offensive_assist_bonus(m: &Match, team: TeamId, current_turn: i32) -> i32 {
-    let owed = m.drive_effects.as_ref().and_then(|effects| effects.owed_assists.get(team));
+    let owed = m
+        .drive_effects
+        .as_ref()
+        .and_then(|effects| effects.owed_assists.get(team));
     i32::from(owed.is_some_and(|owed| !owed.used && owed.turn == current_turn))
 }
 
@@ -86,18 +99,26 @@ pub fn consume_offensive_assist(m: &mut Match, team: TeamId, current_turn: i32) 
 }
 
 fn ma_modifier(m: &Match, player: &Player) -> i32 {
-    modifiers_of(m, player).and_then(|modifiers| modifiers.ma).unwrap_or(0)
+    modifiers_of(m, player)
+        .and_then(|modifiers| modifiers.ma)
+        .unwrap_or(0)
 }
 
 #[must_use]
 pub fn effective_ma(m: &Match, player: &Player) -> i32 {
-    i32::from(player.stats.ma).saturating_add(ma_modifier(m, player)).max(0)
+    i32::from(player.stats.ma)
+        .saturating_add(ma_modifier(m, player))
+        .max(0)
 }
 
 #[must_use]
 pub fn effective_av(m: &Match, player: &Player) -> i32 {
-    let modifier = modifiers_of(m, player).and_then(|modifiers| modifiers.av).unwrap_or(0);
-    i32::from(player.stats.av).saturating_add(modifier).max(LEAST_ARMOUR)
+    let modifier = modifiers_of(m, player)
+        .and_then(|modifiers| modifiers.av)
+        .unwrap_or(0);
+    i32::from(player.stats.av)
+        .saturating_add(modifier)
+        .max(LEAST_ARMOUR)
 }
 
 #[must_use]

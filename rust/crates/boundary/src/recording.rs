@@ -9,6 +9,8 @@ pub struct Decision {
     pub count: usize,
     pub sum: String,
     pub index: usize,
+    pub drawn: usize,
+    pub note: Option<String>,
     pub candidates: Option<Json>,
 }
 
@@ -36,7 +38,10 @@ pub struct Recording {
 }
 
 fn text_at(json: &Json, key: &str) -> Result<String, String> {
-    json.get(key).and_then(Json::text).map(str::to_owned).ok_or_else(|| format!("a recorded line has no {key}"))
+    json.get(key)
+        .and_then(Json::text)
+        .map(str::to_owned)
+        .ok_or_else(|| format!("a recorded line has no {key}"))
 }
 
 fn count_at(json: &Json, key: &str) -> Result<usize, String> {
@@ -53,6 +58,8 @@ fn decision(json: &Json) -> Result<Decision, String> {
         count: count_at(json, "count")?,
         sum: text_at(json, "sum")?,
         index: count_at(json, "index")?,
+        drawn: count_at(json, "drawn")?,
+        note: text_at(json, "note").ok(),
         candidates: json.get("candidates").cloned(),
     })
 }
@@ -60,7 +67,10 @@ fn decision(json: &Json) -> Result<Decision, String> {
 fn step(line: &str) -> Result<Step, String> {
     let json = parse(line)?;
     Ok(Step {
-        command: json.get("c").cloned().ok_or("a recorded line has no command")?,
+        command: json
+            .get("c")
+            .cloned()
+            .ok_or("a recorded line has no command")?,
         deed: text_at(&json, "do").ok(),
         is_accepted: json.get("ok") == Some(&Json::Flag(true)),
         reason: text_at(&json, "r").ok(),
@@ -80,7 +90,11 @@ fn told<E: std::fmt::Display>(file: &Path) -> impl Fn(E) -> String {
 }
 
 fn unpacked(file: &Path) -> Result<String, String> {
-    let output = Command::new("gzip").args(["--decompress", "--stdout"]).arg(file).output().map_err(told(file))?;
+    let output = Command::new("gzip")
+        .args(["--decompress", "--stdout"])
+        .arg(file)
+        .output()
+        .map_err(told(file))?;
     if !output.status.success() {
         return Err(told(file)(String::from_utf8_lossy(&output.stderr)));
     }
@@ -96,7 +110,9 @@ fn text_of(file: &Path) -> Result<String, String> {
 
 pub fn recordings_in(folder: &Path) -> Result<Vec<std::path::PathBuf>, String> {
     let entries = std::fs::read_dir(folder).map_err(told(folder))?;
-    let files: Result<Vec<_>, _> = entries.map(|entry| entry.map(|entry| entry.path())).collect();
+    let files: Result<Vec<_>, _> = entries
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect();
     let mut files = files.map_err(told(folder))?;
     files.retain(|file| file.to_string_lossy().contains(".jsonl"));
     files.sort();
@@ -109,7 +125,10 @@ pub fn read_recording(file: &Path) -> Result<Recording, String> {
     let first = parse(lines.next().ok_or("the recording is empty")?)?;
     Ok(Recording {
         start: first.get("start").cloned(),
-        save: first.get("save").cloned().ok_or("the recording has no save")?,
+        save: first
+            .get("save")
+            .cloned()
+            .ok_or("the recording has no save")?,
         first_sum: text_at(&first, "s")?,
         first_state: first.get("state").cloned(),
         steps: lines.map(step).collect::<Result<_, _>>()?,
@@ -132,5 +151,9 @@ fn probe(line: &str) -> Result<Probe, String> {
 }
 
 pub fn read_probes(file: &Path) -> Result<Vec<Probe>, String> {
-    text_of(file)?.lines().filter(|line| !line.is_empty()).map(probe).collect()
+    text_of(file)?
+        .lines()
+        .filter(|line| !line.is_empty())
+        .map(probe)
+        .collect()
 }

@@ -14,7 +14,12 @@ use crate::{
 impl SkillTriggered {
     #[must_use]
     pub fn of(player: PlayerId, skill: Skill, effect: impl Into<String>) -> Self {
-        Self { player, skill: skill.word().into(), effect: effect.into(), outcome: None }
+        Self {
+            player,
+            skill: skill.word().into(),
+            effect: effect.into(),
+            outcome: None,
+        }
     }
 
     #[must_use]
@@ -24,7 +29,20 @@ impl SkillTriggered {
 
     #[must_use]
     pub fn ending(self, outcome: SkillOutcome) -> Self {
-        Self { outcome: Some(outcome), ..self }
+        Self {
+            outcome: Some(outcome),
+            ..self
+        }
+    }
+}
+
+pub(crate) trait Telling {
+    fn tell(&mut self, holder: PlayerId, skill: Skill, effect: impl Into<String>);
+}
+
+impl Telling for Vec<SkillTriggered> {
+    fn tell(&mut self, holder: PlayerId, skill: Skill, effect: impl Into<String>) {
+        self.push(SkillTriggered::of(holder, skill, effect));
     }
 }
 

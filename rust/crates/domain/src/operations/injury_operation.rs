@@ -13,8 +13,8 @@ use crate::{
         casualty_operation::{Casualty, CasualtyOutcome, casualty},
         injury_parties::InjuryParties,
         injury_verdict::{
-            Blame, CasualtyRecord, InjuryVerdict, casualty_record_for, inflict_casualty, injury_verdict,
-            record_serious_knockout,
+            Blame, CasualtyRecord, InjuryVerdict, casualty_record_for, inflict_casualty,
+            injury_verdict, record_serious_knockout,
         },
     },
     rules::{
@@ -23,10 +23,7 @@ use crate::{
         player_location::{PlayerDestination, move_player_to_box},
     },
     skills::{contexts::InjuryRollContext, folds::fold_injury_roll},
-    state::{
-        questions::Location,
-        words::Status,
-    },
+    state::{questions::Location, words::Status},
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -38,7 +35,12 @@ pub struct ResolveInjuryRollArgs {
 }
 
 pub fn resolve_injury_roll(m: &mut Match, args: ResolveInjuryRollArgs) -> Flow<InjuryVerdict> {
-    let ResolveInjuryRollArgs { player, roll, modifier, caused_by } = args;
+    let ResolveInjuryRollArgs {
+        player,
+        roll,
+        modifier,
+        caused_by,
+    } = args;
     let mut ctx = InjuryRollContext {
         player,
         caused_by,
@@ -49,27 +51,41 @@ pub fn resolve_injury_roll(m: &mut Match, args: ResolveInjuryRollArgs) -> Flow<I
         result: InjuryResult::Stunned,
         triggers: Vec::new(),
     };
-    fold_injury_roll(m, &InjuryParties { player, caused_by }.participants(), &mut ctx)?;
+    fold_injury_roll(
+        m,
+        &InjuryParties { player, caused_by }.participants(),
+        &mut ctx,
+    )?;
     let total = roll.saturating_add(modifier);
     let table = injury_table_for(m, m.find_team(m.player(player)?.team));
     let band = injury_band(table, ctx.table, total);
     let downgrade = ctx
         .ko_downgrade
         .filter(|_| band == InjuryBand::Ko && total == lowest_ko(table, ctx.table));
-    let band = if downgrade.is_some() { InjuryBand::Stunned } else { band };
+    let band = if downgrade.is_some() {
+        InjuryBand::Stunned
+    } else {
+        band
+    };
     let verdict = injury_verdict(m, band, player)?;
     ctx.triggers.extend(downgrade);
     m.announce(ctx.triggers)?;
     Ok(verdict)
 }
 
-const fn is_casualty(result: InjuryResult) -> bool {
-    matches!(result, InjuryResult::BadlyHurt | InjuryResult::SeriouslyHurt | InjuryResult::Dead)
+const CASUALTIES: [InjuryResult; 3] = [InjuryResult::BadlyHurt, InjuryResult::SeriouslyHurt, InjuryResult::Dead];
+
+fn is_casualty(result: InjuryResult) -> bool {
+    CASUALTIES.contains(&result)
 }
 
 #[must_use]
 pub fn reported_injury(m: &Match, player: PlayerId, result: InjuryResult) -> InjuryResult {
-    if is_casualty(result) && is_frog(m, player) { InjuryResult::BadlyHurt } else { result }
+    if is_casualty(result) && is_frog(m, player) {
+        InjuryResult::BadlyHurt
+    } else {
+        result
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,7 +124,10 @@ impl Injury {
     }
 
     fn blame(&self) -> Blame {
-        Blame { caused_by: self.caused_by, cause: self.cause.unwrap_or(CasualtyCause::Special) }
+        Blame {
+            caused_by: self.caused_by,
+            cause: self.cause.unwrap_or(CasualtyCause::Special),
+        }
     }
 }
 
@@ -127,9 +146,17 @@ pub fn injury(m: &mut Match, op: Injury) -> Flow {
     let roll = injury_total(m, &op)?;
     let verdict = resolve_injury_roll(
         m,
-        ResolveInjuryRollArgs { player: op.player, roll, modifier: op.modifier, caused_by: op.caused_by },
+        ResolveInjuryRollArgs {
+            player: op.player,
+            roll,
+            modifier: op.modifier,
+            caused_by: op.caused_by,
+        },
     )?;
-    let verdict = InjuryVerdict { result: op.overridden(verdict.result), ..verdict };
+    let verdict = InjuryVerdict {
+        result: op.overridden(verdict.result),
+        ..verdict
+    };
     report(m, &op, &verdict)?;
     match verdict.result {
         InjuryResult::Stunned => stunned(m, op.player),
@@ -164,7 +191,14 @@ fn knocked_out(m: &mut Match, op: &Injury, knockout: Knockout) -> Flow {
     let player = op.player;
     m.emit(Event::Notification("KNOCKED OUT!".into()))?;
     let position = m.player(player)?.at;
-    if offer_apothecary(m, player, ApothecaryOffer::Ko { location: Location::Pitch, position })? {
+    if offer_apothecary(
+        m,
+        player,
+        ApothecaryOffer::Ko {
+            location: Location::Pitch,
+            position,
+        },
+    )? {
         return Ok(());
     }
     let destination = knocked_out_box(m, player)?;
@@ -179,7 +213,22 @@ fn suffer_casualty(m: &mut Match, op: Injury, outcome: CasualtyRecord) -> Flow {
     m.emit(Event::Notification("CASUALTY!".into()))?;
     m.player_mut(op.player)?.status = Status::Injured;
     inflict_casualty(m, op.player, op.blame())?;
-    let Injury { player, caused_by, cause, .. } = op;
+    let Injury {
+        player,
+        caused_by,
+        cause,
+        ..
+    } = op;
     let outcome = CasualtyOutcome::Rolled(outcome);
-    m.add_next(move |m| casualty(m, Casualty { player, outcome, caused_by, cause }))
+    m.add_next(move |m| {
+        casualty(
+            m,
+            Casualty {
+                player,
+                outcome,
+                caused_by,
+                cause,
+            },
+        )
+    })
 }

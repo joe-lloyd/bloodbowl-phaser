@@ -18,9 +18,9 @@ use crate::{
         Board, FieldPlayer, carried_by, carrier_of, middle_row, pitch_centre, standing, to_goal_of,
     },
     chance::dodge_out,
-    chomp_pin::pin_kept,
+    chomp_pin::{PinKept, pin_kept},
     decision_picks::{best, first},
-    frenzy::frenzy_price,
+    frenzy::{FrenzyPrice, frenzy_price},
     pricing::Asked,
     pro_reroll::{DiceWorth, pro_pick},
     wrestle::{Matchup, block_faces, chooser_faces},
@@ -179,40 +179,66 @@ const fn off_pitch_push(landing: PushLanding) -> Option<f64> {
     }
 }
 
+struct Shove<'b, 'a> {
+    board: &'b Board<'a>,
+    defender: &'b FieldPlayer,
+    is_scoring: bool,
+    marking: Option<Marking>,
+    pinned: Option<PinKept<'b>>,
+    frenzy: Option<FrenzyPrice<'b, 'a>>,
+}
+
+impl<'b, 'a> Shove<'b, 'a> {
+    fn of(asked: Asked<'b, 'a>, pending: &PushPending) -> Option<Self> {
+        let Asked { board, price, .. } = asked;
+        let defender = board.find(pending.defender)?;
+        let is_carrying = standing(defender) && carried_by(board, defender.id).is_some();
+        let pinning = price.filter(|_| defender.team != board.us);
+        let frenzied = price.filter(|_| pending.after_push == Some(AfterPush::Frenzy));
+        Some(Self {
+            board,
+            defender,
+            is_scoring: is_carrying && stays_up(board, pending, defender),
+            marking: marking_price(asked, pending),
+            pinned: pinning.map(|price| pin_kept(board, defender, || price.price().clone())),
+            frenzy: frenzied.map(|price| frenzy_price((board, price.weights()), pending.attacker, defender)),
+        })
+    }
+
+    fn does_push_them(&self) -> bool {
+        self.defender.team != self.board.us
+    }
+
+    fn on_pitch(&self, square: Square) -> f64 {
+        let wide = wideness(self.board, square) * 2.0;
+        let pushed = if self.does_push_them() {
+            wide - self.marking.as_ref().map_or(0.0, |marking| marking.at(square))
+                + self.pinned.as_ref().map_or(0.0, |pinned| pinned.at(square))
+        } else {
+            -wide - f64::from(self.board.marks_at(square))
+        };
+        pushed + self.frenzy.as_ref().map_or(0.0, |frenzy| frenzy.at(square))
+    }
+
+    fn worth(&self, square: Square) -> Option<f64> {
+        let Self { board, defender, .. } = self;
+        if let Some(worth) = off_pitch_push(push_landing_at(&board.game.format, defender.at, square)) {
+            return self.does_push_them().then_some(worth);
+        }
+        if self.is_scoring && to_goal_of(board, square, defender.team) == 0 {
+            return Some(if self.does_push_them() { f64::MIN } else { f64::MAX });
+        }
+        Some(self.on_pitch(square))
+    }
+}
+
 #[must_use]
 pub fn push_choice(asked: Asked, pending: &PushPending) -> Option<usize> {
-    let Asked { board, price, candidates } = asked;
-    let defender = board.find(pending.defender)?;
-    let does_push_them = defender.team != board.us;
-    let is_scoring =
-        standing(defender) && carried_by(board, defender.id).is_some() && stays_up(board, pending, defender);
-    let frenzy = price
-        .filter(|_| pending.after_push == Some(AfterPush::Frenzy))
-        .map(|price| frenzy_price((board, price.weights()), pending.attacker, defender));
-    let marking = marking_price(asked, pending);
-    let pinned = price
-        .filter(|_| does_push_them)
-        .map(|price| pin_kept(board, defender, || price.price().clone()));
-    let pushed = |square: Square| {
-        let wide = wideness(board, square) * 2.0;
-        if does_push_them {
-            wide - marking.as_ref().map_or(0.0, |marking| marking.at(square))
-                + pinned.as_ref().map_or(0.0, |pinned| pinned.at(square))
-        } else {
-            -wide - f64::from(board.marks_at(square))
-        }
-    };
-    best(candidates, |command| {
+    let shove = Shove::of(asked, pending)?;
+    best(asked.candidates, |command| {
         let Command::ChoosePushDirection(push) = command else {
             return None;
         };
-        let square = Square::of(push.x, push.y);
-        if let Some(worth) = off_pitch_push(push_landing_at(&board.game.format, defender.at, square)) {
-            return does_push_them.then_some(worth);
-        }
-        if is_scoring && to_goal_of(board, square, defender.team) == 0 {
-            return Some(if does_push_them { f64::MIN } else { f64::MAX });
-        }
-        Some(pushed(square) + frenzy.as_ref().map_or(0.0, |frenzy| frenzy.at(square)))
+        shove.worth(Square::of(push.x, push.y))
     })
 }

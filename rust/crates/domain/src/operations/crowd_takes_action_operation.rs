@@ -24,7 +24,9 @@ fn crowd_hits(m: &mut Match, player: PlayerId) -> Flow<bool> {
     let hits_on = stalling_hits_on(m.format.rules.stalling_penalty, m.turn.number);
     let staller = m.player(player)?;
     let (name, team) = (staller.card.name.clone(), staller.team);
-    m.emit(Event::Notification(format!("{name} is Stalling! The crowd hits on a {hits_on}+")))?;
+    m.emit(Event::Notification(format!(
+        "{name} is Stalling! The crowd hits on a {hits_on}+"
+    )))?;
     Ok(m.roll_d6(&format!("Crowd Takes Action ({name})"), Some(team))? >= hits_on)
 }
 
@@ -50,15 +52,24 @@ fn punish(m: &mut Match, player: PlayerId, square: Square) -> Flow {
     }
     let was_carrying = ground_ball(m) == Some(square);
     m.player_mut(player)?.status = Status::Prone;
-    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown { player, spill: None }))?;
+    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown {
+        player,
+        spill: None,
+    }))?;
     m.emit_status(player)?;
     match m.format.rules.stalling_penalty {
         StallingPenalty::Bottle => {
-            let hit = Injury { cause: Some(CasualtyCause::Special), ..Injury::of(player) };
+            let hit = Injury {
+                cause: Some(CasualtyCause::Special),
+                ..Injury::of(player)
+            };
             m.run_to_rest(move |m| injury(m, hit))?;
         }
         StallingPenalty::Crowd => {
-            let hit = Armour { cause: CasualtyCause::Special, ..Armour::of(player) };
+            let hit = Armour {
+                cause: CasualtyCause::Special,
+                ..Armour::of(player)
+            };
             m.run_to_rest(move |m| armour(m, hit))?;
         }
     }

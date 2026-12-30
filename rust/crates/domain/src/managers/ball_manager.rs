@@ -6,8 +6,9 @@ use crate::{
         kickoff_controller::{CalculateKickDestinationArgs, calculate_kick_destination},
     },
     events::{
-        BallFlight, BallHitWall, BallKicked, BallScattered, BallThrownIn, Event, KickoffAirbornePositionChanged,
-        KickoffBallLanding, KickoffSequenceCompleted, PhaseChanged, PlayerMoved, SkillTriggered, TouchbackAwarded,
+        BallFlight, BallHitWall, BallKicked, BallScattered, BallThrownIn, Event,
+        KickoffAirbornePositionChanged, KickoffBallLanding, KickoffSequenceCompleted, PhaseChanged,
+        PlayerMoved, SkillTriggered, TouchbackAwarded,
     },
     game::{Flow, Match, fault},
     ids::{PlayerId, TeamId},
@@ -21,8 +22,8 @@ use crate::{
     operations::bounce_operation::{Bounce, Catch, CatchOptions, ball_placed, bounce, catch},
     rules::{
         ball_flight::{
-            LastSquareInArgs, RicochetFlight, SettleKickArgs, WallHit, last_square_in, leaves_by_wall, ricochet_flight,
-            settle_kick, settle_off_obstacle,
+            LastSquareInArgs, RicochetFlight, SettleKickArgs, WallHit, last_square_in,
+            leaves_by_wall, ricochet_flight, settle_kick, settle_off_obstacle,
         },
         balls::{ball_on_square, place_ball},
         pitch_squares::{PitchEdge, edge_crossed, is_on_pitch},
@@ -73,7 +74,12 @@ fn touchback_pending(m: &Match) -> Option<Pending> {
 }
 
 fn run_stages(m: &mut Match) -> Flow {
-    while let Some(stage) = m.kick.as_ref().filter(|kick| kick.step.is_none()).map(|kick| kick.stage) {
+    while let Some(stage) = m
+        .kick
+        .as_ref()
+        .filter(|kick| kick.step.is_none())
+        .map(|kick| kick.stage)
+    {
         match stage {
             KickStage::Reaction => react_to_kick(m)?,
             KickStage::Event => roll_event(m)?,
@@ -96,13 +102,22 @@ fn enter(m: &mut Match, stage: KickStage) {
 fn coach_step(m: &mut Match, stage: KickStage) -> Flow {
     open_step(m, stage)?;
     if m.kick.as_ref().is_some_and(|kick| kick.step.is_none()) {
-        enter(m, if stage == KickStage::Coach { KickStage::HighKick } else { KickStage::Scatter });
+        enter(
+            m,
+            if stage == KickStage::Coach {
+                KickStage::HighKick
+            } else {
+                KickStage::Scatter
+            },
+        );
     }
     Ok(())
 }
 
 fn kicking_team(m: &Match) -> TeamId {
-    m.kick.as_ref().map_or(TeamId::FIRST, |kick| kick.kicking_team)
+    m.kick
+        .as_ref()
+        .map_or(TeamId::FIRST, |kick| kick.kicking_team)
 }
 
 fn is_touchback(m: &Match) -> bool {
@@ -117,14 +132,19 @@ fn send_ball_to(m: &mut Match, landing: Option<Square>) -> Flow {
 }
 
 fn change_sub_phase(m: &mut Match, sub_phase: SubPhase) -> Flow {
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::Kickoff, sub_phase: Some(sub_phase), active_team: None }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::Kickoff,
+        sub_phase: Some(sub_phase),
+        active_team: None,
+    }))
 }
 
 fn emit_kicked(m: &mut Match) -> Flow {
     let ball = m.ball_square(KICKED_BALL);
     let aim = m.kick.as_ref().and_then(|kick| kick.aim.as_ref());
-    let (player, target_x, target_y) =
-        aim.map_or((PlayerId::NOBODY, 0, 0), |aim| (aim.player.unwrap_or(PlayerId::NOBODY), aim.x, aim.y));
+    let (player, target_x, target_y) = aim.map_or((PlayerId::NOBODY, 0, 0), |aim| {
+        (aim.player.unwrap_or(PlayerId::NOBODY), aim.x, aim.y)
+    });
     let (final_x, final_y) = ball.map_or((target_x, target_y), |ball| (ball.column(), ball.row()));
     m.emit(Event::BallKicked(BallKicked {
         player,
@@ -147,17 +167,36 @@ pub fn kick_ball(m: &mut Match, player: PlayerId, target: Square) -> Flow {
     let (kicking_team, use_kick_d3) = (kicker.team, kicker.has(Skill::Kick));
     if use_kick_d3 {
         let effect = "Kick: the ball Deviates only D3 squares";
-        m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::Kick, effect)))?;
+        m.emit(Event::SkillTriggered(SkillTriggered::of(
+            player,
+            Skill::Kick,
+            effect,
+        )))?;
     }
-    let result = calculate_kick_destination(m, CalculateKickDestinationArgs { target, kicking_team, use_kick_d3 })?;
+    let result = calculate_kick_destination(
+        m,
+        CalculateKickDestinationArgs {
+            target,
+            kicking_team,
+            use_kick_d3,
+        },
+    )?;
     announce_wall_hits(m, &result.wall_hits)?;
-    place_ball(m, KICKED_BALL, (!result.is_touchback).then_some(result.final_square))?;
+    place_ball(
+        m,
+        KICKED_BALL,
+        (!result.is_touchback).then_some(result.final_square),
+    )?;
     if result.is_touchback {
         m.emit(Event::Notification("Touchback!".into()))?;
     }
     m.kick = Some(Kick {
         touchback: result.is_touchback,
-        aim: Some(KickAim { player: Some(player), x: target.column(), y: target.row() }),
+        aim: Some(KickAim {
+            player: Some(player),
+            x: target.column(),
+            y: target.row(),
+        }),
         ..Kick::new(kicking_team, KickStage::Reaction)
     });
     resume_kick(m)
@@ -171,9 +210,17 @@ pub struct RehearsedKick {
 }
 
 pub fn kick_to(m: &mut Match, op: RehearsedKick) -> Flow {
-    let RehearsedKick { kicking_team, landing, rehearsal } = op;
+    let RehearsedKick {
+        kicking_team,
+        landing,
+        rehearsal,
+    } = op;
     m.kick = Some(Kick {
-        aim: Some(KickAim { player: None, x: landing.column(), y: landing.row() }),
+        aim: Some(KickAim {
+            player: None,
+            x: landing.column(),
+            y: landing.row(),
+        }),
         rehearsal: Some(rehearsal),
         ..Kick::new(kicking_team, KickStage::Event)
     });
@@ -183,9 +230,14 @@ pub fn kick_to(m: &mut Match, op: RehearsedKick) -> Flow {
 }
 
 pub fn automatic_touchback(m: &mut Match, kicking_team: TeamId) -> Flow {
-    m.kick = Some(Kick { touchback: true, ..Kick::new(kicking_team, KickStage::Placing) });
+    m.kick = Some(Kick {
+        touchback: true,
+        ..Kick::new(kicking_team, KickStage::Placing)
+    });
     place_ball(m, KICKED_BALL, None)?;
-    m.emit(Event::Notification("No kicker on the pitch: Touchback!".into()))?;
+    m.emit(Event::Notification(
+        "No kicker on the pitch: Touchback!".into(),
+    ))?;
     resume_kick(m)
 }
 
@@ -223,7 +275,11 @@ fn on_the_ball_path(m: &Match, reactor: PlayerId) -> Flow<Vec<Square>> {
         kicking,
         ball,
     };
-    Ok(kickoff_on_the_ball_path(&m.format, m.player(reactor)?, &run))
+    Ok(kickoff_on_the_ball_path(
+        &m.format,
+        m.player(reactor)?,
+        &run,
+    ))
 }
 
 fn resolve_kickoff_on_the_ball(m: &mut Match) -> Flow {
@@ -231,8 +287,10 @@ fn resolve_kickoff_on_the_ball(m: &mut Match) -> Flow {
         return Ok(());
     };
     let player = reactor.id;
-    let prompt =
-        format!("{} may move up to 3 squares before the Kick-off Event — use On the Ball?", reactor.name());
+    let prompt = format!(
+        "{} may move up to 3 squares before the Kick-off Event — use On the Ball?",
+        reactor.name()
+    );
     let question = ReactionQuestion::of(reactor, Skill::OnTheBall, prompt);
     if !m.accepts(question)? {
         return Ok(());
@@ -243,17 +301,30 @@ fn resolve_kickoff_on_the_ball(m: &mut Match) -> Flow {
     };
     m.player_mut(player)?.at = Some(end);
     let effect = "On the Ball: receiving-team move before the Kick-off Event";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::OnTheBall, effect)))?;
-    m.emit(Event::PlayerMoved(PlayerMoved::along(player, (from, end), path)))
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::OnTheBall,
+        effect,
+    )))?;
+    m.emit(Event::PlayerMoved(PlayerMoved::along(
+        player,
+        (from, end),
+        path,
+    )))
 }
 
 fn scatter_in_the_wind(m: &mut Match) -> Flow {
-    let squares = m.kick.as_mut().map_or(0, |kick| core::mem::take(&mut kick.scatter));
+    let squares = m
+        .kick
+        .as_mut()
+        .map_or(0, |kick| core::mem::take(&mut kick.scatter));
     let squares = usize::try_from(squares).unwrap_or(0);
     if let Some(from) = m.ball_square(KICKED_BALL).filter(|_| squares > 0) {
         scatter_from(m, from, squares)?;
     }
-    if m.ball_square(KICKED_BALL).is_some_and(|at| kick_lands_as_touchback(m, at)) {
+    if m.ball_square(KICKED_BALL)
+        .is_some_and(|at| kick_lands_as_touchback(m, at))
+    {
         send_ball_to(m, None)?;
     }
     enter(m, KickStage::Landing);
@@ -261,24 +332,45 @@ fn scatter_in_the_wind(m: &mut Match) -> Flow {
 }
 
 fn weather_name(weather: Weather) -> String {
-    if weather == Weather::Nice { "Perfect Conditions".into() } else { weather.word().into() }
+    if weather == Weather::Nice {
+        "Perfect Conditions".into()
+    } else {
+        weather.word().into()
+    }
 }
 
 fn scatter_from(m: &mut Match, from: Square, squares: usize) -> Flow {
-    let path = scatter(m, ScatterArgs { position: from, roll_type: "Scatter", squares })?;
+    let path = scatter(
+        m,
+        ScatterArgs {
+            position: from,
+            roll_type: "Scatter",
+            squares,
+        },
+    )?;
     let mut backwards = path.into_iter().rev();
     let Some(to) = backwards.next() else {
         return fault("Weather scatter produced no path");
     };
     let last_in = backwards.next().unwrap_or(from);
-    let settled = settle_kick(m, SettleKickArgs { last_in, to, kicking_team: kicking_team(m) })?;
+    let settled = settle_kick(
+        m,
+        SettleKickArgs {
+            last_in,
+            to,
+            kicking_team: kicking_team(m),
+        },
+    )?;
     announce_wall_hits(m, &settled.wall_hits)?;
     send_ball_to(m, settled.landing)?;
     let reason = format!("Changing Weather: {}", weather_name(m.weather));
     m.emit(Event::BallScattered(BallScattered { from, to, reason }))?;
     match settled.landing {
         Some(at) => {
-            let moved = KickoffAirbornePositionChanged { x: at.column(), y: at.row() };
+            let moved = KickoffAirbornePositionChanged {
+                x: at.column(),
+                y: at.row(),
+            };
             m.emit(Event::KickoffAirbornePositionChanged(moved))
         }
         None => Ok(()),
@@ -288,7 +380,10 @@ fn scatter_from(m: &mut Match, from: Square, squares: usize) -> Flow {
 fn land(m: &mut Match) -> Flow {
     let landing_square = m.ball_square(KICKED_BALL);
     let is_touchback = is_touchback(m);
-    m.emit(Event::KickoffBallLanding(KickoffBallLanding { landing_square, is_touchback }))?;
+    m.emit(Event::KickoffBallLanding(KickoffBallLanding {
+        landing_square,
+        is_touchback,
+    }))?;
     enter(m, KickStage::Placing);
     Ok(())
 }
@@ -297,7 +392,9 @@ fn place(m: &mut Match) -> Flow {
     change_sub_phase(m, SubPhase::PlaceBall)?;
     enter(m, KickStage::Landed);
     let is_touchback = is_touchback(m);
-    m.emit(Event::KickoffSequenceCompleted(KickoffSequenceCompleted { is_touchback }))?;
+    m.emit(Event::KickoffSequenceCompleted(KickoffSequenceCompleted {
+        is_touchback,
+    }))?;
     m.emit(Event::ReadyToStart)?;
     start_game(m, kicking_team(m))?;
     if is_touchback {
@@ -310,13 +407,22 @@ fn place(m: &mut Match) -> Flow {
 }
 
 fn catch_next(m: &mut Match, player: PlayerId, options: CatchOptions) -> Flow {
-    m.add_next(move |m| catch(m, Catch { player, options, pass: None }))
+    m.add_next(move |m| {
+        catch(
+            m,
+            Catch::of(player, options),
+        )
+    })
 }
 
 fn bring_down(m: &mut Match, landing: Square) -> Flow {
     let occupant = m.player_at(landing).map(|player| player.id);
     let Some(catcher) = occupant.or_else(|| diving_catcher_at(m, landing)) else {
-        let fall = Bounce { is_kickoff: true, ball: Some(KICKED_BALL), ..Bounce::at(landing) };
+        let fall = Bounce {
+            is_kickoff: true,
+            ball: Some(KICKED_BALL),
+            ..Bounce::at(landing)
+        };
         return m.add_next(move |m| bounce(m, fall));
     };
     let options = CatchOptions {
@@ -344,13 +450,25 @@ pub fn kickoff_bounce_touchback(m: &mut Match, to: Square) -> Flow<bool> {
 
 fn touchback(m: &mut Match) -> Flow {
     place_ball(m, KICKED_BALL, None)?;
-    m.kick.get_or_insert_with(|| Kick::new(TeamId::FIRST, KickStage::Landed));
+    m.kick
+        .get_or_insert_with(|| Kick::new(TeamId::FIRST, KickStage::Landed));
     award_touchback_to_receivers(m)
 }
 
 fn announce_wall_hits(m: &mut Match, hits: &[WallHit]) -> Flow {
-    for &WallHit { from, wall, to, distance } in hits {
-        m.emit(Event::BallHitWall(BallHitWall { from, wall, to, distance }))?;
+    for &WallHit {
+        from,
+        wall,
+        to,
+        distance,
+    } in hits
+    {
+        m.emit(Event::BallHitWall(BallHitWall {
+            from,
+            wall,
+            to,
+            distance,
+        }))?;
     }
     Ok(())
 }
@@ -360,7 +478,9 @@ fn stands_on_pitch(player: &Player) -> bool {
 }
 
 fn award_touchback_to_receivers(m: &mut Match) -> Flow {
-    let receivers = m.active_team.filter(|&team| m.squad(team).any(stands_on_pitch));
+    let receivers = m
+        .active_team
+        .filter(|&team| m.squad(team).any(stands_on_pitch));
     if let Some(kick) = &mut m.kick {
         kick.touchback_team = receivers;
     }
@@ -368,13 +488,18 @@ fn award_touchback_to_receivers(m: &mut Match) -> Flow {
         return Ok(());
     };
     m.emit(Event::TouchbackAwarded(TouchbackAwarded { team }))?;
-    m.emit(Event::Notification("Touchback! Choose any of your players to take the ball.".into()))
+    m.emit(Event::Notification(
+        "Touchback! Choose any of your players to take the ball.".into(),
+    ))
 }
 
 pub fn award_touchback(m: &mut Match, player: PlayerId) -> Flow<bool> {
     let team = m.kick.as_ref().and_then(|kick| kick.touchback_team);
     let taker = m.player(player)?;
-    let Some(at) = taker.at.filter(|_| Some(taker.team) == team && taker.is(Status::Active)) else {
+    let Some(at) = taker
+        .at
+        .filter(|_| Some(taker.team) == team && taker.is(Status::Active))
+    else {
         return Ok(false);
     };
     let notice = format!("{} takes the touchback ball.", taker.name());
@@ -426,28 +551,55 @@ fn crowd_throw_in(m: &mut Match, from: Square, ball: BallId) -> Flow {
     }
     let last_in = last_square_in(&m.format, LastSquareInArgs { from, dir, steps });
     if let Some(wall) = leaves_by_wall(&m.format, last_in, Some(last_in.plus(dir))) {
-        return ricochet(m, (last_in, wall), ThrowIn { ball, toward: None, is_kickoff: false });
+        return ricochet(
+            m,
+            (last_in, wall),
+            ThrowIn {
+                ball,
+                toward: None,
+                is_kickoff: false,
+            },
+        );
     }
     m.emit(Event::Notification("Thrown out again!".into()))?;
     crowd_throw_in(m, last_in, ball)
 }
 
-fn present_ball_flight(m: &mut Match, kind: &str, (from, via, to): (Square, Vec<Square>, Square)) -> Flow {
+fn present_ball_flight(
+    m: &mut Match,
+    kind: &str,
+    (from, via, to): (Square, Vec<Square>, Square),
+) -> Flow {
     let presentation = m.next_presentation("ball-flight");
-    m.emit(Event::BallFlight(BallFlight { kind: kind.into(), from: Some(from), via, to, presentation }))
+    m.emit(Event::BallFlight(BallFlight {
+        kind: kind.into(),
+        from: Some(from),
+        via,
+        to,
+        presentation,
+    }))
 }
 
 fn turning_points(hits: &[WallHit]) -> Vec<Square> {
-    hits.iter().flat_map(|hit| [hit.from, hit.wall]).skip(1).collect()
+    hits.iter()
+        .flat_map(|hit| [hit.from, hit.wall])
+        .skip(1)
+        .collect()
 }
 
 fn ricochet(m: &mut Match, (from, wall): (Square, Square), flight: ThrowIn) -> Flow {
-    let ThrowIn { ball, is_kickoff, .. } = flight;
+    let ThrowIn {
+        ball, is_kickoff, ..
+    } = flight;
     let (landing, hits) = match ricochet_flight(m, from, wall)? {
         RicochetFlight::Landed { landing, hits } => (landing, hits),
         RicochetFlight::Crowd { last_in, hits } => {
             announce_wall_hits(m, &hits)?;
-            return if is_kickoff { touchback(m) } else { crowd_throw_in(m, last_in, ball) };
+            return if is_kickoff {
+                touchback(m)
+            } else {
+                crowd_throw_in(m, last_in, ball)
+            };
         }
     };
     announce_wall_hits(m, &hits)?;
@@ -459,11 +611,24 @@ fn ricochet(m: &mut Match, (from, wall): (Square, Square), flight: ThrowIn) -> F
     place_ball(m, ball, Some(to))?;
     m.emit(ball_placed(to))?;
     let Some(catcher) = m.player_at(to).map(|player| player.id) else {
-        let fall = Bounce { is_kickoff, ball: Some(ball), ..Bounce::at(to) };
+        let fall = Bounce {
+            is_kickoff,
+            ball: Some(ball),
+            ..Bounce::at(to)
+        };
         return m.add_next(move |m| bounce(m, fall));
     };
     let origin = Some(CatchOrigin::Bounce);
-    catch_next(m, catcher, CatchOptions { origin, is_kickoff, ball: Some(ball), ..CatchOptions::default() })
+    catch_next(
+        m,
+        catcher,
+        CatchOptions {
+            origin,
+            is_kickoff,
+            ball: Some(ball),
+            ..CatchOptions::default()
+        },
+    )
 }
 
 fn place_thrown_in(m: &mut Match, ball: BallId, thrown: BallThrownIn) -> Flow {
@@ -472,13 +637,21 @@ fn place_thrown_in(m: &mut Match, ball: BallId, thrown: BallThrownIn) -> Flow {
     m.emit(Event::BallThrownIn(thrown))?;
     present_ball_flight(m, "throw-in", (from, Vec::new(), landing))?;
     m.emit(ball_placed(landing))?;
-    let options = CatchOptions { origin: Some(CatchOrigin::ThrowIn), ball: Some(ball), ..CatchOptions::default() };
+    let options = CatchOptions {
+        origin: Some(CatchOrigin::ThrowIn),
+        ball: Some(ball),
+        ..CatchOptions::default()
+    };
     if let Some(occupant) = m.player_at(landing).map(|player| player.id) {
         return catch_next(m, occupant, options);
     }
     match diving_catcher_at(m, landing) {
         Some(diver) => {
-            let dive = CatchOptions { diving_catch: true, landing_position: Some(landing), ..options };
+            let dive = CatchOptions {
+                diving_catch: true,
+                landing_position: Some(landing),
+                ..options
+            };
             catch_next(m, diver, dive)
         }
         None => Ok(()),
@@ -492,7 +665,9 @@ fn diving_catcher_at(m: &Match, landing: Square) -> Option<PlayerId> {
             && player.at.is_some_and(|at| at.is_beside(landing))
     };
     let divers = m.everyone().filter(can_dive);
-    divers.min_by_key(|player| player.at.map(|at| (at.y, at.x))).map(|player| player.id)
+    divers
+        .min_by_key(|player| player.at.map(|at| (at.y, at.x)))
+        .map(|player| player.id)
 }
 
 #[must_use]

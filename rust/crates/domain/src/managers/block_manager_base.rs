@@ -17,10 +17,21 @@ use crate::{
     state::words::Action,
 };
 
-const NEIGHBOURS: [(i8, i8); 8] = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+const NEIGHBOURS: [(i8, i8); 8] = [
+    (0, -1),
+    (1, -1),
+    (1, 0),
+    (1, 1),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+    (-1, -1),
+];
 
 fn is_active_with(m: &Match, player: PlayerId, action: Action) -> bool {
-    m.active.as_ref().is_some_and(|active| active.player == player && active.action == Some(action))
+    m.active
+        .as_ref()
+        .is_some_and(|active| active.player == player && active.action == Some(action))
 }
 
 #[must_use]
@@ -35,18 +46,26 @@ pub(crate) fn is_ball_and_chain(m: &Match, attacker: PlayerId) -> bool {
 
 #[must_use]
 pub(crate) fn is_on_ball(m: &Match, player: PlayerId) -> bool {
-    m.find(player).is_some_and(|player| ball_on_square(m, player.at))
+    m.find(player)
+        .is_some_and(|player| ball_on_square(m, player.at))
 }
 
 pub(crate) fn is_multiple_blocker(m: &Match, attacker: PlayerId) -> bool {
-    m.blocks.multiple_block.as_ref().is_some_and(|state| state.attacker == attacker)
+    m.blocks
+        .multiple_block
+        .as_ref()
+        .is_some_and(|state| state.attacker == attacker)
 }
 
 fn adjacent_empty_square(m: &Match, from: Square) -> Option<Square> {
     NEIGHBOURS
         .into_iter()
         .map(|(x, y)| from.plus(Square { x, y }))
-        .find(|&square| is_standable_square(&m.format, square) && !ball_on_square(m, square) && m.player_at(square).is_none())
+        .find(|&square| {
+            is_standable_square(&m.format, square)
+                && !ball_on_square(m, square)
+                && m.player_at(square).is_none()
+        })
 }
 
 pub(crate) fn drop_carrier_ball(m: &mut Match, player: PlayerId) -> Flow<Option<Task>> {
@@ -55,7 +74,11 @@ pub(crate) fn drop_carrier_ball(m: &mut Match, player: PlayerId) -> Flow<Option<
         return Ok(None);
     };
     let ball = resting_ball(m, from);
-    let spot = if carrier.has(Skill::SafePairOfHands) { adjacent_empty_square(m, from) } else { None };
+    let spot = if carrier.has(Skill::SafePairOfHands) {
+        adjacent_empty_square(m, from)
+    } else {
+        None
+    };
     let Some(spot) = spot else {
         let drop = drop_from(&m.format, from, ball);
         return Ok(Some(Box::new(move |m| bounce(m, drop))));
@@ -63,7 +86,11 @@ pub(crate) fn drop_carrier_ball(m: &mut Match, player: PlayerId) -> Flow<Option<
     m.place_ball(ball, spot)?;
     m.emit(ball_placed(spot))?;
     let effect = "Safe Pair of Hands: places the ball in an adjacent square";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::SafePairOfHands, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::SafePairOfHands,
+        effect,
+    )))?;
     Ok(None)
 }
 

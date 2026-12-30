@@ -16,12 +16,19 @@ fn json(value: Value) -> Json {
         Value::Number(value) => number(&value),
         Value::String(text) => Json::Text(text),
         Value::Array(items) => Json::List(items.into_iter().map(json).collect()),
-        Value::Object(fields) => Json::Record(fields.into_iter().map(|(key, value)| (key, json(value))).collect()),
+        Value::Object(fields) => Json::Record(
+            fields
+                .into_iter()
+                .map(|(key, value)| (key, json(value)))
+                .collect(),
+        ),
     }
 }
 
 pub fn parse(text: &str) -> Result<Json, String> {
-    serde_json::from_str(text).map(json).map_err(|error| error.to_string())
+    serde_json::from_str(text)
+        .map(json)
+        .map_err(|error| error.to_string())
 }
 
 fn index_of(key: &str) -> Option<u32> {
@@ -80,9 +87,9 @@ pub fn canonical(json: &Json) -> String {
 
 #[must_use]
 pub fn fnv1a(text: &str) -> String {
-    let hash = text
-        .encode_utf16()
-        .fold(0x811c_9dc5_u32, |hash, unit| (hash ^ u32::from(unit)).wrapping_mul(0x0100_0193));
+    let hash = text.encode_utf16().fold(0x811c_9dc5_u32, |hash, unit| {
+        (hash ^ u32::from(unit)).wrapping_mul(0x0100_0193)
+    });
     format!("{hash:08x}")
 }
 
@@ -93,12 +100,24 @@ mod tests {
     #[test]
     fn writes_what_json_stringify_writes_for_sorted_keys() {
         let cases = [
-            (r#"{"b":1,"a":[true,null,1.5]}"#, r#"{"a":[true,null,1.5],"b":1}"#),
-            (r#"{"b":0,"10":1,"9":2,"01":3}"#, r#"{"9":2,"10":1,"01":3,"b":0}"#),
-            (r#"{"t":"Frönk \"x\"\n\u0001"}"#, "{\"t\":\"Frönk \\\"x\\\"\\n\\u0001\"}"),
+            (
+                r#"{"b":1,"a":[true,null,1.5]}"#,
+                r#"{"a":[true,null,1.5],"b":1}"#,
+            ),
+            (
+                r#"{"b":0,"10":1,"9":2,"01":3}"#,
+                r#"{"9":2,"10":1,"01":3,"b":0}"#,
+            ),
+            (
+                r#"{"t":"Frönk \"x\"\n\u0001"}"#,
+                "{\"t\":\"Frönk \\\"x\\\"\\n\\u0001\"}",
+            ),
         ];
         for (text, expected) in cases {
-            assert_eq!(parse(text).map(|json| canonical(&json)), Ok(expected.to_owned()));
+            assert_eq!(
+                parse(text).map(|json| canonical(&json)),
+                Ok(expected.to_owned())
+            );
         }
     }
 

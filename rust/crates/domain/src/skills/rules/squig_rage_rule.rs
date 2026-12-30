@@ -12,9 +12,15 @@ const RAGE_TARGET: i32 = 3;
 
 fn restraining_herder<'a>(player: &Player, teammates: &[&'a Player]) -> Option<&'a Player> {
     let square = player.at?;
-    let is_near = |mate: &Player| mate.at.is_some_and(|at| at.distance(square) <= RESTRAINT_REACH);
+    let is_near = |mate: &Player| {
+        mate.at
+            .is_some_and(|at| at.distance(square) <= RESTRAINT_REACH)
+    };
     teammates.iter().copied().find(|mate| {
-        mate.has(Skill::SquigRestraint) && mate.id != player.id && mate.is(Status::Active) && is_near(mate)
+        mate.has(Skill::SquigRestraint)
+            && mate.id != player.id
+            && mate.is(Status::Active)
+            && is_near(mate)
     })
 }
 
@@ -34,6 +40,11 @@ pub(crate) fn squig_rage(ctx: &mut ActivationDeclaredContext) {
         });
         return;
     };
-    let effect = format!("Squig Restraint: {} keeps {} from raging", herder.name(), squig.name());
-    ctx.triggers.push(SkillTriggered::of(herder.id, Skill::SquigRestraint, effect));
+    let effect = format!(
+        "Squig Restraint: {} keeps {} from raging",
+        herder.name(),
+        squig.name()
+    );
+    ctx.triggers
+        .push(SkillTriggered::of(herder.id, Skill::SquigRestraint, effect));
 }

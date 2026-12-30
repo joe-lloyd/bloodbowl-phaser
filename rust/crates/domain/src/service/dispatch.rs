@@ -2,13 +2,14 @@ use alloc::{format, vec::Vec};
 
 use crate::{
     commands::{
-        ApplyFormation, AssignAwardedTouchdown, AwardMvp, BallAndChain, Block, BrawlerRerollBlock, CancelAction,
-        ChooseBlockResult, ChooseFollowUp, ChoosePushDirection, Command, ConfirmInducements, ConfirmSetup,
-        DeclareAction, EndActivation, Foul, Fumblerooski, Handoff, Jump, KeepBlockDice, KickBall, KickoffMovePlayer,
-        KickoffPlacePlayer, KickoffSelectPlayer, Move, MultipleBlock, Nothing, Pass, PlacePlayer, ProRerollBlock,
-        Punt, ReadyWeather, RemoveInducement, RemovePlayer, SelectInducement, SelectKicker, SetupConcession,
-        SpecialActionUse, Stab, StandUp, StartSetup, SwapPlayers, TeamRerollBlock, ThrowBomb, ThrowTeammate,
-        Touchback, UseApothecary, VeteranRerollBlock,
+        ApplyFormation, AssignAwardedTouchdown, AwardMvp, BallAndChain, Block, BrawlerRerollBlock,
+        CancelAction, ChooseBlockResult, ChooseFollowUp, ChoosePushDirection, Command,
+        ConfirmInducements, ConfirmSetup, DeclareAction, EndActivation, Foul, Fumblerooski,
+        Handoff, Jump, KeepBlockDice, KickBall, KickoffMovePlayer, KickoffPlacePlayer,
+        KickoffSelectPlayer, Move, MultipleBlock, Nothing, Pass, PlacePlayer, ProRerollBlock, Punt,
+        ReadyWeather, RemoveInducement, RemovePlayer, SelectInducement, SelectKicker,
+        SetupConcession, SpecialActionUse, Stab, StandUp, StartSetup, SwapPlayers, TeamRerollBlock,
+        ThrowBomb, ThrowTeammate, Touchback, UseApothecary, VeteranRerollBlock,
     },
     events::{CoinFlip, Event, Rolled},
     game::{Flow, Match, fault},
@@ -26,8 +27,8 @@ use crate::{
     progression::match_stats,
     rules::{pitch_squares::is_standable_square, turn_spend::outside_target},
     service::{
-        ball_actions, block_actions, declare_action, drive_lifecycle, inducements, match_start, move_actions,
-        special_actions,
+        ball_actions, block_actions, declare_action, drive_lifecycle, inducements, match_start,
+        move_actions, special_actions,
     },
     square::Square,
     state::{
@@ -88,7 +89,11 @@ fn refuse_unless(outcome: Flow<bool>, refusal: &str) -> Flow {
     if outcome? { Ok(()) } else { fault(refusal) }
 }
 
-fn settle_pending(m: &mut Match, refusal: &str, answer: impl FnOnce(&mut Match) -> Flow<bool>) -> Flow {
+fn settle_pending(
+    m: &mut Match,
+    refusal: &str,
+    answer: impl FnOnce(&mut Match) -> Flow<bool>,
+) -> Flow {
     let pending = m.pending.take();
     if answer(m)? {
         return Ok(());
@@ -122,7 +127,10 @@ fn coin_flip(m: &mut Match, _: &Nothing) -> Flow {
 }
 
 fn ready_weather(m: &mut Match, command: &ReadyWeather) -> Flow {
-    refuse_unless(match_start::ready_for_weather(m, command.team), "not-weather-time")
+    refuse_unless(
+        match_start::ready_for_weather(m, command.team),
+        "not-weather-time",
+    )
 }
 
 fn start_setup(m: &mut Match, command: &StartSetup) -> Flow {
@@ -159,7 +167,11 @@ fn apply_formation(m: &mut Match, command: &ApplyFormation) -> Flow {
 }
 
 fn setup_concession(m: &mut Match, command: &SetupConcession) -> Flow {
-    let choice = if command.concede { ConcessionChoice::Concede } else { ConcessionChoice::PlayOn };
+    let choice = if command.concede {
+        ConcessionChoice::Concede
+    } else {
+        ConcessionChoice::PlayOn
+    };
     let outcome = setup_manager::resolve_concession(m, command.team, choice);
     require_setup(m, outcome, "illegal-concession")
 }
@@ -185,7 +197,9 @@ fn kick_ball(m: &mut Match, command: &KickBall) -> Flow {
 }
 
 fn kickoff_select_player(m: &mut Match, command: &KickoffSelectPlayer) -> Flow {
-    settle_pending(m, "invalid-kickoff-player", |m| kickoff_step::toggle_player_selection(m, command.player))
+    settle_pending(m, "invalid-kickoff-player", |m| {
+        kickoff_step::toggle_player_selection(m, command.player)
+    })
 }
 
 fn kickoff_move_player(m: &mut Match, command: &KickoffMovePlayer) -> Flow {
@@ -195,11 +209,17 @@ fn kickoff_move_player(m: &mut Match, command: &KickoffMovePlayer) -> Flow {
 
 fn kickoff_place_player(m: &mut Match, command: &KickoffPlacePlayer) -> Flow {
     let square = Square::of(command.x, command.y);
-    settle_pending(m, "invalid-kickoff-placement", |m| kickoff_step::place_player(m, command.player, square))
+    settle_pending(m, "invalid-kickoff-placement", |m| {
+        kickoff_step::place_player(m, command.player, square)
+    })
 }
 
 fn kickoff_confirm(m: &mut Match, _: &Nothing) -> Flow {
-    settle_pending(m, "kickoff-step-not-confirmable", kickoff_step::confirm_step)
+    settle_pending(
+        m,
+        "kickoff-step-not-confirmable",
+        kickoff_step::confirm_step,
+    )
 }
 
 fn kickoff_skip(m: &mut Match, _: &Nothing) -> Flow {
@@ -215,11 +235,17 @@ fn declare_action(m: &mut Match, command: &DeclareAction) -> Flow {
     if let Some(against) = command.against.filter(|&against| against == own_team) {
         return fault(format!("own-team-target:{}", m.team(against)?.card.key));
     }
-    refuse_unless(declare_action::declare_action(m, command), "illegal-action-declaration")
+    refuse_unless(
+        declare_action::declare_action(m, command),
+        "illegal-action-declaration",
+    )
 }
 
 fn cancel_action(m: &mut Match, command: &CancelAction) -> Flow {
-    refuse_unless(player_action_manager::cancel_action(m, command.player), "action-already-committed")
+    refuse_unless(
+        player_action_manager::cancel_action(m, command.player),
+        "action-already-committed",
+    )
 }
 
 fn move_player(m: &mut Match, command: &Move) -> Flow {
@@ -241,22 +267,31 @@ fn stand_up(m: &mut Match, command: &StandUp) -> Flow {
 }
 
 fn is_declared_block(m: &Match, attacker: PlayerId) -> bool {
-    m.active.as_ref().filter(|active| active.player == attacker).is_some_and(|active| {
-        let is_between_actions = active.razzle.as_ref().is_some_and(|razzle| razzle.awaiting_second == Some(true));
-        !is_between_actions
-            && matches!(active.action, Some(Action::Block | Action::Blitz))
-            && active.block_replacement.is_none()
-    })
+    m.active_as(attacker)
+        .is_some_and(|active| {
+            let is_between_actions = active
+                .razzle
+                .as_ref()
+                .is_some_and(|razzle| razzle.awaiting_second == Some(true));
+            !is_between_actions
+                && matches!(active.action, Some(Action::Block | Action::Blitz))
+                && active.block_replacement.is_none()
+        })
 }
 
 fn has_used_blitz_block(m: &Match, attacker: PlayerId) -> bool {
     m.active.as_ref().is_some_and(|active| {
-        active.player == attacker && active.action == Some(Action::Blitz) && active.blitz_block_used == Some(true)
+        active.player == attacker
+            && active.action == Some(Action::Blitz)
+            && active.blitz_block_used == Some(true)
     })
 }
 
 fn is_legal_block_target(m: &Match, attacker: &Player, defender: &Player) -> bool {
-    let is_beside = attacker.at.zip(defender.at).is_some_and(|(from, to)| from.is_beside(to));
+    let is_beside = attacker
+        .at
+        .zip(defender.at)
+        .is_some_and(|(from, to)| from.is_beside(to));
     is_beside
         && defender.team != attacker.team
         && defender.is(Status::Active)
@@ -266,8 +301,12 @@ fn is_legal_block_target(m: &Match, attacker: &Player, defender: &Player) -> boo
 fn block(m: &mut Match, command: &Block) -> Flow {
     let Block { attacker, defender } = *command;
     let (blocker, target) = (m.player(attacker)?, m.player(defender)?);
-    let mut rolling =
-        block_actions::RollBlockDiceArgs { attacker, defender, num_dice: 0, is_attacker_choice: false };
+    let mut rolling = block_actions::RollBlockDiceArgs {
+        attacker,
+        defender,
+        num_dice: 0,
+        is_attacker_choice: false,
+    };
     if !is_declared_block(m, attacker) {
         if blocker.is(Status::Active) {
             return fault("block-not-declared");
@@ -333,7 +372,10 @@ fn ball_and_chain(m: &mut Match, command: &BallAndChain) -> Flow {
 }
 
 fn special_action(m: &mut Match, command: &SpecialActionUse) -> Flow {
-    refuse_unless(special_actions::perform_special_action(m, command), "illegal-special-action-target")
+    refuse_unless(
+        special_actions::perform_special_action(m, command),
+        "illegal-special-action-target",
+    )
 }
 
 fn end_activation(m: &mut Match, command: &EndActivation) -> Flow {
@@ -384,8 +426,14 @@ fn choose_block_result(m: &mut Match, command: &ChooseBlockResult) -> Flow {
     let Some(Pending::BlockDice(pending)) = &m.pending else {
         return fault("no-pending-block-dice");
     };
-    let choice = usize::try_from(command.index).ok().and_then(|index| pending.options.get(index)).copied();
-    let pair = BlockPair { attacker: pending.attacker, defender: pending.defender };
+    let choice = usize::try_from(command.index)
+        .ok()
+        .and_then(|index| pending.options.get(index))
+        .copied();
+    let pair = BlockPair {
+        attacker: pending.attacker,
+        defender: pending.defender,
+    };
     let Some(choice) = choice else {
         return fault("invalid-block-result-index");
     };
@@ -423,7 +471,9 @@ fn choose_follow_up(m: &mut Match, command: &ChooseFollowUp) -> Flow {
 }
 
 fn touchback(m: &mut Match, command: &Touchback) -> Flow {
-    settle_pending(m, "invalid-touchback-player", |m| ball_manager::award_touchback(m, command.player))
+    settle_pending(m, "invalid-touchback-player", |m| {
+        ball_manager::award_touchback(m, command.player)
+    })
 }
 
 fn use_apothecary(m: &mut Match, command: &UseApothecary) -> Flow {
@@ -432,12 +482,22 @@ fn use_apothecary(m: &mut Match, command: &UseApothecary) -> Flow {
 }
 
 fn select_inducement(m: &mut Match, command: &SelectInducement) -> Flow {
-    let purchase = Purchase { inducement: &command.inducement, quantity: command.quantity };
+    let purchase = Purchase {
+        inducement: &command.inducement,
+        quantity: command.quantity,
+    };
     inducements::select_inducement(m, command.team, purchase)
 }
 
 fn remove_inducement(m: &mut Match, command: &RemoveInducement) -> Flow {
-    inducements::select_inducement(m, command.team, Purchase { inducement: &command.inducement, quantity: 0 })
+    inducements::select_inducement(
+        m,
+        command.team,
+        Purchase {
+            inducement: &command.inducement,
+            quantity: 0,
+        },
+    )
 }
 
 fn confirm_inducements(m: &mut Match, command: &ConfirmInducements) -> Flow {

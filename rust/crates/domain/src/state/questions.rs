@@ -46,8 +46,19 @@ words!(AssistAction { Block = "block", Foul = "foul" });
 words!(ChoiceStage { AttackerReroll = "attacker-reroll", Pick = "pick" });
 
 wire_words!(
-    RerollSource, RollKind, BitePurpose, Location, CasualtyType, ResultKind, CasualtyGrade, ChoiceKind, Spell,
-    AssistSide, AssistAction, ChoiceStage, ApothecaryWord,
+    RerollSource,
+    RollKind,
+    BitePurpose,
+    Location,
+    CasualtyType,
+    ResultKind,
+    CasualtyGrade,
+    ChoiceKind,
+    Spell,
+    AssistSide,
+    AssistAction,
+    ChoiceStage,
+    ApothecaryWord,
 );
 
 record!(RerollQuestion {
@@ -73,9 +84,9 @@ record!(Interceptor { player: PlayerId = "playerId", name: Option<String> = "pla
 
 record!(InterceptionQuestion { chooser: TeamId = "chooserTeamId", passer: PlayerId = "passerId", candidates: Vec<Interceptor> = "candidates" });
 
-record!(#[derive(Copy)] CasualtyRoll { grade: CasualtyGrade = "grade", lasting: Option<super::words::Stat> = "lasting" as maybe });
+record!(#[derive(Copy, Hash)] CasualtyRoll { grade: CasualtyGrade = "grade", lasting: Option<super::words::Stat> = "lasting" as maybe });
 
-record!(ApothecaryQuestion {
+record!(#[derive(Hash)] ApothecaryQuestion {
     kind: ApothecaryWord = "type", id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
     location: Option<Location> = "location" as maybe, position: Option<Square> = "position" as maybe,
     casualty: Option<CasualtyType> = "casualtyType" as maybe, casualty_roll: Option<CasualtyRoll> = "casualtyRoll" as maybe,
@@ -89,8 +100,11 @@ record!(InducementQuestion {
 });
 
 record!(FoulAssistsQuestion {
-    player: PlayerId = "playerId", target: PlayerId = "targetId", chooser: TeamId = "chooserTeamId",
-    available: i32 = "available", defensive: i32 = "defensive",
+    player: PlayerId = "playerId",
+    target: PlayerId = "targetId",
+    chooser: TeamId = "chooserTeamId",
+    available: i32 = "available",
+    defensive: i32 = "defensive",
 });
 
 record!(ReserveMoveQuestion { chooser: TeamId = "chooserTeamId", players: Vec<PlayerId> = "playerIds", squares: Vec<Square> = "squares" });
@@ -125,7 +139,10 @@ pub struct InducementAnswer {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Answer {
-    Reroll { accept: bool, source: Option<RerollSource> },
+    Reroll {
+        accept: bool,
+        source: Option<RerollSource>,
+    },
     Accept(bool),
     Bite(Option<PlayerId>),
     Interceptor(Option<PlayerId>),
@@ -140,11 +157,20 @@ pub struct BlockDie(pub BlockFace);
 
 const fn icon(face: BlockFace) -> (&'static str, &'static str) {
     match face {
-        BlockFace::BothDown => ("/assets/dice/block_dice_both_down_1765911752228.png", "Both Down"),
-        BlockFace::Skull => ("/assets/dice/block_dice_skull_1765911765691.png", "Attacker Down"),
+        BlockFace::BothDown => (
+            "/assets/dice/block_dice_both_down_1765911752228.png",
+            "Both Down",
+        ),
+        BlockFace::Skull => (
+            "/assets/dice/block_dice_skull_1765911765691.png",
+            "Attacker Down",
+        ),
         BlockFace::Push => ("/assets/dice/block_dice_push_1765911780125.png", "Push"),
         BlockFace::Pow => ("/assets/dice/block_dice_pow_1765911794882.png", "POW!"),
-        BlockFace::PowDodge => ("/assets/dice/block_dice_pow_dodge_1765911812595.png", "POW!/Dodge"),
+        BlockFace::PowDodge => (
+            "/assets/dice/block_dice_pow_dodge_1765911812595.png",
+            "POW!/Dodge",
+        ),
     }
 }
 
@@ -155,12 +181,21 @@ impl BlockDie {
     }
 }
 
-record!(BlockDieRecord { face: BlockFace = "type", icon: String = "icon", label: String = "label" });
+record!(BlockDieRecord {
+    face: BlockFace = "type",
+    icon: String = "icon",
+    label: String = "label"
+});
 
 impl Wire for BlockDie {
     fn to_json(&self, names: &Names) -> crate::json::Json {
         let (icon, label) = icon(self.0);
-        BlockDieRecord { face: self.0, icon: icon.into(), label: label.into() }.to_json(names)
+        BlockDieRecord {
+            face: self.0,
+            icon: icon.into(),
+            label: label.into(),
+        }
+        .to_json(names)
     }
 
     fn from_json(json: &crate::json::Json, names: &Names) -> Read<Self> {
@@ -187,15 +222,13 @@ record!(PushPending {
     options: Vec<Square> = "options",
 });
 
-record!(FollowUpPending { attacker: PlayerId = "attackerId", target: Square = "targetSquare" });
+record!(FollowUpPending {
+    attacker: PlayerId = "attackerId",
+    target: Square = "targetSquare"
+});
 
-record!(TouchbackPending { team: TeamId = "teamId" });
-
-record!(SeenApothecary {
-    id: String = "id", chooser: TeamId = "chooserTeamId", player: PlayerId = "playerId", result: ResultKind = "resultKind",
-    location: Option<Location> = "location" as maybe, position: Option<Square> = "position" as maybe,
-    casualty: Option<CasualtyType> = "casualtyType" as maybe, casualty_roll: Option<CasualtyRoll> = "casualtyRoll" as maybe,
-    killer: Option<PlayerId> = "killerId" as maybe, arms_plague_ridden: Option<bool> = "armsPlagueRidden" as maybe,
+record!(TouchbackPending {
+    team: TeamId = "teamId"
 });
 
 tagged!(Pending by "type" {
@@ -203,7 +236,7 @@ tagged!(Pending by "type" {
     Reaction(ReactionQuestion) = "reaction",
     Bite(BiteQuestion) = "bite-target",
     Interception(InterceptionQuestion) = "interception",
-    Apothecary(SeenApothecary) = "apothecary",
+    Apothecary(ApothecaryQuestion) = "apothecary",
     Inducement(InducementQuestion) = "inducement-choice",
     FoulAssists(FoulAssistsQuestion) = "foul-assists",
     ReserveMove(ReserveMoveQuestion) = "reserve-move",
@@ -222,17 +255,11 @@ impl From<Question> for Pending {
             Question::Reaction(asked) => Self::Reaction(asked),
             Question::Bite(asked) => Self::Bite(asked),
             Question::Interception(asked) => Self::Interception(asked),
-            Question::Apothecary(asked) => Self::Apothecary(SeenApothecary {
-                id: asked.id,
-                chooser: asked.chooser,
-                player: asked.player,
-                result: asked.result,
-                location: asked.location,
-                position: asked.position,
-                casualty: asked.casualty,
+            Question::Apothecary(asked) => Self::Apothecary(ApothecaryQuestion {
                 casualty_roll: None,
                 killer: None,
                 arms_plague_ridden: None,
+                ..asked
             }),
             Question::Inducement(asked) => Self::Inducement(asked),
             Question::FoulAssists(asked) => Self::FoulAssists(asked),

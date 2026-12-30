@@ -3,6 +3,7 @@ use alloc::{string::String, vec::Vec};
 use crate::{
     ids::{PlayerId, TeamId},
     state::{
+        player::Player,
         questions::{RerollSource, Spell},
         words::{Action, BlockReplacement, Stat, TeamMateMode},
     },
@@ -26,31 +27,77 @@ record!(FormationPosition {
     player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y", role: Option<DeploymentRole> = "role" as maybe,
 });
 
-record!(ReadyWeather { team: TeamId = "teamId" });
+impl FormationPosition {
+    #[must_use]
+    pub fn of(player: &Player) -> Option<Self> {
+        player.at.map(|at| Self {
+            player: player.id,
+            x: at.column(),
+            y: at.row(),
+            role: None,
+        })
+    }
+}
 
-record!(StartSetup { kicking_team: TeamId = "kickingTeamId" });
+record!(ReadyWeather {
+    team: TeamId = "teamId"
+});
 
-record!(PlacePlayer { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(StartSetup {
+    kicking_team: TeamId = "kickingTeamId"
+});
 
-record!(RemovePlayer { player: PlayerId = "playerId" });
+record!(PlacePlayer {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(SwapPlayers { player1: PlayerId = "player1Id", player2: PlayerId = "player2Id" });
+record!(RemovePlayer {
+    player: PlayerId = "playerId"
+});
+
+record!(SwapPlayers {
+    player1: PlayerId = "player1Id",
+    player2: PlayerId = "player2Id"
+});
 
 record!(ApplyFormation { team: TeamId = "teamId", formation: Vec<FormationPosition> = "formation" });
 
-record!(SetupConcession { team: TeamId = "teamId", concede: bool = "concede" });
+record!(SetupConcession {
+    team: TeamId = "teamId",
+    concede: bool = "concede"
+});
 
-record!(ConfirmSetup { team: TeamId = "teamId" });
+record!(ConfirmSetup {
+    team: TeamId = "teamId"
+});
 
-record!(SelectKicker { player: PlayerId = "playerId" });
+record!(SelectKicker {
+    player: PlayerId = "playerId"
+});
 
-record!(KickBall { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(KickBall {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(KickoffSelectPlayer { player: PlayerId = "playerId" });
+record!(KickoffSelectPlayer {
+    player: PlayerId = "playerId"
+});
 
-record!(KickoffMovePlayer { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(KickoffMovePlayer {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(KickoffPlacePlayer { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(KickoffPlacePlayer {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
 record!(DeclareAction {
     player: PlayerId = "playerId", action: Action = "action",
@@ -59,78 +106,147 @@ record!(DeclareAction {
     team_mate_mode: Option<TeamMateMode> = "teamMateMode" as maybe,
 });
 
-record!(CancelAction { player: PlayerId = "playerId" });
+record!(CancelAction {
+    player: PlayerId = "playerId"
+});
 
 record!(Move { player: PlayerId = "playerId", path: Vec<MoveStep> = "path" });
 
-record!(Fumblerooski { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(Fumblerooski {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(Jump { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(Jump {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(StandUp { player: PlayerId = "playerId" });
+record!(StandUp {
+    player: PlayerId = "playerId"
+});
 
-record!(Block { attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId" });
+record!(Block {
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId"
+});
 
 record!(MultipleBlock {
-    attacker: PlayerId = "attackerId", defender1: PlayerId = "defender1Id", defender2: PlayerId = "defender2Id",
+    attacker: PlayerId = "attackerId",
+    defender1: PlayerId = "defender1Id",
+    defender2: PlayerId = "defender2Id",
 });
 
 record!(Pass { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y", hail_mary: Option<bool> = "hailMary" as maybe });
 
-record!(Punt { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(Punt {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(Handoff { player: PlayerId = "playerId", target: PlayerId = "targetId" });
+record!(Handoff {
+    player: PlayerId = "playerId",
+    target: PlayerId = "targetId"
+});
 
-record!(Foul { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(Foul {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(Stab { attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId" });
+record!(Stab {
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId"
+});
 
 record!(ThrowTeammate {
     thrower: PlayerId = "throwerId", teammate: PlayerId = "teammateId", x: i32 = "x", y: i32 = "y",
     mode: Option<TeamMateMode> = "mode" as maybe, swoop_facing: Option<SwoopFacing> = "swoopFacing" as maybe,
 });
 
-record!(ThrowBomb { thrower: PlayerId = "throwerId", x: i32 = "x", y: i32 = "y" });
-
-record!(BallAndChain { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
-
-record!(KeepBlockDice { attacker: PlayerId = "attackerId" });
-
-record!(TeamRerollBlock { attacker: PlayerId = "attackerId" });
-
-record!(ProRerollBlock { attacker: PlayerId = "attackerId", die_index: i32 = "dieIndex" });
-
-record!(BrawlerRerollBlock { attacker: PlayerId = "attackerId" });
-
-record!(VeteranRerollBlock { attacker: PlayerId = "attackerId" });
-
-record!(SpecialActionUse {
-    action: SpecialAction = "action", attacker: PlayerId = "attackerId", defender: PlayerId = "defenderId",
+record!(ThrowBomb {
+    thrower: PlayerId = "throwerId",
+    x: i32 = "x",
+    y: i32 = "y"
 });
 
-record!(EndActivation { player: PlayerId = "playerId" });
+record!(BallAndChain {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
+
+record!(KeepBlockDice {
+    attacker: PlayerId = "attackerId"
+});
+
+record!(TeamRerollBlock {
+    attacker: PlayerId = "attackerId"
+});
+
+record!(ProRerollBlock {
+    attacker: PlayerId = "attackerId",
+    die_index: i32 = "dieIndex"
+});
+
+record!(BrawlerRerollBlock {
+    attacker: PlayerId = "attackerId"
+});
+
+record!(VeteranRerollBlock {
+    attacker: PlayerId = "attackerId"
+});
+
+record!(SpecialActionUse {
+    action: SpecialAction = "action",
+    attacker: PlayerId = "attackerId",
+    defender: PlayerId = "defenderId",
+});
+
+record!(EndActivation {
+    player: PlayerId = "playerId"
+});
 
 record!(AwardMvp { team: TeamId = "teamId", nominated_players: Vec<PlayerId> = "nominatedPlayerIds" });
 
-record!(AssignAwardedTouchdown { player: PlayerId = "playerId" });
+record!(AssignAwardedTouchdown {
+    player: PlayerId = "playerId"
+});
 
-record!(ChooseBlockResult { index: i32 = "index" });
+record!(ChooseBlockResult {
+    index: i32 = "index"
+});
 
-record!(ChoosePushDirection { x: i32 = "x", y: i32 = "y" });
+record!(ChoosePushDirection {
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(ChooseFollowUp { follow_up: bool = "followUp" });
+record!(ChooseFollowUp {
+    follow_up: bool = "followUp"
+});
 
 record!(UseReroll { accept: bool = "accept", source: Option<RerollSource> = "source" as maybe });
 
-record!(UseReaction { accept: bool = "accept" });
+record!(UseReaction {
+    accept: bool = "accept"
+});
 
 record!(ChooseBiteTarget { player: Option<PlayerId> = "playerId" as maybe });
 
 record!(ChooseInterception { player: Option<PlayerId> = "playerId" as maybe });
 
-record!(Touchback { player: PlayerId = "playerId" });
+record!(Touchback {
+    player: PlayerId = "playerId"
+});
 
-record!(UseApothecary { accept: bool = "accept" });
+record!(UseApothecary {
+    accept: bool = "accept"
+});
 
 record!(ChooseInducement {
     player: Option<PlayerId> = "playerId" as maybe, skill: Option<String> = "skill" as maybe,
@@ -138,17 +254,32 @@ record!(ChooseInducement {
     x: Option<i32> = "x" as maybe, y: Option<i32> = "y" as maybe,
 });
 
-record!(ChooseFoulAssists { count: i32 = "count" });
+record!(ChooseFoulAssists {
+    count: i32 = "count"
+});
 
-record!(MoveReserve { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(MoveReserve {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
 record!(LendAssists { to_attacker: Vec<PlayerId> = "toAttacker", to_defender: Vec<PlayerId> = "toDefender" });
 
-record!(SelectInducement { team: TeamId = "teamId", inducement: String = "inducement", quantity: i32 = "quantity" });
+record!(SelectInducement {
+    team: TeamId = "teamId",
+    inducement: String = "inducement",
+    quantity: i32 = "quantity"
+});
 
-record!(RemoveInducement { team: TeamId = "teamId", inducement: String = "inducement" });
+record!(RemoveInducement {
+    team: TeamId = "teamId",
+    inducement: String = "inducement"
+});
 
-record!(ConfirmInducements { team: TeamId = "teamId" });
+record!(ConfirmInducements {
+    team: TeamId = "teamId"
+});
 
 record!(LegalActions { player: Option<PlayerId> = "playerId" as maybe });
 
@@ -242,13 +373,24 @@ const REPLIES: [(&str, &[&str]); 14] = [
     ("foul-assists", &["choose-foul-assists"]),
     ("reserve-move", &["move-reserve", "keep-reserves"]),
     ("cross-assist", &["lend-assists"]),
-    ("kickoff-event", &["kickoff-select-player", "kickoff-place-player", "kickoff-confirm", "kickoff-skip"]),
+    (
+        "kickoff-event",
+        &[
+            "kickoff-select-player",
+            "kickoff-place-player",
+            "kickoff-confirm",
+            "kickoff-skip",
+        ],
+    ),
 ];
 
 impl Command {
     #[must_use]
     pub fn replies_to(&self) -> Option<&'static str> {
         let word = self.word();
-        REPLIES.iter().find(|(_, commands)| commands.contains(&word)).map(|(question, _)| *question)
+        REPLIES
+            .iter()
+            .find(|(_, commands)| commands.contains(&word))
+            .map(|(question, _)| *question)
     }
 }

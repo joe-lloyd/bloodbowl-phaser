@@ -1,9 +1,4 @@
-use crate::{
-    game::Match,
-    json::Json,
-    rules::raise_dead::has_roster_rule,
-    state::team::Team,
-};
+use crate::{game::Match, json::Json, rules::raise_dead::has_roster_rule, state::team::Team};
 
 pub const BRIBERY_AND_CORRUPTION: &str = "Bribery and Corruption";
 pub const MASTERS_OF_UNDEATH: &str = "Masters of Undeath";
@@ -23,7 +18,11 @@ fn has_league_rule(m: &Match, team: &Team, rule: &str) -> bool {
 }
 
 fn is_favoured(m: &Match, team: &Team, rule: &str) -> bool {
-    let alignment = team.card.favoured_of.as_deref().unwrap_or(FAVOURED_OF_UNDIVIDED);
+    let alignment = team
+        .card
+        .favoured_of
+        .as_deref()
+        .unwrap_or(FAVOURED_OF_UNDIVIDED);
     alignment == rule && has_roster_rule(m, team, FAVOURED_OF)
 }
 

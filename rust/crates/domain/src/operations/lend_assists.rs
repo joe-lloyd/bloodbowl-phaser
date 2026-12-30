@@ -14,11 +14,27 @@ pub struct LendAssistsArgs {
 }
 
 pub fn lend_assists(m: &mut Match, args: LendAssistsArgs) -> Flow<Lent> {
-    let LendAssistsArgs { attacker, defender, action, active_team } = args;
-    let contact = Contact { attacker: m.player(attacker)?, defender: m.player(defender)?, action, active_team };
+    let LendAssistsArgs {
+        attacker,
+        defender,
+        action,
+        active_team,
+    } = args;
+    let contact = Contact {
+        attacker: m.player(attacker)?,
+        defender: m.player(defender)?,
+        action,
+        active_team,
+    };
     let mut lent = Lent::default();
     for TeamOffers { team, offers } in cross_assist_offers(m, contact) {
-        let question = CrossAssistQuestion { chooser: team, attacker, defender, action, offers };
+        let question = CrossAssistQuestion {
+            chooser: team,
+            attacker,
+            defender,
+            action,
+            offers,
+        };
         let Answer::CrossAssist(pledges) = m.ask(Question::CrossAssist(question))? else {
             continue;
         };

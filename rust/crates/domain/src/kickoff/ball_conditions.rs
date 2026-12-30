@@ -47,7 +47,11 @@ pub const fn catch_modifier(m: &Match) -> i32 {
 #[must_use]
 pub fn pass_modifier(m: &Match, pass_type: PassType) -> i32 {
     let has_seagulls = has_drive_condition(m, DriveCondition::Seagulls);
-    let seagulls = if has_seagulls { seagull_penalty(pass_type) } else { 0 };
+    let seagulls = if has_seagulls {
+        seagull_penalty(pass_type)
+    } else {
+        0
+    };
     let beach_ball = i32::from(m.lost_ball == Some(LostBall::BeachBall));
     weather_effects(m.weather).passing_ability + seagulls - beach_ball
 }

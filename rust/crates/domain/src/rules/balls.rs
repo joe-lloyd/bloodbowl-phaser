@@ -32,7 +32,13 @@ pub fn ground_balls(m: &Match) -> impl Iterator<Item = GroundBall> {
     (0..)
         .zip(&m.balls)
         .filter(move |(id, _)| !(is_airborne && *id == FIRST_BALL))
-        .filter_map(|(id, slot)| slot.at.map(|at| GroundBall { id, at, is_stray: slot.is_stray }))
+        .filter_map(|(id, slot)| {
+            slot.at.map(|at| GroundBall {
+                id,
+                at,
+                is_stray: slot.is_stray,
+            })
+        })
 }
 
 #[must_use]
@@ -42,19 +48,28 @@ pub fn ball_in_reach(m: &Match, here: Square, reachable: &[Square]) -> Option<Sq
     if is_held {
         return Some(here);
     }
-    ground_balls(m).map(|ball| ball.at).find(|at| reachable.contains(at))
+    ground_balls(m)
+        .map(|ball| ball.at)
+        .find(|at| reachable.contains(at))
 }
 
 #[must_use]
 pub fn ground_ball(m: &Match) -> Option<Square> {
-    if is_ball_in_the_air(m) { None } else { m.ball_square(FIRST_BALL) }
+    if is_ball_in_the_air(m) {
+        None
+    } else {
+        m.ball_square(FIRST_BALL)
+    }
 }
 
 #[must_use]
 pub fn ball_at(m: &Match, square: impl Into<Option<Square>>) -> Option<BallId> {
     let square = square.into()?;
     let here = || ground_balls(m).filter(|ball| ball.at == square);
-    here().find(|ball| !ball.is_stray).or_else(|| here().next()).map(|ball| ball.id)
+    here()
+        .find(|ball| !ball.is_stray)
+        .or_else(|| here().next())
+        .map(|ball| ball.id)
 }
 
 #[must_use]
@@ -70,7 +85,7 @@ pub fn ball_of(m: &Match, player: &Player) -> Option<BallId> {
 #[must_use]
 pub fn may_take_ball(m: &Match, player: &Player, ball: BallId) -> bool {
     let does_hold_other = player.at.is_some() && other_ball_square(m, ball) == player.at;
-    let active = m.active.as_ref().filter(|active| active.player == player.id);
+    let active = m.active_as(player.id);
     let dropped = active.and_then(|active| active.dropped_ball);
     !does_hold_other && dropped.is_none_or(|dropped| dropped == ball)
 }
@@ -99,7 +114,9 @@ fn slot_of(m: &mut Match, ball: BallId) -> Flow<&mut BallSlot> {
 
 #[must_use]
 pub fn is_stray(m: &Match, ball: BallId) -> bool {
-    m.balls.get(usize::from(ball)).is_some_and(|slot| slot.is_stray)
+    m.balls
+        .get(usize::from(ball))
+        .is_some_and(|slot| slot.is_stray)
 }
 
 pub fn mark_stray(m: &mut Match, ball: BallId) -> Flow {
@@ -110,7 +127,10 @@ pub fn mark_stray(m: &mut Match, ball: BallId) -> Flow {
 }
 
 pub fn place_ball(m: &mut Match, ball: BallId, at: Option<Square>) -> Flow {
-    *slot_of(m, ball)? = BallSlot { at, is_stray: false };
+    *slot_of(m, ball)? = BallSlot {
+        at,
+        is_stray: false,
+    };
     Ok(())
 }
 

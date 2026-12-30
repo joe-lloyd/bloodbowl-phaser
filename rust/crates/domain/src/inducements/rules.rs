@@ -23,14 +23,25 @@ pub fn calculate_inducement_budgets(m: &Match) -> Flow<Table<TeamId, i32>> {
     let (home, away) = m.pair()?;
     let (home, away) = (m.team(home)?, m.team(away)?);
     let lead = match_team_value(m, home).saturating_sub(match_team_value(m, away));
-    let petty_cash = |team: &Team, behind: i32| if is_matched_play(team) { 0 } else { behind.max(0) };
-    let budgets = [(home.id, petty_cash(home, lead.saturating_neg())), (away.id, petty_cash(away, lead))];
+    let petty_cash = |team: &Team, behind: i32| {
+        if is_matched_play(team) {
+            0
+        } else {
+            behind.max(0)
+        }
+    };
+    let budgets = [
+        (home.id, petty_cash(home, lead.saturating_neg())),
+        (away.id, petty_cash(away, lead)),
+    ];
     Ok(budgets.into_iter().collect())
 }
 
 #[must_use]
 pub fn affords_inducement(catalog: &[CatalogEntry], budget: i32) -> bool {
-    catalog.iter().any(|entry| entry.max_count > 0 && entry.price <= budget)
+    catalog
+        .iter()
+        .any(|entry| entry.max_count > 0 && entry.price <= budget)
 }
 
 fn catalog_entry(catalog: &[CatalogEntry], inducement: Inducement) -> Option<&CatalogEntry> {
@@ -38,7 +49,10 @@ fn catalog_entry(catalog: &[CatalogEntry], inducement: Inducement) -> Option<&Ca
 }
 
 fn line_cost(catalog: &[CatalogEntry], line: &SelectionLine) -> Result<i32, String> {
-    let SelectionLine { inducement, quantity } = line;
+    let SelectionLine {
+        inducement,
+        quantity,
+    } = line;
     if *inducement == Inducement::StarPlayer {
         return Err("star-players-unavailable-in-sevens".into());
     }
@@ -46,7 +60,10 @@ fn line_cost(catalog: &[CatalogEntry], line: &SelectionLine) -> Result<i32, Stri
         return Err(format!("inducement-not-offered:{inducement}"));
     };
     if *quantity > entry.max_count {
-        return Err(format!("quantity-exceeds-limit:{inducement}:{quantity}>{}", entry.max_count));
+        return Err(format!(
+            "quantity-exceeds-limit:{inducement}:{quantity}>{}",
+            entry.max_count
+        ));
     }
     Ok(entry.price.saturating_mul(*quantity))
 }
@@ -72,7 +89,11 @@ pub fn validate_inducement_selection(
 }
 
 #[must_use]
-pub fn to_inventory_entries(catalog: &[CatalogEntry], owner: TeamId, selection: &[SelectionLine]) -> Vec<Held> {
+pub fn to_inventory_entries(
+    catalog: &[CatalogEntry],
+    owner: TeamId,
+    selection: &[SelectionLine],
+) -> Vec<Held> {
     let held = |line: &SelectionLine| {
         catalog_entry(catalog, line.inducement).map(|entry| Held {
             inducement: line.inducement,
@@ -84,12 +105,24 @@ pub fn to_inventory_entries(catalog: &[CatalogEntry], owner: TeamId, selection: 
             duration: None,
         })
     };
-    selection.iter().filter(|line| line.quantity > 0).filter_map(held).collect()
+    selection
+        .iter()
+        .filter(|line| line.quantity > 0)
+        .filter_map(held)
+        .collect()
 }
 
 #[must_use]
 pub fn draft_list_inventory(m: &Match, team: &Team) -> Vec<Held> {
-    let drafted = team.rest.get("draftInducements").filter(|_| is_matched_play(team));
-    let selection = drafted.and_then(|json| Vec::<SelectionLine>::from_json(json, &Names::default()).ok());
-    to_inventory_entries(&inducement_catalog(m, team), team.id, &selection.unwrap_or_default())
+    let drafted = team
+        .rest
+        .get("draftInducements")
+        .filter(|_| is_matched_play(team));
+    let selection =
+        drafted.and_then(|json| Vec::<SelectionLine>::from_json(json, &Names::default()).ok());
+    to_inventory_entries(
+        &inducement_catalog(m, team),
+        team.id,
+        &selection.unwrap_or_default(),
+    )
 }

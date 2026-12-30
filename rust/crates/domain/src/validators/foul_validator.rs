@@ -18,14 +18,27 @@ pub struct FoulAnalysis {
 }
 
 #[must_use]
-pub fn analyze_foul<P: Borrow<Player>>(fouler: &Player, target: &Player, all_players: &[P]) -> FoulAnalysis {
+pub fn analyze_foul<P: Borrow<Player>>(
+    fouler: &Player,
+    target: &Player,
+    all_players: &[P],
+) -> FoulAnalysis {
     let assists = |subject, opponent| -> Vec<PlayerId> {
-        let side =
-            GetValidAssistsArgs { subject, opponent, all_players, action: AssistAction::Foul, active_team: None };
+        let side = GetValidAssistsArgs {
+            subject,
+            opponent,
+            all_players,
+            action: AssistAction::Foul,
+            active_team: None,
+        };
         get_valid_assists(side).map(|mate| mate.id).collect()
     };
     let offensive_assists = assists(fouler, target);
     let defensive_assists = assists(target, fouler);
     let modifier = count(&offensive_assists) - count(&defensive_assists);
-    FoulAnalysis { offensive_assists, defensive_assists, modifier }
+    FoulAnalysis {
+        offensive_assists,
+        defensive_assists,
+        modifier,
+    }
 }

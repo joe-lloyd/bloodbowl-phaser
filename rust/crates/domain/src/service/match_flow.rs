@@ -8,8 +8,8 @@ use crate::{
     inducements::drive_inducements::{holds_drive_inducements, pre_drive_inducements},
     managers::turn_manager::{is_half_exhausted, seed_turn_counts, skip_next_turn, turns_left},
     operations::end_drive_operations::{
-        ClearPitch, StartNextDrive, TouchdownCelebration, clear_pitch, extra_time_kickoff, ko_recovery,
-        start_next_drive, touchdown_celebration,
+        ClearPitch, StartNextDrive, TouchdownCelebration, clear_pitch, extra_time_kickoff,
+        ko_recovery, start_next_drive, touchdown_celebration,
     },
     rules::{
         extra_time::{penalty_shootout, undecided},
@@ -18,8 +18,8 @@ use crate::{
     service::{
         match_start::begin_coin_flip,
         scoreboard::{
-            PairStandings, announce_full_time, announce_score, log_drive, roll_fan_factors, score_line,
-            update_dedicated_fans,
+            PairStandings, announce_full_time, announce_score, log_drive, roll_fan_factors,
+            score_line, update_dedicated_fans,
         },
     },
     state::{
@@ -35,11 +35,19 @@ const fn has_drives(m: &Match) -> bool {
 }
 
 pub fn begin(m: &mut Match) -> Flow {
-    if has_drives(m) { begin_coin_flip(m) } else { deathbowl::begin(m) }
+    if has_drives(m) {
+        begin_coin_flip(m)
+    } else {
+        deathbowl::begin(m)
+    }
 }
 
 pub fn touchdown(m: &mut Match, scorer: PlayerId, ball: BallId) -> Flow {
-    if has_drives(m) { score_touchdown(m, scorer) } else { deathbowl::touchdown(m, scorer, ball) }
+    if has_drives(m) {
+        score_touchdown(m, scorer)
+    } else {
+        deathbowl::touchdown(m, scorer, ball)
+    }
 }
 
 pub fn half_over(m: &mut Match) -> Flow {
@@ -79,10 +87,18 @@ fn score_touchdown(m: &mut Match, scorer: PlayerId) -> Flow {
     }
     m.phase = Phase::Touchdown;
     m.sub_phase = Some(SubPhase::Scoring);
-    let scoring = PhaseChanged { phase: Phase::Touchdown, sub_phase: m.sub_phase, active_team: None };
+    let scoring = PhaseChanged {
+        phase: Phase::Touchdown,
+        sub_phase: m.sub_phase,
+        active_team: None,
+    };
     m.emit(Event::PhaseChanged(scoring))?;
     let score = m.score.count(team);
-    m.emit(Event::Touchdown(Touchdown { team, score, scorer: Some(scorer) }))?;
+    m.emit(Event::Touchdown(Touchdown {
+        team,
+        score,
+        scorer: Some(scorer),
+    }))?;
     announce_touchdown(m, scorer)?;
     celebrate(m, TouchdownCelebration { scoring_team: team })
 }
@@ -130,7 +146,11 @@ fn queue_next_drive(m: &mut Match, reason: DriveEnd, next: Option<UpNext>) -> Fl
         Some(UpNext::RollOff) | None => None,
     };
     let has_inducements = holds_drive_inducements(m);
-    let op = ClearPitch { reason, next_kicking_team, another_drive: next.is_some() };
+    let op = ClearPitch {
+        reason,
+        next_kicking_team,
+        another_drive: next.is_some(),
+    };
     m.add(move |m| clear_pitch(m, op))?;
     m.add(ko_recovery)?;
     if next.is_none() {
@@ -151,7 +171,11 @@ fn next_half(m: &mut Match) -> Flow<Option<UpNext>> {
         return begin_extra_time(m).map(Some);
     }
     if m.turn.is_half2 {
-        let penalties = if is_undecided { Some(penalty_shootout(m)?) } else { None };
+        let penalties = if is_undecided {
+            Some(penalty_shootout(m)?)
+        } else {
+            None
+        };
         end_match(m, penalties)?;
         return Ok(None);
     }
@@ -167,8 +191,16 @@ fn next_half(m: &mut Match) -> Flow<Option<UpNext>> {
 fn end_match(m: &mut Match, penalties: Option<Table<TeamId, i32>>) -> Flow {
     m.phase = Phase::GameOver;
     m.active_team = None;
-    m.result.get_or_insert(MatchResult { reason: Ending::Completed, conceding_team: None, penalties });
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::GameOver, sub_phase: None, active_team: None }))
+    m.result.get_or_insert(MatchResult {
+        reason: Ending::Completed,
+        conceding_team: None,
+        penalties,
+    });
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::GameOver,
+        sub_phase: None,
+        active_team: None,
+    }))
 }
 
 fn begin_extra_time(m: &mut Match) -> Flow<UpNext> {
@@ -180,7 +212,11 @@ fn begin_extra_time(m: &mut Match) -> Flow<UpNext> {
 
 fn announce_break(m: &mut Match, headline: &str) -> Flow {
     m.phase = Phase::Halftime;
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::Halftime, sub_phase: None, active_team: None }))?;
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::Halftime,
+        sub_phase: None,
+        active_team: None,
+    }))?;
     let score = score_line(m)?;
     log_drive(m, headline, score.clone())?;
     m.emit(Event::Announce(Announce {
@@ -193,8 +229,14 @@ fn announce_break(m: &mut Match, headline: &str) -> Flow {
 pub fn standings(m: &Match) -> Flow<PairStandings> {
     let (home, away) = m.pair()?;
     let lead = m.score.count(home).saturating_sub(m.score.count(away));
-    let penalties = m.result.as_ref().and_then(|result| result.penalties.clone()).filter(|_| lead == 0);
-    let shootout = penalties.as_ref().map_or(0, |kicks| kicks.count(home).saturating_sub(kicks.count(away)));
+    let penalties = m
+        .result
+        .as_ref()
+        .and_then(|result| result.penalties.clone())
+        .filter(|_| lead == 0);
+    let shootout = penalties.as_ref().map_or(0, |kicks| {
+        kicks.count(home).saturating_sub(kicks.count(away))
+    });
     let winner = match lead.saturating_add(shootout).signum() {
         1 => Some(home),
         -1 => Some(away),

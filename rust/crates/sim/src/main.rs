@@ -1,4 +1,5 @@
 mod candidates;
+mod coaching;
 mod probe;
 mod replay;
 
@@ -14,6 +15,12 @@ fn main() -> ExitCode {
         }
         Some((command, files)) if command == "candidates" && !files.is_empty() => {
             candidates::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
+        }
+        Some((command, files)) if command == "coach" && !files.is_empty() => {
+            coaching::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
+        }
+        Some((command, files)) if command == "bench-coach" && !files.is_empty() => {
+            coaching::time_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
         }
         Some((command, [folder, files @ ..])) if command == "probe" && !files.is_empty() => {
             probe::compare_all(folder.as_ref(), &files.iter().map(PathBuf::from).collect::<Vec<_>>())

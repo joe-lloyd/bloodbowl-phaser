@@ -37,7 +37,10 @@ use crate::{
 pub use crate::managers::block_roll::RollBlockDiceArgs;
 
 pub fn force_block(m: &mut Match, attacker: PlayerId, defender: PlayerId) -> Flow {
-    if m.active.as_ref().is_none_or(|active| active.player != attacker) {
+    if m.active
+        .as_ref()
+        .is_none_or(|active| active.player != attacker)
+    {
         return Ok(());
     }
     m.active = Some(Active {
@@ -66,9 +69,10 @@ pub fn multiple_block(m: &mut Match, attacker: PlayerId, defenders: [PlayerId; 2
 }
 
 fn may_declare_block(m: &Match, attacker: PlayerId) -> bool {
-    let declared = m.active.as_ref().filter(|active| active.player == attacker);
+    let declared = m.active_as(attacker);
     let is_open = declared.is_some_and(|active| {
-        let is_spent = active.action == Some(Action::Blitz) && active.blitz_block_used == Some(true);
+        let is_spent =
+            active.action == Some(Action::Blitz) && active.blitz_block_used == Some(true);
         matches!(active.action, Some(Action::Block | Action::Blitz))
             && active.block_replacement.is_none()
             && active.forced_block != Some(true)
@@ -123,12 +127,23 @@ pub fn charge_blitz_block_square(m: &mut Match, attacker: PlayerId) -> Flow<bool
     let effective = with_drive_modifiers(m, m.player(attacker)?);
     let (allowance, ma) = (move_allowance(&effective), i32::from(effective.stats.ma));
     if used > allowance {
-        m.emit(Event::Notification("No movement left to make the Blitz block!".into()))?;
+        m.emit(Event::Notification(
+            "No movement left to make the Blitz block!".into(),
+        ))?;
         m.emit(Event::BlockRollCancelled)?;
         return Ok(false);
     }
     m.turn.movement_used.set(attacker, used);
-    if used <= ma || rush_succeeds(m, RushAttempt { attacker, rush: used.saturating_sub(ma), team: None })? {
+    if used <= ma
+        || rush_succeeds(
+            m,
+            RushAttempt {
+                attacker,
+                rush: used.saturating_sub(ma),
+                team: None,
+            },
+        )?
+    {
         return Ok(true);
     }
     from_rest(m, |m| {
@@ -141,7 +156,10 @@ pub fn charge_blitz_block_square(m: &mut Match, attacker: PlayerId) -> Flow<bool
 
 pub fn resolve_block(m: &mut Match, pair: BlockPair, result: BlockFace) -> Flow {
     let word = Some(result.word().into());
-    m.emit(Event::DecisionResolved(DecisionResolved { kind: "block-dice".into(), result: word }))?;
+    m.emit(Event::DecisionResolved(DecisionResolved {
+        kind: "block-dice".into(),
+        result: word,
+    }))?;
     block_manager::resolve_block(m, pair, result)
 }
 
@@ -154,18 +172,45 @@ pub struct ExecutePushArgs {
 }
 
 pub fn execute_push(m: &mut Match, args: ExecutePushArgs) -> Flow {
-    let ExecutePushArgs { attacker, defender, direction, result } = args;
-    m.emit(Event::DecisionResolved(DecisionResolved { kind: "push-direction".into(), result: None }))?;
+    let ExecutePushArgs {
+        attacker,
+        defender,
+        direction,
+        result,
+    } = args;
+    m.emit(Event::DecisionResolved(DecisionResolved {
+        kind: "push-direction".into(),
+        result: None,
+    }))?;
     let result = BlockFace::from_word(&result).unwrap_or(BlockFace::Push);
-    block_push_chain::execute_push(m, block_push_chain::ExecutePushArgs { attacker, defender, direction, result })
+    block_push_chain::execute_push(
+        m,
+        block_push_chain::ExecutePushArgs {
+            attacker,
+            defender,
+            direction,
+            result,
+        },
+    )
 }
 
 pub fn follow_up_push(m: &mut Match, attacker: PlayerId, target: Square) -> Flow {
     let Some(from) = m.player(attacker)?.at else {
         return Ok(());
     };
-    let mut ctx = FollowUpContext { attacker, target_square: target, triggers: Vec::new() };
-    let participants = gather_participants(m, Involved { actor: attacker, target: None, others: &adjacent_standing(m, from) });
+    let mut ctx = FollowUpContext {
+        attacker,
+        target_square: target,
+        triggers: Vec::new(),
+    };
+    let participants = gather_participants(
+        m,
+        Involved {
+            actor: attacker,
+            target: None,
+            others: &adjacent_standing(m, from),
+        },
+    );
     fold_follow_up(m, &participants, &mut ctx)?;
     m.announce(ctx.triggers)?;
     let carried_ball = walk_with_ball(m, attacker, target)?;
@@ -177,11 +222,26 @@ pub fn follow_up_push(m: &mut Match, attacker: PlayerId, target: Square) -> Flow
     })
 }
 
-fn fall_through_follow_up(m: &mut Match, player: PlayerId, (exit_square, trapdoor): (Square, Trapdoor)) -> Flow {
+fn fall_through_follow_up(
+    m: &mut Match,
+    player: PlayerId,
+    (exit_square, trapdoor): (Square, Trapdoor),
+) -> Flow {
     let fallen = m.player_mut(player)?;
     fallen.at = None;
     let is_own = Some(fallen.team) == m.active_team;
-    let fall = CrowdFall { trapdoor: Some(trapdoor), ..CrowdFall::default() };
+    let fall = CrowdFall {
+        trapdoor: Some(trapdoor),
+        ..CrowdFall::default()
+    };
     let turnover = is_own.then_some("Fell through a Trapdoor");
-    fall_while_walking(m, CrowdInjury { player, exit_square, fall }, turnover)
+    fall_while_walking(
+        m,
+        CrowdInjury {
+            player,
+            exit_square,
+            fall,
+        },
+        turnover,
+    )
 }

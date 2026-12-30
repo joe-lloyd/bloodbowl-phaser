@@ -22,7 +22,10 @@ pub(crate) fn own_end_zone_step(team: TeamId) -> Square {
 }
 
 fn occupant_of(m: &Match, players: &[PlayerId], square: Square) -> Option<PlayerId> {
-    players.iter().copied().find(|&player| m.find(player).is_some_and(|player| player.at == Some(square)))
+    players.iter().copied().find(|&player| {
+        m.find(player)
+            .is_some_and(|player| player.at == Some(square))
+    })
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -33,7 +36,11 @@ pub(crate) struct ShoveChainArgs<'a> {
 }
 
 pub(crate) fn shove_chain(m: &Match, args: ShoveChainArgs) -> Option<Vec<PitchMove>> {
-    let ShoveChainArgs { players, start, back } = args;
+    let ShoveChainArgs {
+        players,
+        start,
+        back,
+    } = args;
     let layout = m.format.layout;
     let mut moves = Vec::new();
     let mut square = layout.is_playable(start).then_some(start)?;
@@ -48,9 +55,16 @@ pub(crate) fn shove_chain(m: &Match, args: ShoveChainArgs) -> Option<Vec<PitchMo
 pub(crate) fn line_of_scrimmage_players(m: &Match, players: &[PlayerId]) -> Vec<PlayerId> {
     let is_on_line = |player: &&Player| {
         let frame = m.format.layout.frames.get(player.team.place());
-        player.at.is_some_and(|at| frame.is_some_and(|frame| frame.on_scrimmage(at)))
+        player
+            .at
+            .is_some_and(|at| frame.is_some_and(|frame| frame.on_scrimmage(at)))
     };
-    players.iter().filter_map(|&player| m.find(player)).filter(is_on_line).map(|player| player.id).collect()
+    players
+        .iter()
+        .filter_map(|&player| m.find(player))
+        .filter(is_on_line)
+        .map(|player| player.id)
+        .collect()
 }
 
 #[must_use]

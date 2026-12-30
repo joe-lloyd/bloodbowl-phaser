@@ -15,5 +15,6 @@ pub fn can_activate(player: &Player, turn: &Turn) -> bool {
 #[must_use]
 pub fn has_available_players(m: &Match, team: &Team) -> bool {
     m.turn.team == Some(team.id)
-        && m.squad(team.id).any(|player| player.at.is_some() && can_still_act(player, &m.turn))
+        && m.squad(team.id)
+            .any(|player| player.at.is_some() && can_still_act(player, &m.turn))
 }

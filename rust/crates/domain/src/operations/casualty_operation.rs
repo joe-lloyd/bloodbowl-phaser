@@ -1,7 +1,9 @@
 use alloc::{boxed::Box, format, string::String, vec::Vec};
 
 use crate::{
-    events::{Announce, AnnouncementKind, CasualtyCause, Event, InjuryResult, LogEntry, LogEntryCategory},
+    events::{
+        Announce, AnnouncementKind, CasualtyCause, Event, InjuryResult, LogEntry, LogEntryCategory,
+    },
     game::{Flow, Match},
     ids::PlayerId,
     inducements::{
@@ -14,7 +16,8 @@ use crate::{
         in_order_operation::{add_next_from_rest, starts_at_once},
         injury_parties::InjuryParties,
         injury_verdict::{
-            CasualtyRecord, casualty_label, casualty_record_for, record_casualty, suffer_lasting_injury,
+            CasualtyRecord, casualty_label, casualty_record_for, record_casualty,
+            suffer_lasting_injury,
         },
     },
     rules::{
@@ -48,12 +51,18 @@ fn kill_details(m: &Match, op: &Casualty) -> Flow<ConfirmKillArgs> {
     Ok(ConfirmKillArgs {
         victim: op.player,
         killer: op.caused_by,
-        arms_plague_ridden: killer.is_some_and(|killer| plague_ridden_applies(killer, victim, op.cause)),
+        arms_plague_ridden: killer
+            .is_some_and(|killer| plague_ridden_applies(killer, victim, op.cause)),
     })
 }
 
 fn roll_skills(m: &mut Match, op: &Casualty) -> Flow<CasualtyContext> {
-    let Casualty { player, caused_by, cause, .. } = *op;
+    let Casualty {
+        player,
+        caused_by,
+        cause,
+        ..
+    } = *op;
     let mut ctx = CasualtyContext {
         player,
         caused_by,
@@ -62,14 +71,21 @@ fn roll_skills(m: &mut Match, op: &Casualty) -> Flow<CasualtyContext> {
         regeneration_roll: None,
         triggers: Vec::new(),
     };
-    fold_casualty(m, &InjuryParties { player, caused_by }.participants(), &mut ctx)?;
+    fold_casualty(
+        m,
+        &InjuryParties { player, caused_by }.participants(),
+        &mut ctx,
+    )?;
     Ok(ctx)
 }
 
 fn rulebook_roll(m: &Match, op: &Casualty, outcome: CasualtyRecord) -> Flow<Option<CasualtyRoll>> {
     let is_rulebook = player_injury_table(m, m.player(op.player)?) == InjuryTable::Standard;
     let lasting = outcome.lasting.map(|lasting| lasting.stat);
-    Ok(is_rulebook.then_some(CasualtyRoll { grade: outcome.grade, lasting }))
+    Ok(is_rulebook.then_some(CasualtyRoll {
+        grade: outcome.grade,
+        lasting,
+    }))
 }
 
 pub fn casualty(m: &mut Match, op: Casualty) -> Flow {
@@ -79,7 +95,11 @@ pub fn casualty(m: &mut Match, op: Casualty) -> Flow {
 
 pub(crate) fn add_casualty(m: &mut Match, op: Casualty) -> Flow {
     let first_skill = |player: &Player| {
-        player.skills.iter().map(|known| known.skill).find(|skill| skill_in_effect(player, *skill))
+        player
+            .skills
+            .iter()
+            .map(|known| known.skill)
+            .find(|skill| skill_in_effect(player, *skill))
     };
     if !starts_at_once(m) || first_skill(m.player(op.player)?) != Some(Skill::Regeneration) {
         return add_next_from_rest(m, Box::new(move |m| casualty(m, op)));
@@ -99,19 +119,35 @@ fn after_skills(m: &mut Match, op: Casualty, ctx: CasualtyContext) -> Flow {
     let Some(outcome) = record_outcome(m, &op)? else {
         return Ok(());
     };
-    let kill = if outcome.result == InjuryResult::Dead { Some(kill_details(m, &op)?) } else { None };
-    let offer = ApothecaryOffer::Casualty { result: outcome.result, roll: rulebook_roll(m, &op, outcome)?, kill };
+    let kill = if outcome.result == InjuryResult::Dead {
+        Some(kill_details(m, &op)?)
+    } else {
+        None
+    };
+    let offer = ApothecaryOffer::Casualty {
+        result: outcome.result,
+        roll: rulebook_roll(m, &op, outcome)?,
+        kill,
+    };
     if offer_apothecary(m, player, offer)? {
         return Ok(());
     }
     carry_off(m, player, (outcome, kill))
 }
 
-fn carry_off(m: &mut Match, player: PlayerId, (outcome, kill): (CasualtyRecord, Option<ConfirmKillArgs>)) -> Flow {
+fn carry_off(
+    m: &mut Match,
+    player: PlayerId,
+    (outcome, kill): (CasualtyRecord, Option<ConfirmKillArgs>),
+) -> Flow {
     if let Some(lasting) = outcome.lasting {
         suffer_lasting_injury(m, player, lasting)?;
     }
-    let destination = if kill.is_some() { PlayerDestination::Dead } else { PlayerDestination::Casualty };
+    let destination = if kill.is_some() {
+        PlayerDestination::Dead
+    } else {
+        PlayerDestination::Casualty
+    };
     move_player_to_box(m, player, destination)?;
     kill.map_or(Ok(()), |kill| confirm_kill(m, kill))
 }
@@ -122,7 +158,11 @@ fn record_outcome(m: &mut Match, op: &Casualty) -> Flow<Option<CasualtyRecord>> 
         CasualtyOutcome::Result(result) => (result, None),
         CasualtyOutcome::Rolled(record) => (record.result, Some(record)),
     };
-    let result = if is_frog(m, player) { InjuryResult::BadlyHurt } else { result };
+    let result = if is_frog(m, player) {
+        InjuryResult::BadlyHurt
+    } else {
+        result
+    };
     let first = casualty_record_for(result, record);
     let destination = match variant_casualty(m, player, first)? {
         VariantCasualty::Casualty(record) => {

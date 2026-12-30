@@ -26,7 +26,11 @@ const PASS_SCATTERS: usize = 3;
 const SET_PIECE_TARGET: i32 = 2;
 
 pub fn settle_landing(m: &mut Match, square: Square) -> Flow<Square> {
-    if is_on_pitch(&m.format, square) { settle_off_obstacle(m, square) } else { Ok(square) }
+    if is_on_pitch(&m.format, square) {
+        settle_off_obstacle(m, square)
+    } else {
+        Ok(square)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,13 +42,20 @@ pub struct MeasureRangeArgs {
 
 #[must_use]
 pub fn measure_range(format: &Format, args: MeasureRangeArgs) -> PassRange {
-    let MeasureRangeArgs { from, to, hail_mary } = args;
+    let MeasureRangeArgs {
+        from,
+        to,
+        hail_mary,
+    } = args;
     if hail_mary {
         return pass_range(PassType::LongBomb);
     }
     let range = pass_range(range_value(from, to).unwrap_or(PassType::LongBomb));
     let stall = i32::from(ruler_crosses_stall(format, from, to));
-    PassRange { modifier: range.modifier - stall, ..range }
+    PassRange {
+        modifier: range.modifier - stall,
+        ..range
+    }
 }
 
 words!(ThrowName { Pass = "Pass", ThrowTeamMate = "Throw Team-mate", KickTeamMate = "Kick Team-mate" });
@@ -66,7 +77,10 @@ pub struct AccuracyTest {
 
 impl TestAccuracyArgs {
     const fn modifiers(self) -> i32 {
-        self.pass_range.modifier.saturating_sub(self.marking_opponents).saturating_add(self.extra_modifier)
+        self.pass_range
+            .modifier
+            .saturating_sub(self.marking_opponents)
+            .saturating_add(self.extra_modifier)
     }
 
     const fn kind(self) -> AccuracyRoll {
@@ -95,7 +109,10 @@ impl TestAccuracyArgs {
 
 pub fn test_accuracy(m: &mut Match, args: TestAccuracyArgs) -> Flow<AccuracyTest> {
     let Checked { success, roll, .. } = args.roll(m)?;
-    Ok(AccuracyTest { accurate: success, fumbled: args.is_fumbled_by(roll) })
+    Ok(AccuracyTest {
+        accurate: success,
+        fumbled: args.is_fumbled_by(roll),
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -129,8 +146,23 @@ fn roll_set_piece(m: &mut Match, player: PlayerId) -> Flow<Checked> {
 }
 
 pub fn attempt_pass(m: &mut Match, args: AttemptPassArgs) -> Flow<PassResult> {
-    let AttemptPassArgs { player, from, to, marking_opponents, extra_modifier, hail_mary, set_piece } = args;
-    let pass_range = measure_range(&m.format, MeasureRangeArgs { from, to, hail_mary });
+    let AttemptPassArgs {
+        player,
+        from,
+        to,
+        marking_opponents,
+        extra_modifier,
+        hail_mary,
+        set_piece,
+    } = args;
+    let pass_range = measure_range(
+        &m.format,
+        MeasureRangeArgs {
+            from,
+            to,
+            hail_mary,
+        },
+    );
     let test = TestAccuracyArgs {
         player,
         pass_range,
@@ -138,9 +170,22 @@ pub fn attempt_pass(m: &mut Match, args: AttemptPassArgs) -> Flow<PassResult> {
         extra_modifier,
         roll_name: ThrowName::Pass,
     };
-    let mut roll = |m: &mut Match| if set_piece { roll_set_piece(m, player) } else { test.roll(m) };
-    let rolled = with_reroll_offer(m, WithRerollOfferArgs::of(player, RollKind::Pass, &mut roll))?;
-    let fumbled = if set_piece { rolled.roll == 1 } else { test.is_fumbled_by(rolled.roll) };
+    let mut roll = |m: &mut Match| {
+        if set_piece {
+            roll_set_piece(m, player)
+        } else {
+            test.roll(m)
+        }
+    };
+    let rolled = with_reroll_offer(
+        m,
+        WithRerollOfferArgs::of(player, RollKind::Pass, &mut roll),
+    )?;
+    let fumbled = if set_piece {
+        rolled.roll == 1
+    } else {
+        test.is_fumbled_by(rolled.roll)
+    };
     if fumbled {
         m.emit(Event::PassFumbled(PassFumbled {
             player: Fumbler::Player(player),
@@ -150,11 +195,20 @@ pub fn attempt_pass(m: &mut Match, args: AttemptPassArgs) -> Flow<PassResult> {
         }))?;
     }
     let accurate = rolled.success && !hail_mary;
-    Ok(PassResult { accurate, fumbled, roll: rolled.roll, pass_type: pass_range.kind })
+    Ok(PassResult {
+        accurate,
+        fumbled,
+        roll: rolled.roll,
+        pass_type: pass_range.kind,
+    })
 }
 
 pub fn scatter_pass(m: &mut Match, target: Square) -> Flow<Vec<Square>> {
-    let args = ScatterArgs { position: target, roll_type: "Scatter", squares: PASS_SCATTERS };
+    let args = ScatterArgs {
+        position: target,
+        roll_type: "Scatter",
+        squares: PASS_SCATTERS,
+    };
     let mut path = scatter(m, args)?;
     path.insert(0, target);
     Ok(path)
@@ -173,7 +227,10 @@ impl Ruler {
         let (x, y) = (span(from.x, landing.x), span(from.y, landing.y));
         Self {
             span: (x, y),
-            offset: (offset(from.x, landing.x, square.x), offset(from.y, landing.y, square.y)),
+            offset: (
+                offset(from.x, landing.x, square.x),
+                offset(from.y, landing.y, square.y),
+            ),
             length_squared: x * x + y * y,
         }
     }
@@ -210,7 +267,11 @@ impl Ruler {
 
 #[must_use]
 pub fn ruler_overlaps(from: Square, landing: Square, square: Square) -> bool {
-    if from == landing { square == from } else { !Ruler::over(from, landing, square).is_clear() }
+    if from == landing {
+        square == from
+    } else {
+        !Ruler::over(from, landing, square).is_clear()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -228,15 +289,27 @@ pub struct CheckInterceptionsArgs<'a, P = &'a Player> {
 }
 
 #[must_use]
-pub fn check_interceptions<P: Borrow<Player>>(args: &CheckInterceptionsArgs<P>) -> Vec<InterceptionAttempt> {
-    let &CheckInterceptionsArgs { from, target, opponents, is_accurate } = args;
+pub fn check_interceptions<P: Borrow<Player>>(
+    args: &CheckInterceptionsArgs<P>,
+) -> Vec<InterceptionAttempt> {
+    let &CheckInterceptionsArgs {
+        from,
+        target,
+        opponents,
+        is_accurate,
+    } = args;
     let modifier = if is_accurate { -3 } else { -2 };
     let is_under = |at: Square| at != from && at != target && ruler_overlaps(from, target, at);
     opponents
         .iter()
         .map(Borrow::borrow)
-        .filter(|rival: &&Player| rival.at.is_some_and(is_under) && rival.has_tackle_zone() && !rival.has(Skill::NoBall))
-        .map(|rival| InterceptionAttempt { player: rival.id, modifier })
+        .filter(|rival: &&Player| {
+            rival.at.is_some_and(is_under) && rival.has_tackle_zone() && !rival.has(Skill::NoBall)
+        })
+        .map(|rival| InterceptionAttempt {
+            player: rival.id,
+            modifier,
+        })
         .collect()
 }
 
@@ -248,7 +321,11 @@ pub struct AttemptInterceptionArgs {
 }
 
 pub fn attempt_interception(m: &mut Match, args: AttemptInterceptionArgs) -> Flow<Checked> {
-    let AttemptInterceptionArgs { player, base_modifier, marking_opponents } = args;
+    let AttemptInterceptionArgs {
+        player,
+        base_modifier,
+        marking_opponents,
+    } = args;
     let interceptor = m.player(player)?;
     let card = Arc::clone(&interceptor.card);
     let check = Check {

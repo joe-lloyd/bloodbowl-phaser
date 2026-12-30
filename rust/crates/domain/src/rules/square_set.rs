@@ -16,7 +16,8 @@ fn bit_of(square: Square) -> Option<(usize, u32)> {
 impl SquareSet {
     #[must_use]
     pub fn has(&self, square: Square) -> bool {
-        bit_of(square).is_some_and(|(row, bit)| self.rows.get(row).is_some_and(|held| held & bit != 0))
+        bit_of(square)
+            .is_some_and(|(row, bit)| self.rows.get(row).is_some_and(|held| held & bit != 0))
     }
 
     #[must_use]
@@ -24,7 +25,9 @@ impl SquareSet {
         let mut near = Self::default();
         let above = core::iter::once(0).chain(self.rows);
         let below = self.rows.into_iter().skip(1).chain([0]);
-        for (((into, own), above), below) in near.rows.iter_mut().zip(self.rows).zip(above).zip(below) {
+        for (((into, own), above), below) in
+            near.rows.iter_mut().zip(self.rows).zip(above).zip(below)
+        {
             let around = own | above | below;
             *into = (around << 1) | (around >> 1) | above | below;
         }

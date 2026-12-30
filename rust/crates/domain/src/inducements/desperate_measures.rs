@@ -9,7 +9,10 @@ use crate::{
 fn measure_for_roll(roll: i32) -> Flow<Measure> {
     let place = usize::try_from(roll.saturating_sub(1)).ok();
     let measure = place.and_then(|place| Measure::ALL.get(place)).copied();
-    measure.map_or_else(|| fault(format!("No Desperate Measure for roll {roll}")), Ok)
+    measure.map_or_else(
+        || fault(format!("No Desperate Measure for roll {roll}")),
+        Ok,
+    )
 }
 
 pub fn roll_desperate_measures(m: &mut Match, team: TeamId, count: i32) -> Flow<Vec<Measure>> {

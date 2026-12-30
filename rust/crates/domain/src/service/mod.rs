@@ -34,7 +34,11 @@ fn hear(m: &mut Match, event: &Event) -> Flow {
 }
 
 fn change_phase(m: &mut Match, phase: Phase, sub_phase: Option<SubPhase>) -> Flow {
-    m.emit(Event::PhaseChanged(PhaseChanged { phase, sub_phase, active_team: None }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase,
+        sub_phase,
+        active_team: None,
+    }))
 }
 
 pub static CALLS: Calls = Calls {

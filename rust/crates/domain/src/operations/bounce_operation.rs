@@ -1,7 +1,9 @@
 use alloc::vec::Vec;
 
 use crate::{
-    controllers::catch_controller::{CalculateModifiersArgs, calculate_modifiers, count_marking_opponents},
+    controllers::catch_controller::{
+        CalculateModifiersArgs, calculate_modifiers, count_marking_opponents,
+    },
     events::{BallPlaced, CatchSucceeded, Event, Fumbler, PassAction, PassCompleted, PassFumbled},
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
@@ -18,13 +20,7 @@ use crate::{
         folds::{Involved, fold_catch, gather_participants},
     },
     square::Square,
-    state::{
-        moves::ThrowIn,
-        player::Player,
-        questions::RollKind,
-        turn::BallId,
-        words::Stat,
-    },
+    state::{moves::ThrowIn, player::Player, questions::RollKind, turn::BallId, words::Stat},
     variants::Format,
 };
 
@@ -42,7 +38,12 @@ pub struct Bounce {
 impl Bounce {
     #[must_use]
     pub const fn at(start_position: Square) -> Self {
-        Self { start_position, is_kickoff: false, bounces: None, ball: None }
+        Self {
+            start_position,
+            is_kickoff: false,
+            bounces: None,
+            ball: None,
+        }
     }
 }
 
@@ -57,7 +58,11 @@ struct Landing {
 }
 
 pub(crate) fn ball_placed(at: Square) -> Event {
-    Event::BallPlaced(BallPlaced { x: at.column(), y: at.row(), awaits_follow_up: None })
+    Event::BallPlaced(BallPlaced {
+        x: at.column(),
+        y: at.row(),
+        awaits_follow_up: None,
+    })
 }
 
 fn on_other_ball(m: &Match, ball: BallId) -> bool {
@@ -82,7 +87,11 @@ pub fn bounce(m: &mut Match, op: Bounce) -> Flow {
         return m.emit(ball_placed(from));
     }
     let away = from.plus(d8_offset(m.roll_d8("Bounce Direction", None)?)?);
-    let square = if is_on_pitch(&m.format, away) { settle_off_obstacle(m, away)? } else { away };
+    let square = if is_on_pitch(&m.format, away) {
+        settle_off_obstacle(m, away)?
+    } else {
+        away
+    };
     let presentation_id = Some(m.next_presentation("bounce"));
     m.emit(Event::PassFumbled(PassFumbled {
         player: Fumbler::Bounce,
@@ -90,34 +99,80 @@ pub fn bounce(m: &mut Match, op: Bounce) -> Flow {
         bounce_position: square,
         presentation_id,
     }))?;
-    let landing = Landing { from, away, square, bounces, ball, is_kickoff: op.is_kickoff };
+    let landing = Landing {
+        from,
+        away,
+        square,
+        bounces,
+        ball,
+        is_kickoff: op.is_kickoff,
+    };
     m.add_next(move |m| land_bounce(m, landing))
 }
 
 fn land_bounce(m: &mut Match, landing: Landing) -> Flow {
-    let Landing { from, away, square, ball, is_kickoff, .. } = landing;
+    let Landing {
+        from,
+        away,
+        square,
+        ball,
+        is_kickoff,
+        ..
+    } = landing;
     if is_kickoff && m.kickoff_bounce_touchback(square)? {
         return Ok(());
     }
     if !is_on_pitch(&m.format, away) {
         m.emit(Event::Notification("Ball Out of Bounds!".into()))?;
-        return m.throw_in_ball(from, ThrowIn { ball, toward: Some(away), is_kickoff });
+        return m.throw_in_ball(
+            from,
+            ThrowIn {
+                ball,
+                toward: Some(away),
+                is_kickoff,
+            },
+        );
     }
     m.place_ball(ball, square)?;
     settle_bounce(m, landing)
 }
 
 fn settle_bounce(m: &mut Match, landing: Landing) -> Flow {
-    let Landing { square, bounces, ball, is_kickoff, .. } = landing;
+    let Landing {
+        square,
+        bounces,
+        ball,
+        is_kickoff,
+        ..
+    } = landing;
     if let Some(player) = m.player_at(square).map(|player| player.id) {
         m.emit(Event::Notification("Ball hits player!".into()))?;
-        let options =
-            CatchOptions { origin: Some(CatchOrigin::Bounce), is_kickoff, ball: Some(ball), ..CatchOptions::default() };
-        return m.add_next(move |m| catch(m, Catch { player, options, pass: None }));
+        let options = CatchOptions {
+            origin: Some(CatchOrigin::Bounce),
+            is_kickoff,
+            ball: Some(ball),
+            ..CatchOptions::default()
+        };
+        return m.add_next(move |m| {
+            catch(
+                m,
+                Catch::of(player, options),
+            )
+        });
     }
     if bounces > 1 || on_other_ball(m, ball) {
         let bounces = Some(bounces.saturating_sub(1).max(1));
-        return m.add_next(move |m| bounce(m, Bounce { start_position: square, is_kickoff, bounces, ball: Some(ball) }));
+        return m.add_next(move |m| {
+            bounce(
+                m,
+                Bounce {
+                    start_position: square,
+                    is_kickoff,
+                    bounces,
+                    ball: Some(ball),
+                },
+            )
+        });
     }
     m.emit(Event::Notification("Ball lands in empty square.".into()))?;
     m.emit(ball_placed(square))
@@ -125,7 +180,11 @@ fn settle_bounce(m: &mut Match, landing: Landing) -> Flow {
 
 #[must_use]
 pub fn drop_from(format: &Format, square: Square, ball: BallId) -> Bounce {
-    Bounce { bounces: Some(format.rules.ball_bounces.max(1)), ball: Some(ball), ..Bounce::at(square) }
+    Bounce {
+        bounces: Some(format.rules.ball_bounces.max(1)),
+        ball: Some(ball),
+        ..Bounce::at(square)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -162,9 +221,23 @@ pub struct Catch {
     pub pass: Option<CatchPass>,
 }
 
+impl Catch {
+    #[must_use]
+    pub const fn of(player: PlayerId, options: CatchOptions) -> Self {
+        Self {
+            player,
+            options,
+            pass: None,
+        }
+    }
+}
+
 pub(crate) fn opponents_nearby(m: &Match, team: TeamId, square: Square) -> Vec<PlayerId> {
     let is_near = |at: Square| at != square && at.distance(square) <= DISTURBS_WITHIN;
-    m.opponents_of(team).filter(|player| player.at.is_some_and(is_near)).map(|player| player.id).collect()
+    m.opponents_of(team)
+        .filter(|player| player.at.is_some_and(is_near))
+        .map(|player| player.id)
+        .collect()
 }
 
 fn catch_context(m: &Match, player: &Player, options: CatchRollOptions) -> Option<CatchContext> {
@@ -195,17 +268,32 @@ pub fn catch_roll(m: &mut Match, player: PlayerId, options: CatchRollOptions) ->
     let (Some(mut ctx), Some(at)) = (catch_context(m, catcher, options), at) else {
         return Ok(false);
     };
-    let participants = gather_participants(m, Involved { actor: player, target: None, others: &opponents_nearby(m, team, at) });
+    let participants = gather_participants(
+        m,
+        Involved {
+            actor: player,
+            target: None,
+            others: &opponents_nearby(m, team, at),
+        },
+    );
     fold_catch(m, &participants, &mut ctx)?;
     m.announce(ctx.triggers)?;
     if ctx.auto_fail {
         return Ok(false);
     }
     let agility = m.player(player)?.stats.get(Stat::Ag);
-    let (target_number, modifiers) =
-        if options.set_piece { (SET_PIECE_TARGET, 0) } else { (agility, ctx.modifiers) };
-    let test =
-        AgilityTest { player, test_name: "Catch", target_number, modifiers, reroll_kind: RollKind::Catch };
+    let (target_number, modifiers) = if options.set_piece {
+        (SET_PIECE_TARGET, 0)
+    } else {
+        (agility, ctx.modifiers)
+    };
+    let test = AgilityTest {
+        player,
+        test_name: "Catch",
+        target_number,
+        modifiers,
+        reroll_kind: RollKind::Catch,
+    };
     Ok(agility_test(m, test)?.success)
 }
 
@@ -230,13 +318,30 @@ impl Catch {
     }
 
     fn roll(self, m: &mut Match, team: TeamId) -> Flow<bool> {
-        let CatchOptions { origin, is_pass_target, diving_catch, .. } = self.options;
-        let set_piece = self.pass.is_some_and(|pass| pass.set_piece && pass.passer_team == team);
-        catch_roll(m, self.player, CatchRollOptions { origin, is_pass_target, diving_catch, set_piece })
+        let CatchOptions {
+            origin,
+            is_pass_target,
+            diving_catch,
+            ..
+        } = self.options;
+        let set_piece = self
+            .pass
+            .is_some_and(|pass| pass.set_piece && pass.passer_team == team);
+        catch_roll(
+            m,
+            self.player,
+            CatchRollOptions {
+                origin,
+                is_pass_target,
+                diving_catch,
+                set_piece,
+            },
+        )
     }
 
     fn completes_for(self, team: TeamId) -> Option<CatchPass> {
-        self.pass.filter(|pass| pass.accurate && pass.passer_team == team && pass.passer != self.player)
+        self.pass
+            .filter(|pass| pass.accurate && pass.passer_team == team && pass.passer != self.player)
     }
 }
 
@@ -266,9 +371,17 @@ fn caught(m: &mut Match, op: Catch, team: TeamId) -> Flow {
         m.place_ball(op.loose_ball(m, position), position)?;
     }
     m.emit(Event::Notification("Catch Successful!".into()))?;
-    m.emit(Event::CatchSucceeded(CatchSucceeded { player: op.player, position }))?;
+    m.emit(Event::CatchSucceeded(CatchSucceeded {
+        player: op.player,
+        position,
+    }))?;
     if let Some(CatchPass { passer, action, .. }) = op.completes_for(team) {
-        m.emit(Event::PassCompleted(PassCompleted { player: passer, catcher: op.player, action, position }))?;
+        m.emit(Event::PassCompleted(PassCompleted {
+            player: passer,
+            catcher: op.player,
+            action,
+            position,
+        }))?;
     }
     m.check_for_touchdown(op.player)?;
     Ok(())

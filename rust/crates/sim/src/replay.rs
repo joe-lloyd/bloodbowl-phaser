@@ -17,7 +17,9 @@ fn compared(recording: &Recording) -> Result<usize, Difference> {
 }
 
 fn report(file: &Path) -> bool {
-    let name = file.file_stem().map_or_default(|name| name.to_string_lossy().into_owned());
+    let name = file
+        .file_stem()
+        .map_or_default(|name| name.to_string_lossy().into_owned());
     match read_recording(file).map(|recording| compared(&recording)) {
         Ok(Ok(steps)) => {
             say(&format!("same {name}: {steps} commands"));
@@ -36,6 +38,13 @@ fn report(file: &Path) -> bool {
 
 pub(crate) fn replay_all(files: &[PathBuf]) -> ExitCode {
     let same = files.iter().filter(|file| report(file)).count();
-    say(&format!("{same} of {} matches replay the same", files.len()));
-    if same == files.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    say(&format!(
+        "{same} of {} matches replay the same",
+        files.len()
+    ));
+    if same == files.len() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

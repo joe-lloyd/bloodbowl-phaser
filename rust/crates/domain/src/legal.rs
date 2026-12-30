@@ -16,7 +16,9 @@ use crate::{
             compute_action_availability, razzle_dazzle_allows,
         },
         balls::{ball_in_reach, ball_on_square},
-        block_replacements::{block_replacement_label, direct_action, legal_block_replacement_targets},
+        block_replacements::{
+            block_replacement_label, direct_action, legal_block_replacement_targets,
+        },
         handoff::legal_handoff_targets,
         turn_spend::{Targeted, open_targets},
     },
@@ -76,7 +78,11 @@ fn all<'a>(players: impl Iterator<Item = &'a Player>) -> Vec<PlayerId> {
 }
 
 fn allowed<const N: usize>(entries: [(Action, bool); N]) -> Vec<Action> {
-    entries.into_iter().filter(|(_, is_allowed)| *is_allowed).map(|(action, _)| action).collect()
+    entries
+        .into_iter()
+        .filter(|(_, is_allowed)| *is_allowed)
+        .map(|(action, _)| action)
+        .collect()
 }
 
 const fn launches_team_mate(availability: &ActionAvailability) -> bool {
@@ -90,9 +96,15 @@ fn turn_allows(m: &Match, action: Action) -> bool {
 }
 
 fn first_of_two_actions(m: &Match, player: PlayerId) -> Option<Action> {
-    let active = m.active.as_ref().filter(|active| active.player == player)?;
+    let active = m.active_as(player)?;
     let is_waiting = |razzle: &&Razzle| razzle.awaiting_second == Some(true);
-    active.razzle.as_ref().filter(is_waiting)?.actions.first().copied()
+    active
+        .razzle
+        .as_ref()
+        .filter(is_waiting)?
+        .actions
+        .first()
+        .copied()
 }
 
 impl<'a> Acting<'a> {
@@ -105,16 +117,25 @@ impl<'a> Acting<'a> {
             here,
             opponents: m.opponents_of(player.team).collect(),
             teammates: m.teammates_of(player.id).collect(),
-            reachable: reachable.into_iter().map(|reached| reached.square).collect(),
+            reachable: reachable
+                .into_iter()
+                .map(|reached| reached.square)
+                .collect(),
         })
     }
 
     fn ends(&self) -> Vec<Square> {
-        [self.here].into_iter().chain(self.reachable.iter().copied()).collect()
+        [self.here]
+            .into_iter()
+            .chain(self.reachable.iter().copied())
+            .collect()
     }
 
     fn adjacent(&self) -> impl Iterator<Item = &'a Player> {
-        self.opponents.iter().copied().filter(|other| other.at.is_some_and(|at| at.is_beside(self.here)))
+        self.opponents
+            .iter()
+            .copied()
+            .filter(|other| other.at.is_some_and(|at| at.is_beside(self.here)))
     }
 
     fn adjacent_standing(&self) -> impl Iterator<Item = &'a Player> {
@@ -122,7 +143,8 @@ impl<'a> Acting<'a> {
     }
 
     fn adjacent_down(&self) -> impl Iterator<Item = &'a Player> {
-        self.adjacent().filter(|other| other.is(Status::Prone) || other.is(Status::Stunned))
+        self.adjacent()
+            .filter(|other| other.is(Status::Prone) || other.is(Status::Stunned))
     }
 
     fn availability(&self) -> ActionAvailability {
@@ -132,7 +154,8 @@ impl<'a> Acting<'a> {
             &m.format,
             &ActionAvailabilityInput {
                 player: self.player,
-                ball_position: ball_in_reach(m, self.here, &self.reachable).or_else(|| m.ball_square(0)),
+                ball_position: ball_in_reach(m, self.here, &self.reachable)
+                    .or_else(|| m.ball_square(0)),
                 opponents: &self.opponents,
                 teammates: &self.teammates,
                 reachable: &self.reachable,
@@ -144,28 +167,44 @@ impl<'a> Acting<'a> {
 
     fn against(&self, rivals: &[TeamId]) -> Against {
         let ledger = spend_for(self.m, self.player.team);
-        let blitz: Vec<TeamId> = open_targets(&self.m.turn.spend, rivals, Targeted::Blitz).collect();
+        let blitz: Vec<TeamId> =
+            open_targets(&self.m.turn.spend, rivals, Targeted::Blitz).collect();
         let foul: Vec<TeamId> = open_targets(&ledger, rivals, Targeted::Foul).collect();
         if rivals.len() < 2 {
             return Against { blitz, foul };
         }
         let ends = self.ends();
         let reaches = |team: TeamId, is_near: fn(&Player, &[Square]) -> bool| {
-            self.opponents.iter().any(|other| other.team == team && is_near(other, &ends))
+            self.opponents
+                .iter()
+                .any(|other| other.team == team && is_near(other, &ends))
         };
         Against {
-            blitz: blitz.into_iter().filter(|&team| reaches(team, can_blitz_to)).collect(),
-            foul: foul.into_iter().filter(|&team| reaches(team, can_foul_from)).collect(),
+            blitz: blitz
+                .into_iter()
+                .filter(|&team| reaches(team, can_blitz_to))
+                .collect(),
+            foul: foul
+                .into_iter()
+                .filter(|&team| reaches(team, can_foul_from))
+                .collect(),
         }
     }
 
-    fn standing_actions(&self, availability: &ActionAvailability, against: &Against) -> Vec<Action> {
+    fn standing_actions(
+        &self,
+        availability: &ActionAvailability,
+        against: &Against,
+    ) -> Vec<Action> {
         let mut actions = allowed([
             (Action::Move, availability.can_move),
             (Action::Block, self.adjacent_standing().next().is_some()),
             (Action::MultipleBlock, availability.multiple_block),
             (Action::Blitz, !against.blitz.is_empty()),
-            (Action::Pass, ball_on_square(self.m, self.here) && availability.pass),
+            (
+                Action::Pass,
+                ball_on_square(self.m, self.here) && availability.pass,
+            ),
             (Action::Handoff, availability.handoff),
             (Action::SecureBall, availability.secure_ball),
             (Action::ThrowTeamMate, launches_team_mate(availability)),
@@ -174,7 +213,12 @@ impl<'a> Acting<'a> {
             (Action::ThrowBomb, availability.throw_bomb),
             (Action::Foul, !against.foul.is_empty() && availability.foul),
         ]);
-        for action in availability.direct_block_replacements.iter().copied().map(direct_action) {
+        for action in availability
+            .direct_block_replacements
+            .iter()
+            .copied()
+            .map(direct_action)
+        {
             if !actions.contains(&action) {
                 actions.push(action);
             }
@@ -182,7 +226,11 @@ impl<'a> Acting<'a> {
         actions
     }
 
-    fn declarable_actions(&self, availability: &ActionAvailability, against: &Against) -> Vec<Action> {
+    fn declarable_actions(
+        &self,
+        availability: &ActionAvailability,
+        against: &Against,
+    ) -> Vec<Action> {
         if availability.ball_and_chain {
             return Vec::from([Action::BallAndChain]);
         }
@@ -197,9 +245,12 @@ impl<'a> Acting<'a> {
                 (Action::Punt, availability.punt),
                 (Action::Gaze, availability.gaze),
             ]),
-            Status::Stunned | Status::Ko | Status::Injured | Status::Dead | Status::Reserve | Status::Removed => {
-                Vec::new()
-            }
+            Status::Stunned
+            | Status::Ko
+            | Status::Injured
+            | Status::Dead
+            | Status::Reserve
+            | Status::Removed => Vec::new(),
         }
     }
 
@@ -207,14 +258,19 @@ impl<'a> Acting<'a> {
         let mut actions = self.declarable_actions(availability, against);
         let first = first_of_two_actions(self.m, self.player.id);
         actions.retain(|&action| {
-            turn_allows(self.m, action) && first.is_none_or(|first| razzle_dazzle_allows(first, action))
+            turn_allows(self.m, action)
+                && first.is_none_or(|first| razzle_dazzle_allows(first, action))
         });
         actions
     }
 
     fn entry(&self) -> Option<PlayerActions> {
         let availability = self.availability();
-        let rivals = self.m.team_ids().filter(|team| *team != self.player.team).collect::<Vec<_>>();
+        let rivals = self
+            .m
+            .team_ids()
+            .filter(|team| *team != self.player.team)
+            .collect::<Vec<_>>();
         let against = self.against(&rivals);
         let actions = self.actions(&availability, &against);
         (!actions.is_empty()).then(|| PlayerActions {
@@ -233,7 +289,12 @@ impl<'a> Acting<'a> {
     fn with_targets(&self, entry: PlayerActions) -> PlayerActions {
         let ends = self.ends();
         let walks = get_available_movements(self.m, self.player, MoveReach::Walk);
-        let blitz_targets = || self.opponents.iter().copied().filter(|target| can_blitz_to(target, &ends));
+        let blitz_targets = || {
+            self.opponents
+                .iter()
+                .copied()
+                .filter(|target| can_blitz_to(target, &ends))
+        };
         let aimed = |action: ReplacementAction| ReplacementAction {
             direct_targets: Some(all(legal_block_replacement_targets(
                 self.player,
@@ -256,7 +317,9 @@ impl<'a> Acting<'a> {
 
 fn replacements(availability: &ActionAvailability) -> Vec<ReplacementAction> {
     let describe = |&replacement: &BlockReplacement| {
-        let direct = availability.direct_block_replacements.contains(&replacement);
+        let direct = availability
+            .direct_block_replacements
+            .contains(&replacement);
         let blitz = availability.blitz_block_replacements.contains(&replacement);
         (direct || blitz).then(|| ReplacementAction {
             replacement,
@@ -277,7 +340,11 @@ fn play_actions(m: &Match, focus: Option<PlayerId>) -> Vec<PlayerActions> {
     let entry = |player: &Player| {
         let acting = Acting::new(m, player)?;
         let entry = acting.entry()?;
-        Some(if focus == Some(player.id) { acting.with_targets(entry) } else { entry })
+        Some(if focus == Some(player.id) {
+            acting.with_targets(entry)
+        } else {
+            entry
+        })
     };
     m.squad(team).filter_map(entry).collect()
 }
@@ -285,14 +352,18 @@ fn play_actions(m: &Match, focus: Option<PlayerId>) -> Vec<PlayerActions> {
 fn setup_actions(m: &Match) -> Option<SetupActions> {
     let team = m.active_team.filter(|_| m.phase == Phase::Setup)?;
     let status = get_setup_status(m, team)?;
-    let placed = |player: &Player| {
-        player.at.map(|at| FormationPosition { player: player.id, x: at.column(), y: at.row(), role: None })
+    let presets = if m.teams.len() == 2 {
+        get_built_in_formations(m, team)
+    } else {
+        Vec::new()
     };
-    let presets = if m.teams.len() == 2 { get_built_in_formations(m, team) } else { Vec::new() };
     let is_pending = status.concession == Concession::Pending;
     Some(SetupActions {
-        placements: m.squad(team).filter_map(placed).collect(),
-        preset_names: presets.iter().map(|formation| formation.name.into()).collect(),
+        placements: m.squad(team).filter_map(FormationPosition::of).collect(),
+        preset_names: presets
+            .iter()
+            .map(|formation| formation.name.into())
+            .collect(),
         can_place: !is_pending,
         can_apply_preset: !is_pending && status.swarming.is_none(),
         can_choose_concession: is_pending,
@@ -308,7 +379,11 @@ fn enumerate_legal_actions(m: &Match, focus: Option<PlayerId>) -> LegalActions {
         sub_phase: m.sub_phase,
         active_team: m.active_team,
         pending: m.pending.clone(),
-        players: if is_free { play_actions(m, focus) } else { Vec::new() },
+        players: if is_free {
+            play_actions(m, focus)
+        } else {
+            Vec::new()
+        },
         can_end_turn: is_free && is_turn_running(m),
         setup: if is_free { setup_actions(m) } else { None },
     }

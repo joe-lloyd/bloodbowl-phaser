@@ -79,23 +79,42 @@ pub struct PushSquares<'a> {
 
 #[must_use]
 pub fn get_push_options(squares: PushSquares, from: Square) -> PushOptions {
-    let PushSquares { format, pushed, is_occupied } = squares;
+    let PushSquares {
+        format,
+        pushed,
+        is_occupied,
+    } = squares;
     let candidates = push_candidates(from, pushed);
-    let (open, edges): (Vec<Square>, Vec<Square>) =
-        candidates.into_iter().partition(|&square| is_open_push_square(format, pushed, square));
-    let (taken, free): (Vec<Square>, Vec<Square>) = open.into_iter().partition(|&square| is_occupied(square));
+    let (open, edges): (Vec<Square>, Vec<Square>) = candidates
+        .into_iter()
+        .partition(|&square| is_open_push_square(format, pushed, square));
+    let (taken, free): (Vec<Square>, Vec<Square>) =
+        open.into_iter().partition(|&square| is_occupied(square));
     if !free.is_empty() {
-        PushOptions { options: free, tier: PushTier::Open }
+        PushOptions {
+            options: free,
+            tier: PushTier::Open,
+        }
     } else if !edges.is_empty() {
-        PushOptions { options: edges, tier: PushTier::Crowd }
+        PushOptions {
+            options: edges,
+            tier: PushTier::Crowd,
+        }
     } else {
-        PushOptions { options: taken, tier: PushTier::Chain }
+        PushOptions {
+            options: taken,
+            tier: PushTier::Chain,
+        }
     }
 }
 
 #[must_use]
 pub fn get_grab_push_options(squares: PushSquares) -> Vec<Square> {
-    let PushSquares { format, pushed, is_occupied } = squares;
+    let PushSquares {
+        format,
+        pushed,
+        is_occupied,
+    } = squares;
     pushed
         .around()
         .filter(|&square| is_open_push_square(format, pushed, square) && !is_occupied(square))

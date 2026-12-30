@@ -18,7 +18,10 @@ use crate::{
 };
 
 fn heal_last_casualty(player: &mut Player) {
-    let last = player.injuries.iter().rposition(|injury| matches!(injury, Injury::BadlyHurt | Injury::MissNextGame));
+    let last = player
+        .injuries
+        .iter()
+        .rposition(|injury| matches!(injury, Injury::BadlyHurt | Injury::MissNextGame));
     if let Some(place) = last {
         player.injuries.remove(place);
     }
@@ -29,7 +32,12 @@ pub fn return_to_play(m: &mut Match, player: PlayerId) -> Flow {
     match patient.status {
         Status::Injured => heal_last_casualty(patient),
         Status::Ko => {}
-        Status::Active | Status::Prone | Status::Stunned | Status::Dead | Status::Reserve | Status::Removed => {
+        Status::Active
+        | Status::Prone
+        | Status::Stunned
+        | Status::Dead
+        | Status::Reserve
+        | Status::Removed => {
             return Ok(());
         }
     }
@@ -53,7 +61,16 @@ pub fn grant_skills(m: &mut Match, player: PlayerId, skills: &[Skill]) -> Flow {
 }
 
 pub fn grant_stats(m: &mut Match, player: PlayerId, changes: &[StatChange]) -> Flow {
-    changes.iter().try_for_each(|&(stat, delta)| grant_stat(m, StatGrant { player, stat, delta }))
+    changes.iter().try_for_each(|&(stat, delta)| {
+        grant_stat(
+            m,
+            StatGrant {
+                player,
+                stat,
+                delta,
+            },
+        )
+    })
 }
 
 pub fn log_potion(m: &mut Match, text: String) -> Flow {

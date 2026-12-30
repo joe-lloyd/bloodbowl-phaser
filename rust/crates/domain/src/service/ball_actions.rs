@@ -41,11 +41,36 @@ pub fn throw_ball(m: &mut Match, command: &commands::Pass) -> Flow {
     let target = Square::of(command.x, command.y);
     let hail_mary = command.hail_mary == Some(true);
     let (from, ball) = transfer_carrier(m, passer, Counted::Pass)?;
-    if let Some(refusal) = pass_target_refusal(m, m.player(passer)?, PassAttempt { from, target, hail_mary }) {
+    if let Some(refusal) = pass_target_refusal(
+        m,
+        m.player(passer)?,
+        PassAttempt {
+            from,
+            target,
+            hail_mary,
+        },
+    ) {
         return fault(refusal);
     }
-    let start: Task = Box::new(move |m| pass(m, Pass { passer, target, hail_mary }));
-    start_transfer(m, Transfer { passer, kind: Counted::Pass, ball }, start)
+    let start: Task = Box::new(move |m| {
+        pass(
+            m,
+            Pass {
+                passer,
+                target,
+                hail_mary,
+            },
+        )
+    });
+    start_transfer(
+        m,
+        Transfer {
+            passer,
+            kind: Counted::Pass,
+            ball,
+        },
+        start,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -59,13 +84,19 @@ fn pass_path_refusal(m: &Match, passer: &Player, attempt: PassAttempt) -> Option
     if path_crosses_off_pitch(&m.format, attempt.from, attempt.target) {
         return Some("The pass would cross a corner of the pitch");
     }
-    let is_at_rival = m.player_at(attempt.target).is_some_and(|occupant| occupant.team != passer.team);
+    let is_at_rival = m
+        .player_at(attempt.target)
+        .is_some_and(|occupant| occupant.team != passer.team);
     (is_at_rival && !m.format.rules.format.may_passes_target_rivals)
         .then_some("A pass cannot target an opposing player")
 }
 
 fn pass_target_refusal(m: &Match, passer: &Player, attempt: PassAttempt) -> Option<String> {
-    let PassAttempt { from, target, hail_mary } = attempt;
+    let PassAttempt {
+        from,
+        target,
+        hail_mary,
+    } = attempt;
     if hail_mary && !passer.has(Skill::HailMaryPass) {
         return Some("Player does not have Hail Mary Pass".into());
     }
@@ -81,7 +112,18 @@ fn pass_target_refusal(m: &Match, passer: &Player, attempt: PassAttempt) -> Opti
     if !hail_mary && range_value(from, target).is_none() {
         return Some("Target is beyond the Range Ruler".into());
     }
-    weather_refusal(m, measure_range(&m.format, MeasureRangeArgs { from, to: target, hail_mary }).kind)
+    weather_refusal(
+        m,
+        measure_range(
+            &m.format,
+            MeasureRangeArgs {
+                from,
+                to: target,
+                hail_mary,
+            },
+        )
+        .kind,
+    )
 }
 
 fn weather_refusal(m: &Match, pass_type: PassType) -> Option<String> {
@@ -89,7 +131,11 @@ fn weather_refusal(m: &Match, pass_type: PassType) -> Option<String> {
     if allowed.contains(&pass_type) {
         return None;
     }
-    let only = if allowed.len() == 1 { "a Quick Pass" } else { "a Quick or Short Pass" };
+    let only = if allowed.len() == 1 {
+        "a Quick Pass"
+    } else {
+        "a Quick or Short Pass"
+    };
     Some(format!("{}: only {only} may be attempted", m.weather))
 }
 
@@ -103,7 +149,15 @@ pub fn hand_off_ball(m: &mut Match, passer: PlayerId, target: PlayerId) -> Flow 
         return fault("Illegal hand-off target");
     }
     let start: Task = Box::new(move |m| handoff(m, Handoff { passer, target }));
-    start_transfer(m, Transfer { passer, kind: Counted::Handoff, ball }, start)
+    start_transfer(
+        m,
+        Transfer {
+            passer,
+            kind: Counted::Handoff,
+            ball,
+        },
+        start,
+    )
 }
 
 fn may_punt(m: &Match, player: PlayerId) -> bool {
@@ -112,7 +166,10 @@ fn may_punt(m: &Match, player: PlayerId) -> bool {
         .as_ref()
         .is_some_and(|active| active.player == player && active.action == Some(Action::Punt));
     let has_punt = |punter: &Player| punter.has(Skill::Punt) && ball_on_square(m, punter.at);
-    !cannot_act_now(m, player) && !m.turn.has_punted && is_declared && m.find(player).is_some_and(has_punt)
+    !cannot_act_now(m, player)
+        && !m.turn.has_punted
+        && is_declared
+        && m.find(player).is_some_and(has_punt)
 }
 
 pub fn punt_ball(m: &mut Match, player: PlayerId, facing: Square) -> Flow {
@@ -138,12 +195,22 @@ fn transfer_carrier(m: &Match, player: PlayerId, kind: Counted) -> Flow<(Square,
         return fault("Player does not have ball");
     }
     let ball = resting_ball(m, at);
-    if ball_moved(&m.format, BallMovedArgs { ledger: &m.turn.spend, kind, ball }) {
+    if ball_moved(
+        &m.format,
+        BallMovedArgs {
+            ledger: &m.turn.spend,
+            kind,
+            ball,
+        },
+    ) {
         return fault("This ball was already passed or handed off this turn");
     }
     let teammates: Vec<&Player> = m.teammates_of(player).collect();
     if hungry_with_no_thrall(m, carrier, &teammates) {
-        return fault(format!("{} must bite an adjacent Thrall Lineman first", carrier.name()));
+        return fault(format!(
+            "{} must bite an adjacent Thrall Lineman first",
+            carrier.name()
+        ));
     }
     Ok((at, ball))
 }

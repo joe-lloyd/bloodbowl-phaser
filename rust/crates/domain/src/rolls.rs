@@ -80,7 +80,11 @@ fn whole_list(values: &[i32]) -> Json {
 }
 
 fn joined(values: &[i32], between: &str) -> String {
-    values.iter().map(ToString::to_string).collect::<Vec<_>>().join(between)
+    values
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(between)
 }
 
 fn signed(modifier: i32) -> String {
@@ -105,7 +109,12 @@ impl Match {
         self.emit(Event::DiceRoll(rolled(seed)))
     }
 
-    fn single(&mut self, reason: &str, (roll, dice): (i32, &str), team: Option<TeamId>) -> Flow<i32> {
+    fn single(
+        &mut self,
+        reason: &str,
+        (roll, dice): (i32, &str),
+        team: Option<TeamId>,
+    ) -> Flow<i32> {
         self.tell_roll(|seed| Rolled {
             roll_type: reason.into(),
             dice_type: dice.into(),
@@ -145,7 +154,12 @@ impl Match {
     }
 
     fn several(&mut self, sides: u16, told: &Several) -> Flow<Vec<i32>> {
-        let &Several { reason, count, team, ending } = told;
+        let &Several {
+            reason,
+            count,
+            team,
+            ending,
+        } = told;
         let rolls = self.dice_of(count, sides);
         let total: i32 = rolls.iter().sum();
         self.tell_roll(|seed| Rolled {
@@ -169,12 +183,38 @@ impl Match {
         }
     }
 
-    pub fn roll_multiple_d6(&mut self, reason: &str, count: usize, team: Option<TeamId>) -> Flow<Vec<i32>> {
-        self.several(6, &Several { reason, count, team, ending: |total| format!(" (Total: {total})") })
+    pub fn roll_multiple_d6(
+        &mut self,
+        reason: &str,
+        count: usize,
+        team: Option<TeamId>,
+    ) -> Flow<Vec<i32>> {
+        self.several(
+            6,
+            &Several {
+                reason,
+                count,
+                team,
+                ending: |total| format!(" (Total: {total})"),
+            },
+        )
     }
 
-    pub fn roll_multiple_d8(&mut self, reason: &str, count: usize, team: Option<TeamId>) -> Flow<Vec<i32>> {
-        self.several(8, &Several { reason, count, team, ending: |_| String::new() })
+    pub fn roll_multiple_d8(
+        &mut self,
+        reason: &str,
+        count: usize,
+        team: Option<TeamId>,
+    ) -> Flow<Vec<i32>> {
+        self.several(
+            8,
+            &Several {
+                reason,
+                count,
+                team,
+                ending: |_| String::new(),
+            },
+        )
     }
 
     fn tell_two(&mut self, reason: &str, dice: TwoDice, team: Option<TeamId>) -> Flow<i32> {
@@ -231,11 +271,20 @@ impl Match {
         self.tell_roll(|seed| Rolled {
             roll_type: "Block Roll".into(),
             dice_type: format!("{count}D Block"),
-            value: Json::List(faces.iter().map(|face| Json::Text(face.word().into())).collect()),
+            value: Json::List(
+                faces
+                    .iter()
+                    .map(|face| Json::Text(face.word().into()))
+                    .collect(),
+            ),
             total: i32::try_from(count).unwrap_or(0),
             description: format!(
                 "Rolled {count} block dice: {}",
-                faces.iter().map(|face| face.word()).collect::<Vec<_>>().join(", ")
+                faces
+                    .iter()
+                    .map(|face| face.word())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
             result_state: "none".into(),
             team,
@@ -251,9 +300,10 @@ impl Match {
         let success = roll == 6 || (roll != 1 && effective_total >= check.target);
         let needed = required_roll(check.target, check.modifier);
         self.tell_roll(|seed| {
-            let reason = check
-                .player
-                .map_or_else(|| check.reason.into(), |player| format!("{} ({player})", check.reason));
+            let reason = check.player.map_or_else(
+                || check.reason.into(),
+                |player| format!("{} ({player})", check.reason),
+            );
             Rolled {
                 description: format!("{reason}: {roll}, needs {needed}+"),
                 roll_type: reason,
@@ -284,8 +334,15 @@ impl Match {
         let sum = dice.total().saturating_add(check.modifier);
         let broken = sum >= check.armour;
         self.tell_roll(|seed| {
-            let (first, second, added, armour) = (dice.first, dice.second, signed(check.modifier), check.armour);
-            let label = check.player.map_or_else(|| "Armour".into(), |player| format!("{player} Armour"));
+            let (first, second, added, armour) = (
+                dice.first,
+                dice.second,
+                signed(check.modifier),
+                check.armour,
+            );
+            let label = check
+                .player
+                .map_or_else(|| "Armour".into(), |player| format!("{player} Armour"));
             Rolled {
                 roll_type: check.roll_type.unwrap_or("Armor Check").into(),
                 dice_type: "2d6".into(),
@@ -304,11 +361,17 @@ impl Match {
         Ok((broken, dice))
     }
 
-    pub fn roll_injury(&mut self, player: Option<&str>, team: Option<TeamId>, roll_type: Option<&str>) -> Flow<TwoDice> {
+    pub fn roll_injury(
+        &mut self,
+        player: Option<&str>,
+        team: Option<TeamId>,
+        roll_type: Option<&str>,
+    ) -> Flow<TwoDice> {
         let dice = self.two();
         self.tell_roll(|seed| {
             let (first, second, total) = (dice.first, dice.second, dice.total());
-            let label = player.map_or_else(|| "Injury Roll".into(), |player| format!("{player} Injury"));
+            let label =
+                player.map_or_else(|| "Injury Roll".into(), |player| format!("{player} Injury"));
             Rolled {
                 roll_type: roll_type.unwrap_or("Injury Roll").into(),
                 dice_type: "2d6".into(),

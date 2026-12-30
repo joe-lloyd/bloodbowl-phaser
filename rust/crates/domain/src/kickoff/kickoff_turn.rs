@@ -15,20 +15,30 @@ use crate::{
 
 const MINI_TURN_ACTIONS: [Action; 3] = [Action::Move, Action::Blitz, Action::ThrowTeamMate];
 
-const fn is_one_square_event(event: KickoffEvent) -> bool {
-    matches!(event, KickoffEvent::AlertDefence | KickoffEvent::QuickSnap | KickoffEvent::GetReadyLads)
+const ONE_SQUARE_EVENTS: [KickoffEvent; 3] = [KickoffEvent::AlertDefence, KickoffEvent::QuickSnap, KickoffEvent::GetReadyLads];
+
+fn is_one_square_event(event: KickoffEvent) -> bool {
+    ONE_SQUARE_EVENTS.contains(&event)
 }
 
 #[must_use]
 pub fn kickoff_turn_play(event: KickoffEvent) -> Option<KickoffPlay> {
-    let acts = |actions: &[Action]| Some(KickoffPlay::Actions(ActionPlay { actions: actions.to_vec() }));
+    let acts = |actions: &[Action]| {
+        Some(KickoffPlay::Actions(ActionPlay {
+            actions: actions.to_vec(),
+        }))
+    };
     if is_one_square_event(event) {
         return Some(KickoffPlay::OneSquare(OneSquarePlay {}));
     }
     if matches!(event, KickoffEvent::Charge | KickoffEvent::Blitz) {
         return acts(&MINI_TURN_ACTIONS);
     }
-    if event == KickoffEvent::QuickAttack { acts(&[Action::Block]) } else { None }
+    if event == KickoffEvent::QuickAttack {
+        acts(&[Action::Block])
+    } else {
+        None
+    }
 }
 
 fn may_kick_team_mate(m: &Match, event: KickoffEvent) -> bool {
@@ -61,9 +71,16 @@ pub struct OpenedKickoffTurn {
 }
 
 #[must_use]
-pub fn opened_kickoff_turn(m: &Match, start: &KickoffTurnStart, players: &[&Player]) -> Option<OpenedKickoffTurn> {
+pub fn opened_kickoff_turn(
+    m: &Match,
+    start: &KickoffTurnStart,
+    players: &[&Player],
+) -> Option<OpenedKickoffTurn> {
     let play = kickoff_turn_play(start.event)?;
-    let idle = players.iter().map(|player| player.id).filter(|player| !start.players.contains(player));
+    let idle = players
+        .iter()
+        .map(|player| player.id)
+        .filter(|player| !start.players.contains(player));
     let turn = Turn {
         team: Some(start.team),
         activated: idle.collect(),
@@ -75,7 +92,11 @@ pub fn opened_kickoff_turn(m: &Match, start: &KickoffTurnStart, players: &[&Play
         players: start.players.clone(),
         selection_limit: start.selection_limit,
         play,
-        resume: Resume { active_team: m.active_team, team: m.turn.team, turn_number: m.turn.number },
+        resume: Resume {
+            active_team: m.active_team,
+            team: m.turn.team,
+            turn_number: m.turn.number,
+        },
     };
     Some(OpenedKickoffTurn { turn, step })
 }
@@ -103,9 +124,9 @@ pub fn kickoff_turn_allows(m: &Match, action: Action) -> bool {
 }
 
 fn has_settled_action(m: &Match) -> bool {
-    m.active
-        .as_ref()
-        .is_some_and(|active| active.committed == Some(true) || active.squig_rage_settled == Some(true))
+    m.active.as_ref().is_some_and(|active| {
+        active.committed == Some(true) || active.squig_rage_settled == Some(true)
+    })
 }
 
 #[must_use]
@@ -113,6 +134,9 @@ pub fn may_reselect(m: &Match) -> bool {
     kickoff_turn_of(m).is_some_and(|running| {
         !has_settled_action(m)
             && m.turn.movement_used.is_empty()
-            && !running.players.iter().any(|player| m.turn.activated.contains(player))
+            && !running
+                .players
+                .iter()
+                .any(|player| m.turn.activated.contains(player))
     })
 }

@@ -58,7 +58,10 @@ pub fn razzle_dazzle_allows(first: Action, second: Action) -> bool {
 }
 
 #[derive(Clone, Copy, Debug)]
-#[expect(clippy::struct_excessive_bools, reason = "each one is a separate thing the team did this turn")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is a separate thing the team did this turn"
+)]
 pub struct TurnFlags<'a> {
     pub spend: &'a Spend,
     pub has_thrown_team_mate: bool,
@@ -118,7 +121,10 @@ pub struct ActionAvailabilityInput<'a> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "each one is a separate action the player may take")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is a separate action the player may take"
+)]
 pub struct ActionAvailability {
     pub can_move: bool,
     pub block: bool,
@@ -149,7 +155,9 @@ fn is_held_in_place(player: &Player) -> bool {
 }
 
 fn does_end_next_to(target: &Player, end_squares: &[Square]) -> bool {
-    target.at.is_some_and(|at| end_squares.iter().any(|square| square.is_beside(at)))
+    target
+        .at
+        .is_some_and(|at| end_squares.iter().any(|square| square.is_beside(at)))
 }
 
 #[must_use]
@@ -178,7 +186,9 @@ impl<'a> ActingBoard<'a> {
             input,
             here,
             near: ends.beside(),
-            is_ball_reachable: input.ball_position.is_some_and(|ball| input.reachable.contains(&ball)),
+            is_ball_reachable: input
+                .ball_position
+                .is_some_and(|ball| input.reachable.contains(&ball)),
         }
     }
 
@@ -204,27 +214,34 @@ impl<'a> ActingBoard<'a> {
 
     fn can_blitz(&self) -> bool {
         self.is_fresh()
-            && self
-                .input
-                .opponents
-                .iter()
-                .any(|enemy| enemy.is(Status::Active) && self.can_end_beside(enemy) && self.is_blitzable(enemy))
+            && self.input.opponents.iter().any(|enemy| {
+                enemy.is(Status::Active) && self.can_end_beside(enemy) && self.is_blitzable(enemy)
+            })
     }
 
     fn can_foul(&self) -> bool {
         self.is_fresh()
             && self.input.opponents.iter().any(|enemy| {
-                is_down(enemy) && self.can_end_beside(enemy) && self.may_spend(Declaration::Foul(enemy.team))
+                is_down(enemy)
+                    && self.can_end_beside(enemy)
+                    && self.may_spend(Declaration::Foul(enemy.team))
             })
     }
 
     fn can_give_ball_away(&self, by: Declaration) -> bool {
-        self.is_fresh() && self.can_have_ball() && !self.input.player.has(Skill::MyBall) && self.may_spend(by)
+        self.is_fresh()
+            && self.can_have_ball()
+            && !self.input.player.has(Skill::MyBall)
+            && self.may_spend(by)
     }
 
     fn can_hand_off(&self) -> bool {
         self.can_give_ball_away(Declaration::Handoff)
-            && self.input.teammates.iter().any(|mate| mate.has_tackle_zone() && self.can_end_beside(mate))
+            && self
+                .input
+                .teammates
+                .iter()
+                .any(|mate| mate.has_tackle_zone() && self.can_end_beside(mate))
     }
 
     fn adjacent_enemies(&self) -> usize {
@@ -241,11 +258,18 @@ impl<'a> ActingBoard<'a> {
     }
 
     fn can_block_several(&self) -> bool {
-        self.input.player.has(Skill::MultipleBlock) && self.is_fresh() && self.adjacent_enemies() >= 2
+        self.input.player.has(Skill::MultipleBlock)
+            && self.is_fresh()
+            && self.adjacent_enemies() >= 2
     }
 
     fn others(&self) -> Vec<&'a Player> {
-        self.input.opponents.iter().chain(self.input.teammates).copied().collect()
+        self.input
+            .opponents
+            .iter()
+            .chain(self.input.teammates)
+            .copied()
+            .collect()
     }
 
     fn can_jump(&self) -> bool {
@@ -253,22 +277,34 @@ impl<'a> ActingBoard<'a> {
         let is_over_someone =
             |other: &&Player| is_down(other) && other.at.is_some_and(|at| at.is_beside(self.here));
         let mut everyone = self.input.opponents.iter().chain(self.input.teammates);
-        if !player.is(Status::Active) || !(may_jump_anything(player) || everyone.any(is_over_someone)) {
+        if !player.is(Status::Active)
+            || !(may_jump_anything(player) || everyone.any(is_over_someone))
+        {
             return false;
         }
-        let args = LegalJumpTargetsArgs { player, from: self.here, players: &self.others() };
+        let args = LegalJumpTargetsArgs {
+            player,
+            from: self.here,
+            players: &self.others(),
+        };
         !legal_jump_targets(self.format, args).is_empty()
     }
 
     fn can_gaze(&self) -> bool {
         self.input.player.has(Skill::HypnoticGaze)
-            && self.input.opponents.iter().any(|enemy| enemy.is(Status::Active) && self.can_end_beside(enemy))
+            && self
+                .input
+                .opponents
+                .iter()
+                .any(|enemy| enemy.is(Status::Active) && self.can_end_beside(enemy))
     }
 
     fn has_mate_to_launch(&self) -> bool {
         let thrown = &self.input.turn.spend.thrown;
         self.input.teammates.iter().any(|mate| {
-            is_throwable_mate(self.input.player, mate) && !thrown.contains(&mate.id) && self.can_end_beside(mate)
+            is_throwable_mate(self.input.player, mate)
+                && !thrown.contains(&mate.id)
+                && self.can_end_beside(mate)
         })
     }
 
@@ -301,7 +337,12 @@ impl<'a> ActingBoard<'a> {
     }
 
     fn can_secure_ball(&self) -> bool {
-        let ActionAvailabilityInput { player, ball_position, turn, .. } = *self.input;
+        let ActionAvailabilityInput {
+            player,
+            ball_position,
+            turn,
+            ..
+        } = *self.input;
         self.is_ball_reachable
             && !turn.has_secured_ball
             && !player.has(Skill::Unsteady)
@@ -334,20 +375,38 @@ impl<'a> ActingBoard<'a> {
     }
 
     fn direct_block_replacements(&self) -> Vec<BlockReplacement> {
-        let ActionAvailabilityInput { player, opponents, .. } = *self.input;
+        let ActionAvailabilityInput {
+            player, opponents, ..
+        } = *self.input;
         let has_target = |replacement: &BlockReplacement| {
-            legal_block_replacement_targets(player, opponents, *replacement).next().is_some()
+            legal_block_replacement_targets(player, opponents, *replacement)
+                .next()
+                .is_some()
         };
         let is_able = self.is_fresh() && player.is(Status::Active);
-        BlockReplacement::ALL.iter().copied().filter(|_| is_able).filter(has_target).collect()
+        BlockReplacement::ALL
+            .iter()
+            .copied()
+            .filter(|_| is_able)
+            .filter(has_target)
+            .collect()
     }
 
     fn blitz_block_replacements(&self) -> Vec<BlockReplacement> {
-        let ActionAvailabilityInput { player: attacker, opponents, reachable, .. } = *self.input;
+        let ActionAvailabilityInput {
+            player: attacker,
+            opponents,
+            reachable,
+            ..
+        } = *self.input;
         if !self.is_fresh() {
             return Vec::new();
         }
-        let targets: Vec<&Player> = opponents.iter().copied().filter(|target| self.is_blitzable(target)).collect();
+        let targets: Vec<&Player> = opponents
+            .iter()
+            .copied()
+            .filter(|target| self.is_blitzable(target))
+            .collect();
         let has_target = |&replacement: &BlockReplacement| {
             has_reachable_block_replacement_target(HasReachableBlockReplacementTargetArgs {
                 attacker,
@@ -356,18 +415,31 @@ impl<'a> ActingBoard<'a> {
                 replacement,
             })
         };
-        BlockReplacement::ALL.iter().copied().filter(has_target).collect()
+        BlockReplacement::ALL
+            .iter()
+            .copied()
+            .filter(has_target)
+            .collect()
     }
 }
 
 #[must_use]
-pub fn compute_action_availability(format: &Format, input: &ActionAvailabilityInput) -> ActionAvailability {
+pub fn compute_action_availability(
+    format: &Format,
+    input: &ActionAvailabilityInput,
+) -> ActionAvailability {
     let player = input.player;
-    let Some(here) = player.at.filter(|_| !player.has_acted && !player.is(Status::Stunned)) else {
+    let Some(here) = player
+        .at
+        .filter(|_| !player.has_acted && !player.is(Status::Stunned))
+    else {
         return ActionAvailability::default();
     };
     if player.has(Skill::BallAndChain) && player.is(Status::Active) {
-        return ActionAvailability { ball_and_chain: true, ..ActionAvailability::default() };
+        return ActionAvailability {
+            ball_and_chain: true,
+            ..ActionAvailability::default()
+        };
     }
     let board = ActingBoard::new(format, input, here);
     let is_free = !is_held_in_place(player);
@@ -403,8 +475,16 @@ pub struct ActsFromHereArgs<'a> {
 
 #[must_use]
 pub fn acts_from_here(format: &Format, action: Action, args: ActsFromHereArgs) -> bool {
-    let ActsFromHereArgs { player, ball_position, opponents, teammates } = args;
-    let Some(here) = player.at.filter(|_| player.is(Status::Active) && !player.has_acted) else {
+    let ActsFromHereArgs {
+        player,
+        ball_position,
+        opponents,
+        teammates,
+    } = args;
+    let Some(here) = player
+        .at
+        .filter(|_| player.is(Status::Active) && !player.has_acted)
+    else {
         return false;
     };
     if player.has(Skill::BallAndChain) {

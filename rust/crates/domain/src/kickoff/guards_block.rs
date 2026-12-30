@@ -26,13 +26,20 @@ pub(crate) struct GuardDice {
 
 pub(crate) fn guard_dice(target_strength: i32) -> GuardDice {
     if target_strength == GUARD_STRENGTH {
-        return GuardDice { count: 1, chooser: GuardChooser::Guards };
+        return GuardDice {
+            count: 1,
+            chooser: GuardChooser::Guards,
+        };
     }
     let high = GUARD_STRENGTH.max(target_strength);
     let low = GUARD_STRENGTH.min(target_strength);
     GuardDice {
         count: if high > low.saturating_mul(2) { 3 } else { 2 },
-        chooser: if target_strength < GUARD_STRENGTH { GuardChooser::Guards } else { GuardChooser::Target },
+        chooser: if target_strength < GUARD_STRENGTH {
+            GuardChooser::Guards
+        } else {
+            GuardChooser::Target
+        },
     }
 }
 
@@ -46,7 +53,11 @@ fn guard_outcome(face: BlockFace, target: &Player) -> GuardOutcome {
     }
 }
 
-pub(crate) fn chosen_guard_outcome(faces: &[BlockDie], target: &Player, chooser: GuardChooser) -> GuardOutcome {
+pub(crate) fn chosen_guard_outcome(
+    faces: &[BlockDie],
+    target: &Player,
+    chooser: GuardChooser,
+) -> GuardOutcome {
     let outcomes = faces.iter().map(|die| guard_outcome(die.0, target));
     let pick = match chooser {
         GuardChooser::Target => outcomes.min(),

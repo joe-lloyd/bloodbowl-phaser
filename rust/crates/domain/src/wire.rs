@@ -36,25 +36,22 @@ pub trait Key: Copy + PartialEq {
     fn find(name: &str, names: &Names) -> Option<Self>;
 }
 
-impl Key for PlayerId {
-    fn name(self, names: &Names) -> &str {
-        names.players.get(self.place()).map_or("", AsRef::as_ref)
-    }
+macro_rules! named_places {
+    ($($key:ident in $list:ident),+) => { $(
+        impl Key for $key {
+            fn name(self, names: &Names) -> &str {
+                names.$list.get(self.place()).map_or("", AsRef::as_ref)
+            }
 
-    fn find(name: &str, names: &Names) -> Option<Self> {
-        names.players.iter().position(|known| **known == *name).and_then(Self::at)
-    }
+            fn find(name: &str, names: &Names) -> Option<Self> {
+                let place = names.$list.iter().position(|known| **known == *name);
+                place.and_then(Self::at)
+            }
+        }
+    )+ };
 }
 
-impl Key for TeamId {
-    fn name(self, names: &Names) -> &str {
-        names.teams.get(self.place()).map_or("", AsRef::as_ref)
-    }
-
-    fn find(name: &str, names: &Names) -> Option<Self> {
-        names.teams.iter().position(|known| **known == *name).and_then(Self::at)
-    }
-}
+named_places!(PlayerId in players, TeamId in teams);
 
 fn wrong<T>(json: &Json, wanted: &str) -> Read<T> {
     Err(format!("expected {wanted}, found {json:?}"))
@@ -91,12 +88,10 @@ macro_rules! wire_whole {
             }
 
             fn from_json(json: &Json, _names: &Names) -> Read<Self> {
-                match json {
-                    Json::Whole(value) => Self::try_from(*value).map_err(|error| error.to_string()),
-                    Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => {
-                        wrong(json, "a whole number")
-                    }
-                }
+                let Some(value) = json.whole() else {
+                    return wrong(json, "a whole number");
+                };
+                Self::try_from(value).map_err(|error| error.to_string())
             }
         }
     )+ };
@@ -110,12 +105,8 @@ impl Wire for i64 {
     }
 
     fn from_json(json: &Json, _names: &Names) -> Read<Self> {
-        match json {
-            Json::Whole(value) => Ok(*value),
-            Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => {
-                wrong(json, "a whole number")
-            }
-        }
+        json.whole()
+            .map_or_else(|| wrong(json, "a whole number"), Ok)
     }
 }
 
@@ -127,9 +118,12 @@ impl Wire for bool {
     fn from_json(json: &Json, _names: &Names) -> Read<Self> {
         match json {
             Json::Flag(flag) => Ok(*flag),
-            Json::Null | Json::Whole(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_) => {
-                wrong(json, "true or false")
-            }
+            Json::Null
+            | Json::Whole(_)
+            | Json::Real(_)
+            | Json::Text(_)
+            | Json::List(_)
+            | Json::Record(_) => wrong(json, "true or false"),
         }
     }
 }
@@ -140,7 +134,8 @@ impl Wire for String {
     }
 
     fn from_json(json: &Json, _names: &Names) -> Read<Self> {
-        json.text().map_or_else(|| wrong(json, "text"), |text| Ok(text.to_owned()))
+        json.text()
+            .map_or_else(|| wrong(json, "text"), |text| Ok(text.to_owned()))
     }
 }
 
@@ -150,7 +145,8 @@ impl Wire for Arc<str> {
     }
 
     fn from_json(json: &Json, _names: &Names) -> Read<Self> {
-        json.text().map_or_else(|| wrong(json, "text"), |text| Ok(Self::from(text)))
+        json.text()
+            .map_or_else(|| wrong(json, "text"), |text| Ok(Self::from(text)))
     }
 }
 
@@ -180,14 +176,17 @@ impl<T: Wire> Wire for Vec<T> {
     }
 
     fn from_json(json: &Json, names: &Names) -> Read<Self> {
-        json.list()
-            .map_or_else(|| wrong(json, "a list"), |items| items.iter().map(|item| T::from_json(item, names)).collect())
+        json.list().map_or_else(
+            || wrong(json, "a list"),
+            |items| items.iter().map(|item| T::from_json(item, names)).collect(),
+        )
     }
 }
 
 impl<T: Wire> Wire for Option<T> {
     fn to_json(&self, names: &Names) -> Json {
-        self.as_ref().map_or(Json::Null, |value| value.to_json(names))
+        self.as_ref()
+            .map_or(Json::Null, |value| value.to_json(names))
     }
 
     fn from_json(json: &Json, names: &Names) -> Read<Self> {
@@ -200,7 +199,11 @@ impl<T: Wire> Wire for Option<T> {
 
 impl<K: Key, V: Wire> Wire for Table<K, V> {
     fn to_json(&self, names: &Names) -> Json {
-        Json::Record(self.iter().map(|(key, value)| (key.name(names).to_owned(), value.to_json(names))).collect())
+        Json::Record(
+            self.iter()
+                .map(|(key, value)| (key.name(names).to_owned(), value.to_json(names)))
+                .collect(),
+        )
     }
 
     fn from_json(json: &Json, names: &Names) -> Read<Self> {
@@ -209,7 +212,12 @@ impl<K: Key, V: Wire> Wire for Table<K, V> {
         };
         record
             .iter()
-            .map(|(name, value)| Ok((key_from(&Json::Text(name.clone()), names)?, V::from_json(value, names)?)))
+            .map(|(name, value)| {
+                Ok((
+                    key_from(&Json::Text(name.clone()), names)?,
+                    V::from_json(value, names)?,
+                ))
+            })
             .collect()
     }
 }
@@ -217,12 +225,19 @@ impl<K: Key, V: Wire> Wire for Table<K, V> {
 impl Wire for Square {
     fn to_json(&self, names: &Names) -> Json {
         let axes = [("x", self.x), ("y", self.y)];
-        Json::Record(axes.into_iter().map(|(name, value)| (name.to_owned(), value.to_json(names))).collect())
+        Json::Record(
+            axes.into_iter()
+                .map(|(name, value)| (name.to_owned(), value.to_json(names)))
+                .collect(),
+        )
     }
 
     fn from_json(json: &Json, names: &Names) -> Read<Self> {
         let axis = |name| i8::from_json(json.get(name).unwrap_or(&Json::Null), names);
-        Ok(Self { x: axis("x")?, y: axis("y")? })
+        Ok(Self {
+            x: axis("x")?,
+            y: axis("y")?,
+        })
     }
 }
 
@@ -250,7 +265,10 @@ pub mod always {
     }
 
     pub fn take<T: Wire>(record: &Record, field: Field) -> Read<T> {
-        field.told(T::from_json(field.found(record).unwrap_or(&Json::Null), field.names))
+        field.told(T::from_json(
+            field.found(record).unwrap_or(&Json::Null),
+            field.names,
+        ))
     }
 }
 
@@ -264,7 +282,9 @@ pub mod maybe {
     }
 
     pub fn take<T: Wire>(record: &Record, field: Field) -> Read<Option<T>> {
-        field.found(record).map_or(Ok(None), |json| field.told(Option::from_json(json, field.names)))
+        field.found(record).map_or(Ok(None), |json| {
+            field.told(Option::from_json(json, field.names))
+        })
     }
 }
 
@@ -285,12 +305,13 @@ pub mod flag {
 pub mod filled {
     use super::{Field, Read, Record, Wire};
 
-    pub fn put<T: Wire>(record: &mut Record, value: &T, field: Field) {
-        record.insert(field.key.into(), value.to_json(field.names));
-    }
+    pub use super::always::put;
 
     pub fn take<T: Wire + Default>(record: &Record, field: Field) -> Read<T> {
-        field.found(record).map_or_else(|| Ok(T::default()), |json| field.told(T::from_json(json, field.names)))
+        field.found(record).map_or_else(
+            || Ok(T::default()),
+            |json| field.told(T::from_json(json, field.names)),
+        )
     }
 }
 
@@ -298,7 +319,10 @@ pub mod blank {
     use super::{Field, Json, Read, Record, String, Wire};
 
     pub fn put<T: Wire>(record: &mut Record, value: &Option<T>, field: Field) {
-        let json = value.as_ref().map_or_else(|| Json::Text(String::new()), |value| value.to_json(field.names));
+        let json = value.as_ref().map_or_else(
+            || Json::Text(String::new()),
+            |value| value.to_json(field.names),
+        );
         record.insert(field.key.into(), json);
     }
 

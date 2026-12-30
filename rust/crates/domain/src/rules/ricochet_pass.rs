@@ -30,7 +30,10 @@ fn missed_wall(m: &mut Match, wall: Square) -> Flow<Square> {
     let is_top = wall.y < 0;
     let shift = if (roll <= 3) == is_top { 1 } else { -1 };
     let last_column = m.format.layout.cols.saturating_sub(1);
-    Ok(Square::new(wall.x.saturating_add(shift).max(0).min(last_column), wall.y))
+    Ok(Square::new(
+        wall.x.saturating_add(shift).max(0).min(last_column),
+        wall.y,
+    ))
 }
 
 fn is_stall(format: &Format, square: Square) -> bool {
@@ -49,12 +52,20 @@ fn deflect(format: &Format, at: Square, dir: Square) -> Square {
 }
 
 fn last_of(format: &Format, path: &[Square], wall: Square) -> Square {
-    let beside = if wall.y < 0 { 0 } else { format.layout.rows.saturating_sub(1) };
+    let beside = if wall.y < 0 {
+        0
+    } else {
+        format.layout.rows.saturating_sub(1)
+    };
     path.last().copied().unwrap_or(Square::new(wall.x, beside))
 }
 
 pub fn ricochet_path(m: &mut Match, args: RicochetPathArgs) -> Flow<RicochetPath> {
-    let wall = if args.accurate { args.wall } else { missed_wall(m, args.wall)? };
+    let wall = if args.accurate {
+        args.wall
+    } else {
+        missed_wall(m, args.wall)?
+    };
     let toward = wall.minus(args.from).direction();
     let mut dir = Square::new(toward.x, toward.y.saturating_neg());
     let distance = m.roll_d6("Ricochet Pass Distance", None)?;
@@ -74,7 +85,12 @@ pub fn ricochet_path(m: &mut Match, args: RicochetPathArgs) -> Flow<RicochetPath
         path.push(at);
     }
     let last = last_of(&m.format, &path, wall);
-    Ok(RicochetPath { wall, path, last, exit })
+    Ok(RicochetPath {
+        wall,
+        path,
+        last,
+        exit,
+    })
 }
 
 pub fn ricochet_drop(m: &mut Match, flight: &RicochetPath) -> Flow<Square> {

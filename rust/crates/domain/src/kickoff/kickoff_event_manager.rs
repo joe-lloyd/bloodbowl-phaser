@@ -2,16 +2,17 @@ use alloc::{format, string::String, vec::Vec};
 
 use crate::{
     events::{
-        Announce, AnnouncementKind, Event, KickoffEventStepResolved, KickoffEventStepStarted, KickoffTableReady,
-        KickoffTableRolled, PlayerMoved, PlayerPlaced,
+        Announce, AnnouncementKind, Event, KickoffEventStepResolved, KickoffEventStepStarted,
+        KickoffTableReady, KickoffTableRolled, PlayerPlaced,
     },
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
     kickoff::{
         kick_record::{close_with, kickoff_choice_of, kickoff_turn_of},
-        kickoff_dice::ResolverContext,
+        kickoff_dice::{ResolverContext, step_to},
         kickoff_events::{
-            KICKOFF_TABLE_ROLL, Sides, is_interactive_kickoff_event, is_pickable_kickoff_player, kickoff_event_owner,
+            KICKOFF_TABLE_ROLL, Sides, is_interactive_kickoff_event, is_pickable_kickoff_player,
+            kickoff_event_owner,
         },
         kickoff_moment::{kickoff_outcome_line, kickoff_reveal_line},
         kickoff_resolvers::resolve_kickoff_event,
@@ -22,7 +23,9 @@ use crate::{
     rules::pitch_squares::is_standable_square,
     square::Square,
     state::{
-        kick::{KickResolution, KickStep, KickoffChoice, KickoffEvent, KickoffOutcome, KickoffPlay},
+        kick::{
+            KickResolution, KickStep, KickoffChoice, KickoffEvent, KickoffOutcome, KickoffPlay,
+        },
         player::Player,
         questions::{KickoffEventPending, Pending},
         words::KickStage,
@@ -33,11 +36,20 @@ use crate::{
 
 fn sides(m: &Match) -> Flow<Sides> {
     let (home, away) = m.pair()?;
-    let is_home_kicking = m.kick.as_ref().is_some_and(|kick| kick.kicking_team == home);
+    let is_home_kicking = m
+        .kick
+        .as_ref()
+        .is_some_and(|kick| kick.kicking_team == home);
     Ok(if is_home_kicking {
-        Sides { kicking: home, receiving: away }
+        Sides {
+            kicking: home,
+            receiving: away,
+        }
     } else {
-        Sides { kicking: away, receiving: home }
+        Sides {
+            kicking: away,
+            receiving: home,
+        }
     })
 }
 
@@ -56,11 +68,18 @@ fn announce_result(m: &mut Match, event: KickoffEvent, subtitle: impl Into<Strin
 
 fn reveal_table(m: &mut Match, sides: Sides) -> Flow<TableResult> {
     let presentation_id = m.next_presentation("kickoff-ready");
-    m.emit(Event::KickoffTableReady(KickoffTableReady { presentation_id, kicking_team: sides.kicking }))?;
+    m.emit(Event::KickoffTableReady(KickoffTableReady {
+        presentation_id,
+        kicking_team: sides.kicking,
+    }))?;
     let roll = m.roll_2d6(KICKOFF_TABLE_ROLL, Some(sides.kicking))?;
     let event = kickoff_event_for_roll(&m.format, roll)?;
     let presentation_id = m.next_presentation("kickoff-table");
-    m.emit(Event::KickoffTableRolled(KickoffTableRolled { presentation_id, roll, event }))?;
+    m.emit(Event::KickoffTableRolled(KickoffTableRolled {
+        presentation_id,
+        roll,
+        event,
+    }))?;
     let line = kickoff_reveal_line(m, event, sides)?;
     announce_result(m, event, line)?;
     Ok(TableResult { roll, event })
@@ -77,18 +96,37 @@ fn grant_interactive_effect(ctx: &mut ResolverContext) -> Flow {
 
 pub(crate) fn roll_and_resolve(m: &mut Match) -> Flow {
     let sides = sides(m)?;
-    let rehearsed = m.kick.as_ref().and_then(|kick| kick.rehearsal.as_ref()).map(|rehearsal| rehearsal.event);
+    let rehearsed = m
+        .kick
+        .as_ref()
+        .and_then(|kick| kick.rehearsal.as_ref())
+        .map(|rehearsal| rehearsal.event);
     let TableResult { roll, event } = match rehearsed {
-        Some(event) => TableResult { roll: roll_for_kickoff_event(&m.format, event), event },
+        Some(event) => TableResult {
+            roll: roll_for_kickoff_event(&m.format, event),
+            event,
+        },
         None => reveal_table(m, sides)?,
     };
     let meaning = kickoff_event_meaning(&m.format, event).into();
-    let mut ctx = ResolverContext { sides, outcome: KickoffOutcome { event, meaning, per_team: Table::default() } };
+    let mut ctx = ResolverContext {
+        sides,
+        outcome: KickoffOutcome {
+            event,
+            meaning,
+            per_team: Table::default(),
+        },
+    };
     resolve_kickoff_event(m, &mut ctx)?;
     grant_interactive_effect(&mut ctx)?;
     let ResolverContext { outcome, .. } = ctx;
     let decided = kickoff_outcome_line(m, &outcome, sides);
-    let resolution = KickResolution { roll, event, meaning: outcome.meaning.clone(), outcome };
+    let resolution = KickResolution {
+        roll,
+        event,
+        meaning: outcome.meaning.clone(),
+        outcome,
+    };
     if let Some(kick) = &mut m.kick {
         kick.resolution = Some(resolution.clone());
     }
@@ -100,7 +138,11 @@ pub(crate) fn roll_and_resolve(m: &mut Match) -> Flow {
 }
 
 pub(crate) fn open_step(m: &mut Match, stage: KickStage) -> Flow {
-    let choice = if stage == KickStage::Coach { event_choice(m)? } else { high_kick_choice(m)? };
+    let choice = if stage == KickStage::Coach {
+        event_choice(m)?
+    } else {
+        high_kick_choice(m)?
+    };
     match choice {
         Some(choice) => choose_from(m, choice),
         None => Ok(()),
@@ -108,11 +150,17 @@ pub(crate) fn open_step(m: &mut Match, stage: KickStage) -> Flow {
 }
 
 fn resolved_event(m: &Match) -> Option<KickoffEvent> {
-    m.kick.as_ref()?.resolution.as_ref().map(|resolution| resolution.event)
+    m.kick
+        .as_ref()?
+        .resolution
+        .as_ref()
+        .map(|resolution| resolution.event)
 }
 
 fn event_choice(m: &mut Match) -> Flow<Option<KickoffChoice>> {
-    let has_step = |event: &KickoffEvent| is_interactive_kickoff_event(*event) && *event != KickoffEvent::HighKick;
+    let has_step = |event: &KickoffEvent| {
+        is_interactive_kickoff_event(*event) && *event != KickoffEvent::HighKick
+    };
     let Some(event) = resolved_event(m).filter(has_step) else {
         return Ok(None);
     };
@@ -123,11 +171,20 @@ fn event_choice(m: &mut Match) -> Flow<Option<KickoffChoice>> {
         selected = eligible_player_ids(m, event, team);
         selected.truncate(usize::try_from(selection_limit).unwrap_or(0));
     }
-    Ok(Some(KickoffChoice { event, team, selection_limit, selected, landing: None }))
+    Ok(Some(KickoffChoice {
+        event,
+        team,
+        selection_limit,
+        selected,
+        landing: None,
+    }))
 }
 
 fn step_size(m: &mut Match, event: KickoffEvent, owner: TeamId) -> Flow<i32> {
-    let rehearsed = m.kick.as_ref().and_then(|kick| kick.rehearsal.as_ref()?.selection_limit);
+    let rehearsed = m
+        .kick
+        .as_ref()
+        .and_then(|kick| kick.rehearsal.as_ref()?.selection_limit);
     if let Some(limit) = rehearsed.filter(|limit| *limit != 0) {
         return Ok(limit);
     }
@@ -137,7 +194,8 @@ fn step_size(m: &mut Match, event: KickoffEvent, owner: TeamId) -> Flow<i32> {
     if event == KickoffEvent::GetReadyLads {
         return Ok(i32::try_from(eligible_player_ids(m, event, owner).len()).unwrap_or(i32::MAX));
     }
-    Ok(m.roll_d3(&format!("{event}: D3 + 1 players"), Some(owner))?.saturating_add(1))
+    Ok(m.roll_d3(&format!("{event}: D3 + 1 players"), Some(owner))?
+        .saturating_add(1))
 }
 
 fn no_high_kick(m: &mut Match, reason: &str) -> Flow<Option<KickoffChoice>> {
@@ -152,7 +210,10 @@ fn high_kick_choice(m: &mut Match) -> Flow<Option<KickoffChoice>> {
     };
     let team = sides(m)?.receiving;
     if !is_in_setup_zone(&m.format, landing, m.frame(team)?) {
-        return no_high_kick(m, "the ball lands in No Man's Land, so no player may be placed under it.");
+        return no_high_kick(
+            m,
+            "the ball lands in No Man's Land, so no player may be placed under it.",
+        );
     }
     if let Some(holder) = m.player_at(landing) {
         let reason = format!(
@@ -165,7 +226,13 @@ fn high_kick_choice(m: &mut Match) -> Flow<Option<KickoffChoice>> {
     if eligible_player_ids(m, event, team).is_empty() {
         return no_high_kick(m, "no player is open to be placed under the ball.");
     }
-    Ok(Some(KickoffChoice { event, team, selection_limit: 1, selected: Vec::new(), landing: Some(landing) }))
+    Ok(Some(KickoffChoice {
+        event,
+        team,
+        selection_limit: 1,
+        selected: Vec::new(),
+        landing: Some(landing),
+    }))
 }
 
 fn choose_from(m: &mut Match, choice: KickoffChoice) -> Flow {
@@ -206,7 +273,11 @@ fn finish_step(m: &mut Match, end: StepEnd) -> Flow {
     let Some(KickoffChoice { event, team, .. }) = kickoff_choice_of(m) else {
         return Ok(());
     };
-    let resolved = KickoffEventStepResolved { event: *event, team: *team, skipped: end == StepEnd::Skipped };
+    let resolved = KickoffEventStepResolved {
+        event: *event,
+        team: *team,
+        skipped: end == StepEnd::Skipped,
+    };
     close_with(m, resolved)
 }
 
@@ -216,12 +287,16 @@ fn selectable(m: &Match, player: &Player, event: KickoffEvent) -> bool {
 }
 
 fn eligible_player_ids(m: &Match, event: KickoffEvent, team: TeamId) -> Vec<PlayerId> {
-    m.squad(team).filter(|player| selectable(m, player, event)).map(|player| player.id).collect()
+    m.squad(team)
+        .filter(|player| selectable(m, player, event))
+        .map(|player| player.id)
+        .collect()
 }
 
 pub fn toggle_player_selection(m: &mut Match, player: PlayerId) -> Flow<bool> {
     let picked = m.player(player)?;
-    let may_pick = |choice: &KickoffChoice| picked.team == choice.team && selectable(m, picked, choice.event);
+    let may_pick =
+        |choice: &KickoffChoice| picked.team == choice.team && selectable(m, picked, choice.event);
     if !kickoff_choice_of(m).is_some_and(may_pick) {
         return Ok(false);
     }
@@ -232,7 +307,8 @@ pub fn toggle_player_selection(m: &mut Match, player: PlayerId) -> Flow<bool> {
         choice.selected.retain(|selected| *selected != player);
         return Ok(true);
     }
-    let has_room = i32::try_from(choice.selected.len()).is_ok_and(|count| count < choice.selection_limit);
+    let has_room =
+        i32::try_from(choice.selected.len()).is_ok_and(|count| count < choice.selection_limit);
     if has_room {
         choice.selected.push(player);
     }
@@ -240,39 +316,54 @@ pub fn toggle_player_selection(m: &mut Match, player: PlayerId) -> Flow<bool> {
 }
 
 fn is_free_destination(m: &Match, player: PlayerId, to: Square) -> bool {
-    is_standable_square(&m.format, to) && !m.everyone().any(|other| other.id != player && other.at == Some(to))
+    is_standable_square(&m.format, to)
+        && !m
+            .everyone()
+            .any(|other| other.id != player && other.at == Some(to))
 }
 
-fn one_square_from(m: &Match, player: &Player, to: Square) -> Option<Square> {
-    let is_moving = matches!(kickoff_turn_of(m)?.play, KickoffPlay::OneSquare(_));
-    let may_move = m.turn.team == Some(player.team) && !m.turn.activated.contains(&player.id);
-    let from = player.at?;
-    (is_moving && may_move && from.is_beside(to) && is_free_destination(m, player.id, to)).then_some(from)
+fn may_step(m: &Match, player: &Player, to: Square) -> bool {
+    kickoff_turn_of(m).is_some_and(|turn| matches!(turn.play, KickoffPlay::OneSquare(_)))
+        && m.turn.team == Some(player.team)
+        && !m.turn.activated.contains(&player.id)
+        && player.at.is_some_and(|from| from.is_beside(to))
+        && is_free_destination(m, player.id, to)
 }
 
 pub fn move_player(m: &mut Match, player: PlayerId, to: Square) -> Flow<bool> {
-    let Some(from) = one_square_from(m, m.player(player)?, to) else {
+    if !may_step(m, m.player(player)?, to) {
         return Ok(false);
-    };
-    m.player_mut(player)?.at = Some(to);
-    m.emit(Event::PlayerMoved(PlayerMoved::along(player, (from, to), Vec::from([to]))))?;
+    }
+    step_to(m, player, to)?;
     finish_activation(m, player)?;
     Ok(true)
 }
 
 pub fn place_player(m: &mut Match, player: PlayerId, at: Square) -> Flow<bool> {
-    let is_chosen = |choice: &KickoffChoice| choice.landing == Some(at) && choice.selected.contains(&player);
+    let is_chosen =
+        |choice: &KickoffChoice| choice.landing == Some(at) && choice.selected.contains(&player);
     if !kickoff_choice_of(m).is_some_and(is_chosen) || !is_free_destination(m, player, at) {
         return Ok(false);
     }
     m.player_mut(player)?.at = Some(at);
-    m.emit(Event::PlayerPlaced(PlayerPlaced { player, x: at.column(), y: at.row() }))?;
+    m.emit(Event::PlayerPlaced(PlayerPlaced {
+        player,
+        x: at.column(),
+        y: at.row(),
+    }))?;
     finish_step(m, StepEnd::Played)?;
     Ok(true)
 }
 
 pub fn confirm_step(m: &mut Match) -> Flow<bool> {
-    let Some(KickoffChoice { event, team, selection_limit, selected, .. }) = kickoff_choice_of(m).cloned() else {
+    let Some(KickoffChoice {
+        event,
+        team,
+        selection_limit,
+        selected,
+        ..
+    }) = kickoff_choice_of(m).cloned()
+    else {
         return Ok(false);
     };
     if kickoff_turn_play(event).is_none() {
@@ -282,7 +373,15 @@ pub fn confirm_step(m: &mut Match) -> Flow<bool> {
     if selected.is_empty() {
         return skip_step(m);
     }
-    start_kickoff_turn(m, &KickoffTurnStart { event, team, players: selected, selection_limit })
+    start_kickoff_turn(
+        m,
+        &KickoffTurnStart {
+            event,
+            team,
+            players: selected,
+            selection_limit,
+        },
+    )
 }
 
 pub fn skip_step(m: &mut Match) -> Flow<bool> {

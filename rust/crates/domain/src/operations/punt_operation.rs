@@ -49,7 +49,10 @@ fn does_kick_again(m: &mut Match, punter: PlayerId, what: &str) -> Flow<bool> {
 fn roll_punt(m: &mut Match, punter: PlayerId) -> Flow<Kicked> {
     let holder = m.player(punter)?;
     let (team, has_kick) = (Some(holder.team), holder.has(Skill::Kick));
-    let mut kicked = Kicked { roll: m.roll_d6("Punt Direction", team)?, distance: m.roll_d6("Punt Distance", team)? };
+    let mut kicked = Kicked {
+        roll: m.roll_d6("Punt Direction", team)?,
+        distance: m.roll_d6("Punt Distance", team)?,
+    };
     if has_kick {
         if does_kick_again(m, punter, "direction")? {
             kicked.roll = m.roll_d6("Punt Direction Re-roll", team)?;
@@ -67,16 +70,31 @@ fn punt_flight(m: &mut Match, from: Square, course: (Square, i32)) -> Flow<PuntF
     for _ in 0..distance {
         landing = landing.plus(direction);
         if !is_on_pitch(&m.format, landing) {
-            return Ok(PuntFlight { from, direction, distance, landing, into_crowd: true });
+            return Ok(PuntFlight {
+                from,
+                direction,
+                distance,
+                landing,
+                into_crowd: true,
+            });
         }
     }
     let landing = settle_off_obstacle(m, landing)?;
-    Ok(PuntFlight { from, direction, distance, landing, into_crowd: false })
+    Ok(PuntFlight {
+        from,
+        direction,
+        distance,
+        landing,
+        into_crowd: false,
+    })
 }
 
 pub fn punt(m: &mut Match, op: Punt) -> Flow {
     let punter = m.player(op.player)?;
-    let Some(from) = punter.at.filter(|&at| punter.has(Skill::Punt) && ball_on_square(m, at)) else {
+    let Some(from) = punter
+        .at
+        .filter(|&at| punter.has(Skill::Punt) && ball_on_square(m, at))
+    else {
         return Ok(());
     };
     let Kicked { roll, distance } = roll_punt(m, op.player)?;
@@ -97,23 +115,52 @@ pub fn punt(m: &mut Match, op: Punt) -> Flow {
         into_crowd: flight.into_crowd,
     }))?;
     m.let_caller_finish()?;
-    let land = if flight.into_crowd { punt_into_crowd } else { punt_down };
+    let land = if flight.into_crowd {
+        punt_into_crowd
+    } else {
+        punt_down
+    };
     land(m, op.player, (flight, ball))?;
     m.add(move |m| m.finish_activation(op.player))
 }
 
 fn punt_into_crowd(m: &mut Match, punter: PlayerId, (flight, ball): (PuntFlight, BallId)) -> Flow {
-    let PuntFlight { direction, distance, landing, .. } = flight;
+    let PuntFlight {
+        direction,
+        distance,
+        landing,
+        ..
+    } = flight;
     let effect = format!("Punt: {distance} squares into the crowd");
-    m.emit(Event::SkillTriggered(SkillTriggered::of(punter, Skill::Punt, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        punter,
+        Skill::Punt,
+        effect,
+    )))?;
     m.trigger_turnover("Punt entered the crowd")?;
-    m.throw_in_ball(landing.minus(direction), ThrowIn { ball, toward: Some(landing), is_kickoff: false })
+    m.throw_in_ball(
+        landing.minus(direction),
+        ThrowIn {
+            ball,
+            toward: Some(landing),
+            is_kickoff: false,
+        },
+    )
 }
 
 fn punt_down(m: &mut Match, punter: PlayerId, (flight, ball): (PuntFlight, BallId)) -> Flow {
-    let PuntFlight { from, distance, landing, .. } = flight;
+    let PuntFlight {
+        from,
+        distance,
+        landing,
+        ..
+    } = flight;
     let effect = format!("Punt: {distance} squares via the Throw-in Template");
-    m.emit(Event::SkillTriggered(SkillTriggered::of(punter, Skill::Punt, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        punter,
+        Skill::Punt,
+        effect,
+    )))?;
     m.emit(Event::PassAttempted(PassAttempted {
         presentation_id: None,
         progress: None,
@@ -146,10 +193,26 @@ fn does_settle_via_crowd(m: &mut Match, landing: Square, ball: BallId) -> Flow<b
     let before = m.notes.throw_ins;
     match m.player_at(landing).map(|player| player.id) {
         Some(player) => {
-            let options = CatchOptions { origin: Some(CatchOrigin::ThrowIn), ..CatchOptions::default() };
-            m.run_to_rest(move |m| catch(m, Catch { player, options, pass: None }))?;
+            let options = CatchOptions {
+                origin: Some(CatchOrigin::ThrowIn),
+                ..CatchOptions::default()
+            };
+            m.run_to_rest(move |m| {
+                catch(
+                    m,
+                    Catch::of(player, options),
+                )
+            })?;
         }
-        None => m.run_to_rest(move |m| bounce(m, Bounce { ball: Some(ball), ..Bounce::at(landing) }))?,
+        None => m.run_to_rest(move |m| {
+            bounce(
+                m,
+                Bounce {
+                    ball: Some(ball),
+                    ..Bounce::at(landing)
+                },
+            )
+        })?,
     }
     Ok(m.notes.throw_ins != before)
 }

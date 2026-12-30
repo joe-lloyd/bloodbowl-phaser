@@ -41,7 +41,11 @@ fn settle(m: &mut Match, tied: Vec<Group>) -> Flow<Vec<Group>> {
     }
     let mut settled = Vec::new();
     for roll in (1..=6).rev() {
-        let same = rolled.iter().filter(|(own, _)| *own == roll).map(|(_, group)| group.clone()).collect();
+        let same = rolled
+            .iter()
+            .filter(|(own, _)| *own == roll)
+            .map(|(_, group)| group.clone())
+            .collect();
         settled.extend(settle(m, same)?);
     }
     Ok(settled)
@@ -53,13 +57,21 @@ fn interference_order(m: &mut Match, groups: &[Group]) -> Flow<Vec<Group>> {
     distances.dedup();
     let mut order = Vec::new();
     for distance in distances {
-        let tied = groups.iter().filter(|group| group.nearest == distance).cloned().collect();
+        let tied = groups
+            .iter()
+            .filter(|group| group.nearest == distance)
+            .cloned()
+            .collect();
         order.extend(settle(m, tied)?);
     }
     Ok(order)
 }
 
-fn eligible_interceptors(m: &Match, passer: &Player, interference: &Interference) -> Vec<InterceptionAttempt> {
+fn eligible_interceptors(
+    m: &Match,
+    passer: &Player,
+    interference: &Interference,
+) -> Vec<InterceptionAttempt> {
     let Some(from) = passer.at else {
         return Vec::new();
     };
@@ -67,14 +79,26 @@ fn eligible_interceptors(m: &Match, passer: &Player, interference: &Interference
         .opponents_of(passer.team)
         .filter(|rival| !interference.cloud_burster || rival.has(Skill::VeryLongLegs))
         .collect();
-    let PassFlight { to: target, accurate: is_accurate, .. } = *interference.flight;
-    check_interceptions(&CheckInterceptionsArgs { from, target, opponents: &opponents, is_accurate })
+    let PassFlight {
+        to: target,
+        accurate: is_accurate,
+        ..
+    } = *interference.flight;
+    check_interceptions(&CheckInterceptionsArgs {
+        from,
+        target,
+        opponents: &opponents,
+        is_accurate,
+    })
 }
 
 fn group_by_team(m: &Match, passer: &Player, eligible: &[InterceptionAttempt]) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for &attempt in eligible {
-        let Some((team, at)) = m.find(attempt.player).and_then(|rival| Some((rival.team, rival.at?))) else {
+        let Some((team, at)) = m
+            .find(attempt.player)
+            .and_then(|rival| Some((rival.team, rival.at?)))
+        else {
             continue;
         };
         let nearest = passer.at.map_or(i32::MAX, |from| from.distance(at));
@@ -83,7 +107,11 @@ fn group_by_team(m: &Match, passer: &Player, eligible: &[InterceptionAttempt]) -
                 group.nearest = group.nearest.min(nearest);
                 group.entries.push(attempt);
             }
-            None => groups.push(Group { team, nearest, entries: Vec::from([attempt]) }),
+            None => groups.push(Group {
+                team,
+                nearest,
+                entries: Vec::from([attempt]),
+            }),
         }
     }
     groups
@@ -104,16 +132,26 @@ fn candidate_of(m: &mut Match, attempt: InterceptionAttempt) -> Flow<Interceptio
         name: interceptor.name().into(),
         base: modifiers.base + lost_ball,
         marking: modifiers.marking,
-        modifier: modifiers.total + lost_ball + souvenir_modifier(m, attempt.player, SouvenirRoll::Intercept),
+        modifier: modifiers.total
+            + lost_ball
+            + souvenir_modifier(m, attempt.player, SouvenirRoll::Intercept),
     };
     if interceptor.has(Skill::VeryLongLegs) {
         let effect = "Very Long Legs: +2 to the interception (ignores Cloud Burster)";
-        m.emit(Event::SkillTriggered(SkillTriggered::of(attempt.player, Skill::VeryLongLegs, effect)))?;
+        m.emit(Event::SkillTriggered(SkillTriggered::of(
+            attempt.player,
+            Skill::VeryLongLegs,
+            effect,
+        )))?;
     }
     Ok(candidate)
 }
 
-fn attempt(m: &mut Match, flight: &mut PassFlight, entries: &[InterceptionAttempt]) -> Flow<Option<PlayerId>> {
+fn attempt(
+    m: &mut Match,
+    flight: &mut PassFlight,
+    entries: &[InterceptionAttempt],
+) -> Flow<Option<PlayerId>> {
     let passer = flight.player;
     let mut candidates = Vec::with_capacity(entries.len());
     for &entry in entries {
@@ -127,7 +165,11 @@ fn attempt(m: &mut Match, flight: &mut PassFlight, entries: &[InterceptionAttemp
         return Ok(None);
     };
     flight.approach(m, at)?;
-    m.emit(Event::InterceptionAttempted(InterceptionAttempted { passer, interceptor, modifier: chosen.modifier }))?;
+    m.emit(Event::InterceptionAttempted(InterceptionAttempted {
+        passer,
+        interceptor,
+        modifier: chosen.modifier,
+    }))?;
     let args = AttemptInterceptionArgs {
         player: interceptor,
         base_modifier: chosen.base + souvenir_modifier(m, interceptor, SouvenirRoll::Intercept),
@@ -137,7 +179,11 @@ fn attempt(m: &mut Match, flight: &mut PassFlight, entries: &[InterceptionAttemp
     if outcome.success {
         return Ok(Some(interceptor));
     }
-    m.emit(Event::InterceptionFailed(InterceptionFailed { passer, interceptor, roll: outcome.roll }))?;
+    m.emit(Event::InterceptionFailed(InterceptionFailed {
+        passer,
+        interceptor,
+        roll: outcome.roll,
+    }))?;
     Ok(None)
 }
 

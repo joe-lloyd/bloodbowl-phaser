@@ -15,7 +15,11 @@ pub(crate) struct FollowUp {
 
 pub(crate) fn crowd_surf_follow_up(m: &mut Match, op: &FollowUp) -> Flow {
     let FollowUp { attacker, target } = *op;
-    m.emit(Event::FollowUpPrompt(FollowUpPrompt { attacker, target, repeat: None }))
+    m.emit(Event::FollowUpPrompt(FollowUpPrompt {
+        attacker,
+        target,
+        repeat: None,
+    }))
 }
 
 pub(crate) fn fall_into_pit(m: &mut Match, player: PlayerId, fall: SewerFall) -> Flow {

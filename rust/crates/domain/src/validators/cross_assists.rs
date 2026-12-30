@@ -35,21 +35,35 @@ pub struct TeamOffers {
 }
 
 fn sides_for(assister: &Player, contact: Contact, all_players: &[&Player]) -> Vec<AssistSide> {
-    let Contact { attacker, defender, action, active_team } = contact;
+    let Contact {
+        attacker,
+        defender,
+        action,
+        active_team,
+    } = contact;
     let involved = &[attacker.id, defender.id];
     let does_lend = |side: &AssistSide| {
         let opponent = match side {
             AssistSide::Attacker => defender,
             AssistSide::Defender => attacker,
         };
-        lends_assist(&AssistQuestion { assister, opponent, involved, all_players, action, active_team })
+        lends_assist(&AssistQuestion {
+            assister,
+            opponent,
+            involved,
+            all_players,
+            action,
+            active_team,
+        })
     };
     AssistSide::ALL.iter().copied().filter(does_lend).collect()
 }
 
 #[must_use]
 pub fn cross_assist_offers(m: &Match, contact: Contact) -> Vec<TeamOffers> {
-    let Contact { attacker, defender, .. } = contact;
+    let Contact {
+        attacker, defender, ..
+    } = contact;
     if attacker.team == defender.team {
         return Vec::new();
     }
@@ -59,12 +73,18 @@ pub fn cross_assist_offers(m: &Match, contact: Contact) -> Vec<TeamOffers> {
             player: player.id,
             sides: sides_for(player, contact, &all_players),
         };
-        m.squad(team).map(offer).filter(|offer| !offer.sides.is_empty()).collect()
+        m.squad(team)
+            .map(offer)
+            .filter(|offer| !offer.sides.is_empty())
+            .collect()
     };
     m.rivals_of(attacker.team)
         .into_iter()
         .filter(|team| *team != defender.team)
-        .map(|team| TeamOffers { team, offers: offers_of(team) })
+        .map(|team| TeamOffers {
+            team,
+            offers: offers_of(team),
+        })
         .filter(|offered| !offered.offers.is_empty())
         .collect()
 }
@@ -84,7 +104,10 @@ pub fn with_lent(analysis: BlockAnalysis, lent: &Lent) -> BlockAnalysis {
     helped.defender_st += count(&lent.defender);
     helped.attacker_assists.extend(&lent.attacker);
     helped.defender_assists.extend(&lent.defender);
-    let BlockDiceCount { dice_count, is_uphill } = block_dice_for_strength(helped.attacker_st, helped.defender_st);
+    let BlockDiceCount {
+        dice_count,
+        is_uphill,
+    } = block_dice_for_strength(helped.attacker_st, helped.defender_st);
     helped.dice_count = dice_count;
     helped.is_uphill = is_uphill;
     helped

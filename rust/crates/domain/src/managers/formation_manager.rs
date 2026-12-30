@@ -34,11 +34,18 @@ pub fn get_built_in_formations(m: &Match, team: TeamId) -> Vec<BuiltInFormation>
     let Ok(frame) = m.frame(team) else {
         return Vec::new();
     };
-    let area = SetupArea { layout: m.format.layout, frame };
+    let area = SetupArea {
+        layout: m.format.layout,
+        frame,
+    };
     let build = |deployment: &Deployment| BuiltInFormation {
         name: deployment.name,
         usage: deployment.usage,
         positions: deployment_squares(area, deployment),
     };
-    DEPLOYMENTS.iter().map(build).filter(|formation| is_legal(m, area, &formation.positions)).collect()
+    DEPLOYMENTS
+        .iter()
+        .map(build)
+        .filter(|formation| is_legal(m, area, &formation.positions))
+        .collect()
 }

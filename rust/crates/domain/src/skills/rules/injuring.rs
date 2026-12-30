@@ -1,6 +1,7 @@
 use alloc::{format, sync::Arc};
 
 use super::{Hook, Rule, parameter::number_of};
+use crate::skills::trigger::Telling as _;
 use crate::{
     events::{CasualtyCause, SkillTriggered},
     game::{Flow, Match},
@@ -26,8 +27,10 @@ pub(crate) const ARMOUR_BREAK: Hook<ArmourBreakContext> = Hook(&[
     (Skill::LethalFlight, Rule::Reads(lethal_flight_armour)),
 ]);
 
-pub(crate) const INJURY_ROLL: Hook<InjuryRollContext> =
-    Hook(&[(Skill::ThickSkull, Rule::Reads(thick_skull)), (Skill::Stunty, Rule::Reads(stunty))]);
+pub(crate) const INJURY_ROLL: Hook<InjuryRollContext> = Hook(&[
+    (Skill::ThickSkull, Rule::Reads(thick_skull)),
+    (Skill::Stunty, Rule::Reads(stunty)),
+]);
 
 pub(crate) const CASUALTY: Hook<CasualtyContext> = Hook(&[
     (Skill::Regeneration, Rule::Acts(regeneration)),
@@ -36,21 +39,27 @@ pub(crate) const CASUALTY: Hook<CasualtyContext> = Hook(&[
 ]);
 
 fn is_struck(ctx: &ArmourBreakContext, holder: PlayerId) -> bool {
-    ctx.caused_by == Some(holder) && matches!(ctx.cause, Some(CasualtyCause::Block | CasualtyCause::LashOut))
+    ctx.caused_by == Some(holder)
+        && matches!(
+            ctx.cause,
+            Some(CasualtyCause::Block | CasualtyCause::LashOut)
+        )
 }
 
 fn mighty_blow(_: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     if is_struck(ctx, holder.id) {
         let bonus = number_of(holder, Skill::MightyBlow, 1).saturating_abs();
-        ctx.mighty_blow = Some(MightyBlow { player: holder.id, bonus });
+        ctx.mighty_blow = Some(MightyBlow {
+            player: holder.id,
+            bonus,
+        });
     }
 }
 
 fn claws(_: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     if is_struck(ctx, holder.id) && ctx.roll >= CLAWS_CUT && !ctx.broken {
         ctx.forced_break = true;
-        let effect = format!("Claws: natural {} breaks armour regardless of AV", ctx.roll);
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::Claws, effect));
+        ctx.triggers.tell(holder.id, Skill::Claws, format!("Claws: natural {} breaks armour regardless of AV", ctx.roll));
     }
 }
 
@@ -64,12 +73,13 @@ fn iron_hard_skin(_: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     }
     ctx.armour_modifier = 0;
     ctx.forced_break = false;
-    let effect = "Iron Hard Skin: armour roll modifiers cancelled";
-    ctx.triggers.push(SkillTriggered::of(holder.id, Skill::IronHardSkin, effect));
+    ctx.triggers.tell(holder.id, Skill::IronHardSkin, "Iron Hard Skin: armour roll modifiers cancelled");
 }
 
 fn does_one_more_break(m: &Match, ctx: &ArmourBreakContext) -> bool {
-    let armour = m.find(ctx.player).map_or(0, |player| player.stats.get(Stat::Av));
+    let armour = m
+        .find(ctx.player)
+        .map_or(0, |player| player.stats.get(Stat::Av));
     !ctx.forced_break && ctx.roll + ctx.armour_modifier + 1 == armour
 }
 
@@ -99,11 +109,15 @@ fn add_one(m: &Match, ctx: &mut ArmourBreakContext, (holder, bonus): (PlayerId, 
         ctx.injury_modifier += 1;
         bonus.on_injury
     };
-    ctx.triggers.push(SkillTriggered::of(holder, bonus.skill, effect));
+    ctx.triggers
+        .push(SkillTriggered::of(holder, bonus.skill, effect));
 }
 
 fn arm_bar(m: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
-    let did_hold = holder.at.zip(ctx.vacated_square).is_some_and(|(at, left)| at.is_beside(left));
+    let did_hold = holder
+        .at
+        .zip(ctx.vacated_square)
+        .is_some_and(|(at, left)| at.is_beside(left));
     if ctx.cause == Some(CasualtyCause::Dodge) && did_hold {
         add_one(m, ctx, (holder.id, &ARM_BAR));
     }
@@ -112,8 +126,7 @@ fn arm_bar(m: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
 fn chainsaw(_: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
     if holder.id == ctx.player && ctx.knocked_down {
         ctx.armour_modifier += CHAINSAW_BITES;
-        let effect = "Chainsaw: +3 to the Armour Roll against the downed wielder";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::Chainsaw, effect));
+        ctx.triggers.tell(holder.id, Skill::Chainsaw, "Chainsaw: +3 to the Armour Roll against the downed wielder");
     }
 }
 
@@ -127,30 +140,42 @@ struct Crash {
 fn credits_crash(m: &Match, crash: Crash, holder: &Player) -> bool {
     crash.cause == Some(CasualtyCause::LethalFlight)
         && crash.caused_by == Some(holder.id)
-        && m.find(crash.player).is_some_and(|victim| victim.team != holder.team)
+        && m.find(crash.player)
+            .is_some_and(|victim| victim.team != holder.team)
         && holder.has(Skill::RightStuff)
 }
 
 fn lethal_flight_armour(m: &Match, ctx: &mut ArmourBreakContext, holder: &Player) {
-    let crash = Crash { cause: ctx.cause, caused_by: ctx.caused_by, player: ctx.player };
+    let crash = Crash {
+        cause: ctx.cause,
+        caused_by: ctx.caused_by,
+        player: ctx.player,
+    };
     if credits_crash(m, crash, holder) {
         add_one(m, ctx, (holder.id, &LETHAL_FLIGHT));
     }
 }
 
 fn earn_spp(player: &mut Player, earned: i64) {
-    let held = if let Some(Json::Whole(held)) = player.rest.get("spp") { *held } else { 0 };
+    let held = if let Some(Json::Whole(held)) = player.rest.get("spp") {
+        *held
+    } else {
+        0
+    };
     Arc::make_mut(&mut player.rest).insert("spp".into(), Json::Whole(held.saturating_add(earned)));
 }
 
 fn lethal_flight_casualty(m: &mut Match, ctx: &mut CasualtyContext, holder: PlayerId) -> Flow {
-    let crash = Crash { cause: ctx.cause, caused_by: ctx.caused_by, player: ctx.player };
+    let crash = Crash {
+        cause: ctx.cause,
+        caused_by: ctx.caused_by,
+        player: ctx.player,
+    };
     if !credits_crash(m, crash, m.player(holder)?) {
         return Ok(());
     }
     earn_spp(m.player_mut(holder)?, CASUALTY_SPP);
-    let effect = format!("Lethal Flight: credited with the crash Casualty (+{CASUALTY_SPP} SPP)");
-    ctx.triggers.push(SkillTriggered::of(holder, Skill::LethalFlight, effect));
+    ctx.triggers.tell(holder, Skill::LethalFlight, format!("Lethal Flight: credited with the crash Casualty (+{CASUALTY_SPP} SPP)"));
     Ok(())
 }
 
@@ -164,8 +189,7 @@ fn thick_skull(_: &Match, ctx: &mut InjuryRollContext, holder: &Player) {
 fn stunty(_: &Match, ctx: &mut InjuryRollContext, holder: &Player) {
     if holder.id == ctx.player {
         ctx.table = InjuryTableKind::Stunty;
-        let effect = "Stunty: rolls on the Stunty Injury Table";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::Stunty, effect));
+        ctx.triggers.tell(holder.id, Skill::Stunty, "Stunty: rolls on the Stunty Injury Table");
     }
 }
 
@@ -179,8 +203,7 @@ fn regeneration(m: &mut Match, ctx: &mut CasualtyContext, holder: PlayerId) -> F
     ctx.regeneration_roll = Some(roll);
     if roll >= REGENERATES {
         ctx.regenerated = true;
-        let effect = format!("Regeneration: {roll} — the casualty is ignored");
-        ctx.triggers.push(SkillTriggered::of(holder, Skill::Regeneration, effect));
+        ctx.triggers.tell(holder, Skill::Regeneration, format!("Regeneration: {roll} — the casualty is ignored"));
     }
     Ok(())
 }
@@ -188,9 +211,9 @@ fn regeneration(m: &mut Match, ctx: &mut CasualtyContext, holder: PlayerId) -> F
 fn violent_innovator(m: &Match, ctx: &mut CasualtyContext, holder: &Player) {
     let is_credited = ctx.cause == Some(CasualtyCause::Special)
         && ctx.caused_by == Some(holder.id)
-        && m.find(ctx.player).is_some_and(|victim| victim.team != holder.team);
+        && m.find(ctx.player)
+            .is_some_and(|victim| victim.team != holder.team);
     if is_credited {
-        let effect = "Violent Innovator: credited with the Casualty caused by the Special Action";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::ViolentInnovator, effect));
+        ctx.triggers.tell(holder.id, Skill::ViolentInnovator, "Violent Innovator: credited with the Casualty caused by the Special Action");
     }
 }

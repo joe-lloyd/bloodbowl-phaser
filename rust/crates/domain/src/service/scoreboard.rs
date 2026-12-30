@@ -46,7 +46,11 @@ pub(crate) fn log_drive(m: &mut Match, headline: impl Into<String>, detail: Stri
 pub(crate) fn score_line(m: &Match) -> Flow<String> {
     let (home, away) = m.pair()?;
     let (home_score, away_score) = (m.score.count(home), m.score.count(away));
-    Ok(format!("{} {home_score} : {away_score} {}", m.team(home)?.name(), m.team(away)?.name()))
+    Ok(format!(
+        "{} {home_score} : {away_score} {}",
+        m.team(home)?.name(),
+        m.team(away)?.name()
+    ))
 }
 
 fn is_given_up(result: &MatchResult) -> bool {
@@ -54,9 +58,16 @@ fn is_given_up(result: &MatchResult) -> bool {
 }
 
 fn conceded_outcome(m: &Match, result: &MatchResult) -> String {
-    let verb = if result.reason == Ending::Concession { "conceded" } else { "forfeited" };
+    let verb = if result.reason == Ending::Concession {
+        "conceded"
+    } else {
+        "forfeited"
+    };
     let conceding = result.conceding_team.and_then(|team| m.find_team(team));
-    conceding.map_or_else(|| format!("Match {verb}"), |team| format!("{} {verb}", team.name()))
+    conceding.map_or_else(
+        || format!("Match {verb}"),
+        |team| format!("{} {verb}", team.name()),
+    )
 }
 
 fn full_time_outcome(m: &Match, standings: &PairStandings) -> String {
@@ -80,7 +91,11 @@ pub(crate) fn announce_line(m: &mut Match, line: String) -> Flow {
 }
 
 pub fn announce_full_time(m: &mut Match, standings: &PairStandings) -> Flow {
-    let line = format!("FULL TIME — {} ({})", score_line(m)?, full_time_outcome(m, standings));
+    let line = format!(
+        "FULL TIME — {} ({})",
+        score_line(m)?,
+        full_time_outcome(m, standings)
+    );
     announce_line(m, line)
 }
 
@@ -106,7 +121,11 @@ fn change_of_fans(m: &mut Match, team: TeamId, winner: Option<TeamId>) -> Flow<i
     let fans = m.team(team)?.card.dedicated_fans;
     let reason = format!("Dedicated Fans ({})", m.team(team)?.name());
     let roll = m.roll_d6(&reason, Some(team))?;
-    Ok(if winner == team { i32::from(roll >= fans) } else { -i32::from(roll < fans) })
+    Ok(if winner == team {
+        i32::from(roll >= fans)
+    } else {
+        -i32::from(roll < fans)
+    })
 }
 
 pub fn update_dedicated_fans(m: &mut Match, winner: Option<TeamId>) -> Flow {
@@ -116,8 +135,10 @@ pub fn update_dedicated_fans(m: &mut Match, winner: Option<TeamId>) -> Flow {
         }
         let change = change_of_fans(m, team, winner)?;
         let card = Arc::make_mut(&mut m.team_mut(team)?.card);
-        card.dedicated_fans =
-            card.dedicated_fans.saturating_add(change).clamp(LEAST_DEDICATED_FANS, MOST_DEDICATED_FANS);
+        card.dedicated_fans = card
+            .dedicated_fans
+            .saturating_add(change)
+            .clamp(LEAST_DEDICATED_FANS, MOST_DEDICATED_FANS);
     }
     Ok(())
 }

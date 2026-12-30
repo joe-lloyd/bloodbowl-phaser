@@ -5,8 +5,10 @@ use crate::{
     state::{player::Player, team::Team, words::Status},
 };
 
-const fn is_unavailable(status: Status) -> bool {
-    matches!(status, Status::Ko | Status::Injured | Status::Dead | Status::Removed)
+const UNAVAILABLE: [Status; 4] = [Status::Ko, Status::Injured, Status::Dead, Status::Removed];
+
+fn is_unavailable(status: Status) -> bool {
+    UNAVAILABLE.contains(&status)
 }
 
 #[must_use]

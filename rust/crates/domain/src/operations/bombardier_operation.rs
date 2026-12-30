@@ -5,8 +5,9 @@ use crate::{
         ball_movement_controller::{ScatterArgs, scatter},
         catch_controller::count_marking_opponents,
         pass_controller::{
-            AccuracyTest, AttemptInterceptionArgs, CheckInterceptionsArgs, InterceptionAttempt, MeasureRangeArgs,
-            TestAccuracyArgs, ThrowName, attempt_interception, check_interceptions, measure_range, test_accuracy,
+            AccuracyTest, AttemptInterceptionArgs, CheckInterceptionsArgs, InterceptionAttempt,
+            MeasureRangeArgs, TestAccuracyArgs, ThrowName, attempt_interception,
+            check_interceptions, measure_range, test_accuracy,
         },
     },
     events::{BombExploded, BombThrown, CasualtyCause, Event, SkillTriggered},
@@ -69,16 +70,32 @@ pub fn bombardier(m: &mut Match, op: Bombardier) -> Flow {
     }
     let notice = format!("{} lobs a bomb!", bomber.name());
     m.emit(Event::Notification(notice))?;
-    m.emit(Event::SkillTriggered(SkillTriggered::of(thrower, Skill::Bombardier, "Throw Bomb Special Action")))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        thrower,
+        Skill::Bombardier,
+        "Throw Bomb Special Action",
+    )))?;
     m.let_caller_finish()?;
-    resolve_throw(m, Lob { thrower, from, target, depth: 0 })?;
+    resolve_throw(
+        m,
+        Lob {
+            thrower,
+            from,
+            target,
+            depth: 0,
+        },
+    )?;
     m.add(move |m| m.finish_activation(thrower))
 }
 
 fn roll_lob(m: &mut Match, lob: Lob) -> Flow<AccuracyTest> {
     let opponents: Vec<&Player> = m.opponents_of(m.player(lob.thrower)?.team).collect();
     let marking_opponents = count_marking_opponents(lob.from, &opponents);
-    let range = MeasureRangeArgs { from: lob.from, to: lob.target, hail_mary: false };
+    let range = MeasureRangeArgs {
+        from: lob.from,
+        to: lob.target,
+        hail_mary: false,
+    };
     let args = TestAccuracyArgs {
         player: lob.thrower,
         pass_range: measure_range(&m.format, range),
@@ -97,19 +114,45 @@ fn resolve_throw(m: &mut Match, lob: Lob) -> Flow {
     let lobbed = Lobbed { lob, accurate };
     if let Some(player) = resolve_interception(m, lobbed)? {
         if let Some(to) = m.player(player)?.at {
-            m.emit(Event::BombThrown(BombThrown { player: lob.thrower, from: lob.from, to }))?;
+            m.emit(Event::BombThrown(BombThrown {
+                player: lob.thrower,
+                from: lob.from,
+                to,
+            }))?;
         }
-        return rethrow(m, Holder { player, depth: lob.depth });
+        return rethrow(
+            m,
+            Holder {
+                player,
+                depth: lob.depth,
+            },
+        );
     }
-    let landing = if accurate { lob.target } else { scatter_from(m, lob.target)? };
+    let landing = if accurate {
+        lob.target
+    } else {
+        scatter_from(m, lob.target)?
+    };
     let to = clamp_to_pitch(&m.format, landing);
-    let notice = if accurate { "The bomb is on target!" } else { "The bomb scatters!" };
+    let notice = if accurate {
+        "The bomb is on target!"
+    } else {
+        "The bomb scatters!"
+    };
     m.emit(Event::Notification(notice.into()))?;
-    m.emit(Event::BombThrown(BombThrown { player: lob.thrower, from: lob.from, to }))?;
+    m.emit(Event::BombThrown(BombThrown {
+        player: lob.thrower,
+        from: lob.from,
+        to,
+    }))?;
     match m.player_at(to).map(|occupant| occupant.id) {
-        Some(occupant) if is_bomb_caught(m, occupant, lobbed)? => {
-            rethrow(m, Holder { player: occupant, depth: lob.depth })
-        }
+        Some(occupant) if is_bomb_caught(m, occupant, lobbed)? => rethrow(
+            m,
+            Holder {
+                player: occupant,
+                depth: lob.depth,
+            },
+        ),
         Some(_) | None => explode_bomb(m, to, Some(lob.thrower)),
     }
 }
@@ -120,11 +163,19 @@ fn fumble_bomb(m: &mut Match, lob: Lob) -> Flow {
     let notice = format!("Fumble! The bomb goes off in {}'s square!", bomber.name());
     m.emit(Event::Notification(notice))?;
     explode_bomb(m, lob.from, Some(lob.thrower))?;
-    if m.active_team == Some(team) { m.trigger_turnover("Fumbled Bomb") } else { Ok(()) }
+    if m.active_team == Some(team) {
+        m.trigger_turnover("Fumbled Bomb")
+    } else {
+        Ok(())
+    }
 }
 
 fn scatter_from(m: &mut Match, target: Square) -> Flow<Square> {
-    let args = ScatterArgs { position: target, roll_type: "Scatter", squares: BOMB_SCATTERS };
+    let args = ScatterArgs {
+        position: target,
+        roll_type: "Scatter",
+        squares: BOMB_SCATTERS,
+    };
     Ok(scatter(m, args)?.last().copied().unwrap_or(target))
 }
 
@@ -152,23 +203,37 @@ fn rethrow(m: &mut Match, holder: Holder) -> Flow {
     };
     let depth = depth.saturating_add(1);
     if depth >= MAX_RETHROWS {
-        m.emit(Event::Notification("The bomb is dropped and explodes!".into()))?;
+        m.emit(Event::Notification(
+            "The bomb is dropped and explodes!".into(),
+        ))?;
         return explode_bomb(m, from, None);
     }
     let target = auto_rethrow_target(m, m.player(player)?).unwrap_or(from);
-    resolve_throw(m, Lob { thrower: player, from, target, depth })
+    resolve_throw(
+        m,
+        Lob {
+            thrower: player,
+            from,
+            target,
+            depth,
+        },
+    )
 }
 
 fn auto_rethrow_target(m: &Match, thrower: &Player) -> Option<Square> {
     let here = thrower.at?;
-    m.opponents_of(thrower.team).filter_map(|enemy| enemy.at).min_by_key(|at| at.distance(here))
+    m.opponents_of(thrower.team)
+        .filter_map(|enemy| enemy.at)
+        .min_by_key(|at| at.distance(here))
 }
 
 fn bomb_candidates(m: &Match, lobbed: Lobbed) -> Flow<Vec<InterceptionCandidate>> {
     let Lobbed { lob, accurate } = lobbed;
     let thrower = m.player(lob.thrower)?;
     let opponents: Vec<&Player> = m.opponents_of(thrower.team).collect();
-    let passing_team: Vec<&Player> = core::iter::once(thrower).chain(m.teammates_of(thrower.id)).collect();
+    let passing_team: Vec<&Player> = core::iter::once(thrower)
+        .chain(m.teammates_of(thrower.id))
+        .collect();
     let args = CheckInterceptionsArgs {
         from: lob.from,
         target: lob.target,
@@ -201,16 +266,34 @@ fn resolve_interception(m: &mut Match, lobbed: Lobbed) -> Flow<Option<PlayerId>>
         marking_opponents: chosen.marking,
     };
     let is_caught = attempt_interception(m, args)?.success;
-    let deed = if is_caught { "intercepts" } else { "fails to catch" };
-    m.emit(Event::Notification(format!("{} {deed} the bomb!", chosen.name)))?;
+    let deed = if is_caught {
+        "intercepts"
+    } else {
+        "fails to catch"
+    };
+    m.emit(Event::Notification(format!(
+        "{} {deed} the bomb!",
+        chosen.name
+    )))?;
     Ok(is_caught.then_some(chosen.player))
 }
 
 fn explode_bomb(m: &mut Match, square: Square, thrower: Option<PlayerId>) -> Flow {
     m.emit(Event::Notification("BOOM! The bomb explodes!".into()))?;
-    m.emit(Event::BombExploded(BombExploded { x: square.column(), y: square.row() }))?;
-    let mut hits: Vec<PlayerId> = m.player_at(square).map(|player| player.id).into_iter().collect();
-    let beside: Vec<PlayerId> = square.around().filter_map(|at| m.player_at(at)).map(|player| player.id).collect();
+    m.emit(Event::BombExploded(BombExploded {
+        x: square.column(),
+        y: square.row(),
+    }))?;
+    let mut hits: Vec<PlayerId> = m
+        .player_at(square)
+        .map(|player| player.id)
+        .into_iter()
+        .collect();
+    let beside: Vec<PlayerId> = square
+        .around()
+        .filter_map(|at| m.player_at(at))
+        .map(|player| player.id)
+        .collect();
     for player in beside {
         let team = m.player(player)?.team;
         if m.roll_d6("Bomb Blast", Some(team))? >= BLAST_TARGET {
@@ -223,7 +306,11 @@ fn explode_bomb(m: &mut Match, square: Square, thrower: Option<PlayerId>) -> Flo
             bounce_if_ball_under(m, player)?;
         }
         let caused_by = thrower.filter(|&thrower| thrower != player);
-        let hurt = Armour { caused_by, cause: CasualtyCause::Special, ..Armour::of(player) };
+        let hurt = Armour {
+            caused_by,
+            cause: CasualtyCause::Special,
+            ..Armour::of(player)
+        };
         m.add_next(move |m| armour(m, hurt))?;
     }
     Ok(())

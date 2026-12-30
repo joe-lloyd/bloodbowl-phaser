@@ -34,24 +34,41 @@ fn miss_description(format: &Format, aim: Square, landing: Square) -> String {
 }
 
 fn bullseye_reroll(m: &mut Match, launch: TeamMateThrow, mut rolled: Vec<i32>) -> Flow<Vec<i32>> {
-    let TeamMateThrow { thrower, teammate, aim, .. } = launch;
+    let TeamMateThrow {
+        thrower,
+        teammate,
+        aim,
+        ..
+    } = launch;
     let path = scatter_path(&m.format, aim, &rolled)?;
     let landing = path.last().copied().unwrap_or(aim);
-    let miss = format!("{} {}", m.player(teammate)?.name(), miss_description(&m.format, aim, landing));
+    let miss = format!(
+        "{} {}",
+        m.player(teammate)?.name(),
+        miss_description(&m.format, aim, landing)
+    );
     let scatters = rolled.len();
     for (place, step) in (0..path.len()).zip(0..) {
         let number = place + 1;
         let prompt = format!("{miss}. Re-roll scatter {number} of {scatters}?");
         let question = ReactionQuestion {
             square: Some(landing),
-            scatter: Some(ScatterChoice { aim, directions: rolled.clone(), step }),
+            scatter: Some(ScatterChoice {
+                aim,
+                directions: rolled.clone(),
+                step,
+            }),
             ..ReactionQuestion::of(m.player(thrower)?, Skill::Bullseye, prompt)
         };
         if m.accepts(question)? {
             let reroll = m.roll_d8("Bullseye Scatter Re-roll", None)?;
             rolled.splice(place..=place, [reroll]);
             let effect = format!("Bullseye: re-rolls scatter {number}");
-            m.emit(Event::SkillTriggered(SkillTriggered::of(thrower, Skill::Bullseye, effect)))?;
+            m.emit(Event::SkillTriggered(SkillTriggered::of(
+                thrower,
+                Skill::Bullseye,
+                effect,
+            )))?;
             return Ok(rolled);
         }
     }
@@ -65,9 +82,21 @@ pub fn team_mate_scatter(m: &mut Match, launch: TeamMateThrow) -> Flow<Vec<i32>>
         let effect = format!(
             "Bullseye: a Superb Throw scatters {BULLSEYE_SCATTERS} instead of {TEAM_MATE_SCATTERS}"
         );
-        m.emit(Event::SkillTriggered(SkillTriggered::of(launch.thrower, Skill::Bullseye, effect)))?;
+        m.emit(Event::SkillTriggered(SkillTriggered::of(
+            launch.thrower,
+            Skill::Bullseye,
+            effect,
+        )))?;
     }
-    let count = if is_tighter { BULLSEYE_SCATTERS } else { TEAM_MATE_SCATTERS };
+    let count = if is_tighter {
+        BULLSEYE_SCATTERS
+    } else {
+        TEAM_MATE_SCATTERS
+    };
     let rolled = m.roll_multiple_d8("Team-mate Scatter", count, None)?;
-    if has_bullseye { bullseye_reroll(m, launch, rolled) } else { Ok(rolled) }
+    if has_bullseye {
+        bullseye_reroll(m, launch, rolled)
+    } else {
+        Ok(rolled)
+    }
 }

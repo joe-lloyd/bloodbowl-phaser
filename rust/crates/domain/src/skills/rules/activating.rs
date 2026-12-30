@@ -2,7 +2,9 @@ use super::{parameter::number_of, squig_rage_rule::squig_rage};
 use crate::{
     events::SkillTriggered,
     skill::Skill,
-    skills::contexts::{ActionDeclaredContext, ActivationDeclaredContext, ActivationGate, GateFailure},
+    skills::contexts::{
+        ActionDeclaredContext, ActivationDeclaredContext, ActivationGate, GateFailure,
+    },
     state::{
         player::Player,
         words::{Action, Status},
@@ -22,7 +24,8 @@ pub(crate) const ACTIVATION_DECLARED: &[(Skill, ActivationRule)] = &[
     (Skill::Bloodlust, bloodlust),
 ];
 
-pub(crate) const ACTION_DECLARED: &[(Skill, ActionRule)] = &[(Skill::MyBall, my_ball), (Skill::Unsteady, unsteady)];
+pub(crate) const ACTION_DECLARED: &[(Skill, ActionRule)] =
+    &[(Skill::MyBall, my_ball), (Skill::Unsteady, unsteady)];
 
 const fn does_fight(action: Action) -> bool {
     matches!(action, Action::Block | Action::Blitz)
@@ -32,16 +35,29 @@ const fn when_fighting(action: Action, bonus: i32) -> i32 {
     if does_fight(action) { bonus } else { 0 }
 }
 
-const fn gate(skill: Skill, (target, modifier): (i32, i32), on_fail: GateFailure) -> ActivationGate {
-    ActivationGate { skill, target, modifier, on_fail }
+const fn gate(
+    skill: Skill,
+    (target, modifier): (i32, i32),
+    on_fail: GateFailure,
+) -> ActivationGate {
+    ActivationGate {
+        skill,
+        target,
+        modifier,
+        on_fail,
+    }
 }
 
 fn bone_head(ctx: &mut ActivationDeclaredContext) {
-    ctx.gates.push(gate(Skill::BoneHead, (2, 0), GateFailure::Distracted));
+    ctx.gates
+        .push(gate(Skill::BoneHead, (2, 0), GateFailure::Distracted));
 }
 
 fn does_help(helper: &Player, stupid: &Player) -> bool {
-    helper.at.zip(stupid.at).is_some_and(|(there, here)| there.distance(here) <= 1)
+    helper
+        .at
+        .zip(stupid.at)
+        .is_some_and(|(there, here)| there.distance(here) <= 1)
         && helper.has_tackle_zone()
         && !helper.has(Skill::ReallyStupid)
 }
@@ -49,28 +65,42 @@ fn does_help(helper: &Player, stupid: &Player) -> bool {
 fn really_stupid(ctx: &mut ActivationDeclaredContext) {
     let has_helper = ctx.teammates.iter().any(|mate| does_help(mate, ctx.player));
     let modifier = if has_helper { 2 } else { 0 };
-    ctx.gates.push(gate(Skill::ReallyStupid, (4, modifier), GateFailure::Distracted));
+    ctx.gates.push(gate(
+        Skill::ReallyStupid,
+        (4, modifier),
+        GateFailure::Distracted,
+    ));
 }
 
 fn unchannelled_fury(ctx: &mut ActivationDeclaredContext) {
     let odds = (4, when_fighting(ctx.action, 2));
-    ctx.gates.push(gate(Skill::UnchannelledFury, odds, GateFailure::EndActivation));
+    ctx.gates.push(gate(
+        Skill::UnchannelledFury,
+        odds,
+        GateFailure::EndActivation,
+    ));
 }
 
 fn take_root(ctx: &mut ActivationDeclaredContext) {
     if ctx.player.is(Status::Active) {
-        ctx.gates.push(gate(Skill::TakeRoot, (2, 0), GateFailure::Rooted));
+        ctx.gates
+            .push(gate(Skill::TakeRoot, (2, 0), GateFailure::Rooted));
     }
 }
 
 fn animal_savagery(ctx: &mut ActivationDeclaredContext) {
     let odds = (4, when_fighting(ctx.action, 2));
-    ctx.gates.push(gate(Skill::AnimalSavagery, odds, GateFailure::LashOut));
+    ctx.gates
+        .push(gate(Skill::AnimalSavagery, odds, GateFailure::LashOut));
 }
 
 fn bloodlust(ctx: &mut ActivationDeclaredContext) {
-    let odds = (number_of(ctx.player, Skill::Bloodlust, 3), when_fighting(ctx.action, 1));
-    ctx.gates.push(gate(Skill::Bloodlust, odds, GateFailure::Bloodlust));
+    let odds = (
+        number_of(ctx.player, Skill::Bloodlust, 3),
+        when_fighting(ctx.action, 1),
+    );
+    ctx.gates
+        .push(gate(Skill::Bloodlust, odds, GateFailure::Bloodlust));
 }
 
 fn my_ball(ctx: &mut ActionDeclaredContext) {
@@ -79,7 +109,8 @@ fn my_ball(ctx: &mut ActionDeclaredContext) {
     if gives_up_ball {
         ctx.refused = true;
         let effect = "My Ball: will not willingly give up the ball";
-        ctx.triggers.push(SkillTriggered::of(ctx.player.id, Skill::MyBall, effect));
+        ctx.triggers
+            .push(SkillTriggered::of(ctx.player.id, Skill::MyBall, effect));
     }
 }
 
@@ -87,6 +118,7 @@ fn unsteady(ctx: &mut ActionDeclaredContext) {
     if ctx.action == Action::SecureBall {
         ctx.refused = true;
         let effect = "Unsteady: may not declare Secure the Ball Actions";
-        ctx.triggers.push(SkillTriggered::of(ctx.player.id, Skill::Unsteady, effect));
+        ctx.triggers
+            .push(SkillTriggered::of(ctx.player.id, Skill::Unsteady, effect));
     }
 }

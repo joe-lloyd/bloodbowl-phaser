@@ -22,11 +22,32 @@ pub struct KickDestination {
     pub wall_hits: Vec<WallHit>,
 }
 
-pub fn calculate_kick_destination(m: &mut Match, args: CalculateKickDestinationArgs) -> Flow<KickDestination> {
-    let CalculateKickDestinationArgs { target, kicking_team, use_kick_d3 } = args;
-    let to = deviate(m, DeviateArgs { position: target, use_kick_d3, team: Some(kicking_team) })?;
+pub fn calculate_kick_destination(
+    m: &mut Match,
+    args: CalculateKickDestinationArgs,
+) -> Flow<KickDestination> {
+    let CalculateKickDestinationArgs {
+        target,
+        kicking_team,
+        use_kick_d3,
+    } = args;
+    let to = deviate(
+        m,
+        DeviateArgs {
+            position: target,
+            use_kick_d3,
+            team: Some(kicking_team),
+        },
+    )?;
     let last_in = last_square_on_line(&m.format, target, to);
-    let kick = settle_kick(m, SettleKickArgs { last_in, to, kicking_team })?;
+    let kick = settle_kick(
+        m,
+        SettleKickArgs {
+            last_in,
+            to,
+            kicking_team,
+        },
+    )?;
     Ok(KickDestination {
         final_square: kick.landing.unwrap_or(to),
         is_touchback: kick.landing.is_none(),

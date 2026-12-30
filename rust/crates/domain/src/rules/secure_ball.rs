@@ -20,7 +20,10 @@ pub fn can_secure_ball(player: &Player, ball: Option<Square>, others: &[&Player]
     }
     let is_in_the_way = |other: &&Player| {
         other.at.is_some_and(|at| {
-            at == ball || (other.team != player.team && at.distance(ball) <= RIVAL_REACH && other.has_tackle_zone())
+            at == ball
+                || (other.team != player.team
+                    && at.distance(ball) <= RIVAL_REACH
+                    && other.has_tackle_zone())
         })
     };
     !others.iter().any(is_in_the_way)
@@ -28,6 +31,6 @@ pub fn can_secure_ball(player: &Player, ball: Option<Square>, others: &[&Player]
 
 #[must_use]
 pub fn is_securing_ball(m: &Match, player: PlayerId) -> bool {
-    let active = m.active.as_ref().filter(|active| active.player == player);
+    let active = m.active_as(player);
     active.is_some_and(|active| active.action == Some(Action::SecureBall))
 }

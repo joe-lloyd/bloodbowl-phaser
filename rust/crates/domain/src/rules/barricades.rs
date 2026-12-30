@@ -1,6 +1,8 @@
 use alloc::vec::Vec;
 
-use crate::{commands::MoveStep, rules::pitch_squares::barricade_between, square::Square, variants::Format};
+use crate::{
+    commands::MoveStep, rules::pitch_squares::barricade_between, square::Square, variants::Format,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Crossing {
@@ -27,12 +29,21 @@ pub fn step_square(step: &MoveStep) -> Square {
 
 #[must_use]
 pub fn crossing_at(format: &Format, args: CrossingAtArgs) -> Option<Crossing> {
-    let CrossingAtArgs { from, step, used, ma } = args;
+    let CrossingAtArgs {
+        from,
+        step,
+        used,
+        ma,
+    } = args;
     if !barricade_between(format, from, step_square(step)) {
         return None;
     }
     let is_affordable = used + 1 + SAFE_CROSSING_EXTRA <= ma;
-    Some(if is_affordable && step.reckless != Some(true) { Crossing::Safe } else { Crossing::Reckless })
+    Some(if is_affordable && step.reckless != Some(true) {
+        Crossing::Safe
+    } else {
+        Crossing::Reckless
+    })
 }
 
 #[must_use]
@@ -53,7 +64,12 @@ pub struct PlanCrossingsArgs<'a> {
 
 #[must_use]
 pub fn plan_crossings(format: &Format, args: PlanCrossingsArgs) -> Vec<MoveStep> {
-    let PlanCrossingsArgs { start, path, used, ma } = args;
+    let PlanCrossingsArgs {
+        start,
+        path,
+        used,
+        ma,
+    } = args;
     let mut spent = used;
     let mut from = start;
     let after = (0..i32::try_from(path.len()).unwrap_or(i32::MAX)).rev();

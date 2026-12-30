@@ -124,8 +124,8 @@ pub fn potion_patient<'p>(v: Valuer, patients: &[&'p Player], potion: Potion) ->
     let (patient, worth) = rated.reduce(|best, next| if next.1 > best.1 { next } else { best })?;
     let later = later_uses(v, patient, hurt_later(v, odds.recover));
     let held = inducement_uses_left(v.board.game, v.board.us, potion.inducement());
-    let hold = hold_worth(Hold { now: worth, later: &later, turns: turns_left(v), held });
-    (worth > hold).then_some(patient)
+    let kept = hold_worth(Hold { now: worth, later: &later, turns: turns_left(v), held });
+    (worth > kept).then_some(patient)
 }
 
 fn is_told(pending: &ReactionQuestion, result: InjuryResult) -> bool {

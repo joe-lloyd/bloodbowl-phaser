@@ -29,7 +29,10 @@ pub fn d8_step(direction: i32) -> Flow<Square> {
 }
 
 pub(crate) fn stepped(from: Square, direction: Square, times: i32) -> Square {
-    Square::of(from.column() + direction.column() * times, from.row() + direction.row() * times)
+    Square::of(
+        from.column() + direction.column() * times,
+        from.row() + direction.row() * times,
+    )
 }
 
 pub fn d8_offset(from: Square, direction: i32, distance: i32) -> Flow<Square> {

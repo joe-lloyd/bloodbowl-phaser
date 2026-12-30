@@ -11,8 +11,8 @@ use crate::{
         sports_wizard::cast_sports_wizard,
     },
     kickoff::{
-        drive_effects::get_drive_effects, drive_hazards::weather_acts_at_turn_end, kick_record::kickoff_turn_of,
-        turn_hazards::weather_turn_end,
+        drive_effects::get_drive_effects, drive_hazards::weather_acts_at_turn_end,
+        kick_record::kickoff_turn_of, turn_hazards::weather_turn_end,
     },
     operations::in_order_operation::from_rest,
     service::sewer_pits::roll_sewer_pits,
@@ -38,25 +38,37 @@ fn lose_condition(m: &mut Match, player: PlayerId, kind: ConditionKind) -> Flow 
 }
 
 pub fn on_player_downed(m: &mut Match, player: PlayerId) -> Flow {
-    if m.find(player).is_some_and(|player| player.has_condition(ConditionKind::Rooted)) {
+    if m.find(player)
+        .is_some_and(|player| player.has_condition(ConditionKind::Rooted))
+    {
         lose_condition(m, player, ConditionKind::Rooted)?;
     }
     Ok(())
 }
 
 fn is_chomp_marking(chomper: &Player, victim: &Player) -> bool {
-    chomper.has_tackle_zone() && chomper.at.zip(victim.at).is_some_and(|(there, here)| there.is_beside(here))
+    chomper.has_tackle_zone()
+        && chomper
+            .at
+            .zip(victim.at)
+            .is_some_and(|(there, here)| there.is_beside(here))
 }
 
 fn is_let_go(m: &Match, player: &Player) -> bool {
-    player.condition(ConditionKind::Chomped).is_some_and(|chomp| {
-        let chomper = chomp.by.and_then(|chomper| m.find(chomper));
-        !chomper.is_some_and(|chomper| is_chomp_marking(chomper, player))
-    })
+    player
+        .condition(ConditionKind::Chomped)
+        .is_some_and(|chomp| {
+            let chomper = chomp.by.and_then(|chomper| m.find(chomper));
+            !chomper.is_some_and(|chomper| is_chomp_marking(chomper, player))
+        })
 }
 
 pub fn sweep_chomped(m: &mut Match) -> Flow {
-    if !m.players.iter().any(|player| player.has_condition(ConditionKind::Chomped)) {
+    if !m
+        .players
+        .iter()
+        .any(|player| player.has_condition(ConditionKind::Chomped))
+    {
         return Ok(());
     }
     for player in m.everyone_ids() {
@@ -119,10 +131,17 @@ fn expire_owed_assist(m: &mut Match, team: TeamId) -> Flow {
 
 pub fn handle_turn_ending(m: &mut Match, ending_team: TeamId) -> Flow {
     expire_owed_assist(m, ending_team)?;
-    let players: Vec<PlayerId> =
-        m.opponents_of(ending_team).filter(|player| player.at.is_some()).map(|player| player.id).collect();
-    let mut ctx =
-        TurnEndingContext { ending_team, rolled_for: Vec::new(), stand_up: Vec::new(), triggers: Vec::new() };
+    let players: Vec<PlayerId> = m
+        .opponents_of(ending_team)
+        .filter(|player| player.at.is_some())
+        .map(|player| player.id)
+        .collect();
+    let mut ctx = TurnEndingContext {
+        ending_team,
+        rolled_for: Vec::new(),
+        stand_up: Vec::new(),
+        triggers: Vec::new(),
+    };
     fold_turn_ending(m, &players, &mut ctx)?;
     for player in ctx.stand_up {
         let risen = m.player_mut(player)?;

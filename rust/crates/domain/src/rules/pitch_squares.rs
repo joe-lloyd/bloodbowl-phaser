@@ -45,7 +45,11 @@ fn crosses(barricade: Barricade, from: Square, to: Square) -> bool {
 
 #[must_use]
 pub fn barricade_between(format: &Format, from: Square, to: Square) -> bool {
-    format.layout.barricades.iter().any(|&barricade| crosses(barricade, from, to))
+    format
+        .layout
+        .barricades
+        .iter()
+        .any(|&barricade| crosses(barricade, from, to))
 }
 
 #[must_use]
@@ -94,7 +98,12 @@ fn along(start: i8, end: i8, mark: Mark) -> i32 {
 #[must_use]
 pub fn ruler_crosses_stall(format: &Format, from: Square, to: Square) -> bool {
     let is_stall = |kind| kind == Some(ObstacleKind::MarketStall);
-    if !format.layout.obstacles.iter().any(|obstacle| is_stall(Some(obstacle.kind))) {
+    if !format
+        .layout
+        .obstacles
+        .iter()
+        .any(|obstacle| is_stall(Some(obstacle.kind)))
+    {
         return false;
     }
     let steps = from.distance(to) * RULER_STEPS;
@@ -107,7 +116,11 @@ pub fn ruler_crosses_stall(format: &Format, from: Square, to: Square) -> bool {
 
 #[must_use]
 pub fn push_landing_at(format: &Format, from: Square, square: Square) -> PushLanding {
-    if barricade_between(format, from, square) { PushLanding::Wall } else { landing_at(format, square) }
+    if barricade_between(format, from, square) {
+        PushLanding::Wall
+    } else {
+        landing_at(format, square)
+    }
 }
 
 #[must_use]
@@ -138,14 +151,22 @@ pub(crate) fn ring_around(from: Square, distance: i32) -> impl Iterator<Item = S
 }
 
 #[must_use]
-pub fn free_neighbours(format: &Format, from: Square, is_occupied: impl Fn(Square) -> bool) -> Vec<Square> {
+pub fn free_neighbours(
+    format: &Format,
+    from: Square,
+    is_occupied: impl Fn(Square) -> bool,
+) -> Vec<Square> {
     ring_around(from, 1)
         .filter(|&square| is_standable_square(format, square) && !is_occupied(square))
         .collect()
 }
 
 #[must_use]
-pub fn nearest_free_square(format: &Format, from: Square, is_occupied: impl Fn(Square) -> bool) -> Option<Square> {
+pub fn nearest_free_square(
+    format: &Format,
+    from: Square,
+    is_occupied: impl Fn(Square) -> bool,
+) -> Option<Square> {
     let reach = i32::from(format.layout.cols.max(format.layout.rows));
     (1..=reach)
         .flat_map(|distance| ring_around(from, distance))

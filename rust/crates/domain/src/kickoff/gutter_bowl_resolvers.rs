@@ -7,9 +7,9 @@ use crate::{
     kickoff::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
-            Resolver, ResolverContext, RollOffModifier, RollOffPick, RollOffRule, StunnedLoser, everyone_on_pitch,
-            note_both_teams, place_prone, place_prone_and_stunned, players_in_wide_zone, random_pitch_player,
-            random_wide_zone, roll_off, shove_back, special_armour, stun_a_loser,
+            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch, note_both_teams, place_prone, place_prone_and_stunned,
+            players_in_wide_zone, random_pitch_player, random_wide_zone, roll_off, shove_back,
+            special_armour, stun_a_loser,
         },
         kickoff_shoves::{line_of_scrimmage_players, within_two_of_obstacle},
         street_bowl_resolvers::grant_potions,
@@ -24,7 +24,11 @@ use crate::{
     },
 };
 
-fn drive_condition(m: &mut Match, ctx: &mut ResolverContext, (condition, note): (DriveCondition, &str)) -> Flow {
+fn drive_condition(
+    m: &mut Match,
+    ctx: &mut ResolverContext,
+    (condition, note): (DriveCondition, &str),
+) -> Flow {
     add_drive_condition(m, condition)?;
     note_both_teams(ctx, note);
     Ok(())
@@ -36,7 +40,14 @@ fn round_on_us(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn loose_dogs(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    drive_condition(m, ctx, (DriveCondition::LooseDogs, "no team re-rolls on pick-ups or Blocks this drive"))
+    drive_condition(
+        m,
+        ctx,
+        (
+            DriveCondition::LooseDogs,
+            "no team re-rolls on pick-ups or Blocks this drive",
+        ),
+    )
 }
 
 fn sticky_sludge(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
@@ -68,7 +79,13 @@ fn gutter_riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
             continue;
         }
         place_prone_and_stunned(m, player)?;
-        ctx.grant(team, format!("{} is Placed Prone and Stunned by the riot", m.player(player)?.name()));
+        ctx.grant(
+            team,
+            format!(
+                "{} is Placed Prone and Stunned by the riot",
+                m.player(player)?.name()
+            ),
+        );
     }
     Ok(())
 }
@@ -82,24 +99,31 @@ fn rogue_washing_line(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         if let Some(modifiers) = get_drive_effects(m).modifiers.or_default(player) {
             modifiers.misses_turn = Some(next_turn);
         }
-        ctx.grant(team, format!("{} is tangled in washing and cannot act next turn", m.player(player)?.name()));
+        ctx.grant(
+            team,
+            format!(
+                "{} is tangled in washing and cannot act next turn",
+                m.player(player)?.name()
+            ),
+        );
     }
     Ok(())
 }
 
 fn furious_neighbour(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Furious Neighbour",
-        modifier: RollOffModifier::DedicatedFans,
-        pick: RollOffPick::Lowest,
-        stakes: "lower total has a player KO'd",
-    };
+    let rule = RollOffRule::lowest("Furious Neighbour", "lower total has a player KO'd").plus(RollOffModifier::DedicatedFans);
     for team in roll_off(m, &rule, ctx.sides)? {
         let Some(player) = random_pitch_player(m, team, "Furious Neighbour")? else {
             continue;
         };
         move_player_to_box(m, player, PlayerDestination::Ko)?;
-        ctx.grant(team, format!("{} is knocked out by a flower pot", m.player(player)?.name()));
+        ctx.grant(
+            team,
+            format!(
+                "{} is knocked out by a flower pot",
+                m.player(player)?.name()
+            ),
+        );
     }
     Ok(())
 }
@@ -132,21 +156,24 @@ fn become_casualty(m: &mut Match, player: PlayerId) -> Flow {
         spp_eligible: false,
     }))?;
     let outcome = CasualtyOutcome::Result(InjuryResult::BadlyHurt);
-    let hurt = Casualty { player, outcome, caused_by: None, cause: Some(CasualtyCause::Special) };
+    let hurt = Casualty {
+        player,
+        outcome,
+        caused_by: None,
+        cause: Some(CasualtyCause::Special),
+    };
     m.run_to_rest(move |m| casualty(m, hurt))
 }
 
 fn tentacled_terror(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Tentacled Terror",
-        modifier: RollOffModifier::Nothing,
-        pick: RollOffPick::Lowest,
-        stakes: "lower roll loses a player to the tentacles",
-    };
+    let rule = RollOffRule::lowest("Tentacled Terror", "lower roll loses a player to the tentacles");
     for team in roll_off(m, &rule, ctx.sides)? {
         if let Some(player) = random_pitch_player(m, team, "Tentacled Terror")? {
             become_casualty(m, player)?;
-            ctx.grant(team, format!("{} is dragged into the sewer", m.player(player)?.name()));
+            ctx.grant(
+                team,
+                format!("{} is dragged into the sewer", m.player(player)?.name()),
+            );
         }
     }
     Ok(())
@@ -162,22 +189,23 @@ fn sudden_stink(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn bats(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Bats!",
-        modifier: RollOffModifier::Nothing,
-        pick: RollOffPick::Lowest,
-        stakes: "lower roll has a player Stunned",
-    };
-    stun_a_loser(m, ctx, StunnedLoser { rule, by: "bats" })
+    let rule = RollOffRule::lowest("Bats!", "lower roll has a player Stunned");
+    stun_a_loser(m, ctx, (rule, "bats"))
 }
 
 fn fresh_sewage(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     for player in everyone_on_pitch(m, ctx) {
         let near = m.player(player)?;
-        if !near.at.is_some_and(|at| within_two_of_obstacle(&m.format, at)) {
+        if !near
+            .at
+            .is_some_and(|at| within_two_of_obstacle(&m.format, at))
+        {
             continue;
         }
-        ctx.grant(near.team, format!("{} slips in the sewage and is Placed Prone", near.name()));
+        ctx.grant(
+            near.team,
+            format!("{} slips in the sewage and is Placed Prone", near.name()),
+        );
         place_prone(m, player)?;
     }
     note_both_teams(ctx, "fresh sewage spills from the pits");

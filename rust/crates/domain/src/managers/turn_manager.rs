@@ -2,8 +2,8 @@ use alloc::{format, string::String, vec::Vec};
 
 use crate::{
     events::{
-        Announce, AnnouncementKind, Event, KickoffTurnEnded, KickoffTurnStarted, LogEntry, LogEntryCategory,
-        PhaseChanged, TurnEnded, TurnStarted, Turnover, UiTurnover,
+        Announce, AnnouncementKind, Event, KickoffTurnEnded, KickoffTurnStarted, LogEntry,
+        LogEntryCategory, PhaseChanged, TurnEnded, TurnStarted, Turnover, UiTurnover,
     },
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
@@ -11,8 +11,8 @@ use crate::{
     kickoff::{
         kick_record::{finish_turn, kickoff_turn_of},
         kickoff_turn::{
-            KickoffTurnStart, OpenedKickoffTurn, closed_kickoff_turn, is_turn_running, opened_kickoff_turn,
-            unspent_turn,
+            KickoffTurnStart, OpenedKickoffTurn, closed_kickoff_turn, is_turn_running,
+            opened_kickoff_turn, unspent_turn,
         },
     },
     service::turn_hooks::{handle_turn_ending, turn_end_hazards},
@@ -30,7 +30,11 @@ const COUNTER_CLOCKWISE: i32 = -1;
 
 #[must_use]
 pub fn possessive(name: &str) -> String {
-    if name.ends_with(['s', 'S']) { format!("{name}'") } else { format!("{name}'s") }
+    if name.ends_with(['s', 'S']) {
+        format!("{name}'")
+    } else {
+        format!("{name}'s")
+    }
 }
 
 fn replace_turn(m: &mut Match, turn: Turn) {
@@ -44,13 +48,21 @@ pub fn seed_turn_counts(m: &mut Match, turn_number: i32) -> Flow {
 }
 
 fn activate_players(m: &mut Match) {
-    for player in m.players.iter_mut().filter(|player| player.at.is_some() && player.is(Status::Reserve)) {
+    for player in m
+        .players
+        .iter_mut()
+        .filter(|player| player.at.is_some() && player.is(Status::Reserve))
+    {
         player.status = Status::Active;
     }
 }
 
 fn announce_phase(m: &mut Match, phase: Phase) -> Flow {
-    m.emit(Event::PhaseChanged(PhaseChanged { phase, sub_phase: m.sub_phase, active_team: None }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase,
+        sub_phase: m.sub_phase,
+        active_team: None,
+    }))
 }
 
 pub fn start_game(m: &mut Match, kicking_team: TeamId) -> Flow {
@@ -97,7 +109,10 @@ fn turn_started(turn: &Turn, team: TeamId) -> TurnStarted {
 
 fn stunned_on_pitch(m: &Match, team: TeamId) -> Vec<PlayerId> {
     let is_stunned = |player: &&Player| player.is(Status::Stunned) && player.at.is_some();
-    m.squad(team).filter(is_stunned).map(|player| player.id).collect()
+    m.squad(team)
+        .filter(is_stunned)
+        .map(|player| player.id)
+        .collect()
 }
 
 pub fn start_turn(m: &mut Match, team: TeamId) -> Flow {
@@ -106,12 +121,20 @@ pub fn start_turn(m: &mut Match, team: TeamId) -> Flow {
     m.turns.turnover = false;
     m.active = None;
     if let Some(kicking_team) = m.turns.drive_kicking_team {
-        m.sub_phase = Some(if team == kicking_team { SubPhase::TurnKicking } else { SubPhase::TurnReceiving });
+        m.sub_phase = Some(if team == kicking_team {
+            SubPhase::TurnKicking
+        } else {
+            SubPhase::TurnReceiving
+        });
     }
     announce_phase(m, Phase::Play)?;
     m.turns.counts.add(team, 1);
     let number = get_turn_number(m, team);
-    let turn = Turn { team: Some(team), number, ..unspent_turn(&m.turn) };
+    let turn = Turn {
+        team: Some(team),
+        number,
+        ..unspent_turn(&m.turn)
+    };
     replace_turn(m, turn);
     m.turns.stunned_at_start = Some(stunned_on_pitch(m, team));
     m.emit(Event::TurnStarted(turn_started(&m.turn, team)))?;
@@ -121,7 +144,11 @@ pub fn start_turn(m: &mut Match, team: TeamId) -> Flow {
 fn announce_turn_start(m: &mut Match, team: TeamId) -> Flow {
     let headline = format!("{} Turn", possessive(m.team(team)?.name()));
     let subtitle = Some(format!("Turn {}", m.turn.number));
-    m.emit(Event::Announce(Announce { kind: AnnouncementKind::TurnStarted, headline, subtitle }))
+    m.emit(Event::Announce(Announce {
+        kind: AnnouncementKind::TurnStarted,
+        headline,
+        subtitle,
+    }))
 }
 
 pub fn start_kickoff_turn(m: &mut Match, start: &KickoffTurnStart) -> Flow<bool> {
@@ -137,7 +164,10 @@ pub fn start_kickoff_turn(m: &mut Match, start: &KickoffTurnStart) -> Flow<bool>
     m.active = None;
     m.active_team = Some(start.team);
     replace_turn(m, turn);
-    m.emit(Event::KickoffTurnStarted(KickoffTurnStarted { event: start.event, team: start.team }))?;
+    m.emit(Event::KickoffTurnStarted(KickoffTurnStarted {
+        event: start.event,
+        team: start.team,
+    }))?;
     Ok(true)
 }
 
@@ -153,7 +183,9 @@ pub fn close_kickoff_turn(m: &mut Match) -> Flow {
     m.active_team = kickoff.resume.active_team;
     let turn = closed_kickoff_turn(&m.turn, &kickoff);
     replace_turn(m, turn);
-    m.emit(Event::KickoffTurnEnded(KickoffTurnEnded { event: kickoff.event }))
+    m.emit(Event::KickoffTurnEnded(KickoffTurnEnded {
+        event: kickoff.event,
+    }))
 }
 
 pub fn end_turn(m: &mut Match) -> Flow {
@@ -179,8 +211,15 @@ pub fn end_turn(m: &mut Match) -> Flow {
 }
 
 fn turn_stunned_over(m: &mut Match, team: TeamId) -> Flow {
-    let stunned = m.turns.stunned_at_start.replace(Vec::new()).unwrap_or_default();
-    for player in stunned_on_pitch(m, team).into_iter().filter(|player| stunned.contains(player)) {
+    let stunned = m
+        .turns
+        .stunned_at_start
+        .replace(Vec::new())
+        .unwrap_or_default();
+    for player in stunned_on_pitch(m, team)
+        .into_iter()
+        .filter(|player| stunned.contains(player))
+    {
         m.player_mut(player)?.status = Status::Prone;
         m.emit_status(player)?;
     }
@@ -194,12 +233,20 @@ fn hand_over_when_settled(m: &mut Match, team: TeamId) {
     m.when_idle(move |m| {
         m.notes.is_handover_pending = false;
         m.notes.is_between_turns = false;
-        if m.notes.turn_serial == serial && m.phase == Phase::Play { begin_next_turn(m, team) } else { Ok(()) }
+        if m.notes.turn_serial == serial && m.phase == Phase::Play {
+            begin_next_turn(m, team)
+        } else {
+            Ok(())
+        }
     });
 }
 
 const fn rotation(m: &Match) -> Rotation {
-    if m.turns.rotation.is_none() { Rotation::Clockwise } else { Rotation::CounterClockwise }
+    if m.turns.rotation.is_none() {
+        Rotation::Clockwise
+    } else {
+        Rotation::CounterClockwise
+    }
 }
 
 fn begin_next_turn(m: &mut Match, current: TeamId) -> Flow {
@@ -211,7 +258,9 @@ fn begin_next_turn(m: &mut Match, current: TeamId) -> Flow {
 }
 
 pub fn skip_next_turn(m: &mut Match, team: TeamId) -> Flow {
-    let skipped = get_turn_number(m, team).saturating_add(1).min(m.format.rules.turns_per_half);
+    let skipped = get_turn_number(m, team)
+        .saturating_add(1)
+        .min(m.format.rules.turns_per_half);
     m.turns.counts.set(team, skipped);
     Ok(())
 }
@@ -233,12 +282,20 @@ pub fn finish_activation(m: &mut Match, player: PlayerId) -> Flow {
         return Ok(());
     }
     let serial = m.notes.turn_serial;
-    m.when_idle(move |m| if m.notes.turn_serial == serial && is_turn_running(m) { end_turn(m) } else { Ok(()) });
+    m.when_idle(move |m| {
+        if m.notes.turn_serial == serial && is_turn_running(m) {
+            end_turn(m)
+        } else {
+            Ok(())
+        }
+    });
     Ok(())
 }
 
 fn someone_can_act(m: &Match) -> bool {
-    m.active_team.and_then(|team| m.find_team(team)).is_none_or(|team| has_available_players(m, team))
+    m.active_team
+        .and_then(|team| m.find_team(team))
+        .is_none_or(|team| has_available_players(m, team))
 }
 
 pub fn check_turnover(m: &mut Match, reason: &str) -> Flow<Option<UiTurnover>> {
@@ -251,7 +308,10 @@ pub fn check_turnover(m: &mut Match, reason: &str) -> Flow<Option<UiTurnover>> {
     };
     let active = m.active.as_ref().and_then(|active| m.find(active.player));
     let player_name = active.map(|player| player.name().into());
-    let who = active.map_or_else(|| m.find_team(team).map_or("", |team| team.name()), Player::name);
+    let who = active.map_or_else(
+        || m.find_team(team).map_or("", |team| team.name()),
+        Player::name,
+    );
     let entry = LogEntry {
         category: LogEntryCategory::Action,
         headline: "TURNOVER".into(),
@@ -261,7 +321,11 @@ pub fn check_turnover(m: &mut Match, reason: &str) -> Flow<Option<UiTurnover>> {
     };
     m.emit(Event::LogEntry(entry))?;
     m.emit(Event::Turnover(Turnover { team }))?;
-    Ok(Some(UiTurnover { team, reason: reason.into(), player_name }))
+    Ok(Some(UiTurnover {
+        team,
+        reason: reason.into(),
+        player_name,
+    }))
 }
 
 pub fn complete_turnover(m: &mut Match) -> Flow {
@@ -269,7 +333,11 @@ pub fn complete_turnover(m: &mut Match) -> Flow {
         return Ok(());
     }
     m.turns.turnover = false;
-    if is_turn_running(m) { end_turn(m) } else { Ok(()) }
+    if is_turn_running(m) {
+        end_turn(m)
+    } else {
+        Ok(())
+    }
 }
 
 #[must_use]
@@ -279,12 +347,23 @@ pub fn get_turn_number(m: &Match, team: TeamId) -> i32 {
 
 #[must_use]
 pub fn turns_left(m: &Match, team: TeamId) -> i32 {
-    m.format.rules.turns_per_half.saturating_sub(get_turn_number(m, team)).max(0)
+    m.format
+        .rules
+        .turns_per_half
+        .saturating_sub(get_turn_number(m, team))
+        .max(0)
 }
 
 pub fn move_turn_markers(m: &mut Match, delta: i32) -> Flow {
     let last = m.format.rules.turns_per_half;
-    let moved = m.team_ids().map(|team| (team, get_turn_number(m, team).saturating_add(delta).clamp(0, last)));
+    let moved = m.team_ids().map(|team| {
+        (
+            team,
+            get_turn_number(m, team)
+                .saturating_add(delta)
+                .clamp(0, last),
+        )
+    });
     m.turns.counts = moved.collect();
     Ok(())
 }

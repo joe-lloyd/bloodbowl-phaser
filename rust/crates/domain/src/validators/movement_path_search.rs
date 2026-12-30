@@ -55,8 +55,13 @@ fn heuristic(node: Square, start: Square, end: Square) -> f64 {
 
 fn zones_of(format: &Format, opponents: &[&Player]) -> Grid<i32> {
     let mut zones = Grid::new(format, 0);
-    let standing = opponents.iter().filter(|opponent| opponent.is(Status::Active));
-    for square in standing.filter_map(|opponent| opponent.at).flat_map(Square::around) {
+    let standing = opponents
+        .iter()
+        .filter(|opponent| opponent.is(Status::Active));
+    for square in standing
+        .filter_map(|opponent| opponent.at)
+        .flat_map(Square::around)
+    {
         if let Some(count) = zones.get_mut(square) {
             *count += 1;
         }
@@ -66,22 +71,40 @@ fn zones_of(format: &Format, opponents: &[&Player]) -> Grid<i32> {
 
 impl<'a> Search<'a> {
     fn new(format: &'a Format, input: SearchInput<'a>) -> Self {
-        let SearchInput { start, end, player, opponents, teammates, .. } = input;
-        let standing_up = if player.is(Status::Prone) { stand_up_cost(player) } else { 0 };
+        let SearchInput {
+            start,
+            end,
+            player,
+            opponents,
+            teammates,
+            ..
+        } = input;
+        let standing_up = if player.is(Status::Prone) {
+            stand_up_cost(player)
+        } else {
+            0
+        };
         let mut nodes = Grid::new(format, None);
-        nodes.set(start, Some(Node {
-            score: 0,
-            estimate: heuristic(start, start, end),
-            steps: input.movement_used + standing_up,
-            from: None,
-        }));
+        nodes.set(
+            start,
+            Some(Node {
+                score: 0,
+                estimate: heuristic(start, start, end),
+                steps: input.movement_used + standing_up,
+                from: None,
+            }),
+        );
         Self {
             format,
             input,
             nodes,
             zones: zones_of(format, opponents),
             open: Vec::from([start]),
-            closed: opponents.iter().chain(teammates).filter_map(|player| player.at).collect(),
+            closed: opponents
+                .iter()
+                .chain(teammates)
+                .filter_map(|player| player.at)
+                .collect(),
         }
     }
 
@@ -91,15 +114,29 @@ impl<'a> Search<'a> {
 
     fn take_next(&mut self) -> Option<Square> {
         let nodes = &self.nodes;
-        let estimate = |square: &Square| nodes.get(*square).flatten().map_or(f64::INFINITY, |node| node.estimate);
-        self.open.sort_by(|a, b| estimate(a).total_cmp(&estimate(b)));
+        let estimate = |square: &Square| {
+            nodes
+                .get(*square)
+                .flatten()
+                .map_or(f64::INFINITY, |node| node.estimate)
+        };
+        self.open
+            .sort_by(|a, b| estimate(a).total_cmp(&estimate(b)));
         (!self.open.is_empty()).then(|| self.open.remove(0))
     }
 
     fn step_cost(&self, from: Square, to: Square, steps: i32) -> i32 {
         let zones = self.zones.get(to).unwrap_or(0);
-        let barricade = if barricade_between(self.format, from, to) { BARRICADE_COST } else { 0 };
-        let rush = if steps > i32::from(self.input.player.stats.ma) { 4 } else { 0 };
+        let barricade = if barricade_between(self.format, from, to) {
+            BARRICADE_COST
+        } else {
+            0
+        };
+        let rush = if steps > i32::from(self.input.player.stats.ma) {
+            4
+        } else {
+            0
+        };
         barricade
             + match self.input.mode {
                 SearchMode::Safe => 1 + zones * 10 + rush,
@@ -116,8 +153,17 @@ impl<'a> Search<'a> {
         for neighbor in movement_neighbors(self.format, current) {
             if !self.closed.has(neighbor) {
                 let score = node.score + self.step_cost(current, neighbor, steps);
-                let estimate = f64::from(score) + heuristic(neighbor, self.input.start, self.input.end);
-                self.relax(neighbor, Node { score, estimate, steps, from: Some(current) });
+                let estimate =
+                    f64::from(score) + heuristic(neighbor, self.input.start, self.input.end);
+                self.relax(
+                    neighbor,
+                    Node {
+                        score,
+                        estimate,
+                        steps,
+                        from: Some(current),
+                    },
+                );
             }
         }
     }

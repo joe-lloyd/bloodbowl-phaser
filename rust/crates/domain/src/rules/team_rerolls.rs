@@ -10,19 +10,31 @@ const MAX_TEAM_REROLLS: i32 = 6;
 
 #[must_use]
 pub const fn current_half(m: &Match) -> Half {
-    if m.turn.is_half2 { Half::Second } else { Half::First }
+    if m.turn.is_half2 {
+        Half::Second
+    } else {
+        Half::First
+    }
 }
 
 fn team_rerolls_this_half(m: &Match, team: &Team) -> i32 {
-    let chef = m.inducements.as_ref().and_then(|inducements| inducements.master_chef.as_ref());
-    let swing = chef.filter(|chef| chef.half == current_half(m)).map_or(0, |chef| chef.rerolls.count(team.id));
+    let chef = m
+        .inducements
+        .as_ref()
+        .and_then(|inducements| inducements.master_chef.as_ref());
+    let swing = chef
+        .filter(|chef| chef.half == current_half(m))
+        .map_or(0, |chef| chef.rerolls.count(team.id));
     (team.card.rerolls + inducement_count(m, team.id, Inducement::ExtraTeamTraining) + swing)
         .clamp(0, MAX_TEAM_REROLLS)
 }
 
 #[must_use]
 pub fn team_rerolls_left(m: &Match, team: &Team) -> i32 {
-    let used = m.team_rerolls_used.as_ref().map_or(0, |used| used.count(team.id));
+    let used = m
+        .team_rerolls_used
+        .as_ref()
+        .map_or(0, |used| used.count(team.id));
     (team_rerolls_this_half(m, team) - used).max(0)
 }
 

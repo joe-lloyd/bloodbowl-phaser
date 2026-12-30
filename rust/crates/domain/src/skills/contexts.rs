@@ -40,7 +40,10 @@ pub struct DodgeResolvedContext {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each hook may change each fact alone")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each hook may change each fact alone"
+)]
 pub struct BlockDeclaredContext {
     pub attacker: PlayerId,
     pub defender: PlayerId,
@@ -73,7 +76,10 @@ pub struct BlockDiceRolledContext {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each hook may change each fact alone")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each hook may change each fact alone"
+)]
 pub struct PushContext {
     pub attacker: PlayerId,
     pub pushed: PlayerId,
@@ -95,7 +101,10 @@ pub struct PushContext {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each hook may change each fact alone")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each hook may change each fact alone"
+)]
 pub struct BlockResultContext {
     pub attacker: PlayerId,
     pub defender: PlayerId,
@@ -143,7 +152,10 @@ pub struct CatchContext {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each hook may change each fact alone")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each hook may change each fact alone"
+)]
 pub struct PassDeclaredContext {
     pub player: PlayerId,
     pub pass_type: String,
@@ -189,7 +201,10 @@ pub struct MightyBlow {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-#[expect(clippy::struct_excessive_bools, reason = "each hook may change each fact alone")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each hook may change each fact alone"
+)]
 pub struct ArmourBreakContext {
     pub player: PlayerId,
     pub caused_by: Option<PlayerId>,

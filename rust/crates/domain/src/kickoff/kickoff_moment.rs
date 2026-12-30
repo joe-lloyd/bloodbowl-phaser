@@ -15,14 +15,8 @@ use crate::{
 };
 
 static REVEAL: [(KickoffEvent, &str); 11] = [
-    (
-        KickoffEvent::GetTheRef,
-        "Both teams gain a Bribe.",
-    ),
-    (
-        KickoffEvent::TimeOut,
-        "Both turn markers move by one.",
-    ),
+    (KickoffEvent::GetTheRef, "Both teams gain a Bribe."),
+    (KickoffEvent::TimeOut, "Both turn markers move by one."),
     (
         KickoffEvent::AlertDefence,
         "Next, a D3: the kicking coach may move that many Open players, plus one, one square each.",
@@ -61,7 +55,7 @@ static REVEAL: [(KickoffEvent, &str); 11] = [
     ),
 ];
 
-const fn rolls_for_its_result(event: KickoffEvent) -> bool {
+fn rolls_for_its_result(event: KickoffEvent) -> bool {
     let is_told_by_the_reveal = matches!(
         event,
         KickoffEvent::GetTheRef
@@ -85,7 +79,10 @@ fn favours_line(m: &Match, event: KickoffEvent, sides: Sides) -> Flow<String> {
         return Ok("Favours both teams.".into());
     }
     if event == KickoffEvent::HighKick {
-        return Ok(format!("Favours {} if the landing square is eligible.", m.team(sides.receiving)?.name()));
+        return Ok(format!(
+            "Favours {} if the landing square is eligible.",
+            m.team(sides.receiving)?.name()
+        ));
     }
     if !is_interactive_kickoff_event(event) {
         return Ok("Favours neither team.".into());
@@ -104,7 +101,11 @@ pub fn kickoff_reveal_line(m: &Match, event: KickoffEvent, sides: Sides) -> Flow
 
 fn effect_lines(m: &Match, outcome: &KickoffOutcome, sides: Sides) -> Vec<String> {
     let mut lines = Vec::new();
-    for team in sides.both().into_iter().filter_map(|team| m.find_team(team)) {
+    for team in sides
+        .both()
+        .into_iter()
+        .filter_map(|team| m.find_team(team))
+    {
         let effects = outcome.per_team.get(team.id).into_iter().flatten();
         lines.extend(effects.map(|effect| format!("{}: {effect}", team.name())));
     }

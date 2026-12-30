@@ -3,8 +3,8 @@ use alloc::{format, vec::Vec};
 use crate::{
     controllers::foul_controller::{ArgueTheCall, resolve_argue_the_call},
     events::{
-        Event, RefereeArgued, RefereeBribed, RefereeCall, RefereeCalled, RefereeCause, RefereeOutcome, RefereeVerdict,
-        RerollUsed, SkillTriggered,
+        Event, RefereeArgued, RefereeBribed, RefereeCall, RefereeCalled, RefereeCause,
+        RefereeOutcome, RefereeVerdict, RerollUsed, SkillTriggered,
     },
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
@@ -19,26 +19,50 @@ use crate::{
 
 const BRIBERY: &str = "Bribery and Corruption";
 
-pub fn resolve_send_off(m: &mut Match, player: PlayerId, cause: RefereeCause) -> Flow<RefereeVerdict> {
+pub fn resolve_send_off(
+    m: &mut Match,
+    player: PlayerId,
+    cause: RefereeCause,
+) -> Flow<RefereeVerdict> {
     let team = m.player(player)?.team;
-    m.emit(Event::RefereeCall(RefereeCall::Called(RefereeCalled { player, team, cause })))?;
+    m.emit(Event::RefereeCall(RefereeCall::Called(RefereeCalled {
+        player,
+        team,
+        cause,
+    })))?;
     let (rolls, final_roll) = argue_the_call(m, player, team)?;
     let swayed = resolve_argue_the_call(final_roll) == ArgueTheCall::Swayed;
-    m.emit(Event::RefereeCall(RefereeCall::Argued(RefereeArgued { player, team, cause, rolls, swayed })))?;
+    m.emit(Event::RefereeCall(RefereeCall::Argued(RefereeArgued {
+        player,
+        team,
+        cause,
+        rolls,
+        swayed,
+    })))?;
     let text = if swayed {
         "Referee is swayed! Player returns to their square."
     } else {
         "Referee ignores the argument."
     };
     m.emit(Event::Notification(text.into()))?;
-    let result = if swayed { RefereeVerdict::Swayed } else { try_bribe(m, player, cause)? };
+    let result = if swayed {
+        RefereeVerdict::Swayed
+    } else {
+        try_bribe(m, player, cause)?
+    };
     if result == RefereeVerdict::SentOff {
         move_player_to_box(m, player, PlayerDestination::SentOff)?;
         let text = format!("{} is removed from the pitch.", m.player(player)?.name());
         m.emit(Event::Notification(text))?;
     }
     let presentation_id = m.next_presentation("referee-call");
-    let outcome = RefereeOutcome { player, team, cause, result, presentation_id };
+    let outcome = RefereeOutcome {
+        player,
+        team,
+        cause,
+        result,
+        presentation_id,
+    };
     m.emit(Event::RefereeCall(RefereeCall::Outcome(outcome)))?;
     Ok(result)
 }
@@ -48,13 +72,29 @@ fn try_bribe(m: &mut Match, player: PlayerId, cause: RefereeCause) -> Flow<Refer
     let Some(Bribe { roll, works }) = offer_bribe(m, player)? else {
         return Ok(RefereeVerdict::SentOff);
     };
-    m.emit(Event::RefereeCall(RefereeCall::Bribed(RefereeBribed { player, team, cause, roll, works })))?;
-    Ok(if works { RefereeVerdict::Bribed } else { RefereeVerdict::SentOff })
+    m.emit(Event::RefereeCall(RefereeCall::Bribed(RefereeBribed {
+        player,
+        team,
+        cause,
+        roll,
+        works,
+    })))?;
+    Ok(if works {
+        RefereeVerdict::Bribed
+    } else {
+        RefereeVerdict::SentOff
+    })
 }
 
 fn may_reroll_argument(m: &Match, team: TeamId) -> bool {
-    let is_used = m.bribery_rerolls_used.iter().flatten().any(|used| *used == team);
-    !is_used && m.find_team(team).is_some_and(|team| has_roster_rule(m, team, BRIBERY))
+    let is_used = m
+        .bribery_rerolls_used
+        .iter()
+        .flatten()
+        .any(|used| *used == team);
+    !is_used
+        && m.find_team(team)
+            .is_some_and(|team| has_roster_rule(m, team, BRIBERY))
 }
 
 fn argue_the_call(m: &mut Match, player: PlayerId, team: TeamId) -> Flow<(Vec<i32>, i32)> {

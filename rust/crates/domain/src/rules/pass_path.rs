@@ -9,7 +9,10 @@ struct Window {
     leave: f64,
 }
 
-const EVERYWHERE: Window = Window { enter: f64::NEG_INFINITY, leave: f64::INFINITY };
+const EVERYWHERE: Window = Window {
+    enter: f64::NEG_INFINITY,
+    leave: f64::INFINITY,
+};
 
 fn axis_window(start: i8, end: i8, centre: i8) -> Option<Window> {
     let start = f64::from(start);
@@ -20,7 +23,10 @@ fn axis_window(start: i8, end: i8, centre: i8) -> Option<Window> {
         return (low < 0.0 && high > 0.0).then_some(EVERYWHERE);
     }
     let (one, other) = (low / delta, high / delta);
-    Some(Window { enter: one.min(other), leave: one.max(other) })
+    Some(Window {
+        enter: one.min(other),
+        leave: one.max(other),
+    })
 }
 
 fn path_enters(from: Square, to: Square, square: Square) -> bool {

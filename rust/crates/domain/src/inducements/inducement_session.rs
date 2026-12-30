@@ -8,8 +8,14 @@ use crate::{
 
 #[must_use]
 pub fn resumed_session(offer: &Offer) -> Offer {
-    let confirmed = offer.confirmed.iter().filter(|(_, is_confirmed)| **is_confirmed);
-    Offer { confirmed: confirmed.map(|(team, _)| (team, true)).collect(), ..offer.clone() }
+    let confirmed = offer
+        .confirmed
+        .iter()
+        .filter(|(_, is_confirmed)| **is_confirmed);
+    Offer {
+        confirmed: confirmed.map(|(team, _)| (team, true)).collect(),
+        ..offer.clone()
+    }
 }
 
 #[must_use]
@@ -33,8 +39,14 @@ fn selection_of(session: &Offer, team: TeamId) -> Vec<SelectionLine> {
 #[must_use]
 pub fn session_offer(session: &Offer, teams: [TeamId; 2]) -> Offer {
     Offer {
-        selections: teams.into_iter().map(|team| (team, selection_of(session, team))).collect(),
-        confirmed: teams.into_iter().map(|team| (team, is_confirmed(session, team))).collect(),
+        selections: teams
+            .into_iter()
+            .map(|team| (team, selection_of(session, team)))
+            .collect(),
+        confirmed: teams
+            .into_iter()
+            .map(|team| (team, is_confirmed(session, team)))
+            .collect(),
         ..session.clone()
     }
 }
@@ -45,8 +57,16 @@ pub fn may_still_buy(session: &Offer, team: TeamId) -> bool {
 }
 
 fn check(session: &Offer, team: TeamId, selection: &[SelectionLine]) -> Result<(), String> {
-    let errors = validate_inducement_selection(catalog_for(session, team), session.budgets.count(team), selection);
-    if errors.is_empty() { Ok(()) } else { Err(errors.join(",")) }
+    let errors = validate_inducement_selection(
+        catalog_for(session, team),
+        session.budgets.count(team),
+        selection,
+    );
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join(","))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,7 +82,10 @@ pub fn select(session: &mut Offer, team: TeamId, purchase: Purchase) -> Result<(
     if !session.catalogs.has(team) {
         return Err("unknown-team".into());
     }
-    let Purchase { inducement: word, quantity } = purchase;
+    let Purchase {
+        inducement: word,
+        quantity,
+    } = purchase;
     if quantity < 0 {
         return Err("invalid-quantity".into());
     }
@@ -70,7 +93,10 @@ pub fn select(session: &mut Offer, team: TeamId, purchase: Purchase) -> Result<(
     let mut next = selection_of(session, team);
     next.retain(|line| Some(line.inducement) != inducement);
     match inducement {
-        Some(inducement) if quantity > 0 => next.push(SelectionLine { inducement, quantity }),
+        Some(inducement) if quantity > 0 => next.push(SelectionLine {
+            inducement,
+            quantity,
+        }),
         None if quantity > 0 => return Err(format!("inducement-not-offered:{word}")),
         Some(_) | None => {}
     }
@@ -92,6 +118,16 @@ pub fn confirm(session: &mut Offer, team: TeamId) -> Result<(), String> {
 
 #[must_use]
 pub fn to_inventory(session: &Offer) -> Vec<Held> {
-    let bought = |team| to_inventory_entries(catalog_for(session, team), team, &selection_of(session, team));
-    session.confirmed.iter().flat_map(|(team, _)| bought(team)).collect()
+    let bought = |team| {
+        to_inventory_entries(
+            catalog_for(session, team),
+            team,
+            &selection_of(session, team),
+        )
+    };
+    session
+        .confirmed
+        .iter()
+        .flat_map(|(team, _)| bought(team))
+        .collect()
 }

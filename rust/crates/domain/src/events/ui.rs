@@ -30,7 +30,12 @@ words!(PromptRollType {
     SecureBall = "secureBall", Pass = "pass", Catch = "catch", Armour = "armour",
 });
 
-wire_words!(LogEntryCategory, AnnouncementKind, MovementHalf, PromptRollType);
+wire_words!(
+    LogEntryCategory,
+    AnnouncementKind,
+    MovementHalf,
+    PromptRollType
+);
 
 record!(ActionSelected {
     action: Action = "action", player: PlayerId = "playerId",
@@ -39,13 +44,25 @@ record!(ActionSelected {
     against: Option<TeamId> = "against" as maybe, team_mate_mode: Option<TeamMateMode> = "teamMateMode" as maybe,
 });
 
-record!(StartWeather { team1: TeamId = "team1", team2: TeamId = "team2" });
+record!(StartWeather {
+    team1: TeamId = "team1",
+    team2: TeamId = "team2"
+});
 
-record!(StartCoinFlip { team1: TeamId = "team1", team2: TeamId = "team2" });
+record!(StartCoinFlip {
+    team1: TeamId = "team1",
+    team2: TeamId = "team2"
+});
 
-record!(CoinFlipComplete { kicking_team: TeamId = "kickingTeam", receiving_team: TeamId = "receivingTeam" });
+record!(CoinFlipComplete {
+    kicking_team: TeamId = "kickingTeam",
+    receiving_team: TeamId = "receivingTeam"
+});
 
-record!(ActiveTeam { id: TeamId = "id", name: String = "name" });
+record!(ActiveTeam {
+    id: TeamId = "id",
+    name: String = "name"
+});
 
 record!(ShowSetupControls {
     sub_phase: SubPhase = "subPhase", active_team: ActiveTeam = "activeTeam",
@@ -54,7 +71,10 @@ record!(ShowSetupControls {
 
 record!(SetupAction { action: String = "action", name: Option<String> = "name" as maybe });
 
-record!(FormationsUpdated { formations: Json = "formations", is_team1: bool = "isTeam1" });
+record!(FormationsUpdated {
+    formations: Json = "formations",
+    is_team1: bool = "isTeam1"
+});
 
 record!(LogEntry {
     category: LogEntryCategory = "category", headline: String = "headline", detail: Option<String> = "detail" as maybe,
@@ -78,11 +98,17 @@ record!(UiTurnover { team: TeamId = "teamId", reason: String = "reason", player_
 
 record!(RerollResponse { accept: bool = "accept", source: Option<RerollSource> = "source" as maybe });
 
-record!(ReactionResponse { accept: bool = "accept" });
+record!(ReactionResponse {
+    accept: bool = "accept"
+});
 
-record!(ApothecaryResponse { accept: bool = "accept" });
+record!(ApothecaryResponse {
+    accept: bool = "accept"
+});
 
-record!(PickFinish { pick: String = "pick" });
+record!(PickFinish {
+    pick: String = "pick"
+});
 
 record!(ActionStep { id: String = "id", label: String = "label", half: Option<MovementHalf> = "half" as maybe });
 
@@ -90,19 +116,31 @@ record!(UpdateActionSteps { current_step: String = "currentStepId", steps: Vec<A
 
 record!(WizardTargeting { spell: Option<Spell> = "spell" });
 
-record!(StepSelected { step: String = "stepId" });
+record!(StepSelected {
+    step: String = "stepId"
+});
 
-record!(PadHeading { x: i32 = "x", y: i32 = "y" });
+record!(PadHeading {
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(PadStep { heading: PadHeading = "heading" });
+record!(PadStep {
+    heading: PadHeading = "heading"
+});
 
 record!(PadNone {});
 
 record!(PadPlayer { by: i32 = "by" });
 
-record!(PadLook { x: i32 = "x", y: i32 = "y" });
+record!(PadLook {
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(PadZoom { factor: Json = "factor" });
+record!(PadZoom {
+    factor: Json = "factor"
+});
 
 tagged!(PadBoardCommand by "kind" {
     Step(PadStep) = "step",
@@ -121,8 +159,13 @@ record!(NetworkCommandRejected {
     action: Option<String> = "action" as maybe, reason: String = "reason",
 });
 
-record!(SyncBoard { positions: bool = "positions" as flag });
+record!(SyncBoard {
+    positions: bool = "positions" as flag
+});
 
-record!(PromptRoll { kind: PromptRollType = "type", target: i32 = "target" });
+record!(PromptRoll {
+    kind: PromptRollType = "type",
+    target: i32 = "target"
+});
 
 record!(StepPrompt { player: PlayerId = "playerId", rolls: Vec<PromptRoll> = "rolls" });

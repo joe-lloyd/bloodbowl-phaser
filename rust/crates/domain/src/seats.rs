@@ -4,7 +4,7 @@ use crate::{
     game::{Flow, Match, fault},
     ids::{PlayerId, TeamId},
     square::Square,
-    state::{moves::Rotation, player::Player, team::Team},
+    state::{moves::Rotation, player::Player, team::Team, turn::Active},
     variants::Frame,
 };
 
@@ -15,7 +15,8 @@ impl Match {
     }
 
     pub fn player(&self, player: PlayerId) -> Flow<&Player> {
-        self.find(player).map_or_else(|| fault("no such player sits at this match"), Ok)
+        self.find(player)
+            .map_or_else(|| fault("no such player sits at this match"), Ok)
     }
 
     pub fn player_mut(&mut self, player: PlayerId) -> Flow<&mut Player> {
@@ -30,7 +31,8 @@ impl Match {
     }
 
     pub fn team(&self, team: TeamId) -> Flow<&Team> {
-        self.find_team(team).map_or_else(|| fault("no such team sits at this match"), Ok)
+        self.find_team(team)
+            .map_or_else(|| fault("no such team sits at this match"), Ok)
     }
 
     pub fn team_mut(&mut self, team: TeamId) -> Flow<&mut Team> {
@@ -65,12 +67,23 @@ impl Match {
 
     #[must_use]
     pub fn everyone_ids(&self) -> Vec<PlayerId> {
-        self.teams.iter().flat_map(|team| team.players.iter().copied()).collect()
+        self.teams
+            .iter()
+            .flat_map(|team| team.players.iter().copied())
+            .collect()
     }
 
     #[must_use]
     pub fn squad_ids(&self, team: TeamId) -> Vec<PlayerId> {
-        self.find_team(team).map_or_default(|team| team.players.clone())
+        self.find_team(team)
+            .map_or_default(|team| team.players.clone())
+    }
+
+    #[must_use]
+    pub fn active_as(&self, player: PlayerId) -> Option<&Active> {
+        self.active
+            .as_ref()
+            .filter(|active| active.player == player)
     }
 
     #[must_use]
@@ -82,11 +95,16 @@ impl Match {
     pub fn rivals_of(&self, team: TeamId) -> Vec<TeamId> {
         let seats: Vec<TeamId> = self.team_ids().collect();
         let after = seats.iter().filter(|seat| **seat > team);
-        after.chain(seats.iter().filter(|seat| **seat < team)).copied().collect()
+        after
+            .chain(seats.iter().filter(|seat| **seat < team))
+            .copied()
+            .collect()
     }
 
     pub fn opponents_of(&self, team: TeamId) -> impl Iterator<Item = &Player> {
-        self.rivals_of(team).into_iter().flat_map(|rival| self.squad(rival))
+        self.rivals_of(team)
+            .into_iter()
+            .flat_map(|rival| self.squad(rival))
     }
 
     pub fn teammates_of(&self, player: PlayerId) -> impl Iterator<Item = &Player> {

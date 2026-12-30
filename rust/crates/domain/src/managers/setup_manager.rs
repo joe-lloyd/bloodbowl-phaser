@@ -3,20 +3,23 @@ use alloc::{format, string::String, vec::Vec};
 use crate::{
     commands::FormationPosition,
     events::{
-        Event, PhaseChanged, PlacementInvalid, PlayerPlaced, PlayersSwapped, SetupConcessionOffered,
-        SetupConcessionResolved,
+        Event, PhaseChanged, PlacementInvalid, PlayerPlaced, PlayersSwapped,
+        SetupConcessionOffered, SetupConcessionResolved,
     },
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
     kickoff::drive_effects::get_drive_effects,
     managers::{
         setup_status::{
-            TeamSetup, empty_setup_status, squares_of, swarm_of, swarm_player_limits, team_setup_status, whole,
+            TeamSetup, empty_setup_status, squares_of, swarm_of, swarm_player_limits,
+            team_setup_status, whole,
         },
         weather_manager::roll_weather,
     },
     rules::{
-        player_location::{PlayerBox, PlayerDestination, move_player_to_box_quietly, player_box_of},
+        player_location::{
+            PlayerBox, PlayerDestination, move_player_to_box_quietly, player_box_of,
+        },
         raise_dead::has_roster_rule,
         setup_availability::can_be_set_up,
         team_captain::team_captain,
@@ -43,13 +46,16 @@ fn is_eligible(m: &Match, player: &Player) -> bool {
 }
 
 fn get_eligible_players(m: &Match, team: TeamId) -> Vec<&Player> {
-    m.squad(team).filter(|player| is_eligible(m, player)).collect()
+    m.squad(team)
+        .filter(|player| is_eligible(m, player))
+        .collect()
 }
 
 #[must_use]
 pub fn is_available(m: &Match, player: &Player) -> bool {
-    let is_swarmer = swarm_of(m, player.team)
-        .is_none_or(|swarm| !swarm.base_players.contains(&player.id) && player.has_keyword(KeyWord::Lineman));
+    let is_swarmer = swarm_of(m, player.team).is_none_or(|swarm| {
+        !swarm.base_players.contains(&player.id) && player.has_keyword(KeyWord::Lineman)
+    });
     is_swarmer && is_eligible(m, player)
 }
 
@@ -97,27 +103,30 @@ fn ensure_setup_state(m: &mut Match) -> Flow<&mut Setup> {
         let receiving = pair_rival_of(m, kicking)?;
         m.setup = Some(create_setup_state(Some(kicking), Some(receiving)));
     }
-    Ok(m.setup.get_or_insert_with(|| create_setup_state(None, None)))
+    Ok(m.setup
+        .get_or_insert_with(|| create_setup_state(None, None)))
 }
 
 fn is_confirmed(m: &Match, team: TeamId) -> bool {
-    m.setup.as_ref().is_some_and(|setup| setup.confirmed.contains(&team))
+    m.setup
+        .as_ref()
+        .is_some_and(|setup| setup.confirmed.contains(&team))
 }
 
 fn is_swarming(m: &Match) -> bool {
-    m.setup.as_ref().is_some_and(|setup| setup.swarming.is_some())
+    m.setup
+        .as_ref()
+        .is_some_and(|setup| setup.swarming.is_some())
 }
 
 #[must_use]
 pub fn get_formation_positions(m: &Match, team: TeamId) -> Vec<FormationPosition> {
-    let placed = |player: &Player| {
-        player.at.map(|at| FormationPosition { player: player.id, x: at.column(), y: at.row(), role: None })
-    };
-    m.squad(team).filter_map(placed).collect()
+    m.squad(team).filter_map(FormationPosition::of).collect()
 }
 
 fn fresh_status(m: &Match, team: TeamId) -> SetupTeam {
-    let (Some(frame), Some(seated)) = (m.format.layout.frames.get(team.place()), m.find_team(team)) else {
+    let (Some(frame), Some(seated)) = (m.format.layout.frames.get(team.place()), m.find_team(team))
+    else {
         return empty_setup_status(team);
     };
     team_setup_status(
@@ -151,7 +160,9 @@ fn report_no_available_players(m: &mut Match, team: TeamId) -> Flow {
     }
     m.notes.reported_no_available_players.push(team);
     let name = m.team(team)?.name();
-    let line = format!("{name} has no available players — every player is knocked out, injured or sent off.");
+    let line = format!(
+        "{name} has no available players — every player is knocked out, injured or sent off."
+    );
     m.emit(Event::Notification(line.clone()))?;
     m.emit(Event::GameLog(line))
 }
@@ -164,13 +175,20 @@ fn emit_status(m: &mut Match, team: TeamId) -> Flow {
         report_no_available_players(m, team)?;
     }
     if concession == Concession::Pending {
-        m.emit(Event::SetupConcessionOffered(SetupConcessionOffered { team, available_player_count }))?;
+        m.emit(Event::SetupConcessionOffered(SetupConcessionOffered {
+            team,
+            available_player_count,
+        }))?;
     }
     Ok(())
 }
 
 fn emit_setup_phase(m: &mut Match, active_team: Option<TeamId>) -> Flow {
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::Setup, sub_phase: m.sub_phase, active_team }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::Setup,
+        sub_phase: m.sub_phase,
+        active_team,
+    }))
 }
 
 fn give_pitch_to(m: &mut Match, team: TeamId, sub_phase: SubPhase) -> Flow {
@@ -218,7 +236,8 @@ fn roll_before_coin_flip(m: &mut Match) -> Flow {
 pub fn start_seat_setup(m: &mut Match, team: TeamId) -> Flow {
     m.phase = Phase::Setup;
     m.notes.reported_no_available_players.clear();
-    m.setup.get_or_insert_with(|| create_setup_state(None, None));
+    m.setup
+        .get_or_insert_with(|| create_setup_state(None, None));
     hand_to(m, team, SubPhase::SetupReceiving)
 }
 
@@ -229,9 +248,15 @@ fn is_concession_pending(m: &Match, team: TeamId) -> bool {
 fn why_not_placed(m: &Match, player: &Player) -> Option<&'static str> {
     let is_closed = is_confirmed(m, player.team) && !is_swarming(m);
     let checks = [
-        (m.active_team != Some(player.team), "Only the team currently setting up may place players."),
+        (
+            m.active_team != Some(player.team),
+            "Only the team currently setting up may place players.",
+        ),
         (is_closed, "This team's formation is already confirmed."),
-        (!is_eligible(m, player), "That player is not available for this drive."),
+        (
+            !is_eligible(m, player),
+            "That player is not available for this drive.",
+        ),
         (
             !is_available(m, player),
             "Swarming may only add reserve Linemen; the confirmed formation stays in place.",
@@ -241,7 +266,10 @@ fn why_not_placed(m: &Match, player: &Player) -> Option<&'static str> {
             "Choose whether to concede or play on before placing players.",
         ),
     ];
-    checks.into_iter().find(|(is_refused, _)| *is_refused).map(|(_, reason)| reason)
+    checks
+        .into_iter()
+        .find(|(is_refused, _)| *is_refused)
+        .map(|(_, reason)| reason)
 }
 
 fn why_square_refused(m: &Match, player: &Player, at: Square) -> Flow<Option<String>> {
@@ -260,9 +288,13 @@ fn why_square_refused(m: &Match, player: &Player, at: Square) -> Flow<Option<Str
     );
     if !validation.valid {
         let first = validation.errors.into_iter().next();
-        return Ok(Some(first.unwrap_or_else(|| "Illegal setup placement.".into())));
+        return Ok(Some(
+            first.unwrap_or_else(|| "Illegal setup placement.".into()),
+        ));
     }
-    let is_taken = m.everyone().any(|other| other.id != player.id && other.at == Some(at));
+    let is_taken = m
+        .everyone()
+        .any(|other| other.id != player.id && other.at == Some(at));
     Ok(is_taken.then(|| "Only one player may occupy a pitch square.".into()))
 }
 
@@ -277,7 +309,12 @@ pub fn place_player(m: &mut Match, player: PlayerId, at: Square) -> Flow<bool> {
     let (x, y) = (at.column(), at.row());
     if let Some(reason) = why_square_refused(m, m.player(player)?, at)? {
         m.notes.last_setup_error = Some(reason.clone());
-        m.emit(Event::PlacementInvalid(PlacementInvalid { player, x, y, reason: reason.clone() }))?;
+        m.emit(Event::PlacementInvalid(PlacementInvalid {
+            player,
+            x,
+            y,
+            reason: reason.clone(),
+        }))?;
         return refuse(m, reason);
     }
     put_on_pitch(m, player, at)?;
@@ -289,7 +326,14 @@ pub fn place_player(m: &mut Match, player: PlayerId, at: Square) -> Flow<bool> {
 }
 
 fn put_on_pitch(m: &mut Match, player: PlayerId, position: Square) -> Flow {
-    move_player_to_box_quietly(m, player, PlayerDestination::Pitch { position, status: Status::Active })
+    move_player_to_box_quietly(
+        m,
+        player,
+        PlayerDestination::Pitch {
+            position,
+            status: Status::Active,
+        },
+    )
 }
 
 fn is_setting_up(m: &Match, team: TeamId) -> bool {
@@ -304,7 +348,11 @@ pub fn remove_player(m: &mut Match, player: PlayerId) -> Flow {
         return refuse(m, "Only the team currently setting up may remove players.").map(|_| ());
     }
     if swarm_of(m, team).is_some_and(|swarm| swarm.base_players.contains(&player)) {
-        return refuse(m, "Swarming cannot remove a player from the confirmed formation.").map(|_| ());
+        return refuse(
+            m,
+            "Swarming cannot remove a player from the confirmed formation.",
+        )
+        .map(|_| ());
     }
     if !is_placed {
         return Ok(());
@@ -333,7 +381,10 @@ pub fn swap_players(m: &mut Match, player1: PlayerId, player2: PlayerId) -> Flow
     if let Some(reason) = why_not_swapped(m, m.player(player1)?, m.player(player2)?) {
         return refuse(m, reason);
     }
-    let exchanged = [(player1, m.player(player2)?.at), (player2, m.player(player1)?.at)];
+    let exchanged = [
+        (player1, m.player(player2)?.at),
+        (player2, m.player(player1)?.at),
+    ];
     for (player, position) in exchanged {
         match position {
             Some(position) => put_on_pitch(m, player, position)?,
@@ -369,7 +420,8 @@ fn why_no_formation(m: &Match, team: TeamId) -> Option<&'static str> {
     if m.active_team != Some(team) || is_confirmed(m, team) {
         return Some("Only the team currently setting up may load a formation.");
     }
-    is_concession_pending(m, team).then_some("Choose whether to concede or play on before loading a formation.")
+    is_concession_pending(m, team)
+        .then_some("Choose whether to concede or play on before loading a formation.")
 }
 
 fn clear_team_placements(m: &mut Match, team: TeamId) -> Flow {
@@ -387,31 +439,53 @@ fn required_captain(m: &Match, team: TeamId) -> Option<PlayerId> {
     is_eligible(m, captain).then_some(captain.id)
 }
 
-fn formation_slots(m: &Match, team: TeamId, formation: &[FormationPosition]) -> Flow<Vec<FormationPosition>> {
+fn formation_slots(
+    m: &Match,
+    team: TeamId,
+    formation: &[FormationPosition],
+) -> Flow<Vec<FormationPosition>> {
     let max = usize::try_from(m.format.rules.setup.max_on_pitch).unwrap_or(0);
     let eligible = get_eligible_players(m, team);
     if formation.iter().any(|position| position.role.is_none()) {
-        return Ok(formation.iter().take(max.min(eligible.len())).cloned().collect());
+        return Ok(formation
+            .iter()
+            .take(max.min(eligible.len()))
+            .cloned()
+            .collect());
     }
-    let slot = |position: &FormationPosition| Slot { square: Square::of(position.x, position.y), role: position.role };
+    let slot = |position: &FormationPosition| Slot {
+        square: Square::of(position.x, position.y),
+        role: position.role,
+    };
     let squares: Vec<Slot> = formation.iter().take(max).map(slot).collect();
     Ok(assign_players(Assignment {
         squares: &squares,
         players: &eligible,
         frame: m.frame(team)?,
-        kicking: m.setup.as_ref().is_some_and(|setup| setup.kicking_team == Some(team)),
+        kicking: m
+            .setup
+            .as_ref()
+            .is_some_and(|setup| setup.kicking_team == Some(team)),
         must_field: required_captain(m, team),
     }))
 }
 
 fn pick_players(m: &Match, team: TeamId, slots: &[FormationPosition]) -> Vec<Option<PlayerId>> {
-    let eligible: Vec<PlayerId> = get_eligible_players(m, team).into_iter().map(|player| player.id).collect();
+    let eligible: Vec<PlayerId> = get_eligible_players(m, team)
+        .into_iter()
+        .map(|player| player.id)
+        .collect();
     let mut used: Vec<PlayerId> = Vec::new();
     let mut picks = Vec::with_capacity(slots.len());
     for (index, slot) in slots.iter().enumerate() {
-        let named = eligible.iter().find(|player| **player == slot.player).or_else(|| eligible.get(index));
+        let named = eligible
+            .iter()
+            .find(|player| **player == slot.player)
+            .or_else(|| eligible.get(index));
         let free = named.filter(|player| !used.contains(player));
-        let pick = free.or_else(|| eligible.iter().find(|player| !used.contains(player))).copied();
+        let pick = free
+            .or_else(|| eligible.iter().find(|player| !used.contains(player)))
+            .copied();
         used.extend(pick);
         picks.push(pick);
     }
@@ -424,14 +498,29 @@ fn pick_players(m: &Match, team: TeamId, slots: &[FormationPosition]) -> Vec<Opt
     picks
 }
 
-pub fn apply_formation(m: &mut Match, team: TeamId, formation: &[FormationPosition]) -> Flow<SetupFormationResult> {
+pub fn apply_formation(
+    m: &mut Match,
+    team: TeamId,
+    formation: &[FormationPosition],
+) -> Flow<SetupFormationResult> {
     m.notes.last_setup_error = None;
     if let Some(reason) = why_no_formation(m, team) {
         refuse(m, reason)?;
-        let skipped = Vec::from([SkippedSlot { player: None, reason: reason.into() }]);
-        let known = m.setup.as_ref().and_then(|setup| setup.teams.get(team)).cloned();
+        let skipped = Vec::from([SkippedSlot {
+            player: None,
+            reason: reason.into(),
+        }]);
+        let known = m
+            .setup
+            .as_ref()
+            .and_then(|setup| setup.teams.get(team))
+            .cloned();
         let status = known.unwrap_or_else(|| empty_setup_status(team));
-        return Ok(SetupFormationResult { placed: Vec::new(), skipped, status });
+        return Ok(SetupFormationResult {
+            placed: Vec::new(),
+            skipped,
+            status,
+        });
     }
     clear_team_placements(m, team)?;
     let slots = formation_slots(m, team, formation)?;
@@ -445,7 +534,11 @@ pub fn apply_formation(m: &mut Match, team: TeamId, formation: &[FormationPositi
     }
     let status = update_status(m, team)?;
     emit_status(m, team)?;
-    Ok(SetupFormationResult { placed, skipped, status })
+    Ok(SetupFormationResult {
+        placed,
+        skipped,
+        status,
+    })
 }
 
 fn place_formation_slot(
@@ -455,13 +548,23 @@ fn place_formation_slot(
 ) -> Flow<Result<PlayerId, SkippedSlot>> {
     let Some(player) = pick else {
         let reason = "No available player for this preset square.".into();
-        return Ok(Err(SkippedSlot { player: None, reason }));
+        return Ok(Err(SkippedSlot {
+            player: None,
+            reason,
+        }));
     };
     if place_player(m, player, Square::of(slot.x, slot.y))? {
         return Ok(Ok(player));
     }
-    let reason = m.notes.last_setup_error.clone().unwrap_or_else(|| "Illegal preset placement.".into());
-    Ok(Err(SkippedSlot { player: Some(player), reason }))
+    let reason = m
+        .notes
+        .last_setup_error
+        .clone()
+        .unwrap_or_else(|| "Illegal preset placement.".into());
+    Ok(Err(SkippedSlot {
+        player: Some(player),
+        reason,
+    }))
 }
 
 fn confirm_swarm(m: &mut Match, team: TeamId) -> Flow<bool> {
@@ -474,20 +577,34 @@ fn confirm_swarm(m: &mut Match, team: TeamId) -> Flow<bool> {
 }
 
 fn first_broken_rule(status: &SetupTeam) -> String {
-    let broken = status.restrictions.iter().find(|rule| rule.satisfiable && !rule.satisfied);
-    broken.map_or_else(|| "Setup is incomplete.".into(), |rule| rule.message.clone())
+    let broken = status
+        .restrictions
+        .iter()
+        .find(|rule| rule.satisfiable && !rule.satisfied);
+    broken.map_or_else(
+        || "Setup is incomplete.".into(),
+        |rule| rule.message.clone(),
+    )
 }
 
 fn bench_the_rest(m: &mut Match, team: TeamId) -> Flow {
     let eligible = get_eligible_players(m, team).into_iter();
-    let benched: Vec<PlayerId> = eligible.filter(|player| player.at.is_none()).map(|player| player.id).collect();
-    benched.into_iter().try_for_each(|player| move_player_to_box_quietly(m, player, PlayerDestination::Reserves))
+    let benched: Vec<PlayerId> = eligible
+        .filter(|player| player.at.is_none())
+        .map(|player| player.id)
+        .collect();
+    benched
+        .into_iter()
+        .try_for_each(|player| move_player_to_box_quietly(m, player, PlayerDestination::Reserves))
 }
 
 pub fn confirm_setup(m: &mut Match, team: TeamId) -> Flow<bool> {
     m.notes.last_setup_error = None;
     if !is_setting_up(m, team) {
-        return refuse(m, "Only the team currently setting up may confirm its formation.");
+        return refuse(
+            m,
+            "Only the team currently setting up may confirm its formation.",
+        );
     }
     ensure_setup_state(m)?;
     if is_swarming(m) {
@@ -518,7 +635,10 @@ fn after_confirmed(m: &mut Match) -> Flow {
     }
     if m.sub_phase == Some(SubPhase::SetupReceiving) {
         let pending = kicking.into_iter().chain(receiving).collect();
-        ensure_setup_state(m)?.swarming = Some(Swarming { pending, teams: Table::default() });
+        ensure_setup_state(m)?.swarming = Some(Swarming {
+            pending,
+            teams: Table::default(),
+        });
         return advance_swarming(m);
     }
     Ok(())
@@ -526,31 +646,53 @@ fn after_confirmed(m: &mut Match) -> Flow {
 
 fn next_to_swarm(m: &mut Match) -> Option<TeamId> {
     let pending = &mut m.setup.as_mut()?.swarming.as_mut()?.pending;
-    if pending.is_empty() { None } else { Some(pending.remove(0)) }
+    if pending.is_empty() {
+        None
+    } else {
+        Some(pending.remove(0))
+    }
 }
 
 fn swarm_reserves(m: &Match, team: TeamId) -> i32 {
-    let does_swarm = m.find_team(team).is_some_and(|team| has_roster_rule(m, team, SWARMING));
+    let does_swarm = m
+        .find_team(team)
+        .is_some_and(|team| has_roster_rule(m, team, SWARMING));
     if !does_swarm {
         return 0;
     }
     let eligible = get_eligible_players(m, team).into_iter();
-    whole(eligible.filter(|player| player.at.is_none() && player.has_keyword(KeyWord::Lineman)).count())
+    whole(
+        eligible
+            .filter(|player| player.at.is_none() && player.has_keyword(KeyWord::Lineman))
+            .count(),
+    )
 }
 
 fn swarm(m: &mut Match, team: TeamId, reserves: i32) -> Flow {
     let roll = m.roll_d3(SWARMING, Some(team))?;
-    let base_players = get_formation_positions(m, team).into_iter().map(|position| position.player).collect();
+    let base_players = get_formation_positions(m, team)
+        .into_iter()
+        .map(|position| position.player)
+        .collect();
     let setup = ensure_setup_state(m)?;
     let is_kicking = setup.kicking_team == Some(team);
     if let Some(swarming) = &mut setup.swarming {
         swarming.teams.set(team, SwarmTeam { roll, base_players });
     }
-    give_pitch_to(m, team, if is_kicking { SubPhase::SetupKicking } else { SubPhase::SetupReceiving })?;
+    give_pitch_to(
+        m,
+        team,
+        if is_kicking {
+            SubPhase::SetupKicking
+        } else {
+            SubPhase::SetupReceiving
+        },
+    )?;
     let name = m.team(team)?.name();
     let extra = roll.min(reserves);
-    let line =
-        format!("{name}: Swarming rolled {roll}. Up to {extra} reserve Linemen may join the pitch.");
+    let line = format!(
+        "{name}: Swarming rolled {roll}. Up to {extra} reserve Linemen may join the pitch."
+    );
     m.emit(Event::GameLog(line))?;
     emit_setup_phase(m, Some(team))?;
     emit_status(m, team)
@@ -581,7 +723,10 @@ pub enum ConcessionChoice {
 pub fn resolve_concession(m: &mut Match, team: TeamId, choice: ConcessionChoice) -> Flow<bool> {
     m.notes.last_setup_error = None;
     if !is_setting_up(m, team) || !is_concession_pending(m, team) {
-        return refuse(m, "No pre-setup concession decision is pending for that team.");
+        return refuse(
+            m,
+            "No pre-setup concession decision is pending for that team.",
+        );
     }
     let mut status = update_status(m, team)?;
     status.concession = match choice {
@@ -598,16 +743,28 @@ pub fn resolve_concession(m: &mut Match, team: TeamId, choice: ConcessionChoice)
 
 fn tell_concession(m: &mut Match, team: TeamId, choice: ConcessionChoice) -> Flow {
     let conceded = choice == ConcessionChoice::Concede;
-    m.emit(Event::SetupConcessionResolved(SetupConcessionResolved { team, conceded, penalty_free: true }))
+    m.emit(Event::SetupConcessionResolved(SetupConcessionResolved {
+        team,
+        conceded,
+        penalty_free: true,
+    }))
 }
 
 fn concede(m: &mut Match, team: TeamId) -> Flow {
     m.phase = Phase::GameOver;
     m.active_team = None;
-    m.result = Some(MatchResult { reason: Ending::Concession, conceding_team: Some(team), penalties: None });
+    m.result = Some(MatchResult {
+        reason: Ending::Concession,
+        conceding_team: Some(team),
+        penalties: None,
+    });
     ensure_setup_state(m)?.current_team = None;
     tell_concession(m, team, ConcessionChoice::Concede)?;
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::GameOver, sub_phase: None, active_team: None }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::GameOver,
+        sub_phase: None,
+        active_team: None,
+    }))
 }
 
 fn play_on(m: &mut Match, team: TeamId) -> Flow {

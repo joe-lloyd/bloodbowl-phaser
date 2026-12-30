@@ -7,7 +7,10 @@ use crate::{
     wire::record,
 };
 
-record!(WideZoneCount { top: i32 = "top", bottom: i32 = "bottom" });
+record!(WideZoneCount {
+    top: i32 = "top",
+    bottom: i32 = "bottom"
+});
 
 record!(Restriction {
     id: RestrictionId = "id", satisfied: bool = "satisfied", message: String = "message",
@@ -15,7 +18,11 @@ record!(Restriction {
     satisfiable: bool = "satisfiable",
 });
 
-record!(SwarmStatus { roll: i32 = "roll", maximum: i32 = "maximumAdditionalPlayers", additional: i32 = "additionalPlayerCount" });
+record!(SwarmStatus {
+    roll: i32 = "roll",
+    maximum: i32 = "maximumAdditionalPlayers",
+    additional: i32 = "additionalPlayerCount"
+});
 
 record!(SetupTeam {
     team: TeamId = "teamId", placed: i32 = "placedPlayerCount", required: i32 = "requiredPlayerCount",

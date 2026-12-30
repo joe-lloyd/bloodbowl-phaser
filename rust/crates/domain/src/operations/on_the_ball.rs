@@ -52,7 +52,11 @@ fn on_the_ball_reactors(m: &Match, passer: PlayerId) -> Flow<Vec<PlayerId>> {
 }
 
 fn on_the_ball_step(m: &Match, run: OnTheBallMove, from: Square) -> Option<Square> {
-    let OnTheBallMove { passer, reactor, target } = run;
+    let OnTheBallMove {
+        passer,
+        reactor,
+        target,
+    } = run;
     let occupied: SquareSet = [passer.team, reactor.team]
         .into_iter()
         .flat_map(|team| m.squad(team))
@@ -95,7 +99,11 @@ fn does_dodge_fail(m: &mut Match, reactor: PlayerId, dodge: DodgeAway) -> Flow<b
             team: None,
         })
     };
-    Ok(!with_reroll_offer(m, WithRerollOfferArgs::of(reactor, RollKind::Dodge, &mut roll))?.success)
+    Ok(!with_reroll_offer(
+        m,
+        WithRerollOfferArgs::of(reactor, RollKind::Dodge, &mut roll),
+    )?
+    .success)
 }
 
 fn move_on_the_ball(m: &mut Match, reactor: PlayerId, step: OnTheBallStep) -> Flow<bool> {
@@ -109,15 +117,25 @@ fn move_on_the_ball(m: &mut Match, reactor: PlayerId, step: OnTheBallStep) -> Fl
     if failed {
         mover.status = Status::Prone;
     }
-    let path = if dodge.is_some() { vec![to] } else { vec![from, to] };
+    let path = if dodge.is_some() {
+        vec![to]
+    } else {
+        vec![from, to]
+    };
     m.emit(Event::PlayerMoved(PlayerMoved {
-        dodge: dodge.map(|dodge| DodgeStep { marker: dodge.marker, failed }),
+        dodge: dodge.map(|dodge| DodgeStep {
+            marker: dodge.marker,
+            failed,
+        }),
         ..PlayerMoved::along(reactor, (from, to), path)
     }))?;
     if !failed {
         return Ok(true);
     }
-    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown { player: reactor, spill: Some(true) }))?;
+    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown {
+        player: reactor,
+        spill: Some(true),
+    }))?;
     m.emit_status(reactor)?;
     m.add_next(move |m| armour(m, Armour::of(reactor)))?;
     Ok(false)
@@ -127,7 +145,10 @@ fn does_react(m: &mut Match, reactor: PlayerId, target: Square) -> Flow<bool> {
     let player = m.player(reactor)?;
     let name = player.name();
     let prompt = format!("{name} may move up to 3 squares before the pass — use On the Ball?");
-    let question = ReactionQuestion { square: Some(target), ..ReactionQuestion::of(player, Skill::OnTheBall, prompt) };
+    let question = ReactionQuestion {
+        square: Some(target),
+        ..ReactionQuestion::of(player, Skill::OnTheBall, prompt)
+    };
     Ok(m.accepts(question)? && m.player(reactor)?.at.is_some())
 }
 
@@ -137,8 +158,16 @@ pub fn resolve_on_the_ball(m: &mut Match, passer: PlayerId, target: Square) -> F
             continue;
         }
         let effect = "On the Ball: reacting move before the Passing Ability Test";
-        m.emit(Event::SkillTriggered(SkillTriggered::of(reactor, Skill::OnTheBall, effect)))?;
-        let run = OnTheBallMove { passer: m.player(passer)?, reactor: m.player(reactor)?, target };
+        m.emit(Event::SkillTriggered(SkillTriggered::of(
+            reactor,
+            Skill::OnTheBall,
+            effect,
+        )))?;
+        let run = OnTheBallMove {
+            passer: m.player(passer)?,
+            reactor: m.player(reactor)?,
+            target,
+        };
         for step in on_the_ball_steps(m, run) {
             if !move_on_the_ball(m, reactor, step)? {
                 return Ok(());

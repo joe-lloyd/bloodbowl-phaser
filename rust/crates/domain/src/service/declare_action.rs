@@ -10,8 +10,8 @@ use crate::{
     managers::{
         movement_manager::get_available_movements,
         player_action_manager::{
-            self, CommitReason, DeclarationChoices, Declaring, can_declare_action, cancel_action, describe_commit_reason,
-            is_action_committed,
+            self, CommitReason, DeclarationChoices, Declaring, can_declare_action, cancel_action,
+            describe_commit_reason, is_action_committed,
         },
     },
     operations::activation_gate_operation::{ActivationGates, activation_gate},
@@ -20,8 +20,9 @@ use crate::{
         awaiting_declaration::{must_redeclare, rage_leaves_open},
         balls::ball_on_square,
         block_replacements::{
-            HasReachableBlockReplacementTargetArgs, block_replacement_label, block_replacement_skill,
-            has_reachable_block_replacement_target, legal_block_replacement_targets,
+            HasReachableBlockReplacementTargetArgs, block_replacement_label,
+            block_replacement_skill, has_reachable_block_replacement_target,
+            legal_block_replacement_targets,
         },
         secure_ball::can_secure_ball,
     },
@@ -51,8 +52,10 @@ const STANDING_ACTION_SKILLS: [(Action, Skill); 7] = [
     (Action::Chainsaw, Skill::Chainsaw),
 ];
 
-const MOVE_FIRST_ACTION_SKILLS: [(Action, Skill); 2] =
-    [(Action::Punt, Skill::Punt), (Action::Gaze, Skill::HypnoticGaze)];
+const MOVE_FIRST_ACTION_SKILLS: [(Action, Skill); 2] = [
+    (Action::Punt, Skill::Punt),
+    (Action::Gaze, Skill::HypnoticGaze),
+];
 
 struct Declaration<'a> {
     command: &'a DeclareAction,
@@ -67,7 +70,10 @@ fn block_replacement_for_direct_action(action: Action) -> Option<BlockReplacemen
 }
 
 fn is_happy_to_wait(active: &Active) -> bool {
-    active.razzle.as_ref().is_some_and(|razzle| razzle.awaiting_second == Some(true))
+    active
+        .razzle
+        .as_ref()
+        .is_some_and(|razzle| razzle.awaiting_second == Some(true))
 }
 
 fn second_action_after(held: Option<&Active>, player: PlayerId) -> Option<Action> {
@@ -84,7 +90,9 @@ pub fn declare_action(m: &mut Match, command: &DeclareAction) -> Flow<bool> {
     let declaration = Declaration {
         command,
         team: m.player(player)?.team,
-        replacement: command.block_replacement.or_else(|| block_replacement_for_direct_action(action)),
+        replacement: command
+            .block_replacement
+            .or_else(|| block_replacement_for_direct_action(action)),
         first_action: second_action_after(held.as_ref(), player),
         held,
     };
@@ -102,7 +110,11 @@ pub fn declare_action(m: &mut Match, command: &DeclareAction) -> Flow<bool> {
 }
 
 fn finish_on_switch(m: &mut Match, declaration: &Declaration) -> Flow {
-    let Some(held) = declaration.held.as_ref().filter(|held| held.player != declaration.command.player) else {
+    let Some(held) = declaration
+        .held
+        .as_ref()
+        .filter(|held| held.player != declaration.command.player)
+    else {
         return Ok(());
     };
     if rage_leaves_open(Some(held)) || is_happy_to_wait(held) {
@@ -113,8 +125,16 @@ fn finish_on_switch(m: &mut Match, declaration: &Declaration) -> Flow {
 }
 
 fn razzle_dazzle_refuses(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
-    let DeclareAction { player, action, razzle_dazzle, .. } = *declaration.command;
-    if declaration.first_action.is_some_and(|first| !razzle_dazzle_allows(first, action)) {
+    let DeclareAction {
+        player,
+        action,
+        razzle_dazzle,
+        ..
+    } = *declaration.command;
+    if declaration
+        .first_action
+        .is_some_and(|first| !razzle_dazzle_allows(first, action))
+    {
         let notice = "Razzle-Dazzle: the second Action cannot repeat the first, and only one of them may contain a Move.";
         m.emit(Event::Notification(notice.into()))?;
         return Ok(true);
@@ -131,12 +151,17 @@ fn may_redeclare(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
     let direct = block_replacement_for_direct_action(action);
     if let Some(direct) = direct.filter(|_| m.turn.movement_used.count(player) > 0) {
         let (name, label) = (m.player(player)?.name(), block_replacement_label(direct));
-        let notice =
-            format!("{name} has already moved — {label} must be declared as Blitz (with {label}) before moving.");
+        let notice = format!(
+            "{name} has already moved — {label} must be declared as Blitz (with {label}) before moving."
+        );
         m.emit(Event::Notification(notice))?;
         return Ok(false);
     }
-    let Some(live) = declaration.held.as_ref().filter(|live| !is_happy_to_wait(live)) else {
+    let Some(live) = declaration
+        .held
+        .as_ref()
+        .filter(|live| !is_happy_to_wait(live))
+    else {
         return Ok(true);
     };
     if must_redeclare(m, live.player) {
@@ -148,37 +173,65 @@ fn may_redeclare(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
     may_release_live_declaration(m, live, declaration.command)
 }
 
-const fn is_once_per_turn(action: Action) -> bool {
-    matches!(action, Action::Blitz | Action::Pass | Action::Handoff | Action::Foul | Action::ThrowTeamMate)
+const ONCE_PER_TURN: [Action; 5] = [Action::Blitz, Action::Pass, Action::Handoff, Action::Foul, Action::ThrowTeamMate];
+
+fn is_once_per_turn(action: Action) -> bool {
+    ONCE_PER_TURN.contains(&action)
 }
 
-fn may_release_live_declaration(m: &mut Match, live: &Active, command: &DeclareAction) -> Flow<bool> {
+fn may_release_live_declaration(
+    m: &mut Match,
+    live: &Active,
+    command: &DeclareAction,
+) -> Flow<bool> {
     let Some(reason) = is_action_committed(m, live.player) else {
         return Ok(true);
     };
     let is_switching = live.player == command.player && live.action != Some(command.action);
-    let is_stuck = is_switching
-        || reason == CommitReason::Gate
-        || live.action.is_some_and(is_once_per_turn);
+    let is_stuck =
+        is_switching || reason == CommitReason::Gate || live.action.is_some_and(is_once_per_turn);
     if is_stuck {
-        let notice = format!("Cannot change the declared Action — {}.", describe_commit_reason(reason));
+        let notice = format!(
+            "Cannot change the declared Action — {}.",
+            describe_commit_reason(reason)
+        );
         m.emit(Event::Notification(notice))?;
     }
     Ok(!is_stuck)
 }
 
 fn declaring(command: &DeclareAction) -> Declaring {
-    let DeclareAction { player, action, against, team_mate_mode, .. } = *command;
-    Declaring { player, action, choices: DeclarationChoices { block_replacement: None, against, team_mate_mode } }
+    let DeclareAction {
+        player,
+        action,
+        against,
+        team_mate_mode,
+        ..
+    } = *command;
+    Declaring {
+        player,
+        action,
+        choices: DeclarationChoices {
+            block_replacement: None,
+            against,
+            team_mate_mode,
+        },
+    }
 }
 
 fn reach_of(m: &Match, player: &Player) -> Vec<Square> {
-    get_available_movements(m, player, MoveReach::Jump).into_iter().map(|reached| reached.square).collect()
+    get_available_movements(m, player, MoveReach::Jump)
+        .into_iter()
+        .map(|reached| reached.square)
+        .collect()
 }
 
 fn is_replacement_allowed(m: &Match, declaration: &Declaration) -> Flow<bool> {
     let command = declaration.command;
-    let (action, direct) = (command.action, block_replacement_for_direct_action(command.action));
+    let (action, direct) = (
+        command.action,
+        block_replacement_for_direct_action(command.action),
+    );
     let is_blitz = action == Action::Blitz;
     if command.block_replacement.is_some() && !is_blitz && direct != command.block_replacement {
         return Ok(false);
@@ -192,9 +245,16 @@ fn is_replacement_allowed(m: &Match, declaration: &Declaration) -> Flow<bool> {
     }
     let opponents: Vec<&Player> = m.opponents_of(attacker.team).collect();
     if !is_blitz {
-        return Ok(legal_block_replacement_targets(attacker, &opponents, replacement).next().is_some());
+        return Ok(
+            legal_block_replacement_targets(attacker, &opponents, replacement)
+                .next()
+                .is_some(),
+        );
     }
-    let intent = declaring(&DeclareAction { team_mate_mode: None, ..command.clone() });
+    let intent = declaring(&DeclareAction {
+        team_mate_mode: None,
+        ..command.clone()
+    });
     let reachable = reach_of(m, attacker);
     Ok(can_declare_action(m, intent)
         && has_reachable_block_replacement_target(HasReachableBlockReplacementTargetArgs {
@@ -216,14 +276,20 @@ fn expire_activation_conditions(m: &mut Match, player: PlayerId) -> Flow {
 }
 
 fn can_secure_any_ball(m: &Match, player: &Player) -> bool {
-    let others: Vec<&Player> = m.everyone().filter(|other| other.id != player.id && other.at.is_some()).collect();
-    m.balls.iter().any(|ball| can_secure_ball(player, ball.at, &others))
+    let others: Vec<&Player> = m
+        .everyone()
+        .filter(|other| other.id != player.id && other.at.is_some())
+        .collect();
+    m.balls
+        .iter()
+        .any(|ball| can_secure_ball(player, ball.at, &others))
 }
 
 fn is_move_refused(m: &mut Match, player: PlayerId, action: Action) -> Flow<bool> {
     let mover = m.player(player)?;
     let is_secure = action == Action::SecureBall;
-    let is_stuck = mover.has_condition(ConditionKind::Rooted) && (is_secure || action == Action::Move);
+    let is_stuck =
+        mover.has_condition(ConditionKind::Rooted) && (is_secure || action == Action::Move);
     if !is_stuck && (!is_secure || can_secure_any_ball(m, mover)) {
         return Ok(false);
     }
@@ -241,7 +307,10 @@ fn can_declare_move_first(player: &Player) -> bool {
 }
 
 fn skill_for(skills: &[(Action, Skill)], action: Action) -> Option<Skill> {
-    skills.iter().find(|(needed_for, _)| *needed_for == action).map(|(_, skill)| *skill)
+    skills
+        .iter()
+        .find(|(needed_for, _)| *needed_for == action)
+        .map(|(_, skill)| *skill)
 }
 
 fn do_traits_allow(m: &Match, player: &Player, action: Action) -> bool {
@@ -269,14 +338,20 @@ fn do_other_traits_allow(m: &Match, player: &Player, action: Action) -> bool {
     if let Some(skill) = skill_for(&MOVE_FIRST_ACTION_SKILLS, action) {
         return can_declare_move_first(player) && player.has(skill);
     }
-    skill_for(&STANDING_ACTION_SKILLS, action).is_none_or(|skill| player.is(Status::Active) && player.has(skill))
+    skill_for(&STANDING_ACTION_SKILLS, action)
+        .is_none_or(|skill| player.is(Status::Active) && player.has(skill))
 }
 
 fn do_rules_refuse(m: &mut Match, player: PlayerId, action: Action) -> Flow<bool> {
     let declaring = m.player(player)?;
     let has_ball = ball_on_square(m, declaring.at);
-    let mut ctx =
-        ActionDeclaredContext { player: declaring, action, has_ball, refused: false, triggers: Vec::new() };
+    let mut ctx = ActionDeclaredContext {
+        player: declaring,
+        action,
+        has_ball,
+        refused: false,
+        triggers: Vec::new(),
+    };
     fold_action_declared(&mut ctx);
     let (is_refused, triggers) = (ctx.refused, ctx.triggers);
     m.announce(triggers)?;
@@ -291,7 +366,10 @@ fn declaration_rules_refuse(m: &mut Match, player: PlayerId, action: Action) -> 
 
 fn is_blitz_out_of_reach(m: &Match, command: &DeclareAction) -> Flow<bool> {
     let blitzer = m.player(command.player)?;
-    let Some(here) = blitzer.at.filter(|_| m.teams.len() > 2 && command.action == Action::Blitz) else {
+    let Some(here) = blitzer
+        .at
+        .filter(|_| m.teams.len() > 2 && command.action == Action::Blitz)
+    else {
         return Ok(false);
     };
     let mut ends = reach_of(m, blitzer);
@@ -306,7 +384,11 @@ fn record_declaration(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
         return Ok(false);
     }
     finish_on_switch(m, declaration)?;
-    let known = m.active.as_ref().filter(|prior| prior.player == command.player).and_then(|prior| prior.stalling);
+    let known = m
+        .active
+        .as_ref()
+        .filter(|prior| prior.player == command.player)
+        .and_then(|prior| prior.stalling);
     let stalling = match known {
         Some(stalling) => stalling,
         None => could_score_without_dice(m, m.player(command.player)?),
@@ -325,21 +407,39 @@ fn record_declaration(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
 }
 
 fn finish_declaration(m: &mut Match, declaration: &Declaration) -> Flow {
-    let DeclareAction { player, action, razzle_dazzle, .. } = *declaration.command;
+    let DeclareAction {
+        player,
+        action,
+        razzle_dazzle,
+        ..
+    } = *declaration.command;
     let movement_used = m.turn.movement_used.count(player);
-    let own = declaration.held.as_ref().filter(|held| held.player == player);
+    let own = declaration
+        .held
+        .as_ref()
+        .filter(|held| held.player == player);
     let Some(declared) = &mut m.active else {
         return Ok(());
     };
     if let Some(first) = declaration.first_action {
         let actions = Vec::from([first, action]);
-        declared.razzle = Some(Razzle { actions, awaiting_second: None, movement_before: Some(movement_used) });
-        declared.bloodlust_unsated = own.and_then(|held| held.bloodlust_unsated).filter(|is_unsated| *is_unsated);
+        declared.razzle = Some(Razzle {
+            actions,
+            awaiting_second: None,
+            movement_before: Some(movement_used),
+        });
+        declared.bloodlust_unsated = own
+            .and_then(|held| held.bloodlust_unsated)
+            .filter(|is_unsated| *is_unsated);
         return Ok(());
     }
     if razzle_dazzle == Some(true) {
         let actions = Vec::from([action]);
-        declared.razzle = Some(Razzle { actions, awaiting_second: None, movement_before: None });
+        declared.razzle = Some(Razzle {
+            actions,
+            awaiting_second: None,
+            movement_before: None,
+        });
     }
     if own.is_some_and(|held| held.squig_rage_settled == Some(true)) {
         declared.squig_rage_settled = Some(true);

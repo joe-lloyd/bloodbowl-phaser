@@ -7,8 +7,7 @@ use crate::{
     ids::PlayerId,
     kickoff::drive_effects::{effective_ma, with_drive_modifiers},
     managers::{
-        jump_action,
-        move_action,
+        jump_action, move_action,
         movement_shared::{finish_if_spent, is_held_fast, movement_used, rise, stand_to_move},
     },
     rolls::Check,
@@ -22,43 +21,70 @@ use crate::{
     validators::{
         jump_reach::{JumpSearch, MoveReach, reach_with_jumps},
         movement_squares::ReachableSquare,
-        movement_validator::{FindReachableSquaresArgs, find_adjacent_squares, find_reachable_squares},
+        movement_validator::{
+            FindReachableSquaresArgs, find_adjacent_squares, find_reachable_squares,
+        },
     },
 };
 
 fn with_movement_left(m: &Match, player: &Player, used: i32) -> Player {
     let left = effective_ma(m, player) - used;
-    let left = if player.is(Status::Prone) { (left - stand_up_cost(player)).max(0) } else { left };
+    let left = if player.is(Status::Prone) {
+        (left - stand_up_cost(player)).max(0)
+    } else {
+        left
+    };
     let mut proxy = player.clone();
     proxy.stats.ma = i8::try_from(left).unwrap_or(i8::MAX);
     proxy
 }
 
 #[must_use]
-pub fn get_available_movements(m: &Match, player: &Player, reach: MoveReach) -> Vec<ReachableSquare> {
-    let Some(start) = player.at.filter(|_| m.active_team == Some(player.team) && !is_held_fast(player)) else {
+pub fn get_available_movements(
+    m: &Match,
+    player: &Player,
+    reach: MoveReach,
+) -> Vec<ReachableSquare> {
+    let Some(start) = player
+        .at
+        .filter(|_| m.active_team == Some(player.team) && !is_held_fast(player))
+    else {
         return Vec::new();
     };
     let used = movement_used(m, player.id);
     if used >= move_allowance(&with_drive_modifiers(m, player)) {
         return Vec::new();
     }
-    let opponents: Vec<&Player> = m.opponents_of(player.team).filter(|rival| rival.at.is_some()).collect();
+    let opponents: Vec<&Player> = m
+        .opponents_of(player.team)
+        .filter(|rival| rival.at.is_some())
+        .collect();
     let teammates: Vec<&Player> = m.teammates_of(player.id).collect();
     let proxy = with_movement_left(m, player, used);
-    let args = FindReachableSquaresArgs { player: &proxy, opponents: &opponents, teammates: &teammates };
+    let args = FindReachableSquaresArgs {
+        player: &proxy,
+        opponents: &opponents,
+        teammates: &teammates,
+    };
     match reach {
         MoveReach::Step => find_adjacent_squares(&m.format, args),
         MoveReach::Walk => find_reachable_squares(&m.format, args),
         MoveReach::Jump => {
             let others = [opponents.as_slice(), teammates.as_slice()].concat();
-            reach_with_jumps(&m.format, JumpSearch { player: &proxy, start, others: &others })
+            reach_with_jumps(
+                &m.format,
+                JumpSearch {
+                    player: &proxy,
+                    start,
+                    others: &others,
+                },
+            )
         }
     }
 }
 
 fn may_jump_up_to_block(m: &Match, player: &Player) -> bool {
-    let active = m.active.as_ref().filter(|active| active.player == player.id);
+    let active = m.active_as(player.id);
     active.is_some_and(|active| active.action == Some(Action::Block)) && player.has(Skill::JumpUp)
 }
 
@@ -75,10 +101,19 @@ fn jump_up_to_block(m: &mut Match, player: PlayerId) -> Flow {
     let (effect, outcome) = if m.roll_skill_check(check)?.success {
         ("Jump Up: stood up to make a Block", SkillOutcome::Passed)
     } else {
-        ("Jump Up: failed the stand-up test — Action wasted", SkillOutcome::Failed)
+        (
+            "Jump Up: failed the stand-up test — Action wasted",
+            SkillOutcome::Failed,
+        )
     };
-    m.announce(alloc::vec![SkillTriggered::of(player, Skill::JumpUp, effect).ending(outcome)])?;
-    if outcome == SkillOutcome::Passed { rise(m, player, 0) } else { m.finish_activation(player) }
+    m.announce(alloc::vec![
+        SkillTriggered::of(player, Skill::JumpUp, effect).ending(outcome)
+    ])?;
+    if outcome == SkillOutcome::Passed {
+        rise(m, player, 0)
+    } else {
+        m.finish_activation(player)
+    }
 }
 
 pub fn stand_up(m: &mut Match, player: PlayerId) -> Flow {
@@ -93,7 +128,11 @@ pub fn stand_up(m: &mut Match, player: PlayerId) -> Flow {
     if movement_used(m, player) + stand_up_cost(&view) > move_allowance(&view) {
         return fault("Not enough movement to stand up");
     }
-    if stand_to_move(m, player)? { finish_if_spent(m, player) } else { Ok(()) }
+    if stand_to_move(m, player)? {
+        finish_if_spent(m, player)
+    } else {
+        Ok(())
+    }
 }
 
 pub fn move_player(m: &mut Match, player: PlayerId, path: &[MoveStep]) -> Flow {

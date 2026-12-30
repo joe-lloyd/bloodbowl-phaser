@@ -17,7 +17,8 @@ pub struct WallStrike {
 }
 
 fn hard_square(format: &Format, square: Square) -> bool {
-    is_wall_square(format, square) || obstacle_kind_at(format, square) == Some(ObstacleKind::MarketStall)
+    is_wall_square(format, square)
+        || obstacle_kind_at(format, square) == Some(ObstacleKind::MarketStall)
 }
 
 #[must_use]
@@ -25,7 +26,10 @@ pub fn first_wall_on_path(format: &Format, start: Square, path: &[Square]) -> Op
     let mut before = start;
     for &square in path {
         if hard_square(format, square) {
-            return Some(WallStrike { before, wall: square });
+            return Some(WallStrike {
+                before,
+                wall: square,
+            });
         }
         if !is_on_pitch(format, square) {
             return None;
@@ -36,7 +40,8 @@ pub fn first_wall_on_path(format: &Format, start: Square, path: &[Square]) -> Op
 }
 
 fn can_land_on(format: &Format, square: Square) -> bool {
-    is_standable_square(format, square) || obstacle_kind_at(format, square) == Some(ObstacleKind::SewerPit)
+    is_standable_square(format, square)
+        || obstacle_kind_at(format, square) == Some(ObstacleKind::SewerPit)
 }
 
 pub fn push_off_wall(m: &mut Match, strike: WallStrike) -> Flow<Square> {

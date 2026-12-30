@@ -21,7 +21,10 @@ struct Out<'a> {
 
 impl Out<'_> {
     fn put<T: Wire>(&mut self, key: &'static str, value: &T) {
-        let field = Field { key, names: self.names };
+        let field = Field {
+            key,
+            names: self.names,
+        };
         always::put(&mut self.record, value, field);
     }
 
@@ -43,7 +46,10 @@ const SAVE_VERSION: i32 = 1;
 const DICE_VERSION: i32 = 1;
 
 const fn out(names: &Names) -> Out<'_> {
-    Out { record: Record::new(), names }
+    Out {
+        record: Record::new(),
+        names,
+    }
 }
 
 fn team_or_blank(team: Option<TeamId>, names: &Names) -> Json {
@@ -91,7 +97,11 @@ fn player_json(player: &Player, turn: &Turn, names: &Names) -> Json {
     into.put("position", &player.at);
     into.put("status", &player.status);
     into.put("stats", &player.stats);
-    let skills: Vec<Json> = player.skills.iter().map(|known| known.skill.to_json(names)).collect();
+    let skills: Vec<Json> = player
+        .skills
+        .iter()
+        .map(|known| known.skill.to_json(names))
+        .collect();
     into.put("skills", &skills);
     into.put("conditions", &player.conditions.clone().unwrap_or_default());
     into.put("movementUsed", &turn.movement_used.count(player.id));
@@ -104,7 +114,10 @@ fn put_balls(balls: &[BallSlot], into: &mut Out) {
     if let Some(extra) = squares.get(1..).filter(|extra| !extra.is_empty()) {
         into.put("extraBalls", &extra.to_vec());
         let stray = balls.iter().position(|slot| slot.is_stray);
-        into.maybe("strayBall", stray.and_then(|place| u8::try_from(place).ok()).as_ref());
+        into.maybe(
+            "strayBall",
+            stray.and_then(|place| u8::try_from(place).ok()).as_ref(),
+        );
     }
 }
 
@@ -139,8 +152,10 @@ impl Match {
                 into.put("id", &team.id);
                 into.put("name", &team.card.name);
                 into.put("rerolls", &team_rerolls_left(self, team));
-                let players: Vec<Json> =
-                    self.squad(team.id).map(|player| player_json(player, &self.turn, names)).collect();
+                let players: Vec<Json> = self
+                    .squad(team.id)
+                    .map(|player| player_json(player, &self.turn, names))
+                    .collect();
                 into.put("players", &players);
                 Json::Record(into.record)
             })
@@ -173,14 +188,24 @@ impl Match {
 
     fn drive_kicking_team(&self) -> Option<TeamId> {
         let is_setting_up = matches!(self.phase, Phase::Setup | Phase::Kickoff);
-        let setup = self.setup.as_ref().filter(|_| is_setting_up).and_then(|setup| setup.kicking_team);
+        let setup = self
+            .setup
+            .as_ref()
+            .filter(|_| is_setting_up)
+            .and_then(|setup| setup.kicking_team);
         let kicking = self.kick.as_ref().map(|kick| kick.kicking_team).or(setup);
-        kicking.or(self.turns.drive_kicking_team).or(self.first_kicking_team)
+        kicking
+            .or(self.turns.drive_kicking_team)
+            .or(self.first_kicking_team)
     }
 
     fn drive_json(&self, names: &Names) -> Json {
         let kicking = self.drive_kicking_team().unwrap_or(TeamId::FIRST);
-        let receiving = if kicking == TeamId::FIRST { TeamId::SECOND } else { TeamId::FIRST };
+        let receiving = if kicking == TeamId::FIRST {
+            TeamId::SECOND
+        } else {
+            TeamId::FIRST
+        };
         let mut into = out(names);
         into.put("kickingTeamId", &kicking);
         into.put("receivingTeamId", &receiving);
@@ -190,14 +215,21 @@ impl Match {
 
     fn rosters_json(&self, names: &Names) -> Vec<Json> {
         let roster = |team: &Team| {
-            let players = self.squad(team.id).map(|player| player.to_json(names)).collect();
+            let players = self
+                .squad(team.id)
+                .map(|player| player.to_json(names))
+                .collect();
             team.to_json(players, names)
         };
         self.teams.iter().map(roster).collect()
     }
 
     pub fn match_save(&self, saved_at: i64) -> Read<Json> {
-        if self.pregame.as_ref().is_some_and(|pregame| pregame.resolving == Some(true)) {
+        if self
+            .pregame
+            .as_ref()
+            .is_some_and(|pregame| pregame.resolving == Some(true))
+        {
             return Err("Finish pregame choices before saving and leaving.".into());
         }
         let names = &self.names();
@@ -213,14 +245,18 @@ impl Match {
         Ok(Json::Record(into.record))
     }
 
+    fn put_state(&self, into: &mut Out) {
+        into.put("snapshot", &self.snapshot(into.names));
+        into.put("pending", &self.pending);
+        into.put("rng", &self.dice_json(into.names));
+    }
+
     #[must_use]
     pub fn online_state(&self) -> Json {
         let names = &self.names();
         let mut into = out(names);
-        into.put("snapshot", &self.snapshot(names));
+        self.put_state(&mut into);
         into.put("teams", &self.rosters_json(names));
-        into.put("pending", &self.pending);
-        into.put("rng", &self.dice_json(names));
         into.put("matchStats", &self.stats);
         Json::Record(into.record)
     }
@@ -237,9 +273,7 @@ impl Match {
     pub fn whole_state(&self) -> Json {
         let names = &self.names();
         let mut into = out(names);
-        into.put("snapshot", &self.snapshot(names));
-        into.put("pending", &self.pending);
-        into.put("rng", &self.dice_json(names));
+        self.put_state(&mut into);
         into.put("stats", &self.stats);
         Json::Record(into.record)
     }

@@ -33,7 +33,11 @@ pub struct BloodlustBite {
 }
 
 pub fn bloodlust_bite(m: &mut Match, op: BloodlustBite) -> Flow {
-    let BloodlustBite { player, unsated, then } = op;
+    let BloodlustBite {
+        player,
+        unsated,
+        then,
+    } = op;
     if m.find(player).is_none_or(|vampire| vampire.at.is_none()) {
         return then(m, false);
     }
@@ -41,7 +45,10 @@ pub fn bloodlust_bite(m: &mut Match, op: BloodlustBite) -> Flow {
     let mut follow_ups = match (thrall, unsated) {
         (Some(thrall), _) => bite(m, player, thrall)?,
         (None, Unsated::Refuse) => {
-            let notice = format!("{} must bite a Thrall Lineman first", m.player(player)?.name());
+            let notice = format!(
+                "{} must bite a Thrall Lineman first",
+                m.player(player)?.name()
+            );
             m.emit(Event::Notification(notice))?;
             Vec::new()
         }
@@ -49,11 +56,17 @@ pub fn bloodlust_bite(m: &mut Match, op: BloodlustBite) -> Flow {
     };
     let is_sated = thrall.is_some();
     follow_ups.push(Box::new(move |m| then(m, is_sated)));
-    follow_ups.into_iter().rev().try_for_each(|follow_up| m.add_next(follow_up))
+    follow_ups
+        .into_iter()
+        .rev()
+        .try_for_each(|follow_up| m.add_next(follow_up))
 }
 
 fn ball_under(m: &Match, player: PlayerId) -> Option<Square> {
-    ground_ball(m).filter(|ball| m.find(player).is_some_and(|player| player.at == Some(*ball)))
+    ground_ball(m).filter(|ball| {
+        m.find(player)
+            .is_some_and(|player| player.at == Some(*ball))
+    })
 }
 
 fn drop_ball(square: Option<Square>) -> Option<Task> {
@@ -61,8 +74,16 @@ fn drop_ball(square: Option<Square>) -> Option<Task> {
 }
 
 fn bite(m: &mut Match, vampire: PlayerId, thrall: PlayerId) -> Flow<Vec<Task>> {
-    let effect = format!("Bloodlust: {} bites {}", m.player(vampire)?.name(), m.player(thrall)?.name());
-    m.emit(Event::SkillTriggered(SkillTriggered::of(vampire, Skill::Bloodlust, effect)))?;
+    let effect = format!(
+        "Bloodlust: {} bites {}",
+        m.player(vampire)?.name(),
+        m.player(thrall)?.name()
+    );
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        vampire,
+        Skill::Bloodlust,
+        effect,
+    )))?;
     let wound = Injury {
         caused_by: Some(vampire),
         cause: Some(CasualtyCause::Special),
@@ -80,8 +101,15 @@ fn bite(m: &mut Match, vampire: PlayerId, thrall: PlayerId) -> Flow<Vec<Task>> {
 fn go_hungry(m: &mut Match, vampire: PlayerId) -> Flow<Vec<Task>> {
     let hungry = m.player_mut(vampire)?;
     hungry.add_condition(ConditionKind::Distracted, None);
-    let effect = format!("Bloodlust: {} bit nobody — Distracted, and a Turnover", hungry.name());
-    m.emit(Event::SkillTriggered(SkillTriggered::of(vampire, Skill::Bloodlust, effect)))?;
+    let effect = format!(
+        "Bloodlust: {} bit nobody — Distracted, and a Turnover",
+        hungry.name()
+    );
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        vampire,
+        Skill::Bloodlust,
+        effect,
+    )))?;
     m.emit_status(vampire)?;
     let ball = ball_under(m, vampire);
     m.trigger_turnover("Bloodlust: no Thrall Lineman bitten")?;
@@ -93,7 +121,10 @@ fn thralls_beside(m: &Match, vampire: &Player) -> Vec<PlayerId> {
         return Vec::new();
     }
     let teammates: Vec<&Player> = m.teammates_of(vampire.id).collect();
-    adjacent_thralls(vampire, &teammates).into_iter().map(|thrall| thrall.id).collect()
+    adjacent_thralls(vampire, &teammates)
+        .into_iter()
+        .map(|thrall| thrall.id)
+        .collect()
 }
 
 fn choose_thrall(m: &mut Match, vampire: PlayerId) -> Flow<Option<PlayerId>> {
@@ -108,7 +139,12 @@ fn choose_thrall(m: &mut Match, vampire: PlayerId) -> Flow<Option<PlayerId>> {
         let question = ReactionQuestion::of(m.player(vampire)?, Skill::Bloodlust, prompt);
         return Ok(m.accepts(question)?.then_some(thrall));
     }
-    let question = BiteQuestion { player: vampire, chooser, targets: thralls.clone(), purpose: None };
+    let question = BiteQuestion {
+        player: vampire,
+        chooser,
+        targets: thralls.clone(),
+        purpose: None,
+    };
     let Answer::Bite(Some(chosen)) = m.ask(Question::Bite(question))? else {
         return Ok(None);
     };

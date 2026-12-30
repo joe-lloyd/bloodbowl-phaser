@@ -20,7 +20,13 @@ fn fall_over(m: &mut Match, player: PlayerId, reason: &str) -> Flow<bool> {
     m.emit(Event::Notification(notice))?;
     knock_down_player(m, player)?;
     let is_carrier = bounce_if_ball_under(m, player)?;
-    let fall = Armour { player, caused_by: None, fall: None, cause: CasualtyCause::Special, armour_modifier: 0 };
+    let fall = Armour {
+        player,
+        caused_by: None,
+        fall: None,
+        cause: CasualtyCause::Special,
+        armour_modifier: 0,
+    };
     m.run_to_rest(move |m| armour(m, fall))?;
     Ok(is_carrier)
 }
@@ -52,7 +58,14 @@ fn standing_on_pitch(m: &Match) -> Vec<PlayerId> {
 
 fn random_standing(m: &mut Match, standing: &[PlayerId]) -> Flow<Option<PlayerId>> {
     let reason: String = format!("{}: D16 picks the player", m.weather);
-    pick_on_d16(m, standing, D16Pick { reason: &reason, team: None })
+    pick_on_d16(
+        m,
+        standing,
+        D16Pick {
+            reason: &reason,
+            team: None,
+        },
+    )
 }
 
 fn stormy_night(m: &mut Match, standing: &[PlayerId]) -> Flow {
@@ -83,5 +96,9 @@ pub fn weather_turn_end(m: &mut Match) -> Flow {
     if m.weather == Weather::AStormyNight {
         return stormy_night(m, &standing);
     }
-    if m.weather == Weather::UnbearableStench { unbearable_stench(m, &standing) } else { Ok(()) }
+    if m.weather == Weather::UnbearableStench {
+        unbearable_stench(m, &standing)
+    } else {
+        Ok(())
+    }
 }

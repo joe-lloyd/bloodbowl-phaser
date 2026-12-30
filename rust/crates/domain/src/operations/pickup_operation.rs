@@ -20,11 +20,7 @@ use crate::{
         rerolls::{WithRerollOfferArgs, with_reroll_offer},
     },
     square::Square,
-    state::{
-        player::Player,
-        questions::RollKind,
-        words::Stat,
-    },
+    state::{player::Player, questions::RollKind, words::Stat},
 };
 
 const SECURE_TARGET: i32 = 2;
@@ -91,7 +87,9 @@ fn fail_outright(m: &mut Match, player: PlayerId) -> Flow<(bool, i32)> {
         total: 1,
         result_state: "failure".into(),
         team: Some(picker.team),
-        context: Some(Json::Record([("automatic".into(), Json::Flag(true))].into())),
+        context: Some(Json::Record(
+            [("automatic".into(), Json::Flag(true))].into(),
+        )),
         seed: None,
     };
     m.emit(Event::DiceRoll(rolled))?;
@@ -110,11 +108,23 @@ fn secure(m: &mut Match, player: PlayerId, modifier: i32) -> Flow<Checked> {
         })
     };
     let offer = WithRerollOfferArgs::of(player, RollKind::Pickup, &mut roll);
-    with_reroll_offer(m, WithRerollOfferArgs { is_skill_allowed: false, roll_name: Some("Secure the Ball"), ..offer })
+    with_reroll_offer(
+        m,
+        WithRerollOfferArgs {
+            is_skill_allowed: false,
+            roll_name: Some("Secure the Ball"),
+            ..offer
+        },
+    )
 }
 
 fn roll_for_ball(m: &mut Match, ctx: &PickupContext, way: Way) -> Flow<(bool, i32)> {
-    let PickupContext { player, modifiers, auto_fail, .. } = *ctx;
+    let PickupContext {
+        player,
+        modifiers,
+        auto_fail,
+        ..
+    } = *ctx;
     if auto_fail {
         return fail_outright(m, player);
     }
@@ -123,7 +133,16 @@ fn roll_for_ball(m: &mut Match, ctx: &PickupContext, way: Way) -> Flow<(bool, i3
         Way::PickUp => {
             let target_number = m.player(player)?.stats.get(Stat::Ag);
             let reroll_kind = RollKind::Pickup;
-            agility_test(m, AgilityTest { player, test_name: "Pickup", target_number, modifiers, reroll_kind })?
+            agility_test(
+                m,
+                AgilityTest {
+                    player,
+                    test_name: "Pickup",
+                    target_number,
+                    modifiers,
+                    reroll_kind,
+                },
+            )?
         }
     };
     Ok((checked.success, checked.roll))
@@ -133,15 +152,27 @@ fn reach_for_ball(m: &mut Match, player: PlayerId, way: Way) -> Flow<(bool, i32)
     let picker = m.player(player)?;
     let mut ctx = pickup_context(m, picker, way);
     let opponents: Vec<PlayerId> = m.opponents_of(picker.team).map(|rival| rival.id).collect();
-    let near = picker.at.map_or_default(|at| adjacent_standing_of(m, at, &opponents));
-    let participants = gather_participants(m, Involved { actor: player, target: None, others: &near });
+    let near = picker
+        .at
+        .map_or_default(|at| adjacent_standing_of(m, at, &opponents));
+    let participants = gather_participants(
+        m,
+        Involved {
+            actor: player,
+            target: None,
+            others: &near,
+        },
+    );
     fold_pickup(m, &participants, &mut ctx)?;
     m.announce(core::mem::take(&mut ctx.triggers))?;
     roll_for_ball(m, &ctx, way)
 }
 
 fn square_of(m: &Match, player: PlayerId) -> Flow<Square> {
-    m.player(player)?.at.map_or_else(|| fault("the player reaching for the ball left the pitch"), Ok)
+    m.player(player)?.at.map_or_else(
+        || fault("the player reaching for the ball left the pitch"),
+        Ok,
+    )
 }
 
 pub fn pickup(m: &mut Match, op: Pickup) -> Flow<bool> {
@@ -149,7 +180,11 @@ pub fn pickup(m: &mut Match, op: Pickup) -> Flow<bool> {
     if m.player(player)?.at.is_none() {
         return Ok(false);
     }
-    let way = if is_securing_ball(m, player) { Way::Secure } else { Way::PickUp };
+    let way = if is_securing_ball(m, player) {
+        Way::Secure
+    } else {
+        Way::PickUp
+    };
     let (success, roll) = reach_for_ball(m, player, way)?;
     m.emit(Event::Notification(way.notification(success).into()))?;
     let at = square_of(m, player)?;
@@ -157,7 +192,12 @@ pub fn pickup(m: &mut Match, op: Pickup) -> Flow<bool> {
         m.place_ball(resting_ball(m, at), at)?;
     }
     let target = way.target(m.player(player)?.stats.get(Stat::Ag));
-    m.emit(Event::BallPickup(BallPickup { player, success, roll, target }))?;
+    m.emit(Event::BallPickup(BallPickup {
+        player,
+        success,
+        roll,
+        target,
+    }))?;
     if success {
         m.check_for_touchdown(player)?;
     } else {

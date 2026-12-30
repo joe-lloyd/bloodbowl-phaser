@@ -1,10 +1,11 @@
-use alloc::{string::String, vec::Vec};
+use alloc::{boxed::Box, string::String, vec::Vec};
 
 use crate::{
     ids::{PlayerId, TeamId},
     json::Json,
     square::Square,
     state::{
+        player::Player,
         questions::RerollSource,
         turn::Spend,
         words::{Action, BlockReplacement, Phase, SubPhase},
@@ -30,7 +31,15 @@ words!(CameraState { Neutral = "neutral", Active = "active" });
 
 words!(PitchCue { Contact = "contact", Land = "land", Throw = "throw", LongThrow = "longThrow", Bounce = "bounce" });
 
-wire_words!(PointsReason, DriveEndReason, SkillOutcome, RefereeCause, RefereeVerdict, CameraState, PitchCue);
+wire_words!(
+    PointsReason,
+    DriveEndReason,
+    SkillOutcome,
+    RefereeCause,
+    RefereeVerdict,
+    CameraState,
+    PitchCue
+);
 
 record!(Rolled {
     roll_type: String = "rollType", dice_type: String = "diceType", value: Json = "value", total: i32 = "total",
@@ -38,7 +47,9 @@ record!(Rolled {
     context: Option<Json> = "context" as maybe, seed: Option<i64> = "seed" as maybe,
 });
 
-record!(CoinFlip { kicking_team: TeamId = "kickingTeamId" });
+record!(CoinFlip {
+    kicking_team: TeamId = "kickingTeamId"
+});
 
 record!(DecisionResolved { kind: String = "type", result: Option<String> = "result" as maybe });
 
@@ -57,25 +68,51 @@ record!(TurnStarted {
     scoring_teams: Option<Vec<TeamId>> = "scoringTeamIds" as maybe, movement_used: Json = "movementUsed",
 });
 
-record!(TurnEnded { team: TeamId = "teamId" });
+record!(TurnEnded {
+    team: TeamId = "teamId"
+});
 
-record!(ActionResolved { player: PlayerId = "playerId" });
+record!(ActionResolved {
+    player: PlayerId = "playerId"
+});
 
-record!(RazzleDazzleSecondAction { player: PlayerId = "playerId" });
+record!(RazzleDazzleSecondAction {
+    player: PlayerId = "playerId"
+});
 
-record!(ActionMustBeRedeclared { player: PlayerId = "playerId" });
+record!(ActionMustBeRedeclared {
+    player: PlayerId = "playerId"
+});
 
-record!(TurnDataUpdated { spend: Spend = "spend" });
+record!(TurnDataUpdated {
+    spend: Spend = "spend"
+});
 
-record!(PlayerPlaced { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y" });
+record!(PlayerPlaced {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y"
+});
 
-record!(PlayersSwapped { player1: PlayerId = "player1Id", player2: PlayerId = "player2Id" });
+record!(PlayersSwapped {
+    player1: PlayerId = "player1Id",
+    player2: PlayerId = "player2Id"
+});
 
-record!(FollowUpData { attacker: PlayerId = "attackerId", target: Square = "targetSquare" });
+record!(FollowUpData {
+    attacker: PlayerId = "attackerId",
+    target: Square = "targetSquare"
+});
 
-record!(PushedBy { by: PlayerId = "by", blocked: bool = "blocked" });
+record!(PushedBy {
+    by: PlayerId = "by",
+    blocked: bool = "blocked"
+});
 
-record!(DodgeStep { marker: PlayerId = "markerId", failed: bool = "failed" });
+record!(DodgeStep {
+    marker: PlayerId = "markerId",
+    failed: bool = "failed"
+});
 
 record!(PlayerMoved {
     player: PlayerId = "playerId", from: Square = "from", to: Square = "to",
@@ -87,28 +124,54 @@ record!(PlayerMoved {
     presentation_id: Option<String> = "presentationId" as maybe,
 });
 
-record!(PlayerStepStarted { player: PlayerId = "playerId", to: Square = "to" });
+record!(PlayerStepStarted {
+    player: PlayerId = "playerId",
+    to: Square = "to"
+});
 
-record!(PlayerStepHeld { player: PlayerId = "playerId" });
+record!(PlayerStepHeld {
+    player: PlayerId = "playerId"
+});
 
-record!(PlayerSelected { player: Option<PlayerId> = "player" });
+record!(PlayerSelected { player: Option<Box<Player>> = "player" });
 
-record!(PlacementInvalid { player: PlayerId = "playerId", x: i32 = "x", y: i32 = "y", reason: String = "reason" });
+record!(PlacementInvalid {
+    player: PlayerId = "playerId",
+    x: i32 = "x",
+    y: i32 = "y",
+    reason: String = "reason"
+});
 
-record!(SetupConcessionOffered { team: TeamId = "teamId", available_player_count: i32 = "availablePlayerCount" });
+record!(SetupConcessionOffered {
+    team: TeamId = "teamId",
+    available_player_count: i32 = "availablePlayerCount"
+});
 
-record!(SetupConcessionResolved { team: TeamId = "teamId", conceded: bool = "conceded", penalty_free: bool = "penaltyFree" });
+record!(SetupConcessionResolved {
+    team: TeamId = "teamId",
+    conceded: bool = "conceded",
+    penalty_free: bool = "penaltyFree"
+});
 
-record!(Turnover { team: TeamId = "teamId" });
+record!(Turnover {
+    team: TeamId = "teamId"
+});
 
 record!(SkillTriggered {
     player: PlayerId = "playerId", skill: String = "skill", effect: String = "effect",
     outcome: Option<SkillOutcome> = "outcome" as maybe,
 });
 
-record!(ActivationRollPassed { player: PlayerId = "playerId", skill: String = "skill" });
+record!(ActivationRollPassed {
+    player: PlayerId = "playerId",
+    skill: String = "skill"
+});
 
-record!(RefereeCalled { player: PlayerId = "playerId", team: TeamId = "teamId", cause: RefereeCause = "cause" });
+record!(RefereeCalled {
+    player: PlayerId = "playerId",
+    team: TeamId = "teamId",
+    cause: RefereeCause = "cause"
+});
 
 record!(RefereeArgued {
     player: PlayerId = "playerId", team: TeamId = "teamId", cause: RefereeCause = "cause",
@@ -116,13 +179,19 @@ record!(RefereeArgued {
 });
 
 record!(RefereeBribed {
-    player: PlayerId = "playerId", team: TeamId = "teamId", cause: RefereeCause = "cause",
-    roll: i32 = "roll", works: bool = "works",
+    player: PlayerId = "playerId",
+    team: TeamId = "teamId",
+    cause: RefereeCause = "cause",
+    roll: i32 = "roll",
+    works: bool = "works",
 });
 
 record!(RefereeOutcome {
-    player: PlayerId = "playerId", team: TeamId = "teamId", cause: RefereeCause = "cause",
-    result: RefereeVerdict = "result", presentation_id: String = "presentationId",
+    player: PlayerId = "playerId",
+    team: TeamId = "teamId",
+    cause: RefereeCause = "cause",
+    result: RefereeVerdict = "result",
+    presentation_id: String = "presentationId",
 });
 
 tagged!(RefereeCall by "step" {
@@ -137,36 +206,61 @@ record!(RerollUsed {
     skill: Option<String> = "skill" as maybe, before: Json = "before", after: Json = "after",
 });
 
-record!(PlayerStoodUp { player: PlayerId = "playerId", cost: i32 = "cost" });
+record!(PlayerStoodUp {
+    player: PlayerId = "playerId",
+    cost: i32 = "cost"
+});
 
 record!(Touchdown { team: TeamId = "teamId", score: i32 = "score", scorer: Option<PlayerId> = "scorerId" as maybe });
 
 record!(PointsAwarded {
-    team: TeamId = "teamId", player: PlayerId = "playerId", reason: PointsReason = "reason",
-    points: i32 = "points", total: i32 = "total",
+    team: TeamId = "teamId",
+    player: PlayerId = "playerId",
+    reason: PointsReason = "reason",
+    points: i32 = "points",
+    total: i32 = "total",
 });
 
 record!(DriveEnded { reason: DriveEndReason = "reason", next_kicking_team: Option<TeamId> = "nextKickingTeamId" });
 
-record!(MvpAwarded { team: TeamId = "teamId", player: PlayerId = "playerId", roll: i32 = "roll" });
+record!(MvpAwarded {
+    team: TeamId = "teamId",
+    player: PlayerId = "playerId",
+    roll: i32 = "roll"
+});
 
-record!(AwardedTouchdownAssigned { team: TeamId = "teamId", player: PlayerId = "playerId" });
+record!(AwardedTouchdownAssigned {
+    team: TeamId = "teamId",
+    player: PlayerId = "playerId"
+});
 
 record!(ActionModeChanged {
     player: PlayerId = "playerId", action: Action = "action",
     block_replacement: Option<BlockReplacement> = "blockReplacement" as maybe, auto_select_move: bool = "autoSelectMove",
 });
 
-record!(PlayerMovedInAction { player: PlayerId = "playerId" });
+record!(PlayerMovedInAction {
+    player: PlayerId = "playerId"
+});
 
-record!(GameStateChanged { state: Json = "state" });
+record!(GameStateChanged {
+    state: Json = "state"
+});
 
-record!(CameraChooseNextPlayer { team: TeamId = "teamId", player: PlayerId = "playerId" });
+record!(CameraChooseNextPlayer {
+    team: TeamId = "teamId",
+    player: PlayerId = "playerId"
+});
 
 record!(CameraTrackBall { player: Option<PlayerId> = "playerId" as maybe, animation_duration: Json = "animationDuration" });
 
 record!(CameraReset { duration: Option<Json> = "duration" as maybe });
 
-record!(CameraShowTeam { team: TeamId = "teamId" });
+record!(CameraShowTeam {
+    team: TeamId = "teamId"
+});
 
-record!(CameraStateChanged { state: CameraState = "state", duration: Json = "duration" });
+record!(CameraStateChanged {
+    state: CameraState = "state",
+    duration: Json = "duration"
+});

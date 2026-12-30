@@ -2,14 +2,16 @@ use alloc::vec::Vec;
 
 use super::{
     movement_path_search::{SearchInput, SearchMode, find},
-    movement_squares::{ReachableSquare, movement_neighbors, movement_tackle_zones, occupied_square},
+    movement_squares::{
+        ReachableSquare, movement_neighbors, movement_tackle_zones, occupied_square,
+    },
 };
 use crate::{
     commands::MoveStep,
     rules::{
         barricades::{
-            Crossing, CrossingAtArgs, PlanCrossingsArgs, RECKLESS_CROSSING_TARGET, crossing_at, plan_crossings,
-            step_cost, step_square,
+            Crossing, CrossingAtArgs, PlanCrossingsArgs, RECKLESS_CROSSING_TARGET, crossing_at,
+            plan_crossings, step_cost, step_square,
         },
         pitch_squares::is_standable_square,
         square_set::SquareSet,
@@ -74,21 +76,52 @@ pub struct FindReachableSquaresArgs<'a> {
 pub type FindAdjacentSquaresArgs<'a> = FindReachableSquaresArgs<'a>;
 
 fn standing_cost(player: &Player) -> i32 {
-    if player.is(Status::Prone) { stand_up_cost(player) } else { 0 }
+    if player.is(Status::Prone) {
+        stand_up_cost(player)
+    } else {
+        0
+    }
 }
 
 fn found_path(format: &Format, start: Square, args: FindPathArgs) -> Vec<Square> {
-    let FindPathArgs { player, target, opponents, teammates, movement_used } = args;
+    let FindPathArgs {
+        player,
+        target,
+        opponents,
+        teammates,
+        movement_used,
+    } = args;
     let search = |mode| {
-        find(format, SearchInput { start, end: target, player, opponents, teammates, mode, movement_used })
+        find(
+            format,
+            SearchInput {
+                start,
+                end: target,
+                player,
+                opponents,
+                teammates,
+                mode,
+                movement_used,
+            },
+        )
     };
     let safe = search(SearchMode::Safe);
-    if safe.is_empty() { search(SearchMode::Direct) } else { safe }
+    if safe.is_empty() {
+        search(SearchMode::Direct)
+    } else {
+        safe
+    }
 }
 
 #[must_use]
 pub fn find_path(format: &Format, args: FindPathArgs) -> MovementResult {
-    let FindPathArgs { player, target, opponents, teammates, movement_used } = args;
+    let FindPathArgs {
+        player,
+        target,
+        opponents,
+        teammates,
+        movement_used,
+    } = args;
     let is_free = is_standable_square(format, target)
         && !occupied_square(target, opponents)
         && !occupied_square(target, teammates);
@@ -101,13 +134,38 @@ pub fn find_path(format: &Format, args: FindPathArgs) -> MovementResult {
     };
     let used = movement_used + standing_cost(player);
     let ma = player.stats.get(Stat::Ma);
-    let mut path = Vec::from([MoveStep { x: first.column(), y: first.row(), reckless: None }]);
-    path.extend(plan_crossings(format, PlanCrossingsArgs { start: first, path: steps, used, ma }));
-    validate_path(format, ValidatePathArgs { player, path: &path, opponents, teammates, movement_used })
+    let mut path = Vec::from([MoveStep {
+        x: first.column(),
+        y: first.row(),
+        reckless: None,
+    }]);
+    path.extend(plan_crossings(
+        format,
+        PlanCrossingsArgs {
+            start: first,
+            path: steps,
+            used,
+            ma,
+        },
+    ));
+    validate_path(
+        format,
+        ValidatePathArgs {
+            player,
+            path: &path,
+            opponents,
+            teammates,
+            movement_used,
+        },
+    )
 }
 
 fn blocked_squares(start: Square, args: FindReachableSquaresArgs) -> SquareSet {
-    let occupants = args.opponents.iter().chain(args.teammates).filter_map(|player| player.at);
+    let occupants = args
+        .opponents
+        .iter()
+        .chain(args.teammates)
+        .filter_map(|player| player.at);
     occupants.chain([start]).collect()
 }
 
@@ -121,22 +179,38 @@ impl Flood<'_> {
         for square in movement_neighbors(self.format, from.square) {
             if !self.blocked.has(square) {
                 self.blocked.insert(square);
-                queue.push(ReachableSquare { square, cost: from.cost + 1 });
+                queue.push(ReachableSquare {
+                    square,
+                    cost: from.cost + 1,
+                });
             }
         }
     }
 }
 
 #[must_use]
-pub fn find_reachable_squares(format: &Format, args: FindReachableSquaresArgs) -> Vec<ReachableSquare> {
+pub fn find_reachable_squares(
+    format: &Format,
+    args: FindReachableSquaresArgs,
+) -> Vec<ReachableSquare> {
     let Some(start) = args.player.at.filter(|&at| is_standable_square(format, at)) else {
         return Vec::new();
     };
     let max_movement = move_allowance(args.player);
-    let mut flood = Flood { format, blocked: blocked_squares(start, args) };
-    let mut queue = Vec::from([ReachableSquare { square: start, cost: 0 }]);
+    let mut flood = Flood {
+        format,
+        blocked: blocked_squares(start, args),
+    };
+    let mut queue = Vec::from([ReachableSquare {
+        square: start,
+        cost: 0,
+    }]);
     let mut place = 0;
-    while let Some(current) = queue.get(place).copied().filter(|current| current.cost < max_movement) {
+    while let Some(current) = queue
+        .get(place)
+        .copied()
+        .filter(|current| current.cost < max_movement)
+    {
         flood.spread(current, &mut queue);
         place += 1;
     }
@@ -145,12 +219,27 @@ pub fn find_reachable_squares(format: &Format, args: FindReachableSquaresArgs) -
 }
 
 #[must_use]
-pub fn find_adjacent_squares(format: &Format, args: FindAdjacentSquaresArgs) -> Vec<ReachableSquare> {
+pub fn find_adjacent_squares(
+    format: &Format,
+    args: FindAdjacentSquaresArgs,
+) -> Vec<ReachableSquare> {
     let mut adjacent = Vec::new();
-    let start = args.player.at.filter(|&at| is_standable_square(format, at) && move_allowance(args.player) > 0);
+    let start = args
+        .player
+        .at
+        .filter(|&at| is_standable_square(format, at) && move_allowance(args.player) > 0);
     if let Some(start) = start {
-        let mut flood = Flood { format, blocked: blocked_squares(start, args) };
-        flood.spread(ReachableSquare { square: start, cost: 0 }, &mut adjacent);
+        let mut flood = Flood {
+            format,
+            blocked: blocked_squares(start, args),
+        };
+        flood.spread(
+            ReachableSquare {
+                square: start,
+                cost: 0,
+            },
+            &mut adjacent,
+        );
     }
     adjacent
 }
@@ -172,11 +261,18 @@ impl Walk<'_> {
     }
 
     fn roll(&mut self, kind: MovementRollKind, target: i32, square: Square) {
-        self.result.rolls.push(MovementRoll { kind, target, modifiers: 0, square });
+        self.result.rolls.push(MovementRoll {
+            kind,
+            target,
+            modifiers: 0,
+            square,
+        });
     }
 
     fn roll_for(&mut self, from: Square, to: Square) {
-        let ValidatePathArgs { player, opponents, .. } = self.args;
+        let ValidatePathArgs {
+            player, opponents, ..
+        } = self.args;
         if movement_tackle_zones(from, opponents) > 0 {
             self.result.rolls.push(MovementRoll {
                 kind: MovementRollKind::Dodge,
@@ -193,7 +289,15 @@ impl Walk<'_> {
     fn step(&mut self, from: Square, step: &MoveStep) {
         let to = step_square(step);
         let ma = self.args.player.stats.get(Stat::Ma);
-        let crossing = crossing_at(self.format, CrossingAtArgs { from, step, used: self.steps, ma });
+        let crossing = crossing_at(
+            self.format,
+            CrossingAtArgs {
+                from,
+                step,
+                used: self.steps,
+                ma,
+            },
+        );
         self.steps += 1;
         self.result.valid = self.result.valid && self.is_valid_step(from, to);
         self.roll_for(from, to);
@@ -215,7 +319,9 @@ pub fn validate_path(format: &Format, args: ValidatePathArgs) -> MovementResult 
             valid: true,
             path: steps.to_vec(),
             rolls: Vec::new(),
-            cost: i32::try_from(args.path.len()).unwrap_or(i32::MAX).saturating_sub(1),
+            cost: i32::try_from(args.path.len())
+                .unwrap_or(i32::MAX)
+                .saturating_sub(1),
         },
     };
     for (from, to) in args.path.iter().zip(steps) {

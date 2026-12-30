@@ -10,9 +10,16 @@ use crate::{
     state::words::Status,
 };
 
+pub(crate) fn fall(m: &mut Match, player: PlayerId, status: Status) -> Flow {
+    m.player_mut(player)?.status = status;
+    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown {
+        player,
+        spill: None,
+    }))
+}
+
 pub(crate) fn fall_prone(m: &mut Match, player: PlayerId) -> Flow {
-    m.player_mut(player)?.status = Status::Prone;
-    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown { player, spill: None }))
+    fall(m, player, Status::Prone)
 }
 
 pub fn knock_down_player(m: &mut Match, player: PlayerId) -> Flow {
@@ -38,7 +45,13 @@ pub struct SpecialArmourHit {
 }
 
 pub fn settle_special_armour(m: &mut Match, hit: SpecialArmourHit) -> Flow<bool> {
-    let SpecialArmourHit { victim, caused_by, broken, injury_modifier, announce_break } = hit;
+    let SpecialArmourHit {
+        victim,
+        caused_by,
+        broken,
+        injury_modifier,
+        announce_break,
+    } = hit;
     if !broken {
         m.emit(Event::Notification("Armour Holds.".into()))?;
         return Ok(false);
@@ -49,7 +62,12 @@ pub fn settle_special_armour(m: &mut Match, hit: SpecialArmourHit) -> Flow<bool>
     knock_down_player(m, victim)?;
     bounce_if_ball_under(m, victim)?;
     let cause = caused_by.map(|_| CasualtyCause::Special);
-    let hurt = Injury { modifier: injury_modifier, caused_by, cause, ..Injury::of(victim) };
+    let hurt = Injury {
+        modifier: injury_modifier,
+        caused_by,
+        cause,
+        ..Injury::of(victim)
+    };
     m.add_next(move |m| injury(m, hurt))?;
     Ok(true)
 }

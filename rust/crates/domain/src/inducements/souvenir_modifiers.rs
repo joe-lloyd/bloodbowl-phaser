@@ -14,7 +14,10 @@ const fn roll_bonus(souvenir: Souvenir, roll: SouvenirRoll) -> i32 {
     match (souvenir, roll) {
         (Souvenir::SportsSandals, SouvenirRoll::Rush)
         | (Souvenir::SuntanLotion, SouvenirRoll::Dodge)
-        | (Souvenir::StickyBun, SouvenirRoll::PickUp | SouvenirRoll::Catch | SouvenirRoll::Intercept) => 1,
+        | (
+            Souvenir::StickyBun,
+            SouvenirRoll::PickUp | SouvenirRoll::Catch | SouvenirRoll::Intercept,
+        ) => 1,
         (Souvenir::StickyBun, SouvenirRoll::Pass) => -1,
         _ => 0,
     }
@@ -22,7 +25,10 @@ const fn roll_bonus(souvenir: Souvenir, roll: SouvenirRoll) -> i32 {
 
 #[must_use]
 pub fn souvenir_modifier(m: &Match, player: PlayerId, roll: SouvenirRoll) -> i32 {
-    let variant = m.match_inducements.as_ref().and_then(|held| held.variant.as_ref());
+    let variant = m
+        .match_inducements
+        .as_ref()
+        .and_then(|held| held.variant.as_ref());
     variant
         .into_iter()
         .flat_map(|variant| &variant.souvenirs)

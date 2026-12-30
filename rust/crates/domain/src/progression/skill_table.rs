@@ -4,7 +4,9 @@ use crate::{skill::Skill, state::player::Player};
 
 const SKILLS_PER_CATEGORY: usize = 12;
 
-const CATEGORIES: [&str; 6] = ["Agility", "Devious", "General", "Mutation", "Passing", "Strength"];
+const CATEGORIES: [&str; 6] = [
+    "Agility", "Devious", "General", "Mutation", "Passing", "Strength",
+];
 
 const INCOMPATIBLE_SKILLS: [(Skill, Skill); 3] = [
     (Skill::Frenzy, Skill::Grab),
@@ -34,12 +36,16 @@ const NEEDS_ONE_OF: [(Skill, &[Skill]); 5] = [
 ];
 
 fn listed_skills() -> impl Iterator<Item = (&'static str, &'static [Skill])> {
-    CATEGORIES.into_iter().zip(Skill::ALL.chunks(SKILLS_PER_CATEGORY))
+    CATEGORIES
+        .into_iter()
+        .zip(Skill::ALL.chunks(SKILLS_PER_CATEGORY))
 }
 
 #[must_use]
 pub fn skill_roll_table(category: &str) -> &'static [Skill] {
-    listed_skills().find(|(name, _)| *name == category).map_or(&[], |(_, skills)| skills)
+    listed_skills()
+        .find(|(name, _)| *name == category)
+        .map_or(&[], |(_, skills)| skills)
 }
 
 #[must_use]
@@ -48,9 +54,9 @@ pub fn is_skill_legal(player: &Player, skill: Skill) -> bool {
         .iter()
         .filter(|(needy, _)| *needy == skill)
         .all(|(_, needed)| needed.iter().any(|&needed| player.has(needed)));
-    let is_compatible = INCOMPATIBLE_SKILLS
-        .iter()
-        .all(|&(left, right)| !(skill == left && player.has(right) || skill == right && player.has(left)));
+    let is_compatible = INCOMPATIBLE_SKILLS.iter().all(|&(left, right)| {
+        !(skill == left && player.has(right) || skill == right && player.has(left))
+    });
     !player.has(skill) && has_foundation && is_compatible
 }
 

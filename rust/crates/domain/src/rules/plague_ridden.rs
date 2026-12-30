@@ -17,7 +17,11 @@ fn is_plague_ridden_eligible_target(target: &Player) -> bool {
 }
 
 #[must_use]
-pub fn plague_ridden_applies(killer: &Player, victim: &Player, cause: Option<CasualtyCause>) -> bool {
+pub fn plague_ridden_applies(
+    killer: &Player,
+    victim: &Player,
+    cause: Option<CasualtyCause>,
+) -> bool {
     cause == Some(CasualtyCause::Block)
         && killer.has(Skill::PlagueRidden)
         && killer.plague_ridden_used != Some(true)
@@ -40,15 +44,29 @@ fn spread_plague(m: &mut Match, killer: PlayerId, victim: PlayerId) -> Flow {
     m.player_mut(killer)?.plague_ridden_used = Some(true);
     let name = |player: PlayerId| m.player(player).map(|player| Arc::clone(&player.card.name));
     let (killer_name, victim_name, added_name) = (name(killer)?, name(victim)?, name(added)?);
-    let effect = format!("Plague Ridden: {victim_name}'s death summons {added_name} to the Reserves");
-    m.emit(Event::SkillTriggered(SkillTriggered::of(killer, Skill::PlagueRidden, effect)))?;
-    m.emit(Event::Notification(format!("Plague Ridden — {killer_name} adds {added_name} to the Reserves!")))?;
+    let effect =
+        format!("Plague Ridden: {victim_name}'s death summons {added_name} to the Reserves");
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        killer,
+        Skill::PlagueRidden,
+        effect,
+    )))?;
+    m.emit(Event::Notification(format!(
+        "Plague Ridden — {killer_name} adds {added_name} to the Reserves!"
+    )))?;
     m.emit(Event::RefreshBoard)
 }
 
 pub fn confirm_kill(m: &mut Match, args: ConfirmKillArgs) -> Flow {
-    let ConfirmKillArgs { victim, killer, arms_plague_ridden } = args;
-    m.emit(Event::PlayerKilled(PlayerKilled { causer: killer, victim }))?;
+    let ConfirmKillArgs {
+        victim,
+        killer,
+        arms_plague_ridden,
+    } = args;
+    m.emit(Event::PlayerKilled(PlayerKilled {
+        causer: killer,
+        victim,
+    }))?;
     raise_dead(m, victim)?;
     match killer.filter(|_| arms_plague_ridden) {
         Some(killer) => spread_plague(m, killer, victim),

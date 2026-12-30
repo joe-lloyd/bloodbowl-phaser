@@ -104,12 +104,18 @@ impl Match {
         self.pending = Some(Pending::from(question.clone()));
         self.emit(Event::DecisionRequested(question))?;
         self.let_caller_finish()?;
-        let Some(answer) = self.answers.given.pop_front() else {
+        let Some((answer, fresh_seed)) = self.answers.take() else {
             return Err(Halt::Unanswered);
         };
+        if let Some(seed) = fresh_seed {
+            self.dice.reseed(seed);
+        }
         self.pending = None;
         self.resumed_at = self.log.len();
-        self.emit(Event::DecisionResolved(DecisionResolved { kind: word.into(), result: None }))?;
+        self.emit(Event::DecisionResolved(DecisionResolved {
+            kind: word.into(),
+            result: None,
+        }))?;
         Ok(answer)
     }
 }

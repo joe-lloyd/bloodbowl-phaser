@@ -76,17 +76,17 @@ fn moved_ball(ball: &BallView, moved: &FieldPlayer) -> BallView {
 
 fn shadows(c: &Context, pending: &ReactionQuestion) -> Option<bool> {
     let own = ours(c, pending.player)?;
-    let mover = theirs(c, pending.opponent)?;
+    let rival = theirs(c, pending.opponent)?;
     let to = pending.square?;
     if carried_by(&c.board, own.id).is_some() {
         return Some(false);
     }
-    let moved = mover.moved(to);
+    let moved = rival.moved(to);
     let mut board = c.board.with_players(core::slice::from_ref(&moved));
     board.balls = map_balls(&c.board, |ball| moved_ball(ball, &moved));
     let after = Context { board: Rc::new(board), ..c.clone() };
     let roles = role_values(own, &role_squares(&after));
-    Some(roles.at(mover.at) >= roles.at(own.at))
+    Some(roles.at(rival.at) >= roles.at(own.at))
 }
 
 fn blitz_left(c: &Context, attacker: &FieldPlayer) -> f64 {

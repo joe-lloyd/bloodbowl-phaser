@@ -46,7 +46,11 @@ fn roll_off_round(m: &mut Match, teams: &[TeamId]) -> Flow<Vec<TeamId>> {
         rolls.push((team, m.roll_d6(&reason, Some(team))?));
     }
     let top = rolls.iter().map(|(_, roll)| *roll).max();
-    Ok(rolls.into_iter().filter(|(_, roll)| Some(*roll) == top).map(|(team, _)| team).collect())
+    Ok(rolls
+        .into_iter()
+        .filter(|(_, roll)| Some(*roll) == top)
+        .map(|(team, _)| team)
+        .collect())
 }
 
 pub fn roll_off(m: &mut Match, teams: Vec<TeamId>) -> Flow<TeamId> {

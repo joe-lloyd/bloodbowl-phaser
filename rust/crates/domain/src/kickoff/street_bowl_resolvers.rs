@@ -7,9 +7,10 @@ use crate::{
     kickoff::{
         guards_block::{GuardOutcome, chosen_guard_outcome, guard_dice},
         kickoff_dice::{
-            D16Pick, LoggedEffect, RandomPlayers, Resolver, ResolverContext, RollOffModifier, RollOffPick, RollOffRule,
-            everyone_on_pitch, knock_down_with_armour, on_pitch, pick_on_d16, picks_which, place_prone_and_stunned,
-            players_in_wide_zone, random_pitch_player, random_players, random_wide_zone, roll_off, shove_back,
+            D16Pick, LoggedEffect, RandomPlayers, Resolver, ResolverContext, RollOffModifier,
+            RollOffRule, everyone_on_pitch, knock_down_with_armour, on_pitch,
+            pick_on_d16, picks_which, place_prone_and_stunned, players_in_wide_zone,
+            random_pitch_player, random_players, random_wide_zone, roll_off, shove_back,
             tell_drive_effect,
         },
         kickoff_shoves::line_of_scrimmage_players,
@@ -28,7 +29,14 @@ pub(crate) fn grant_potions(m: &mut Match, ctx: &mut ResolverContext, potion: In
     for team in ctx.sides.both() {
         grant_free_potion(m, team, potion)?;
         ctx.grant(team, detail.as_str());
-        tell_drive_effect(m, LoggedEffect { team, effect: "magic-potion", detail: &detail })?;
+        tell_drive_effect(
+            m,
+            LoggedEffect {
+                team,
+                effect: "magic-potion",
+                detail: &detail,
+            },
+        )?;
     }
     Ok(())
 }
@@ -41,27 +49,39 @@ fn loose_masonry(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let zone = random_wide_zone(m, "Loose Masonry")?;
     for player in players_in_wide_zone(m, ctx, zone) {
         let hit = m.player(player)?;
-        ctx.grant(hit.team, format!("{} is Knocked Down by falling bricks", hit.name()));
+        ctx.grant(
+            hit.team,
+            format!("{} is Knocked Down by falling bricks", hit.name()),
+        );
         knock_down_with_armour(m, player, 0)?;
     }
     Ok(())
 }
 
 fn riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Riot",
-        modifier: RollOffModifier::Nothing,
-        pick: RollOffPick::Lowest,
-        stakes: "lower roll has D3 players Stunned",
-    };
+    let rule = RollOffRule::lowest("Riot", "lower roll has D3 players Stunned");
     for team in roll_off(m, &rule, ctx.sides)? {
         let reason = format!("Riot: D3 {} players", m.team(team)?.name());
         let count = m.roll_d3(&reason, Some(team))?;
         let reason = picks_which(m, "Riot", team)?;
         let pool = on_pitch(m, team);
-        for player in random_players(m, pool, RandomPlayers { reason: &reason, team, count })? {
+        for player in random_players(
+            m,
+            pool,
+            RandomPlayers {
+                reason: &reason,
+                team,
+                count,
+            },
+        )? {
             place_prone_and_stunned(m, player)?;
-            ctx.grant(team, format!("{} is Placed Prone and Stunned by the riot", m.player(player)?.name()));
+            ctx.grant(
+                team,
+                format!(
+                    "{} is Placed Prone and Stunned by the riot",
+                    m.player(player)?.name()
+                ),
+            );
         }
     }
     Ok(())
@@ -69,7 +89,11 @@ fn riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 
 fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow {
     let dodger = m.player(player)?;
-    let (team, target, name) = (dodger.team, i32::from(dodger.stats.ag), String::from(dodger.name()));
+    let (team, target, name) = (
+        dodger.team,
+        i32::from(dodger.stats.ag),
+        String::from(dodger.name()),
+    );
     if dodger.stats.st >= PONY_AVOIDS_STRENGTH {
         ctx.grant(team, format!("the pony goes round {name}"));
         return Ok(());
@@ -99,12 +123,7 @@ fn stray_pony(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn throw_a_bomb(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Throw a Bomb",
-        modifier: RollOffModifier::DedicatedFans,
-        pick: RollOffPick::Lowest,
-        stakes: "lower total is bombed",
-    };
+    let rule = RollOffRule::lowest("Throw a Bomb", "lower total is bombed").plus(RollOffModifier::DedicatedFans);
     let &[team] = roll_off(m, &rule, ctx.sides)?.as_slice() else {
         ctx.grant(ctx.sides.kicking, "the bomb is a dud");
         return Ok(());
@@ -116,7 +135,10 @@ fn throw_a_bomb(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let Some(square) = hit.at else {
         return Ok(());
     };
-    ctx.grant(team, format!("{} is hit by a bomb from the crowd", hit.name()));
+    ctx.grant(
+        team,
+        format!("{} is hit by a bomb from the crowd", hit.name()),
+    );
     m.run_to_rest(move |m| bomb_blast(m, BombBlast { square }))
 }
 
@@ -124,12 +146,23 @@ fn slowest_player(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>> {
     let players = on_pitch(m, team);
     let pace = |player: &PlayerId| m.find(*player).map(|player| player.stats.ma);
     let slowest = players.iter().filter_map(pace).min();
-    let tied: Vec<PlayerId> = players.iter().copied().filter(|player| pace(player) == slowest).collect();
+    let tied: Vec<PlayerId> = players
+        .iter()
+        .copied()
+        .filter(|player| pace(player) == slowest)
+        .collect();
     if tied.len() <= 1 {
         return Ok(tied.first().copied());
     }
     let reason = picks_which(m, "Guards!", team)?;
-    pick_on_d16(m, &tied, D16Pick { reason: &reason, team: Some(team) })
+    pick_on_d16(
+        m,
+        &tied,
+        D16Pick {
+            reason: &reason,
+            team: Some(team),
+        },
+    )
 }
 
 fn guards_block(m: &mut Match, ctx: &mut ResolverContext, target: PlayerId) -> Flow {
