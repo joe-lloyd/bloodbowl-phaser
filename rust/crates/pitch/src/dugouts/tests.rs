@@ -10,7 +10,8 @@ use super::Dugouts;
 use crate::{
     camera::CameraController,
     ground::Scenery,
-    players::CrowdPunch,
+    iso::grid_point_to_pixel,
+    players::CrowdGang,
     rig::{Art2d, Rig, player},
     stage::Node,
 };
@@ -70,12 +71,26 @@ fn kickoff_at_the_edge() -> Rig {
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
     Dugouts::install(&rig.show, &scenery, &rig.players);
-    CrowdPunch::install(&rig.players, &camera);
+    CrowdGang::install(&rig.players, &camera);
     rig.change(|game| {
         game.phase = Phase::Kickoff;
         game.players[0].at = None;
     });
     rig
+}
+
+fn assert_three_hits_before_acknowledgement(rig: &Rig) {
+    let told = rig.told();
+    let impacts: Vec<_> = told
+        .iter()
+        .map(String::as_str)
+        .filter(|word| matches!(*word, "cue contact" | "shown crowd"))
+        .collect();
+    assert_eq!(
+        impacts,
+        ["cue contact", "cue contact", "cue contact", "shown crowd"],
+        "{told:?}"
+    );
 }
 
 #[test]
@@ -98,8 +113,10 @@ fn the_crowd_strikes_before_a_kickoff_victim_is_taken_to_the_dugout() {
     for _ in 0..40 {
         rig.show.step(100.0);
     }
-    let told = rig.told();
-    assert!(told.iter().any(|event| event == "shown crowd"), "{told:?}");
+    assert_three_hits_before_acknowledgement(&rig);
+    let kicked = grid_point_to_pixel(5.7, 0.05);
+    assert!((victim.position().x - kicked.x).abs() < 1e-8);
+    assert!((victim.position().y - kicked.y).abs() < 1e-8);
     assert!(victim.is_visible());
     let mut gone = rig.show.live().players[0].clone();
     gone.status = Status::Reserve;

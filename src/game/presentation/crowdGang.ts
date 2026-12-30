@@ -72,7 +72,6 @@ export const THUGS = ["elf", "orc", "goblin"] as const satisfies readonly ThugNa
 
 const LEAVES_AT = 2900;
 export const BRAWL_MS = LEAVES_AT + RUN_MS;
-export const TURNS_TO_ORC_AT = GANG.orc.hits - 80;
 
 export const VICTIM = {
   shoved: { along: 0.9, out: 0 },
@@ -80,7 +79,7 @@ export const VICTIM = {
   kicked: { along: 0.2, out: -0.55 },
 } as const satisfies Record<string, Spot>;
 
-export interface CrowdSide {
+interface CrowdSide {
   outward: Square;
   along: Square;
 }

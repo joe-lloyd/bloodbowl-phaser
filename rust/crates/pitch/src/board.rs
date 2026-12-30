@@ -14,7 +14,7 @@ use crate::{
     interaction::Interaction,
     match_camera::{MatchCamera, Scene},
     phases::Phases,
-    players::{CrowdPunch, Players},
+    players::{CrowdGang, Players},
     show::Show,
     walls::Walls,
 };
@@ -64,7 +64,7 @@ impl Board {
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
-        CrowdPunch::install(&players, &camera);
+        CrowdGang::install(&players, &camera);
         Callouts::install(show, &players, &camera);
         Phases::install(show);
         MatchCamera::follow(
