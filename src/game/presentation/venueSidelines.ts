@@ -78,7 +78,7 @@ interface DugoutStrip {
 
 export const ARENA_SEATS = ["north", "east", "south", "west"] as const;
 
-export type ArenaSeat = (typeof ARENA_SEATS)[number];
+type ArenaSeat = (typeof ARENA_SEATS)[number];
 
 export type ArenaStrips = Readonly<
   Record<ArenaSeat, readonly [DugoutStrip, DugoutStrip]>

@@ -18,7 +18,7 @@ interface Body {
   facing: Facing;
 }
 
-export const CONTACT_MS = 190;
+const CONTACT_MS = 190;
 export const SWING_MS = 490;
 const FALL_TIMES = [72, 120, 163, 205, 252, 304, 371];
 

@@ -1,4 +1,5 @@
 import type { DodgeMotion } from "../../presentation/dodgeMotion";
+import type { StaggerEnd } from "../../presentation/pushMotion";
 import type { JumpStyle } from "../../presentation/jumpMotion";
 import type { Frame } from "../../rules/frames";
 import type { DeploymentUse } from "../../setup/deployment";
@@ -13,7 +14,7 @@ interface Point {
   y: number;
 }
 
-export interface PlayerVisual {
+interface PlayerVisual {
   x: number;
   y: number;
   motion: Promise<void>;
@@ -28,7 +29,7 @@ export interface PlayerVisual {
   getHeadOffset(): number;
   queueMove(): () => void;
   barge(target: Point): Promise<void>;
-  animateStagger(target: Point): Promise<void>;
+  animateStagger(target: Point, end?: StaggerEnd): Promise<void>;
   canStagger(): boolean;
   awaitShove(): void;
   passRelease(): number | undefined;
@@ -38,7 +39,7 @@ export interface PlayerVisual {
   setVisible(value: boolean): unknown;
 }
 
-export interface BallVisual {
+interface BallVisual {
   flyTo(target: Point, options: {
     duration: number;
     apex: number;

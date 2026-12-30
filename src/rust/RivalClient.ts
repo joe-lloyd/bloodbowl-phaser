@@ -2,7 +2,7 @@ import { readRivalChoice, type RivalChoice } from "../boundary/rustHost";
 import { type RivalRequest, rivalReplySchema } from "./rivalMessages";
 import type { Opening } from "./RustMatch";
 
-export type RivalAnswer = RivalChoice | "lost" | null;
+type RivalAnswer = RivalChoice | "lost" | null;
 
 export class RivalClient {
   private readonly worker = new Worker(new URL("rivalWorker.ts", import.meta.url), {

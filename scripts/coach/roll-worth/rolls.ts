@@ -18,7 +18,7 @@ const skillCheckChance = (target: number, modifier: number) =>
 
 const twoDiceChance = (atLeast: number) => TWO_D6.filter((total) => total >= atLeast).length / 36;
 
-export const rollName = (rollType: string) => rollType.replace(/\s*\(.*|:.*/, "");
+const rollName = (rollType: string) => rollType.replace(/\s*\(.*|:.*/, "");
 
 const players = (game: HeadlessGame) => [...game.ctx.teams[0].players, ...game.ctx.teams[1].players];
 

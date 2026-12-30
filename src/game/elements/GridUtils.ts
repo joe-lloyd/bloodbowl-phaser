@@ -1,4 +1,4 @@
-export interface GridPosition {
+interface GridPosition {
   x: number;
   y: number;
 }
@@ -37,23 +37,6 @@ export function pixelToGrid(pixelX: number, pixelY: number): GridPosition {
   const u = pixelX / HALF_W;
   const v = pixelY / HALF_H;
   return { x: Math.floor((u + v) / 2), y: Math.floor((v - u) / 2) };
-}
-
-export function squareCorners(
-  gridX: number,
-  gridY: number,
-  inset = 0
-): { x: number; y: number }[] {
-  const a = inset;
-  const b = 1 - inset;
-  return (
-    [
-      [a, a],
-      [b, a],
-      [b, b],
-      [a, b],
-    ] as const
-  ).map(([dx, dy]) => gridPointToPixel(gridX + dx, gridY + dy));
 }
 
 export function areAdjacent(pos1: GridPosition, pos2: GridPosition): boolean {

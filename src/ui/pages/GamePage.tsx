@@ -8,7 +8,7 @@ import type { OnlineMatchMenuProps } from "../components/hud/GameHUD";
 
 type GameMode = "normal" | "sandbox" | "playground";
 
-export interface GamePageProps {
+interface GamePageProps {
   eventBus: EventBus;
   mode?: GameMode;
   teams?: SeatedTeams;

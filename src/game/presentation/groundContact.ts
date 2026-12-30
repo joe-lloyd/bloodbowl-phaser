@@ -1,7 +1,4 @@
-import type { LayeredModel } from "../../boundary/layeredArt";
-import type { PlayerAppearance } from "../../types/Player";
 import landings from "./groundContact.json";
-import { resolveLook } from "./layered/looks";
 
 export interface Landing {
   readonly centre: readonly number[];
@@ -12,11 +9,6 @@ export interface Landing {
 interface Offset {
   readonly x: number;
   readonly y: number;
-}
-
-interface PosedSprite {
-  setFrame(name: string): unknown;
-  setPosition(x: number, y: number): unknown;
 }
 
 const TURN: ReadonlyMap<string | undefined, number> = new Map([
@@ -38,16 +30,4 @@ export function groundShift(body: string, frame: string): Offset {
   const landing = LANDINGS.get(`${body}/${clip ?? ""}`);
   const degrees = TURN.get(facing);
   return landing && degrees !== undefined ? turfOffset(landing, degrees, Number(index)) : { x: 0, y: 0 };
-}
-
-export function turfBody(model: string, art: LayeredModel | undefined, appearance: PlayerAppearance | undefined): string {
-  return art ? `${model}/${resolveLook(art, appearance).body}` : "";
-}
-
-export function showFrame(layers: readonly PosedSprite[], body: string, frame: string): void {
-  const { x, y } = groundShift(body, frame);
-  for (const layer of layers) {
-    layer.setFrame(frame);
-    layer.setPosition(x, y);
-  }
 }

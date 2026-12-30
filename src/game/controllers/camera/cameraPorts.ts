@@ -39,7 +39,7 @@ export interface CameraPointer {
   middleButtonDown(): boolean;
 }
 
-export interface CameraInput {
+interface CameraInput {
   on(event: string, listener: (...args: [CameraPointer, unknown?, number?, number?]) => void): unknown;
   off(event: string, listener: (...args: [CameraPointer, unknown?, number?, number?]) => void): unknown;
   mouse?: { disableContextMenu(): unknown } | null;

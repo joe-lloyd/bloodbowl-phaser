@@ -1,6 +1,6 @@
 import type { PadHeading } from "../types/gameEvents/pad";
 
-export interface Point {
+interface Point {
   readonly x: number;
   readonly y: number;
 }

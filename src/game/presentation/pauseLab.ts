@@ -1,5 +1,3 @@
-import { prefersReducedMotion } from "./motion";
-
 const defaultStop = 400;
 export const pauseChoices = [0, 100, 200, defaultStop, 600, 800];
 
@@ -42,9 +40,4 @@ export function labSettings() {
     item.scenarioId === params.get("scenario") && item.seed === Number(params.get("seed"))
   ) ?? block;
   return { duration: pauseChoices.includes(duration) ? duration : defaultStop, play };
-}
-
-export function stopDuration(sceneKey: string): number {
-  const lab = sceneKey === "SandboxScene" ? labSettings() : null;
-  return lab?.duration ?? (prefersReducedMotion() ? 0 : defaultStop);
 }

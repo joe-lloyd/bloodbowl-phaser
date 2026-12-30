@@ -163,7 +163,7 @@ interface BoardStart {
   run: () => (command: HeadlessCommand) => Promise<CommandResponse>;
 }
 
-export interface HeadlessMatchResume {
+interface HeadlessMatchResume {
   rng: RNGState | undefined;
   matchStats: ReturnType<MatchStats["captureState"]> | undefined;
   turnManager: GamePosition["snapshot"]["turnManager"] | undefined;

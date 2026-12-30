@@ -65,7 +65,7 @@ class ComputerGameService extends NetworkedGameService {
 
 const COMPUTER_NAME = "Computer";
 
-export interface ComputerMatchOptions {
+interface ComputerMatchOptions {
   eventBus: IEventBus;
   teams: SeatedTeams;
 

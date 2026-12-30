@@ -3,7 +3,7 @@ import type { Scenario } from "../../types/Scenario";
 import type { RuleConfig, ScriptResult } from "./types";
 import { playScript, searchSeeds, type FoundSeed } from "./script";
 
-export { answerDecision, resolveRef, type FoundSeed } from "./script";
+export { answerDecision, type FoundSeed } from "./script";
 
 function createRuleGame(config: RuleConfig, seed: number): HeadlessGame {
   const scenario: Scenario = {

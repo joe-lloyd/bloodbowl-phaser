@@ -18,12 +18,3 @@ export function holdPitchExits(eventBus: IEventBus): () => void {
     }
   };
 }
-
-export function departPitch(
-  eventBus: IEventBus | undefined,
-  depart: Departure
-): void {
-  const held = eventBus && heldDepartures.get(rootEventBus(eventBus));
-  if (held) held.push(depart);
-  else depart(0);
-}

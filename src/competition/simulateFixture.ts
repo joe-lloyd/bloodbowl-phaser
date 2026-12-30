@@ -5,7 +5,7 @@ import { runMatch } from "../simulation/runMatch";
 import type { CompetitionDoc } from "./types";
 import { prepareFixture, settleFixture, type SimulationOptions } from "./fixtureResults";
 
-export { currentRound, simulatableFixtures } from "./fixtureResults";
+export { simulatableFixtures } from "./fixtureResults";
 
 interface ObservedFixtureOptions extends SimulationOptions {
   coach?: Coach;

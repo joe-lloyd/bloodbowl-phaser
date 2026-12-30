@@ -141,7 +141,7 @@ function swappedTeam(
   );
 }
 
-export function rostersFor(
+function rostersFor(
   setup: Scenario["setup"] | undefined,
   [team1, team2]: readonly [Team, Team]
 ): readonly [Team, Team] {

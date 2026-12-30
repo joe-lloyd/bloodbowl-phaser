@@ -7,12 +7,11 @@ import { SECRET_POSITION_MODELS } from "../../data/secretLeague/secretRosters";
 const FACINGS = ["s", "se", "e", "ne", "n", "nw", "w", "sw"] as const;
 export type Facing = (typeof FACINGS)[number];
 
-export type Animation = "idle" | "run" | "fall" | "cheer" | "block" | "pass";
+type Animation = "idle" | "run" | "fall" | "cheer" | "block" | "pass";
 export const LAYERS = ["base", "kit1", "kit2"] as const;
 export type Layer = (typeof LAYERS)[number];
 
-export type MedicClip = "dash" | "pickup" | "run";
-export const MEDIC = manifest.models.sideline_medic;
+type MedicClip = "dash" | "pickup" | "run";
 
 export interface ModelArt {
   frame: number;
@@ -47,18 +46,10 @@ export function rosterModels(rosterName: string): string[] {
   return models.length > 0 ? [...new Set(models)] : [FALLBACK_MODEL];
 }
 
-export function hasModelArt(model: string): boolean {
-  return MODELS[model] !== undefined;
-}
-
 export function modelArt(model: string): ModelArt {
   const art = MODELS[model] ?? MODELS[FALLBACK_MODEL];
   if (!art) throw new Error(`Missing player art for ${model}`);
   return art;
-}
-
-export function textureKey(model: string, layer: Layer): string {
-  return `player:${model}:${layer}`;
 }
 
 type ExtraClip = keyof typeof DODGE_CLIPS | keyof typeof PUSH_CLIPS;

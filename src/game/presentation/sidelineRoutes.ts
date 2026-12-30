@@ -6,21 +6,7 @@ export interface BoardPoint {
   y: number;
 }
 
-export type BoardProjection = (x: number, y: number) => BoardPoint;
-
-export function carrierProjection(
-  from: BoardPoint,
-  to: BoardPoint
-): BoardProjection {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const squash = ISO.gx.y / ISO.gx.x;
-  const length = Math.hypot(dx, dy / squash);
-  return (along, across) => ({
-    x: (along * dx - (across * dy) / squash) / length,
-    y: (along * dy + across * dx * squash) / length,
-  });
-}
+type BoardProjection = (x: number, y: number) => BoardPoint;
 
 function worldToBoard(
   point: BoardPoint,
@@ -32,7 +18,7 @@ function worldToBoard(
   return { x: (u + v) / 2, y: (v - u) / 2 };
 }
 
-export interface SidelineExit {
+interface SidelineExit {
   rows: number;
   project: BoardProjection;
   gateX?: number;

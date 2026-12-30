@@ -156,14 +156,6 @@ export class SceneOrchestrator {
     this.scene.startSetupPhase();
   }
 
-  public checkSetupCompleteness(): void {
-    if (!this.scene.isSetupActive) return;
-    const state = this.gameService.getState();
-    if (!state.activeTeamId) return;
-    const isComplete = this.gameService.isSetupComplete(state.activeTeamId);
-    this.eventBus.emit(GameEventNames.UI_SetupComplete, isComplete);
-  }
-
   public destroy(): void {
     if (this.currentHandler) {
       this.currentHandler.exit();
