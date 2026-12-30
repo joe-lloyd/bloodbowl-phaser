@@ -62,6 +62,7 @@ export const GameEventNames = {
   KORecoveryRolled: "koRecoveryRolled",
   TouchbackAwarded: "touchbackAwarded",
   PlayerPushedIntoCrowd: "playerPushedIntoCrowd",
+  CrowdAttacks: "crowdAttacks",
   PlayerPushedIntoWall: "playerPushedIntoWall",
   PlayerFellIntoPit: "playerFellIntoPit",
   PlayerClimbedOutOfPit: "playerClimbedOutOfPit",

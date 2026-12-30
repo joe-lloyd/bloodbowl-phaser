@@ -10,7 +10,7 @@ import { type BallId, ballSquare, otherBallSquare, restingBall } from "../rules/
 import {
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 
 const BOUNCE_PRESENTATION_TIMEOUT_MS = 6000;
 

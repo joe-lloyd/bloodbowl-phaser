@@ -54,6 +54,8 @@ export class Dugout {
 
   private sentOff = new Set<string>();
 
+  public readonly inCrowd = new Set<string>();
+
   private destroyed = false;
   private isSettingUp = false;
   private onPlayerDragStart: ((playerId: string) => void) | undefined;
@@ -102,7 +104,7 @@ export class Dugout {
     });
 
     for (const box of ["reserves", "ko", "casualty", "sent-off"] as const) {
-      const players = this.team.players.filter((p) => playerBoxOf(p) === box);
+      const players = this.team.players.filter((p) => playerBoxOf(p) === box && !this.inCrowd.has(p.id));
       const slots = this.squares[BOX_SQUARES[box]];
       for (const [index, player] of players.entries()) {
         const slot = slots[Math.min(index, slots.length - 1)];

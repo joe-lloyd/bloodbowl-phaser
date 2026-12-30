@@ -23,7 +23,7 @@ import {
 } from "../presentation/dodgeMotion";
 import { idlePhase, prefersReducedMotion } from "../presentation/motion";
 import {
-  BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody,
+  BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, STAGGER_MS, bargeFrame, bargeReach, knockFrame, staggerFrame, staggerProgress, type PushBody, type StaggerEnd,
 } from "../presentation/pushMotion";
 import { jumpDuration, jumpPose, type JumpStyle } from "../presentation/jumpMotion";
 import { idleFps, layeredArt, lookTextureKey } from "../presentation/layered/layeredModels";
@@ -657,10 +657,10 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
     });
   }
 
-  public animateStagger(to: { x: number; y: number }): Promise<void> {
+  public animateStagger(to: { x: number; y: number }, end: StaggerEnd = "status"): Promise<void> {
     const from = { x: this.x, y: this.y };
     const lying = this.anim === "fall";
-    const felled = !lying && (this.isDown() || playerBoxOf(this.player) !== "pitch");
+    const felled = !lying && (end === "status" ? this.isDown() || playerBoxOf(this.player) !== "pitch" : end === "felled");
     if (!lying) {
       this.facing = facingForStep(from.x - to.x, from.y - to.y) ?? this.facing;
       this.play("idle");
@@ -688,7 +688,8 @@ export class PlayerSprite extends Phaser.GameObjects.Container implements Carrie
         onComplete: () => {
           this.setPosition(to.x, to.y);
           if (felled) this.play("fall", false);
-          this.landShove();
+          if (end === "standing") this.heldFrame = null;
+          else this.landShove();
           resolve();
         },
       });

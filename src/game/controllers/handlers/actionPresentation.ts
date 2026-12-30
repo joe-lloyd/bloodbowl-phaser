@@ -126,7 +126,7 @@ export class ActionPresentation {
     });
   }
 
-  private shove(data: MovedEvent, sprite: MovingSprite, played: Promise<void>): Promise<boolean> {
+  private shove(data: Pick<MovedEvent, "from" | "pushed">, sprite: MovingSprite, played: Promise<void>): Promise<boolean> {
     const { pushed } = data;
     if (!pushed || prefersReducedMotion() || !sprite.canStagger()) return Promise.resolve(false);
     sprite.awaitShove();
@@ -253,21 +253,40 @@ export class ActionPresentation {
     };
 
   private readonly onPushedIntoCrowd = (data: GameEventMap[typeof GameEventNames.PlayerPushedIntoCrowd]) => {
-      const sprite = this.scene.playerSprites.get(data.playerId);
-      if (!sprite) return;
-      void this.followUp.playsAfter(data).then(() => {
-        this.scene.tweens.add({
-          targets: sprite,
-          alpha: 0,
-          duration: 350,
-          onComplete: () => {
-            sprite.setVisible(false);
-            sprite.setAlpha(1);
-            this.scene.refreshDugouts();
-          },
-        });
-      });
-    };
+    const sprite = this.scene.playerSprites.get(data.playerId);
+    if (!sprite) return;
+    const played = this.followUp.playsAfter(data);
+    if (prefersReducedMotion() || !sprite.canStagger()) {
+      void played.then(() => { this.fadeOut(sprite); });
+      return;
+    }
+    const { exitSquare: from, into, pushed } = data;
+    if (!pushed) sprite.awaitShove();
+    const shoved = this.shove({ from, ...(pushed && { pushed }) }, sprite, played);
+    const rolledBefore = this.dice.landed();
+    const moved = sprite.queueMove();
+    sprite.motion = sprite.motion
+      .then(() => rolledBefore)
+      .then(() => shoved)
+      .then(() => {
+        if (pushed?.blocked) this.eventBus.emit(GameEventNames.UI_PitchCue, "contact");
+        return sprite.animateStagger(this.scene.pitch.getPixelPosition(into.x, into.y), "standing");
+      })
+      .finally(moved);
+  };
+
+  private fadeOut(sprite: MovingSprite): void {
+    this.scene.tweens.add({
+      targets: sprite,
+      alpha: 0,
+      duration: 350,
+      onComplete: () => {
+        sprite.setVisible(false);
+        sprite.setAlpha(1);
+        this.scene.refreshDugouts();
+      },
+    });
+  }
 }
 
 function spillMotion(sprite: MovingSprite): DodgeMotion {

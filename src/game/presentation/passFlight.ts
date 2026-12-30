@@ -1,6 +1,6 @@
 import type { FlowContext } from "../core/GameFlowManager";
 import { GameEventNames, type AllEvents } from "../../types/events";
-import { awaitPresentation, nextPresentationId } from "./presentationGate";
+import { awaitPresentation, nextPresentationId } from "../core/presentationGate";
 import { waitForDice } from "./diceWatch";
 
 type Pass = AllEvents[typeof GameEventNames.PassAttempted];

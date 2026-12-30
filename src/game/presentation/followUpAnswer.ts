@@ -13,6 +13,9 @@ export class FollowUpAnswer {
     bus.on(GameEventNames.DecisionResolved, ({ type }) => {
       if (type === "follow-up") this.release();
     });
+    bus.on(GameEventNames.PlayerMoved, ({ awaitsFollowUp }) => {
+      if (!awaitsFollowUp) this.release();
+    });
     bus.on(GameEventNames.GameStateRestored, this.release);
   }
 

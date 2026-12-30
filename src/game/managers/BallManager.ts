@@ -7,7 +7,7 @@ import {
 } from "@/game/rules/balls";
 import { DIE_LANDING_TIMEOUT_MS, DiceWatch } from "../presentation/diceWatch";
 import { whenMomentsComplete } from "../presentation/momentQueue";
-import { presentBallFlight } from "../presentation/presentationGate";
+import { presentBallFlight } from "../core/presentationGate";
 import {
   type DelayProvider,
   type GameFlowManager,

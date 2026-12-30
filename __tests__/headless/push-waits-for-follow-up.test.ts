@@ -5,7 +5,7 @@ import { SCENARIOS } from "../../src/data/scenarios";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { GameEventNames } from "../../src/types/events";
 import type { Player } from "../../src/types/Player";
-import { blockAndPush, blockScenario, forceDice } from "../utils/pitchGame";
+import { PUSH, blockAndPush, blockScenario, forceDice } from "../utils/pitchGame";
 
 const POW_SEED = 150;
 const SURF_SEED = 1;
@@ -214,6 +214,54 @@ describe("a push that asks about the follow-up", () => {
     await settled();
     expect(fading).toEqual(["fade"]);
     presentation.dispose();
+  });
+});
+
+describe("a player pushed into the crowd", () => {
+  it("staggers off the pitch on his feet, after the block, and the crowd attacks once the follow-up is settled", async () => {
+    const game = new HeadlessGame({ scenario: surfScenario, seed: SURF_SEED });
+    const { presentation, seen, fading } = stage(game, true);
+    const attacked: string[] = [];
+    game.ctx.eventBus.on(GameEventNames.CrowdAttacks, ({ playerId }) => {
+      attacked.push(playerId);
+    });
+    const { attacker, defender } = await blockAndPush(game, { x: 11, y: -1 });
+    expect(attacked).toEqual([]);
+    await game.execute({ type: "choose-follow-up", followUp: false });
+    await settled();
+
+    expect(attacked).toEqual([defender.id]);
+    expect(seen(attacker)).toEqual(["barged into 10,0"]);
+    expect(seen(defender)).toEqual(["braced", "staggered to 11,-1"]);
+    expect(fading).toEqual([]);
+    presentation.dispose();
+  });
+
+  it("still staggers off when the follow-up scores and the match leaves play at once", async () => {
+    const game = new HeadlessGame({
+      scenario: {
+        ...powScenario,
+        setup: {
+          ...powScenario.setup,
+          team1Placements: [{ playerIndex: 0, x: 18, y: 5 }],
+          team2Placements: [{ playerIndex: 0, x: 19, y: 5 }],
+          ballPosition: { x: 18, y: 5 },
+        },
+      },
+      seed: SURF_SEED,
+    });
+    const { presentation, seen } = stage(game, true);
+    game.ctx.eventBus.on(GameEventNames.Touchdown, () => {
+      presentation.dispose();
+    });
+    forceDice(game.ctx.rng, [PUSH]);
+    const { defender } = await blockAndPush(game, { x: 20, y: 5 });
+    expect(seen(defender)).toEqual(["braced"]);
+
+    const { snapshot } = await game.execute({ type: "choose-follow-up", followUp: true });
+    await settled();
+    expect(snapshot.score).toEqual({ team1: 1, team2: 0 });
+    expect(seen(defender)).toEqual(["braced", "staggered to 20,5"]);
   });
 });
 

@@ -8,7 +8,7 @@ import { offerBribe } from "../inducements/bribes";
 import {
   awaitPresentation,
   nextPresentationId,
-} from "../presentation/presentationGate";
+} from "../core/presentationGate";
 
 const OUTCOME_PRESENTATION_TIMEOUT_MS = 8000;
 

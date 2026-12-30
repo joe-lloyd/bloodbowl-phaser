@@ -1,11 +1,13 @@
-import { type IEventBus } from "../../services/EventBus";
 import {
   type DelayProvider,
+  type FlowContext,
   waitAtMost,
   waitForCoach,
-} from "../core/GameFlowManager";
+} from "./GameFlowManager";
 import { GameEventNames } from "../../types/events";
 import type { BallFlight } from "../../types/gameEvents/kickoff";
+
+type IEventBus = FlowContext["eventBus"];
 
 const presentationIds = { counter: 0 };
 
@@ -50,6 +52,15 @@ export function awaitCoach(
   return waitForCoach(delay, answered, headlessGuardMs).finally(() => {
     eventBus.off(GameEventNames.UI_PresentationAcknowledged, onAck);
   });
+}
+
+const CROWD_ATTACK_TIMEOUT_MS = 6000;
+
+export function presentCrowdAttack(eventBus: IEventBus, delay: DelayProvider, playerId: string): Promise<void> {
+  const presentationId = nextPresentationId("crowd-attack");
+  const shown = awaitPresentation(eventBus, delay, presentationId, CROWD_ATTACK_TIMEOUT_MS);
+  eventBus.emit(GameEventNames.CrowdAttacks, { playerId, presentationId });
+  return shown;
 }
 
 const BALL_FLIGHT_TIMEOUT_MS = 6000;

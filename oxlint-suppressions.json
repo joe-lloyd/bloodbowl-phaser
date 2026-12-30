@@ -1713,6 +1713,17 @@
       "count": 1
     }
   },
+  "src/game/core/presentationGate.ts": {
+    "max-params": {
+      "count": 2
+    },
+    "no-empty-function": {
+      "count": 1
+    },
+    "typescript/no-unnecessary-condition": {
+      "count": 2
+    }
+  },
   "src/game/deathbowl/computerTeams.ts": {
     "house/layers": {
       "count": 1
@@ -1730,7 +1741,7 @@
   },
   "src/game/deathbowl/touchdown.ts": {
     "house/layers": {
-      "count": 2
+      "count": 1
     }
   },
   "src/game/elements/BallTrail.ts": {
@@ -1891,7 +1902,7 @@
   },
   "src/game/kickoff/KickoffEventManager.ts": {
     "house/layers": {
-      "count": 4
+      "count": 3
     }
   },
   "src/game/kickoff/driveHazards.ts": {
@@ -1934,7 +1945,7 @@
   },
   "src/game/managers/BallManager.ts": {
     "house/layers": {
-      "count": 4
+      "count": 3
     },
     "max-params": {
       "count": 2
@@ -2258,7 +2269,7 @@
       "count": 1
     },
     "house/layers": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 1
@@ -2405,7 +2416,7 @@
   },
   "src/game/operations/BounceOperation.ts": {
     "house/layers": {
-      "count": 3
+      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
@@ -2559,9 +2570,6 @@
     }
   },
   "src/game/operations/PuntOperation.ts": {
-    "house/layers": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },
@@ -2577,7 +2585,7 @@
       "count": 2
     },
     "house/layers": {
-      "count": 4
+      "count": 3
     },
     "max-params": {
       "count": 11
@@ -2615,9 +2623,6 @@
     }
   },
   "src/game/operations/refereeCall.ts": {
-    "house/layers": {
-      "count": 1
-    },
     "max-statements": {
       "count": 1
     }
@@ -2707,17 +2712,6 @@
   },
   "src/game/presentation/playerArt.ts": {
     "typescript/consistent-type-assertions": {
-      "count": 2
-    }
-  },
-  "src/game/presentation/presentationGate.ts": {
-    "max-params": {
-      "count": 2
-    },
-    "no-empty-function": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
       "count": 2
     }
   },

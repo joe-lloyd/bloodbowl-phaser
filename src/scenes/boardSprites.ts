@@ -297,6 +297,7 @@ function leavePitch(
     return { x: sprite.x, y: sprite.y, ...(lying && { lying }) };
   };
   const dugout = scene.dugouts.get(player.teamId);
+  dugout?.inCrowd.delete(player.id);
   if (change.kind === "status" && sprite.visible && dugout) {
     dugout.arriveFrom(player.id, change.settled.then(takeOff), pitchExitFor(player));
   } else {

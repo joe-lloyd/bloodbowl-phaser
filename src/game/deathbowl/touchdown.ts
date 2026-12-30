@@ -17,7 +17,7 @@ import { type FourSeating, playerAt } from "../seating";
 import { activeLayout } from "../variants/activeMatch";
 import type { Square } from "../variants/pitchLayouts";
 import { centreSquare } from "./openingBalls";
-import { presentBallFlight } from "../presentation/presentationGate";
+import { presentBallFlight } from "../core/presentationGate";
 import { awardPoints } from "./points";
 
 const otherBall = (ball: BallId): BallId => (ball === 0 ? 1 : 0);

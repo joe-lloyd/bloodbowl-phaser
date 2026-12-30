@@ -63,8 +63,11 @@ export interface BlockGameEvents {
   [GameEventNames.PlayerPushedIntoCrowd]: {
     playerId: string;
     exitSquare: { x: number; y: number };
+    into: { x: number; y: number };
+    pushed?: { by: string; blocked: boolean };
     awaitsFollowUp?: true;
   };
+  [GameEventNames.CrowdAttacks]: { playerId: string; presentationId: string };
   [GameEventNames.PlayerPushedIntoWall]: {
     playerId: string;
     square: { x: number; y: number };
