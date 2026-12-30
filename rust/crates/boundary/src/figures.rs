@@ -159,6 +159,27 @@ mod tests {
     use super::figures;
 
     #[test]
+    fn nuln_and_savage_orc_use_their_own_models_and_throwing_hands() {
+        let figures = figures();
+        let lineman = figures.model_for("Nuln Engineer", "Linemen");
+        let tank = figures.model_for("Nuln Engineer", "Steam Tank");
+        let orc = figures.model_for("Savage Orc", "Savage Orc Lineman");
+        assert_eq!(lineman, "nuln_lineman");
+        assert_eq!(tank, "nuln_steam_tank");
+        assert_eq!(orc, "savage_orc_lineman");
+        let pass = Pose::new(Clip::Pass, Facing::E, 8);
+        let south = Pose::new(Clip::Pass, Facing::S, 8);
+        let throw = |model: &str, body| figures.figure(model).ball_grip(south, Some(body));
+        assert_eq!(
+            figures.figure(lineman).ball_grip(pass, Some("m")),
+            Some(Point::new(8.2, -36.2))
+        );
+        assert_eq!(throw(tank, "m"), None);
+        assert_eq!(throw(orc, "f"), Some(Point::new(-19.1, -42.5)));
+        assert_eq!(throw(orc, "m"), Some(Point::new(-19.0, -38.4)));
+    }
+
+    #[test]
     fn a_figure_keeps_the_numbers_of_its_model() {
         let figures = figures();
         assert_eq!(figures.model_for("Human", "Human Blitzer"), "human_blitzer");
