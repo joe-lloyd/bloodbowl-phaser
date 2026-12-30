@@ -15,7 +15,7 @@
 - [x] 1.7 Skills, inducements, weather, Prayers, Wizards and the game types, Deathbowl included.
 - [x] 1.8a All 1,315 recordings replay without a difference.
 - [ ] 1.8b Run mutation tests on every `domain` file and fix or explain survivors. The inventory includes 9,912 cargo-mutants variants across 251 files, before the exact-limit checks.
-- [ ] 1.8c Complete the Kani checks. The full run proved 2,043 of 2,120 functions. It hit 54 unwind limits and 23 timeouts. The proof check still fails on timeouts.
+- [ ] 1.8c Complete the Kani checks. The full run proved 2,043 of 2,120 functions, with 54 unwind limits and 23 timeouts. Focused runs subsequently verified 19 of those 23 cases, including leap landings and setup line restrictions. The job for `count_restriction` and `setup_restrictions` exceeded 8 GB. The generated `Debug` checks for `PassFlight` and `RerollableRoll` still hit a timeout and an unwind limit respectively. The full suite needs another run once those are resolved.
 
 ## 2. The coach in Rust
 
