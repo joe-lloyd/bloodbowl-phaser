@@ -25,7 +25,7 @@ use crate::{
         throw_teammate_operation::{self, ThrowTeammate},
     },
     rules::{
-        block_replacements::is_legal_block_replacement_target,
+        block_replacements::{direct_action, is_legal_block_replacement_target},
         turn_spend::{outside_target, throw_player},
     },
     service::{
@@ -225,16 +225,6 @@ enum Gate {
     Refused,
     Stopped,
     Open,
-}
-
-const fn direct_action(replacement: BlockReplacement) -> Action {
-    match replacement {
-        BlockReplacement::Stab => Action::Stab,
-        BlockReplacement::Chainsaw => Action::Chainsaw,
-        BlockReplacement::BreatheFire => Action::BreatheFire,
-        BlockReplacement::Chomp => Action::Chomp,
-        BlockReplacement::Vomit => Action::Vomit,
-    }
 }
 
 fn may_replace_block(m: &Match, duel: Duel, replacement: BlockReplacement) -> Flow<bool> {

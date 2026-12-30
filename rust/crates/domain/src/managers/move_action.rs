@@ -32,6 +32,7 @@ use crate::{
     skills::{
         contexts::{DodgeDeclaredContext, DodgeResolvedContext},
         folds::{
+            Involved,
             adjacent_standing_of, fold_dodge_declared, fold_dodge_resolved, fold_dodge_succeeded, gather_participants,
         },
         rerolls::{WithRerollOfferArgs, with_reroll_offer},
@@ -180,7 +181,14 @@ impl MoveRun {
     }
 
     fn vacated_markers(&self, m: &Match) -> Vec<PlayerId> {
-        gather_participants(m, self.player, None, &adjacent_standing_of(m, self.current, &self.opponents))
+        gather_participants(
+            m,
+            Involved {
+                actor: self.player,
+                target: None,
+                others: &adjacent_standing_of(m, self.current, &self.opponents),
+            },
+        )
     }
 }
 
@@ -275,7 +283,7 @@ fn slip_away(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<Option<Mo
     run.show_walk(m)?;
     let mut ctx = dodge_declared_context(m, run, square);
     let near = [run.current, square].map(|at| adjacent_standing_of(m, at, &run.opponents)).concat();
-    fold_dodge_declared(m, &gather_participants(m, run.player, None, &near), &mut ctx)?;
+    fold_dodge_declared(m, &gather_participants(m, Involved { actor: run.player, target: None, others: &near }), &mut ctx)?;
     m.announce(core::mem::take(&mut ctx.triggers))?;
     if ctx.escape_cancelled {
         m.emit(Event::PlayerStepHeld(PlayerStepHeld { player: run.player }))?;

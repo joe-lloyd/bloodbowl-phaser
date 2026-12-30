@@ -16,7 +16,7 @@ use crate::{
     rules::{balls::resting_ball, secure_ball::is_securing_ball},
     skills::{
         contexts::PickupContext,
-        folds::{adjacent_standing_of, fold_pickup, gather_participants},
+        folds::{Involved, adjacent_standing_of, fold_pickup, gather_participants},
         rerolls::{WithRerollOfferArgs, with_reroll_offer},
     },
     square::Square,
@@ -134,7 +134,7 @@ fn reach_for_ball(m: &mut Match, player: PlayerId, way: Way) -> Flow<(bool, i32)
     let mut ctx = pickup_context(m, picker, way);
     let opponents: Vec<PlayerId> = m.opponents_of(picker.team).map(|rival| rival.id).collect();
     let near = picker.at.map_or_default(|at| adjacent_standing_of(m, at, &opponents));
-    let participants = gather_participants(m, player, None, &near);
+    let participants = gather_participants(m, Involved { actor: player, target: None, others: &near });
     fold_pickup(m, &participants, &mut ctx)?;
     m.announce(core::mem::take(&mut ctx.triggers))?;
     roll_for_ball(m, &ctx, way)

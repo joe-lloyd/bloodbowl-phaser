@@ -185,33 +185,34 @@ fn diving_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
     }
 }
 
-fn accurate(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
-    if holder.id == ctx.player && ["Quick Pass", "Short Pass"].contains(&ctx.pass_type.as_str()) {
+fn better_at(ctx: &mut PassDeclaredContext, holder: &Player, (skill, ranges): (Skill, [&str; 2])) {
+    if holder.id == ctx.player && ranges.contains(&ctx.pass_type.as_str()) {
         ctx.modifiers += 1;
-        let effect = format!("Accurate: +1 to the {}", ctx.pass_type);
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::Accurate, effect));
+        let effect = format!("{skill}: +1 to the {}", ctx.pass_type);
+        ctx.triggers.push(SkillTriggered::of(holder.id, skill, effect));
     }
+}
+
+fn accurate(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
+    better_at(ctx, holder, (Skill::Accurate, ["Quick Pass", "Short Pass"]));
 }
 
 fn cannoneer(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
-    if holder.id == ctx.player && ["Long Pass", "Long Bomb"].contains(&ctx.pass_type.as_str()) {
-        ctx.modifiers += 1;
-        let effect = format!("Cannoneer: +1 to the {}", ctx.pass_type);
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::Cannoneer, effect));
-    }
+    better_at(ctx, holder, (Skill::Cannoneer, ["Long Pass", "Long Bomb"]));
 }
 
 fn cloud_burster(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
+    ctx.cloud_burster |= holder.id == ctx.player;
     if holder.id == ctx.player {
-        ctx.cloud_burster = true;
         let effect = "Cloud Burster: only Very Long Legs may Intercept";
         ctx.triggers.push(SkillTriggered::of(holder.id, Skill::CloudBurster, effect));
     }
 }
 
 fn hail_mary_pass(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
-    if holder.id == ctx.player && ctx.hail_mary {
-        ctx.suppress_interception = true;
+    let does_heave = holder.id == ctx.player && ctx.hail_mary;
+    ctx.suppress_interception |= does_heave;
+    if does_heave {
         let effect = "Hail Mary Pass: Accurate → Inaccurate, cannot be Intercepted";
         ctx.triggers.push(SkillTriggered::of(holder.id, Skill::HailMaryPass, effect));
     }

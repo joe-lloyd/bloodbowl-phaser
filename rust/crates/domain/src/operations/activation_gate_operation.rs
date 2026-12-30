@@ -38,6 +38,12 @@ fn rolling_as(m: &mut Match, player: PlayerId) -> Option<&mut Active> {
     m.active.as_mut().filter(|active| active.player == player)
 }
 
+fn mark_rolling(m: &mut Match, player: PlayerId, started: Option<bool>) {
+    if let Some(active) = rolling_as(m, player) {
+        active.activation_roll_started = started;
+    }
+}
+
 fn gates_after_rage(gates: Vec<ActivationGate>) -> Vec<ActivationGate> {
     let rage = gates.iter().position(|gate| gate.on_fail == GateFailure::SquigRage);
     gates.into_iter().skip(rage.map_or(0, |rage| rage.saturating_add(1))).collect()
@@ -62,15 +68,10 @@ pub fn activation_gate(m: &mut Match, op: ActivationGates) -> Flow {
     if gates.is_empty() {
         return Ok(());
     }
-    if let Some(active) = rolling_as(m, player) {
-        active.activation_roll_started = Some(true);
-    }
+    mark_rolling(m, player, Some(true));
     let rolled = roll_gates(m, player, &gates);
-    if rolled == Err(Halt::Unanswered) {
-        return rolled;
-    }
-    if let Some(active) = rolling_as(m, player) {
-        active.activation_roll_started = None;
+    if rolled != Err(Halt::Unanswered) {
+        mark_rolling(m, player, None);
     }
     rolled
 }

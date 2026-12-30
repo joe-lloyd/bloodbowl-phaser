@@ -136,9 +136,15 @@ pub(super) fn checkers(stage: &Stage) -> Art {
             pixels.extend([shade, shade, shade, 255]);
         }
     }
+    let mut info = TextureInfo::image(page);
+    info.frames.push(FrameInfo {
+        size: Size::new(8.0, 8.0),
+        offset: Point::new(3.0, 1.0),
+        ..FrameInfo::whole("cut", Rect::new(Point::new(2.0, 2.0), Size::new(4.0, 4.0)))
+    });
     Art {
         page,
         pixels: Uint8Array::from(pixels.as_slice()),
-        info: TextureInfo::image(page),
+        info,
     }
 }

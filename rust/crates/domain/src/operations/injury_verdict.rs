@@ -7,13 +7,13 @@ use crate::{
     rules::{
         casualty_credit::earns_casualty_spp,
         injury_tables::{
-            InjuryBand, Knockout, LastingInjury, casualty_grade, casualty_grade_injuries, lasting_injury,
-            reduce_characteristic,
+            InjuryBand, Knockout, LastingInjury, casualty_grade, casualty_grade_injuries, casualty_type,
+            lasting_injury, reduce_characteristic,
         },
     },
     skill::Skill,
     state::{
-        questions::CasualtyGrade,
+        questions::{CasualtyGrade, CasualtyType},
         words::Injury,
     },
     variants::InjuryTable,
@@ -50,10 +50,10 @@ const fn grade_result(grade: CasualtyGrade) -> InjuryResult {
 }
 
 const fn result_grade(result: InjuryResult) -> CasualtyGrade {
-    match result {
-        InjuryResult::Stunned | InjuryResult::Ko | InjuryResult::BadlyHurt => CasualtyGrade::BadlyHurt,
-        InjuryResult::SeriouslyHurt => CasualtyGrade::SeriouslyHurt,
-        InjuryResult::Dead => CasualtyGrade::Dead,
+    match casualty_type(result) {
+        CasualtyType::BadlyHurt => CasualtyGrade::BadlyHurt,
+        CasualtyType::SeriouslyHurt => CasualtyGrade::SeriouslyHurt,
+        CasualtyType::Dead => CasualtyGrade::Dead,
     }
 }
 

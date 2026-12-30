@@ -1,11 +1,13 @@
-use alloc::{format, vec::Vec};
+use alloc::{format, sync::Arc, vec::Vec};
 
 use crate::{
     commands::AwardMvp,
     events::{AwardedTouchdownAssigned, Event, MvpAwarded, PlayerCasualtyInflicted, PlayerMoved, ThrowTeammateLanded},
     game::{Flow, Match, fault},
     ids::{PlayerId, TeamId},
-    state::turn::PlayerMatchStats,
+    json::Json,
+    rules::raise_dead::has_roster_rule,
+    state::{player::Player, team::Team, turn::PlayerMatchStats},
 };
 
 const MOST_NOMINATED: usize = 6;
@@ -136,4 +138,81 @@ pub fn assign_awarded_touchdown(m: &mut Match, player: PlayerId) -> Flow {
         return fault("Unknown touchdown recipient");
     };
     m.emit(Event::AwardedTouchdownAssigned(AwardedTouchdownAssigned { team, player }))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SppValues {
+    pub casualty: i32,
+    pub touchdown: i32,
+}
+
+const PASSING_SPP: i32 = 1;
+const INTERCEPTION_SPP: i32 = 2;
+const MVP_SPP: i32 = 4;
+const SPP_VALUES: SppValues = SppValues { casualty: 2, touchdown: 3 };
+const BRAWLIN_BRUTES_SPP_VALUES: SppValues = SppValues { casualty: 3, touchdown: 2 };
+
+#[must_use]
+pub fn spp_values_for(m: &Match, team: &Team) -> SppValues {
+    if has_roster_rule(m, team, "Brawlin' Brutes") { BRAWLIN_BRUTES_SPP_VALUES } else { SPP_VALUES }
+}
+
+#[must_use]
+pub fn spp_from_match_stats(stats: &PlayerMatchStats, values: SppValues) -> i32 {
+    let earned = [
+        (stats.completions, PASSING_SPP),
+        (stats.superb_throws, PASSING_SPP),
+        (stats.safe_landings, PASSING_SPP),
+        (stats.interceptions, INTERCEPTION_SPP),
+        (stats.casualties, values.casualty),
+        (stats.touchdowns, values.touchdown),
+        (stats.awarded_touchdown_spp, values.touchdown),
+        (stats.mvps, MVP_SPP),
+    ];
+    earned.into_iter().fold(0, |sum, (count, worth)| count.saturating_mul(worth).saturating_add(sum))
+}
+
+fn does_earn_spp(team: &Team) -> bool {
+    team.card.advancement_mode.as_deref().is_none_or(|mode| mode == "advanced-league")
+}
+
+fn spp_earned(m: &Match, stats: &PlayerMatchStats) -> i32 {
+    let is_star = m.find(stats.player).is_some_and(Player::is_star);
+    let is_forfeited = m.stats.applied && m.stats.conceding_team == Some(stats.team);
+    let team = m.find_team(stats.team).filter(|team| does_earn_spp(team));
+    match team.filter(|_| m.stats.progression && !is_star && !is_forfeited) {
+        Some(team) => spp_from_match_stats(stats, spp_values_for(m, team)),
+        None => 0,
+    }
+}
+
+#[must_use]
+pub fn summary(m: &Match) -> Vec<PlayerMatchStats> {
+    let with_spp = |stats: &PlayerMatchStats| PlayerMatchStats { spp_earned: spp_earned(m, stats), ..stats.clone() };
+    m.stats.players.iter().map(with_spp).collect()
+}
+
+fn credit_spp(player: &mut Player, earned: i32) {
+    let rest = Arc::make_mut(&mut player.rest);
+    let held = match rest.get("spp") {
+        Some(Json::Whole(spp)) => *spp,
+        Some(Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_)) | None => 0,
+    };
+    rest.insert("spp".into(), Json::Whole(held.saturating_add(i64::from(earned))));
+}
+
+pub fn apply_spp(m: &mut Match, conceding_team: Option<TeamId>) -> Flow {
+    if m.stats.applied {
+        return fault("Match SPP has already been applied");
+    }
+    m.stats.conceding_team = conceding_team;
+    m.stats.applied = true;
+    let earned = if m.stats.progression { summary(m) } else { Vec::new() };
+    for stats in earned {
+        let player = m.player_mut(stats.player)?;
+        if !player.is_star() {
+            credit_spp(player, stats.spp_earned);
+        }
+    }
+    m.emit(Event::MatchSppApplied)
 }

@@ -40,7 +40,7 @@ pub enum Scatter {
     Pass,
 }
 
-const STEPS: [Square; 8] = [
+pub const STEPS: [Square; 8] = [
     Square::new(-1, -1),
     Square::new(0, -1),
     Square::new(1, -1),

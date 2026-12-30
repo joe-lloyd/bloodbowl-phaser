@@ -11,7 +11,6 @@ use crate::{
         inducements::{Inducements, MatchInducements, Pregame},
         kick::Kick,
         blocks::BlockState,
-        flight::FlightState,
         moves::{BlockPair, ChainSquare, DriveEnd, NextHalf, ThrowIn},
         notes::Notes,
         player::Player,
@@ -19,7 +18,8 @@ use crate::{
         setup::Setup,
         team::Team,
         turn::{
-            Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats, Turn, TurnManagerState,
+            Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats, PlayerMatchStats, Turn,
+            TurnManagerState,
         },
         usage::TurnUsage,
         words::{BlockFace, LostBall, Phase, SubPhase, Weather},
@@ -128,6 +128,11 @@ pub struct Library {
     pub rosters: Record,
 }
 
+pub struct Rulebook {
+    pub calls: &'static Calls,
+    pub library: Arc<Library>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Voice {
     Telling,
@@ -177,13 +182,13 @@ pub struct Match {
     pub match_inducements: Option<MatchInducements>,
     pub result: Option<MatchResult>,
     pub kick: Option<Kick>,
+    pub first_kicking_team: Option<TeamId>,
 
     pub turns: TurnManagerState,
     pub stats: MatchStats,
     pub dice: Dice,
     pub marks: Marks,
     pub blocks: BlockState,
-    pub flight: FlightState,
     pub notes: Notes,
 
     pub pending: Option<Pending>,
@@ -198,7 +203,79 @@ pub struct Match {
     pub work: Work,
 }
 
+const FIRST_VERSION: i32 = 1;
+
+fn no_stats(players: &[Player]) -> MatchStats {
+    MatchStats {
+        version: FIRST_VERSION,
+        progression: false,
+        applied: false,
+        conceding_team: None,
+        players: players.iter().map(|player| PlayerMatchStats::empty(player.id, player.team)).collect(),
+    }
+}
+
 impl Match {
+    #[must_use]
+    pub fn blank(rulebook: Rulebook, format: Format, (teams, players): (Vec<Team>, Vec<Player>)) -> Self {
+        Self {
+            calls: rulebook.calls,
+            library: rulebook.library,
+            format,
+            is_format_named: false,
+            phase: Phase::SandboxIdle,
+            sub_phase: None,
+            active_team: None,
+            turn: Turn::default(),
+            score: teams.iter().map(|team| (team.id, 0)).collect(),
+            points: None,
+            is_knockout: false,
+            pays_winnings: false,
+            is_competition: false,
+            weather: Weather::Nice,
+            forecast: None,
+            balls: Vec::from([BallSlot::default()]),
+            active: None,
+            stalling: None,
+            serious_knockouts: None,
+            drive_effects: None,
+            lost_ball: None,
+            bribes: None,
+            weather_ready: None,
+            team_rerolls_used: None,
+            leader_rerolls: None,
+            veteran_rerolls_used: None,
+            bribery_rerolls_used: None,
+            turn_usage: None,
+            raised_dead: None,
+            fan_factors: None,
+            setup: None,
+            inducements: None,
+            pregame: None,
+            match_inducements: None,
+            result: None,
+            kick: None,
+            first_kicking_team: None,
+            turns: TurnManagerState::default(),
+            stats: no_stats(&players),
+            dice: Dice::new(0),
+            marks: Marks::default(),
+            blocks: BlockState::default(),
+            notes: Notes::default(),
+            pending: None,
+            held_follow_up: None,
+            presentations: 0,
+            voice: Voice::Telling,
+            log: Vec::new(),
+            faults: Vec::new(),
+            resumed_at: 0,
+            answers: Answers::default(),
+            work: Work::default(),
+            teams,
+            players,
+        }
+    }
+
     #[must_use]
     pub fn names(&self) -> Names {
         Names {
@@ -206,11 +283,6 @@ impl Match {
             teams: self.teams.iter().map(|team| Arc::clone(&team.card.key)).collect(),
             book: Arc::clone(&self.library.book),
         }
-    }
-
-    #[must_use]
-    pub fn has_ball_count(&self, count: usize) -> bool {
-        self.balls.len() == count
     }
 
     #[must_use]

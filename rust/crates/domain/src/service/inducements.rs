@@ -102,6 +102,11 @@ fn commit_inducements(m: &mut Match, purchases: Purchases, rest_of_caller: Opera
     })
 }
 
+pub fn hold_free_inducements(m: &mut Match, inventory: Vec<Held>) -> Flow {
+    let purchases = Purchases { profile: sevens_inducement_profile(), budgets: Table::default(), inventory };
+    commit_inducements(m, purchases, |_| Ok(()))
+}
+
 fn both_draft_lists(m: &Match) -> Flow<Vec<Held>> {
     let teams = pair_ids(m)?;
     let listed = teams.into_iter().filter_map(|team| m.find_team(team));

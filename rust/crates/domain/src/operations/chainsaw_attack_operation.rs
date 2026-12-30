@@ -13,7 +13,7 @@ use crate::{
     },
     rolls::{ArmourCheck, Check},
     skill::Skill,
-    skills::folds::gather_participants,
+    skills::folds::{Involved, gather_participants},
     state::player::Player,
 };
 
@@ -21,12 +21,8 @@ const KICKS_BACK_BELOW: i32 = 2;
 const CHAINSAW_BONUS: i32 = 3;
 
 fn opening(attacker: &Player, target: &Player) -> Opening {
-    let (attacker, target) = (attacker.name(), target.name());
-    Opening {
-        notice: Some(format!("{attacker} revs the chainsaw at {target}!")),
-        skill: Skill::Chainsaw,
-        effect: format!("Chainsaw Attack against {target}"),
-    }
+    let notice = Some(format!("{} revs the chainsaw at {}!", attacker.name(), target.name()));
+    Opening { notice, ..Opening::of(Skill::Chainsaw, format!("Chainsaw Attack against {}", target.name())) }
 }
 
 fn resolve(m: &mut Match, duel: Duel) -> Flow {
@@ -63,7 +59,7 @@ fn saw(m: &mut Match, duel: Duel) -> Flow {
         roll_type: None,
     };
     let total = m.roll_armour_check(check)?.1.total();
-    let participants = gather_participants(m, attacker, Some(target), &[]);
+    let participants = gather_participants(m, Involved { actor: attacker, target: Some(target), others: &[] });
     let roll = ArmourRoll {
         caused_by: Some(attacker),
         cause: Some(CasualtyCause::Special),
@@ -88,11 +84,5 @@ fn saw(m: &mut Match, duel: Duel) -> Flow {
 }
 
 pub fn chainsaw_attack(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be adjacent!",
-        opening,
-        resolve,
-        finish: Match::finish_activation,
-    };
-    adjacent_target(m, op, rules)
+    adjacent_target(m, op, AdjacentTarget::of(opening, resolve))
 }

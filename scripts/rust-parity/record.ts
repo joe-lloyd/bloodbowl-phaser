@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { gzipSync } from "node:zlib";
 import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
-import { HeadlessGame, tick } from "../../src/headless/HeadlessGame";
-import type { CommandResponse, HeadlessCommand } from "../../src/headless/protocol";
+import type { HeadlessGame } from "../../src/headless/HeadlessGame";
+import type { HeadlessCommand } from "../../src/headless/protocol";
 import type { GameType } from "../../src/game/variants/gameTypes";
-import { activateStateFormat, DEATHBOWL_FORMAT } from "../../src/game/variants/activeMatch";
+import { activateMatchFormat, activateStateFormat, DEATHBOWL_FORMAT } from "../../src/game/variants/activeMatch";
+import { playgroundEvent, playgroundLanding, playgroundScenario } from "../../src/data/kickoffPlayground";
+import type { KickoffTableId } from "../../src/game/variants/gameTypeRules";
 import { planMatches } from "../../src/simulation/commands/run";
 import { type CoachName, makeCoach } from "../../src/simulation/commands/shared";
 import type { Coach, CoachContext } from "../../src/simulation/coach";
@@ -13,134 +14,85 @@ import { type CoachRng, createCoachRng } from "../../src/simulation/rng";
 import { enumerateDecision } from "../../src/simulation/candidates";
 import { arenaSquad } from "../../src/game/deathbowl/squad";
 import { stabilizeIds } from "../../src/headless/createHeadlessGame";
-import { GamePhase } from "../../src/types/GameState";
-import { createSimGame, runMatch } from "../../src/simulation/runMatch";
+import { createLineupTeam } from "../../src/simulation/lineups";
+import { GamePhase, SubPhase } from "../../src/types/GameState";
+import { runMatch, seededFormat } from "../../src/simulation/runMatch";
+import type { InducementInventoryEntry } from "../../src/types/Inducements";
 import { RosterName } from "../../src/types/Team";
+import { recordHarvested } from "./harvested";
+import {
+  type DecisionLine,
+  type Deed,
+  type Entry,
+  gameFrom,
+  loaded,
+  matchSaveOf,
+  onlineStateOf,
+  perform,
+  Recorder,
+  type RehearsalLine,
+  type Start,
+  summaryOf,
+} from "./recorder";
+import {
+  afterMatch,
+  buyInducements,
+  formationLine,
+  KICKOFF_TABLE_EVENTS,
+  mischievous,
+  namedFormat,
+  wildArena,
+  wildStart,
+  wildTeam,
+  wildWeather,
+} from "./wild";
+
+type Kind = "lineups" | "arena" | "wild" | "wild-arena" | "rehearsal";
 
 interface Suite {
   label: string;
+  kind: Kind;
   gameType?: GameType;
   games: number;
   coach: CoachName;
   maxCommands?: number;
   clumsy?: boolean;
-  seats?: 4;
 }
 
 const FIRST_SEED = 7000;
+const LINEUP_REROLLS = 3;
+const DEATHBOWL_COMMANDS = 8000;
 
 const SUITES: readonly Suite[] = [
-  { label: "sevens", games: 210, coach: "planner" },
-  { label: "street-bowl", gameType: "street-bowl", games: 40, coach: "planner" },
-  { label: "beach-bowl", gameType: "beach-bowl", games: 40, coach: "planner" },
-  { label: "gutter-bowl", gameType: "gutter-bowl", games: 40, coach: "planner" },
-  { label: "hard-sevens", games: 12, coach: "hard" },
-  { label: "hard-gutter", gameType: "gutter-bowl", games: 4, coach: "hard" },
-  { label: "random-sevens", games: 120, coach: "random" },
-  { label: "random-street", gameType: "street-bowl", games: 40, coach: "random" },
-  { label: "random-beach", gameType: "beach-bowl", games: 40, coach: "random" },
-  { label: "random-gutter", gameType: "gutter-bowl", games: 40, coach: "random" },
-  { label: "clumsy-sevens", games: 60, coach: "planner", clumsy: true },
-  { label: "clumsy-random", games: 60, coach: "random", clumsy: true },
-  { label: "clumsy-street", gameType: "street-bowl", games: 20, coach: "planner", clumsy: true },
-  { label: "clumsy-beach", gameType: "beach-bowl", games: 20, coach: "planner", clumsy: true },
-  { label: "clumsy-gutter", gameType: "gutter-bowl", games: 20, coach: "planner", clumsy: true },
-  { label: "deathbowl", games: 12, coach: "planner", seats: 4, maxCommands: 8000 },
-  { label: "deathbowl-random", games: 40, coach: "random", seats: 4, maxCommands: 8000 },
-  { label: "deathbowl-clumsy", games: 12, coach: "random", seats: 4, maxCommands: 8000, clumsy: true },
+  { label: "sevens", kind: "lineups", games: 210, coach: "planner" },
+  { label: "street-bowl", kind: "lineups", gameType: "street-bowl", games: 40, coach: "planner" },
+  { label: "beach-bowl", kind: "lineups", gameType: "beach-bowl", games: 40, coach: "planner" },
+  { label: "gutter-bowl", kind: "lineups", gameType: "gutter-bowl", games: 40, coach: "planner" },
+  { label: "hard-sevens", kind: "lineups", games: 12, coach: "hard" },
+  { label: "hard-gutter", kind: "lineups", gameType: "gutter-bowl", games: 4, coach: "hard" },
+  { label: "random-sevens", kind: "lineups", games: 120, coach: "random" },
+  { label: "random-street", kind: "lineups", gameType: "street-bowl", games: 40, coach: "random" },
+  { label: "random-beach", kind: "lineups", gameType: "beach-bowl", games: 40, coach: "random" },
+  { label: "random-gutter", kind: "lineups", gameType: "gutter-bowl", games: 40, coach: "random" },
+  { label: "clumsy-sevens", kind: "lineups", games: 60, coach: "planner", clumsy: true },
+  { label: "clumsy-random", kind: "lineups", games: 60, coach: "random", clumsy: true },
+  { label: "clumsy-street", kind: "lineups", gameType: "street-bowl", games: 20, coach: "planner", clumsy: true },
+  { label: "clumsy-beach", kind: "lineups", gameType: "beach-bowl", games: 20, coach: "planner", clumsy: true },
+  { label: "clumsy-gutter", kind: "lineups", gameType: "gutter-bowl", games: 20, coach: "planner", clumsy: true },
+  { label: "deathbowl", kind: "arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
+  { label: "deathbowl-random", kind: "arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
+  { label: "deathbowl-clumsy", kind: "arena", games: 12, coach: "random", maxCommands: DEATHBOWL_COMMANDS, clumsy: true },
+  { label: "wild-random", kind: "wild", games: 160, coach: "random" },
+  { label: "wild-planner", kind: "wild", games: 80, coach: "planner" },
+  { label: "wild-arena", kind: "wild-arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
+  { label: "wild-arena-planner", kind: "wild-arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
+  { label: "rehearsal", kind: "rehearsal", games: KICKOFF_TABLE_EVENTS.length * 4, coach: "random", maxCommands: 70 },
 ];
 
 const QUERIES: ReadonlySet<string> = new Set(["state", "legal-actions", "offer-inducements"]);
+const ACTIONS = ["move", "block", "blitz", "pass", "handoff", "foul", "secureBall", "gaze", "throwBomb", "stab"];
 
-interface DecisionLine {
-  team: string;
-  count: number;
-  sum: string;
-  index: number;
-  drawn: number;
-  note?: string;
-  candidates?: unknown;
-}
-
-interface StepLine {
-  c: HeadlessCommand;
-  ok: boolean;
-  r?: string;
-  s: string;
-  e: string;
-  l: string;
-  d?: DecisionLine;
-  state?: unknown;
-  events?: unknown;
-}
-
-function stateParts(game: HeadlessGame) {
-  return {
-    snapshot: game.snapshot(),
-    pending: game.pendingDecision(),
-    rng: game.ctx.rng.captureState(),
-    stats: game.ctx.matchStats.captureState(),
-  };
-}
-
-interface SentEvent {
-  name: string;
-  data?: unknown;
-}
-
-const PRESENTATION_NUMBER = /("presentationId":"[a-z-]+)-\d+"/g;
-
-function asSent({ name, data }: SentEvent): SentEvent {
-  if (data === undefined) return { name };
-  const text = canonical(data).replaceAll(PRESENTATION_NUMBER, '$1"');
-  return { name, data: JSON.parse(text) };
-}
-
-function eventsAsSent(game: HeadlessGame): SentEvent[] {
-  const sent: SentEvent[] = [];
-  let log: SentEvent[] = [];
-  const watched = (events: SentEvent[]) => {
-    events.push = (...added: SentEvent[]) => {
-      sent.push(...added.map(asSent));
-      return Array.prototype.push.apply(events, added);
-    };
-    return events;
-  };
-  Object.defineProperty(game, "eventLog", {
-    get: () => log,
-    set: (events: SentEvent[]) => {
-      log = watched(events);
-    },
-  });
-  return sent;
-}
-
-async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) await tick();
-}
-
-async function legalActions(game: HeadlessGame): Promise<unknown> {
-  const { legalActions: legal } = await game.execute({ type: "legal-actions" });
-  return legal;
-}
-
-async function stepLine(
-  game: HeadlessGame,
-  command: HeadlessCommand,
-  response: CommandResponse,
-  events: readonly SentEvent[],
-  full: boolean
-): Promise<StepLine> {
-  return {
-    c: command,
-    ok: response.ok,
-    ...(response.reason !== undefined && { r: response.reason }),
-    s: stateChecksum(game),
-    e: fnv1a(canonical(events)),
-    l: fnv1a(canonical(await legalActions(game))),
-    ...(full && { state: stateParts(game), events }),
-  };
-}
+type Planned = ReturnType<typeof planMatches>[number];
 
 function countedRng(rng: CoachRng, drawn: { count: number }): CoachRng {
   const count = <T>(value: T): T => {
@@ -153,10 +105,6 @@ function countedRng(rng: CoachRng, drawn: { count: number }): CoachRng {
     pick: (items) => count(rng.pick(items)),
   };
 }
-
-type Planned = ReturnType<typeof planMatches>[number];
-
-const ACTIONS = ["move", "block", "blitz", "pass", "handoff", "foul", "secureBall", "gaze", "throwBomb", "stab"];
 
 function spoiled(command: HeadlessCommand, game: HeadlessGame, rng: CoachRng): HeadlessCommand {
   const players = game.ctx.teams.flatMap((team) => team.players.map(({ id }) => id));
@@ -172,14 +120,17 @@ function spoiled(command: HeadlessCommand, game: HeadlessGame, rng: CoachRng): H
   ) as HeadlessCommand;
 }
 
-function clumsyCoach(coach: Coach, commands: readonly HeadlessCommand[], seed: number): Coach {
+const commandsIn = (entries: readonly Entry[]): HeadlessCommand[] =>
+  entries.flatMap((entry) => (entry.do === undefined ? [entry.c as HeadlessCommand] : []));
+
+function clumsyCoach(coach: Coach, entries: readonly Entry[], seed: number): Coach {
   const rng = createCoachRng(seed ^ 0x5f3759df);
   return {
     name: coach.name,
     ...(coach.carryPlan && { carryPlan: coach.carryPlan.bind(coach) }),
     async choose(context) {
-      if (commands.length > 0 && rng.int(12) === 0)
-        await context.game.execute(spoiled(rng.pick(commands), context.game, rng));
+      if (entries.length > 0 && rng.int(12) === 0)
+        await context.game.execute(spoiled(rng.pick(commandsIn(entries)), context.game, rng));
       return coach.choose(context);
     },
   };
@@ -217,20 +168,106 @@ function watchedCoach(coach: Coach, full: boolean, decided: Decided): Coach {
   };
 }
 
-interface Played {
-  commands: HeadlessCommand[];
-  decisions: Map<number, DecisionLine>;
-  save: string;
-  last: string;
+function lineupStart(suite: Suite, { seed, rosters }: Planned): Start {
+  const seated = [
+    { roster: rosters[0], name: "Home", color: 0xcc0000, id: "team1" },
+    { roster: rosters[1], name: "Away", color: 0x0000cc, id: "team2" },
+  ];
+  return {
+    teams: seated.map(({ roster, name, color, id }) => ({
+      ...stabilizeIds(createLineupTeam(roster, name, color), id),
+      rerolls: LINEUP_REROLLS,
+    })),
+    seed,
+    startingPhase: GamePhase.SETUP,
+    ...(suite.gameType !== undefined && namedFormat(seededFormat(suite.gameType, seed))),
+  };
 }
 
-function fourSeatGame(match: Planned): HeadlessGame {
+function arenaStart({ seed }: Planned): Start {
   const rosters = Object.values(RosterName);
   const teams = [0, 1, 2, 3].map((seat) => {
-    const roster = rosters[(match.seed * 7 + seat * 5) % rosters.length] ?? RosterName.HUMAN;
+    const roster = rosters[(seed * 7 + seat * 5) % rosters.length] ?? RosterName.HUMAN;
     return stabilizeIds(arenaSquad(roster, roster, 0xcc0000), `seat${String(seat)}`);
   });
-  return new HeadlessGame({ seed: match.seed, teams, startingPhase: GamePhase.SETUP, format: DEATHBOWL_FORMAT });
+  return { teams, seed, startingPhase: GamePhase.SETUP, ...DEATHBOWL_FORMAT };
+}
+
+interface Rehearsed {
+  start: Start;
+  line: RehearsalLine;
+}
+
+function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
+  const planned = KICKOFF_TABLE_EVENTS[(seed - FIRST_SEED) % KICKOFF_TABLE_EVENTS.length];
+  if (!planned) throw new Error("no kick-off event to rehearse");
+  const scene = playgroundEvent(planned.table as KickoffTableId, planned.event);
+  activateMatchFormat(scene.format);
+  const kicking = rng.pick(["team1", "team2"] as const);
+  const teams = ["team1", "team2"].map((id) => wildTeam(rng, id, (roster) => createLineupTeam(roster, id, 0xcc0000)));
+  for (const team of teams) delete team.club;
+  const rosters = { team1: RosterName.HUMAN, team2: RosterName.HUMAN };
+  const scenario = playgroundScenario({ scene, kicking, rosters, players: null });
+  const landing = playgroundLanding(scenario, kicking);
+  const limit = rng.int(7);
+  return {
+    start: {
+      teams,
+      seed,
+      startingPhase: GamePhase.KICKOFF,
+      startingSubPhase: SubPhase.RESOLVE_KICKOFF,
+      ...namedFormat(scene.format),
+      scenario: { ...scenario, setup: { ...scenario.setup, bribes: { team1: rng.int(3), team2: rng.int(3) } } },
+      weather: wildWeather(rng, scene.format),
+    },
+    line: { event: planned.event, kickingTeamId: kicking, landing, ...(limit > 0 && { selectionLimit: limit }) },
+  };
+}
+
+class Tape {
+  readonly entries: Entry[] = [];
+  private readonly decisions = new Map<number, DecisionLine>();
+  readonly game: HeadlessGame;
+  private isBusy = false;
+
+  constructor(game: HeadlessGame) {
+    this.game = game;
+    const execute = game.execute.bind(game);
+    game.execute = async (command: unknown) => {
+      const asked = command as HeadlessCommand;
+      if (!QUERIES.has(asked.type)) this.add({ c: structuredClone(asked) });
+      this.isBusy = true;
+      const response = await execute(command);
+      this.isBusy = false;
+      return response;
+    };
+    const { gameService } = game.ctx;
+    const commit = gameService.commitInducements.bind(gameService);
+    gameService.commitInducements = (profile, budgets, inventory: InducementInventoryEntry[]) => {
+      if (!this.isBusy) this.add({ do: "hold", c: { inventory: structuredClone(inventory) } });
+      commit(profile, budgets, inventory);
+    };
+  }
+
+  private add(entry: Entry): void {
+    this.entries.push(entry);
+  }
+
+  decide(line: DecisionLine): void {
+    this.decisions.set(this.entries.length, line);
+  }
+
+  async do(deed: Deed, c: unknown): Promise<void> {
+    this.add({ do: deed, c });
+    await perform(this.game, { do: deed, c });
+  }
+
+  told(): Entry[] {
+    return this.entries.map((entry, place) => {
+      const d = this.decisions.get(place);
+      return d === undefined ? entry : { ...entry, d };
+    });
+  }
 }
 
 async function playFourSeats(game: HeadlessGame, coach: Coach, seed: number, maxCommands: number): Promise<void> {
@@ -251,74 +288,137 @@ async function playFourSeats(game: HeadlessGame, coach: Coach, seed: number, max
   }
 }
 
-function newGame(suite: Suite, match: Planned): HeadlessGame {
-  return suite.seats === 4
-    ? fourSeatGame(match)
-    : createSimGame(match.seed, match.rosters, 3, "sevens-lineup", suite.gameType);
-}
-
-async function playMatch(suite: Suite, match: Planned, game: HeadlessGame, coach: Coach): Promise<void> {
-  if (suite.seats === 4) return playFourSeats(game, coach, match.seed, suite.maxCommands ?? 8000);
+async function playPair(suite: Suite, match: Planned, game: HeadlessGame, coach: Coach): Promise<void> {
+  activateStateFormat(game.ctx.gameService.getState());
   await runMatch({
     seed: match.seed,
     rosters: match.rosters,
     coaches: [coach, coach],
     game,
-    ...(suite.gameType !== undefined && { gameType: suite.gameType }),
     ...(suite.maxCommands !== undefined && { maxCommands: suite.maxCommands }),
   });
 }
 
-async function playedCommands(suite: Suite, match: Planned, full: boolean): Promise<Played> {
-  const game = newGame(suite, match);
-  const commands: HeadlessCommand[] = [];
-  const decisions = new Map<number, DecisionLine>();
+const WILD_SALT = 0x2545f491;
+const MISCHIEF_SHARE = 0.08;
+
+const isWild = ({ kind }: Suite): boolean => kind !== "lineups" && kind !== "arena";
+
+function coachFor(suite: Suite, match: Planned, tape: Tape, full: boolean): Coach {
   const named = makeCoach(suite.coach, []);
-  const player = suite.clumsy ? clumsyCoach(named, commands, match.seed) : named;
-  const coach = watchedCoach(player, full, (line) => decisions.set(commands.length, line));
-  let save: string | null = null;
-  const execute = game.execute.bind(game);
-  game.execute = (command: unknown) => {
-    const asked = command as HeadlessCommand;
-    if (QUERIES.has(asked.type)) return execute(command);
-    if (save === null && game.isAtRest() && game.pendingDecision() === null)
-      save = JSON.stringify(game.matchSave());
-    if (save !== null) commands.push(structuredClone(asked));
-    return execute(command);
-  };
-  await playMatch(suite, match, game, coach);
-  if (save === null) throw new Error(`Match ${String(match.seed)} never started`);
-  return { commands, decisions, save: String(save), last: stateChecksum(game) };
+  const clumsy = suite.clumsy ? clumsyCoach(named, tape.entries, match.seed) : named;
+  const wild = isWild(suite) ? mischievous(clumsy, createCoachRng(match.seed ^ ~WILD_SALT), MISCHIEF_SHARE) : clumsy;
+  return watchedCoach(wild, full, (line) => {
+    tape.decide(line);
+  });
+}
+
+async function finish(tape: Tape, rng: CoachRng): Promise<void> {
+  const { game } = tape;
+  const { phase, result } = game.ctx.gameService.getState();
+  if (phase !== GamePhase.GAME_OVER) return;
+  await afterMatch(game, rng, (command) => game.execute(command));
+  const conceding = result?.concedingTeamId === undefined ? {} : { concedingTeamId: result.concedingTeamId };
+  await tape.do("summary", summaryOf(game));
+  await tape.do("spp", conceding);
+  await tape.do("summary", summaryOf(game));
+  await tape.do("spp", conceding);
+}
+
+interface Performance {
+  start: Start;
+  entries: Entry[];
+  last: string;
+}
+
+function startOf(suite: Suite, match: Planned, rng: CoachRng): { start: Start; line?: RehearsalLine } {
+  switch (suite.kind) {
+    case "lineups":
+      return { start: lineupStart(suite, match) };
+    case "arena":
+      return { start: arenaStart(match) };
+    case "wild":
+      return { start: wildStart(rng, match.seed, suite.gameType) };
+    case "wild-arena":
+      return { start: wildArena(rng, match.seed) };
+    case "rehearsal":
+      return rehearsalStart(match, rng);
+  }
+}
+
+async function performed(suite: Suite, match: Planned, full: boolean): Promise<Performance> {
+  const rng = createCoachRng(match.seed ^ WILD_SALT);
+  const { start, line } = startOf(suite, match, rng);
+  const tape = new Tape(gameFrom(start));
+  const { game } = tape;
+  const coach = coachFor(suite, match, tape, full);
+  const isArena = start.teams.length === 4;
+  if (isArena) await tape.do("begin", {});
+  if (suite.kind === "wild") await buyInducements(game, rng, (command) => game.execute(command));
+  if (line) {
+    await tape.do("hold", { inventory: [] });
+    await tape.do("rehearse", line);
+  }
+  if (isArena) await playFourSeats(game, coach, match.seed, suite.maxCommands ?? DEATHBOWL_COMMANDS);
+  else await playPair(suite, match, game, coach);
+  if (isWild(suite)) await finish(tape, rng);
+  return { start, entries: tape.told(), last: stateChecksum(game) };
+}
+
+const RELOAD_SHARE = 0.03;
+const RELOAD_QUESTION_SHARE = 0.5;
+
+function interlude(game: HeadlessGame, rng: CoachRng): Entry | null {
+  const pending = game.pendingDecision();
+  if (pending?.type === "apothecary" && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
+  if (!game.isAtRest() || rng.next() >= RELOAD_SHARE) return null;
+  const formation = rng.int(3) === 0 ? null : formationLine(game, rng);
+  if (formation) return formation;
+  return rng.int(2) === 0 ? { do: "reload", c: matchSaveOf(game) } : { do: "resync", c: onlineStateOf(game) };
+}
+
+async function fromFirstCommand(start: Start, entries: Entry[], full: boolean): Promise<Recorder> {
+  const game = gameFrom(start);
+  while (entries[0]?.do !== undefined) {
+    const [deed] = entries.splice(0, 1);
+    if (deed) await perform(game, deed);
+  }
+  return new Recorder(loaded(matchSaveOf(game)), undefined, full);
 }
 
 async function recordMatch(suite: Suite, index: number, out: string, full: boolean): Promise<number> {
   const match = planMatches({ seed: FIRST_SEED, games: suite.games, rosters: Object.values(RosterName) })[index];
   if (!match) throw new Error(`${suite.label} has no match ${String(index)}`);
-  const { commands, decisions, save, last } = await playedCommands(suite, match, full);
-  const game = new HeadlessGame({ matchSave: JSON.parse(save), lazySnapshots: true });
-  activateStateFormat(game.ctx.gameService.getState());
-  const first = { save: JSON.parse(save), s: stateChecksum(game), ...(full && { state: stateParts(game) }) };
-  const lines = [JSON.stringify(first)];
-  const sent = eventsAsSent(game);
-  for (const [place, command] of commands.entries()) {
-    const response = await game.execute(command);
-    await settle();
-    const events = sent.splice(0);
-    const decision = decisions.get(place);
-    const line = await stepLine(game, command, response, events, full);
-    lines.push(JSON.stringify(decision === undefined ? line : { ...line, d: decision }));
+  const { start, entries, last } = await performed(suite, match, full);
+  const recorder = isWild(suite) ? new Recorder(gameFrom(start), start, full) : await fromFirstCommand(start, entries, full);
+  const rng = createCoachRng(match.seed ^ 0x9e3779b9);
+  for (const entry of entries) {
+    const extra = isWild(suite) ? interlude(recorder.game, rng) : null;
+    if (extra) await recorder.record(extra);
+    await recorder.record(entry.do === "summary" ? { ...entry, c: summaryOf(recorder.game) } : entry);
   }
-  if (stateChecksum(game) !== last) process.stdout.write(`DRIFTED ${suite.label} ${String(match.seed)}\n`);
-  const name = `${suite.label}-${String(match.seed)}.jsonl.gz`;
-  fs.writeFileSync(path.join(out, name), gzipSync(`${lines.join("\n")}\n`));
-  return commands.length;
+  if (!isWild(suite) && stateChecksum(recorder.game) !== last)
+    process.stdout.write(`DRIFTED ${suite.label} ${String(match.seed)}\n`);
+  recorder.write(path.join(out, `${suite.label}-${String(match.seed)}.jsonl.gz`));
+  return entries.length;
 }
 
-const USAGE = `Usage: tsx scripts/rust-parity/record.ts <out folder> [--suite <label>] [--from <n>] [--games <n>] [--full]`;
+const USAGE = `Usage: tsx scripts/rust-parity/record.ts <out folder> [--suite <label>] [--from <n>] [--games <n>] [--full]
+       tsx scripts/rust-parity/record.ts <out folder> --harvest <folder> [--part <n> --parts <n>]`;
 
 function option(argv: readonly string[], name: string): string | undefined {
   const at = argv.indexOf(name);
   return at === -1 ? undefined : argv[at + 1];
+}
+
+async function recordHarvest(folder: string, out: string, argv: readonly string[]): Promise<void> {
+  const parts = Number(option(argv, "--parts") ?? 1);
+  const part = Number(option(argv, "--part") ?? 1);
+  const files = fs.readdirSync(folder).filter((name) => name.endsWith(".json.gz")).sort();
+  for (const [index, name] of files.entries()) {
+    if (index % parts !== part - 1) continue;
+    for (const dice of ["as played", 11, 22] as const) await recordHarvested(path.join(folder, name), out, dice);
+  }
 }
 
 async function main(argv: readonly string[]): Promise<number> {
@@ -332,7 +432,12 @@ async function main(argv: readonly string[]): Promise<number> {
   const from = Number(option(argv, "--from") ?? 0);
   const games = Number(option(argv, "--games") ?? Infinity);
   const full = argv.includes("--full");
+  const harvest = option(argv, "--harvest");
   console.log = () => undefined;
+  if (harvest !== undefined) {
+    await recordHarvest(harvest, out, argv);
+    return 0;
+  }
   for (const suite of SUITES) {
     if (wanted !== undefined && suite.label !== wanted) continue;
     const last = Math.min(suite.games, from + games);
@@ -345,3 +450,4 @@ async function main(argv: readonly string[]): Promise<number> {
 }
 
 process.exitCode = await main(process.argv.slice(2));
+

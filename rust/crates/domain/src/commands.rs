@@ -218,43 +218,37 @@ tagged!(Command by "type" {
     LegalActions(LegalActions) = "legal-actions",
 });
 
+const REPLIES: [(&str, &[&str]); 14] = [
+    (
+        "block-dice",
+        &[
+            "choose-block-result",
+            "keep-block-dice",
+            "team-reroll-block",
+            "pro-reroll-block",
+            "brawler-reroll-block",
+            "veteran-reroll-block",
+        ],
+    ),
+    ("push-direction", &["choose-push-direction"]),
+    ("follow-up", &["choose-follow-up"]),
+    ("reroll", &["use-reroll"]),
+    ("reaction", &["use-reaction"]),
+    ("bite-target", &["choose-bite-target"]),
+    ("interception", &["choose-interception"]),
+    ("touchback", &["touchback"]),
+    ("apothecary", &["use-apothecary"]),
+    ("inducement-choice", &["choose-inducement"]),
+    ("foul-assists", &["choose-foul-assists"]),
+    ("reserve-move", &["move-reserve", "keep-reserves"]),
+    ("cross-assist", &["lend-assists"]),
+    ("kickoff-event", &["kickoff-select-player", "kickoff-place-player", "kickoff-confirm", "kickoff-skip"]),
+];
+
 impl Command {
     #[must_use]
-    pub const fn replies_to(&self) -> Option<&'static str> {
-        match self {
-            Self::ChooseBlockResult(_)
-            | Self::KeepBlockDice(_)
-            | Self::TeamRerollBlock(_)
-            | Self::ProRerollBlock(_)
-            | Self::BrawlerRerollBlock(_)
-            | Self::VeteranRerollBlock(_) => Some("block-dice"),
-            Self::ChoosePushDirection(_) => Some("push-direction"),
-            Self::ChooseFollowUp(_) => Some("follow-up"),
-            Self::UseReroll(_) => Some("reroll"),
-            Self::UseReaction(_) => Some("reaction"),
-            Self::ChooseBiteTarget(_) => Some("bite-target"),
-            Self::ChooseInterception(_) => Some("interception"),
-            Self::Touchback(_) => Some("touchback"),
-            Self::UseApothecary(_) => Some("apothecary"),
-            Self::ChooseInducement(_) => Some("inducement-choice"),
-            Self::ChooseFoulAssists(_) => Some("foul-assists"),
-            Self::MoveReserve(_) | Self::KeepReserves(_) => Some("reserve-move"),
-            Self::LendAssists(_) => Some("cross-assist"),
-            Self::KickoffSelectPlayer(_)
-            | Self::KickoffPlacePlayer(_)
-            | Self::KickoffConfirm(_)
-            | Self::KickoffSkip(_) => Some("kickoff-event"),
-            Self::CoinFlip(_) | Self::ReadyWeather(_) | Self::StartSetup(_) | Self::PlacePlayer(_)
-            | Self::RemovePlayer(_) | Self::SwapPlayers(_) | Self::ApplyFormation(_) | Self::SetupConcession(_)
-            | Self::ConfirmSetup(_) | Self::SelectKicker(_) | Self::KickBall(_) | Self::KickoffMovePlayer(_)
-            | Self::KickoffReselect(_) | Self::DeclareAction(_) | Self::CancelAction(_) | Self::Move(_)
-            | Self::Fumblerooski(_) | Self::Jump(_) | Self::StandUp(_) | Self::Block(_)
-            | Self::MultipleBlock(_) | Self::Pass(_) | Self::Punt(_) | Self::Handoff(_)
-            | Self::Foul(_) | Self::Stab(_) | Self::ThrowTeammate(_) | Self::ThrowBomb(_)
-            | Self::BallAndChain(_) | Self::SpecialAction(_) | Self::EndActivation(_) | Self::EndTurn(_)
-            | Self::AwardMvp(_) | Self::AssignAwardedTouchdown(_) | Self::OfferInducements(_)
-            | Self::SelectInducement(_) | Self::RemoveInducement(_) | Self::ConfirmInducements(_)
-            | Self::State(_) | Self::LegalActions(_) => None,
-        }
+    pub fn replies_to(&self) -> Option<&'static str> {
+        let word = self.word();
+        REPLIES.iter().find(|(_, commands)| commands.contains(&word)).map(|(question, _)| *question)
     }
 }

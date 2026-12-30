@@ -74,16 +74,19 @@ pub fn fold_block_result(m: &mut Match, ctx: &mut BlockResultContext) -> Flow {
 pub fn block_participants(m: &Match, attacker: PlayerId, defender: PlayerId) -> Vec<PlayerId> {
     let beside = |player| m.find(player).and_then(|player| player.at).map(|at| adjacent_standing(m, at));
     let near: Vec<PlayerId> = [attacker, defender].into_iter().filter_map(beside).flatten().collect();
-    gather_participants(m, attacker, Some(defender), &near)
+    gather_participants(m, Involved { actor: attacker, target: Some(defender), others: &near })
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Involved<'a> {
+    pub actor: PlayerId,
+    pub target: Option<PlayerId>,
+    pub others: &'a [PlayerId],
 }
 
 #[must_use]
-pub fn gather_participants(
-    m: &Match,
-    actor: PlayerId,
-    target: Option<PlayerId>,
-    others: &[PlayerId],
-) -> Vec<PlayerId> {
+pub fn gather_participants(m: &Match, involved: Involved) -> Vec<PlayerId> {
+    let Involved { actor, target, others } = involved;
     let placed = |player: &PlayerId| m.find(*player)?.at.map(|at| ((at.y, at.x), *player));
     let mut by_position: Vec<_> = others.iter().filter_map(placed).collect();
     by_position.sort_by_key(|(at, _)| *at);

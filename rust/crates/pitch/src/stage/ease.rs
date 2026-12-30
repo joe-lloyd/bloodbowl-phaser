@@ -18,6 +18,14 @@ pub enum Ease {
     BackOut,
 }
 
+fn in_and_out(share: f64, ease_in: fn(f64) -> f64) -> f64 {
+    if share < 0.5 {
+        ease_in(2.0 * share) / 2.0
+    } else {
+        1.0 - ease_in(2.0 - 2.0 * share) / 2.0
+    }
+}
+
 impl Ease {
     pub(super) fn at(self, share: f64) -> f64 {
         let left = share - 1.0;
@@ -27,11 +35,9 @@ impl Ease {
             Self::SineInOut => 0.5 * (1.0 - cos(PI * share)),
             Self::QuadIn => share * share,
             Self::QuadOut => share * (2.0 - share),
-            Self::QuadInOut if share < 0.5 => 2.0 * share * share,
-            Self::QuadInOut => 1.0 - 2.0 * left * left,
+            Self::QuadInOut => in_and_out(share, |half| half * half),
             Self::CubicOut => left * left * left + 1.0,
-            Self::CubicInOut if share < 0.5 => 4.0 * share * share * share,
-            Self::CubicInOut => 1.0 + 4.0 * left * left * left,
+            Self::CubicInOut => in_and_out(share, |half| half * half * half),
             Self::BackOut => left * left * ((OVERSHOOT + 1.0) * left + OVERSHOOT) + 1.0,
         }
     }

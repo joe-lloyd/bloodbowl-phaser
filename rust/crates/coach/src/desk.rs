@@ -1,5 +1,8 @@
 use alloc::{boxed::Box, rc::Rc};
-use core::cell::{Cell, RefCell};
+use core::{
+    cell::{Cell, RefCell},
+    ops::RangeInclusive,
+};
 
 use domain::{square::Square, variants::Format};
 
@@ -36,6 +39,10 @@ impl Ground {
         Self { format: *format, open, fenced: fenced_cells(format), memo: Drawer::default() }
     }
 
+    pub(crate) fn lines(&self) -> RangeInclusive<usize> {
+        1..=usize::try_from(self.format.layout.rows).unwrap_or(0)
+    }
+
     #[must_use]
     pub fn cell(&self, at: Square) -> Option<Key> {
         let (cols, rows) = (i32::from(self.format.layout.cols), i32::from(self.format.layout.rows));
@@ -48,29 +55,25 @@ impl Ground {
     }
 }
 
-#[derive(Default)]
-pub struct Layer {
-    pub best: Cells<f64>,
-    pub from: Cells<u16>,
-    pub front: Rows,
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Arrival {
+    pub(crate) chance: f64,
+    pub(crate) node: u16,
+    pub(crate) steps: u8,
 }
 
 #[derive(Default)]
-pub struct Scratch {
-    pub now: Box<Layer>,
-    pub next: Box<Layer>,
-    pub later: Box<Layer>,
-    pub known: Box<Cells<f64>>,
-    pub steps: Box<Cells<u8>>,
-    pub last: Box<Cells<u16>>,
-    pub reached: Rows,
+pub(crate) struct Layer {
+    pub(crate) best: Cells<Arrival>,
+    pub(crate) front: Rows,
 }
 
-impl Scratch {
-    pub const fn turn_over(&mut self) {
-        core::mem::swap(&mut self.now, &mut self.next);
-        core::mem::swap(&mut self.next, &mut self.later);
-    }
+#[derive(Default)]
+pub(crate) struct Scratch {
+    pub(crate) now: Box<Layer>,
+    pub(crate) next: Box<Layer>,
+    pub(crate) later: Box<Layer>,
+    pub(crate) seen: Box<Cells<Arrival>>,
 }
 
 #[derive(Default)]

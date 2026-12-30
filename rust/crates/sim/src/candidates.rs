@@ -32,28 +32,45 @@ fn candidate_json(m: &Match, candidate: &Candidate) -> Json {
     ]))
 }
 
+struct Offered {
+    team: TeamId,
+    candidates: Vec<Json>,
+}
+
 #[derive(Default)]
 struct Watch {
     kicking_team: Option<TeamId>,
-    deciding_team: Option<TeamId>,
+    offered: Option<Offered>,
     chosen: Option<Json>,
+    commands_left: usize,
     refused: Vec<Json>,
     decisions: usize,
 }
 
+fn commands_of(candidate: &Json) -> Json {
+    candidate.get("commands").cloned().unwrap_or(Json::Null)
+}
+
 impl Watch {
-    fn decide(&mut self, m: &Match, decision: &Decision) -> Result<(), String> {
-        if m.sub_phase == Some(SubPhase::SetupKicking) {
+    fn offer(&mut self, m: &Match) {
+        if m.teams.len() == 2 && m.sub_phase == Some(SubPhase::SetupKicking) {
             self.kicking_team = m.active_team;
         }
         let point = enumerate_decision(m, self.kicking_team);
-        let is_open = |candidate: &&Candidate| !self.refused.contains(&commands_json(m, candidate));
-        let candidates: Vec<&Candidate> = point.candidates.iter().filter(is_open).collect();
-        self.chosen = candidates.get(decision.index).map(|candidate| commands_json(m, candidate));
-        self.deciding_team = Some(point.team);
+        let mut candidates: Vec<Json> = point.candidates.iter().map(|candidate| candidate_json(m, candidate)).collect();
+        candidates.retain(|candidate| !self.refused.contains(&commands_of(candidate)));
+        self.offered = Some(Offered { team: point.team, candidates });
+    }
+
+    fn decide(&mut self, m: &Match, decision: &Decision) -> Result<(), String> {
+        let Some(Offered { team, candidates }) = &self.offered else {
+            return Err("nothing was offered".to_owned());
+        };
+        self.chosen = candidates.get(decision.index).map(commands_of);
+        self.commands_left = self.chosen.as_ref().and_then(Json::list).map_or(0, <[Json]>::len);
         self.decisions += 1;
-        let team = m.find_team(point.team).map_or_default(|team| team.card.key.to_string());
-        let found = Json::List(candidates.iter().map(|candidate| candidate_json(m, candidate)).collect());
+        let team = m.find_team(*team).map_or_default(|team| team.card.key.to_string());
+        let found = Json::List(candidates.clone());
         if team == decision.team && fnv1a(&canonical(&found)) == decision.sum {
             return Ok(());
         }
@@ -62,23 +79,35 @@ impl Watch {
     }
 
     fn after(&mut self, command: &Command, reply: &Reply) {
+        if self.commands_left == 0 {
+            return;
+        }
+        self.commands_left -= 1;
         if reply.refusal.is_some() {
+            self.commands_left = 0;
             self.refused.extend(self.chosen.take());
             return;
         }
         if matches!(command, Command::KickBall(_)) {
-            self.kicking_team = self.deciding_team;
+            self.kicking_team = self.offered.as_ref().map(|offered| offered.team);
         }
         self.refused.clear();
     }
 
     fn step(&mut self, engine: &mut Engine, step: &Step) -> Result<(), String> {
+        if self.commands_left == 0 && self.offered.is_none() {
+            self.offer(&engine.game);
+        }
         if let Some(decision) = &step.decision {
             self.decide(&engine.game, decision)?;
         }
         let command = Command::from_json(&step.command, &engine.game.names())?;
         let reply = engine.execute(&command);
+        let was_decided = self.commands_left > 0;
         self.after(&command, &reply);
+        if was_decided && self.commands_left == 0 {
+            self.offered = None;
+        }
         if fnv1a(&canonical(&engine.game.whole_state())) == step.state_sum {
             return Ok(());
         }

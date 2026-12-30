@@ -79,24 +79,21 @@ pub struct ThrowStand {
     rolls: Vec<u16>,
 }
 
-const fn kind_code(kind: RollKind) -> u16 {
+const fn step_code(kind: RollKind) -> u16 {
     match kind {
         RollKind::Dodge => 0,
         RollKind::Jump => 16,
         RollKind::Rush => 32,
         RollKind::Barricade => 48,
         RollKind::Pickup => 64,
-        RollKind::Catch => 80,
-        RollKind::Secure => 96,
-        RollKind::Pass => 112,
-        RollKind::Throw => 128,
-        RollKind::Landing => 144,
+        RollKind::Secure => 80,
+        RollKind::Catch | RollKind::Pass | RollKind::Throw | RollKind::Landing => 96,
     }
 }
 
 fn roll_code(roll: &RollTarget) -> u16 {
     let target = u16::try_from(roll.target).unwrap_or(0) & 7;
-    kind_code(roll.kind) + 2 * target + u16::from(roll.no_skill_reroll)
+    step_code(roll.kind) + 2 * target + u16::from(roll.no_skill_reroll)
 }
 
 fn roll_codes(route: &Route) -> Vec<u16> {
@@ -180,17 +177,8 @@ pub struct ThrowSpot<'s> {
 struct Thrower<'b, 'a> {
     args: SpotArgs<'b, 'a>,
     pa: i32,
-    ease: [i32; 4],
+    ease: [(PassType, i32); 4],
     lands: OnceCell<f64>,
-}
-
-const fn kind_place(kind: PassType) -> usize {
-    match kind {
-        PassType::QuickPass => 0,
-        PassType::ShortPass => 1,
-        PassType::LongPass => 2,
-        PassType::LongBomb => 3,
-    }
 }
 
 const KINDS: [PassType; 4] = [PassType::QuickPass, PassType::ShortPass, PassType::LongPass, PassType::LongBomb];
@@ -202,7 +190,7 @@ impl<'b, 'a> Thrower<'b, 'a> {
         let ease = KINDS.map(|kind| {
             let conditions = throw_conditions(c.board.game, carrier, kind);
             let range = PassRange { kind, modifier: 0 };
-            pass_accuracy_modifier(&PassThrow { player: carrier, opponents, conditions, range })
+            (kind, pass_accuracy_modifier(&PassThrow { player: carrier, opponents, conditions, range }))
         });
         Self { args, pa: carrier.stats.get(Stat::Pa), ease, lands: OnceCell::new() }
     }
@@ -213,7 +201,7 @@ impl<'b, 'a> Thrower<'b, 'a> {
         if card == PassCard::SetPiece {
             return Some((SET_PIECE_ROLL, IMPOSSIBLE));
         }
-        let ease = self.ease.get(kind_place(range.kind)).copied().unwrap_or(0);
+        let ease = self.ease.iter().find(|(kind, _)| *kind == range.kind).map_or(0, |(_, ease)| *ease);
         let lands = || *self.lands.get_or_init(|| lands_for_catch(c, mate, mate.at));
         let odds = odds_for(self.pa, range.modifier + ease + stand.ease, lands);
         Some((odds.target, odds.strays))

@@ -15,7 +15,7 @@ use crate::{
     },
     skills::{
         contexts::{CatchContext, CatchOrigin},
-        folds::{fold_catch, gather_participants},
+        folds::{Involved, fold_catch, gather_participants},
     },
     square::Square,
     state::{
@@ -195,7 +195,7 @@ pub fn catch_roll(m: &mut Match, player: PlayerId, options: CatchRollOptions) ->
     let (Some(mut ctx), Some(at)) = (catch_context(m, catcher, options), at) else {
         return Ok(false);
     };
-    let participants = gather_participants(m, player, None, &opponents_nearby(m, team, at));
+    let participants = gather_participants(m, Involved { actor: player, target: None, others: &opponents_nearby(m, team, at) });
     fold_catch(m, &participants, &mut ctx)?;
     m.announce(ctx.triggers)?;
     if ctx.auto_fail {

@@ -18,6 +18,7 @@ use crate::{
     service::turn_hooks::{handle_turn_ending, turn_end_hazards},
     state::{
         kick::KickStep,
+        moves::Rotation,
         player::Player,
         turn::Turn,
         words::{Phase, Status, SubPhase},
@@ -63,12 +64,6 @@ pub fn start_game(m: &mut Match, kicking_team: TeamId) -> Flow {
     activate_players(m);
     start_turn(m, receiving_team)?;
     announce_phase(m, Phase::Play)
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Rotation {
-    Clockwise,
-    CounterClockwise,
 }
 
 pub fn begin_half(m: &mut Match, first: TeamId, rotation: Rotation) -> Flow {
@@ -203,8 +198,12 @@ fn hand_over_when_settled(m: &mut Match, team: TeamId) {
     });
 }
 
+const fn rotation(m: &Match) -> Rotation {
+    if m.turns.rotation.is_none() { Rotation::Clockwise } else { Rotation::CounterClockwise }
+}
+
 fn begin_next_turn(m: &mut Match, current: TeamId) -> Flow {
-    let order = m.play_order_after(current, m.turns.rotation.is_none());
+    let order = m.play_order_after(current, rotation(m));
     match order.into_iter().find(|team| turns_left(m, *team) > 0) {
         Some(next) => start_turn(m, next),
         None => m.half_over(),

@@ -1,8 +1,16 @@
-use domain::state::words::BlockFace;
+use alloc::vec::Vec;
+
+use domain::{
+    commands::Command,
+    skills::rerolls::PRO_TARGET,
+    state::{questions::BlockDicePending, words::BlockFace},
+};
 
 use crate::{
     block_dice::{BlockFaces, Chooser, DIE_FACES, Face, PickedOdds, each_outcome, kept_type, picked_face_odds},
-    chance::BlockOdds,
+    candidates::Candidate,
+    chance::{BlockOdds, d6},
+    decision_picks::best,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +65,23 @@ fn brawled(types: &[BlockFace]) -> Option<usize> {
 
 fn brawler_gain(types: &[BlockFace], worth: &DiceWorth) -> f64 {
     brawled(types).map_or(0.0, |index| rerolled_worth(types, index, worth) - worth_of(types, worth))
+}
+
+fn reroll_gain(command: &Command, types: &[BlockFace], worth: &DiceWorth) -> Option<f64> {
+    if matches!(command, Command::BrawlerRerollBlock(_)) {
+        return Some(brawler_gain(types, worth));
+    }
+    let Command::ProRerollBlock(pro) = command else {
+        return None;
+    };
+    let mean = rerolled_worth(types, usize::try_from(pro.die_index).ok()?, worth);
+    Some(d6(PRO_TARGET) * (mean - worth_of(types, worth)))
+}
+
+#[must_use]
+pub fn pro_pick(worth: &DiceWorth, pending: &BlockDicePending, candidates: &[Candidate]) -> Option<usize> {
+    let types: Vec<BlockFace> = pending.options.iter().map(|die| die.0).collect();
+    best(candidates, |command| reroll_gain(command, &types, worth).filter(|gain| *gain > 0.0))
 }
 
 fn brawls(types: &[BlockFace], worth: &DiceWorth) -> bool {

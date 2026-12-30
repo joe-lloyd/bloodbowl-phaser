@@ -26,7 +26,7 @@ pub(super) enum Chime {
     Nobody,
     Quiet,
     Once(Bell, Playing),
-    Every(Ring, u32),
+    Every(Ring, u32, Playing),
 }
 
 #[derive(Default)]
@@ -99,7 +99,7 @@ impl Timers {
                     timer.elapsed -= timer.delay;
                     count += 1;
                 }
-                Chime::Every(ring, count)
+                Chime::Every(ring, count, timer.playing.clone())
             }
             bell @ (Bell::Silent | Bell::Moment(_) | Bell::Once(_)) => {
                 Chime::Once(bell, timer.playing.clone())

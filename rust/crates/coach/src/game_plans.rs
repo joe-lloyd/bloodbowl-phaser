@@ -12,10 +12,7 @@ pub enum Lean {
     ThrowTeammate,
     Handoff,
     Carrier,
-    Block,
-    Blitz,
-    MultipleBlock,
-    Foul,
+    Hit,
     Reposition(Role),
 }
 
@@ -58,13 +55,7 @@ pub static GAME_PLANS: [GamePlan; 5] = [
     GamePlan {
         name: "bash",
         weights: &[],
-        leans: &[
-            (Lean::Block, 4.0),
-            (Lean::Blitz, 4.0),
-            (Lean::MultipleBlock, 4.0),
-            (Lean::Foul, 4.0),
-            (Lean::Reposition(Role::Mark), 2.0),
-        ],
+        leans: &[(Lean::Hit, 4.0), (Lean::Reposition(Role::Mark), 2.0)],
     },
 ];
 
@@ -81,10 +72,9 @@ const fn lean_of(intent: &Intent) -> Option<Lean> {
         Intent::ThrowTeammate(_) => Some(Lean::ThrowTeammate),
         Intent::Handoff { .. } => Some(Lean::Handoff),
         Intent::Carrier { .. } => Some(Lean::Carrier),
-        Intent::Block { .. } => Some(Lean::Block),
-        Intent::Blitz { .. } => Some(Lean::Blitz),
-        Intent::MultipleBlock { .. } => Some(Lean::MultipleBlock),
-        Intent::Foul { .. } => Some(Lean::Foul),
+        Intent::Block { .. } | Intent::Blitz { .. } | Intent::MultipleBlock { .. } | Intent::Foul { .. } => {
+            Some(Lean::Hit)
+        }
         Intent::Reposition { role, .. } => Some(Lean::Reposition(*role)),
         Intent::Score { .. }
         | Intent::Pickup { .. }
@@ -117,6 +107,17 @@ struct Scored<'o, T> {
     score: f64,
 }
 
+fn drawn<'o, T>(scored: &[Scored<'o, T>], floor: f64, rng: &mut CoachRng) -> Option<&'o T> {
+    let close = || scored.iter().filter(|scored| scored.score > floor);
+    let total = close().fold(0.0, |sum, scored| sum + (scored.score - floor));
+    let mut roll = rng.draw() * total;
+    let picked = close().find(|scored| {
+        roll -= scored.score - floor;
+        roll < 0.0
+    });
+    picked.or_else(|| close().next_back()).map(|scored| scored.option)
+}
+
 #[must_use]
 pub fn choose_plan<'o, T>(
     options: &'o [T],
@@ -125,26 +126,17 @@ pub fn choose_plan<'o, T>(
 ) -> Option<&'o T> {
     let Choosing { plan, variety, rng } = choosing;
     let best = options.iter().map(|option| activation(option).value).fold(f64::NEG_INFINITY, f64::max);
-    let is_best_score = |option: &&T| {
+    let does_score_best = |option: &&T| {
         let plan = activation(option);
         plan.value >= best && matches!(plan.intent, Intent::Score { .. })
     };
-    if let Some(scoring) = options.iter().find(is_best_score) {
+    if let Some(scoring) = options.iter().find(does_score_best) {
         return Some(scoring);
     }
     let leaned = |option| Scored { option, score: activation(option).value + plan.lean(activation(option)) };
     let scored: Vec<Scored<T>> = options.iter().map(leaned).collect();
     let top = scored.iter().reduce(|top, next| if next.score > top.score { next } else { top })?;
-    if variety.margin <= 0.0 {
-        return Some(top.option);
-    }
-    let floor = top.score - variety.margin;
-    let close = || scored.iter().filter(|scored| scored.score > floor);
-    let total = close().fold(0.0, |sum, scored| sum + (scored.score - floor));
-    let mut roll = rng.draw() * total;
-    let picked = close().find(|scored| {
-        roll -= scored.score - floor;
-        roll < 0.0
-    });
-    picked.or_else(|| close().last()).map(|scored| scored.option)
+    let is_strict = variety.margin <= 0.0;
+    let drawn = if is_strict { None } else { drawn(&scored, top.score - variety.margin, rng) };
+    drawn.or(Some(top.option))
 }

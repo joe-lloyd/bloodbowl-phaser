@@ -13,11 +13,7 @@ use crate::{
 const GAZES_ON: i32 = 3;
 
 fn opening(_: &Player, target: &Player) -> Opening {
-    Opening {
-        notice: None,
-        skill: Skill::HypnoticGaze,
-        effect: format!("Hypnotic Gaze: locking eyes with {}", target.name()),
-    }
+    Opening::of(Skill::HypnoticGaze, format!("Hypnotic Gaze: locking eyes with {}", target.name()))
 }
 
 fn resolve(m: &mut Match, duel: Duel) -> Flow {
@@ -40,11 +36,5 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
 }
 
 pub fn hypnotic_gaze(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be adjacent!",
-        opening,
-        resolve,
-        finish: Match::finish_activation,
-    };
-    adjacent_target(m, op, rules)
+    adjacent_target(m, op, AdjacentTarget::of(opening, resolve))
 }

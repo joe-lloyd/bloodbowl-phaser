@@ -6,7 +6,11 @@ use crate::{
     ids::{PlayerId, TeamId},
     json::{Json, Record},
     skill::Skill,
-    state::{player::Player, team::Team, words::Status},
+    state::{
+        player::Player,
+        team::Team,
+        words::{KeyWord, PlayerKind, Status},
+    },
     wire::Wire as _,
 };
 
@@ -53,48 +57,49 @@ fn unique_player_id(m: &Match, team: &Team, preferred: String) -> String {
     (2..=i32::MAX).map(|serial| format!("{preferred}-{serial}")).find(is_free).unwrap_or(preferred)
 }
 
-struct Lineman<'a> {
-    template: &'a Json,
-    key: String,
-    team: Arc<str>,
-    number: i32,
-}
-
-fn player_record(lineman: Lineman) -> Record {
-    let Lineman { template, key, team, number } = lineman;
+fn player_record(template: &Json, facts: Vec<(&str, Json)>) -> Record {
     let mut record = template.record().cloned().unwrap_or_default();
-    let position = template.get("positionName").and_then(Json::text).unwrap_or_default();
-    let stats = template.get("stats").cloned().unwrap_or(Json::Null);
     record.remove("maxAllowed");
-    let whole = |value: i32| Json::Whole(i64::from(value));
-    let facts = [
-        ("id", Json::Text(key)),
-        ("playerName", Json::Text(format!("{position} #{number}"))),
-        ("number", whole(number)),
-        ("teamId", Json::Text((*team).to_owned())),
-        ("baseStats", stats),
-        ("spp", whole(0)),
-        ("level", whole(0)),
-        ("playerKind", Json::Text("roster".to_owned())),
+    let fresh = [
+        ("baseStats", template.get("stats").cloned().unwrap_or(Json::Null)),
+        ("spp", Json::Whole(0)),
+        ("level", Json::Whole(0)),
         ("advancements", Json::List(Vec::new())),
         ("characteristicAdvances", Json::Record(Record::new())),
         ("status", Json::Text(Status::Reserve.word().to_owned())),
         ("injuries", Json::List(Vec::new())),
         ("hasActed", Json::Flag(false)),
-        ("teamValue", whole(0)),
+        ("teamValue", Json::Whole(0)),
     ];
-    record.extend(facts.into_iter().map(|(key, value)| (key.to_owned(), value)));
+    record.extend(fresh.into_iter().chain(facts).map(|(key, value)| (key.to_owned(), value)));
     record
 }
 
-pub fn add_reserve_lineman(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>> {
+pub(crate) struct Recruit {
+    pub(crate) key: String,
+    pub(crate) name: String,
+    pub(crate) number: i32,
+    pub(crate) kind: PlayerKind,
+}
+
+pub(crate) fn lineman_template<'a>(m: &'a Match, team: &Team) -> Option<&'a Json> {
+    templates(m, team).find(|template| does_list(Some(template), "keywords", KeyWord::Lineman.word()))
+}
+
+pub(crate) fn sign(m: &mut Match, team: TeamId, recruit: Recruit) -> Flow<Option<PlayerId>> {
     let held = m.team(team)?;
-    let Some(template) = templates(m, held).find(|template| does_list(Some(template), "keywords", "Lineman")) else {
+    let Some(template) = lineman_template(m, held) else {
         return Ok(None);
     };
-    let number = m.squad(team).map(|player| player.card.number).max().unwrap_or(0).max(0).saturating_add(1);
-    let key = unique_player_id(m, held, format!("{}-player-{number}", held.card.key));
-    let record = player_record(Lineman { template, key: key.clone(), team: Arc::clone(&held.card.key), number });
+    let key = unique_player_id(m, held, recruit.key);
+    let facts = Vec::from([
+        ("id", Json::Text(key.clone())),
+        ("playerName", Json::Text(recruit.name)),
+        ("number", Json::Whole(i64::from(recruit.number))),
+        ("teamId", Json::Text((*held.card.key).to_owned())),
+        ("playerKind", Json::Text(recruit.kind.word().to_owned())),
+    ]);
+    let record = player_record(template, facts);
     let mut names = m.names();
     names.players.push(Arc::from(key));
     let player = Player::from_json(&Json::Record(record), &names).or_else(fault)?;
@@ -102,6 +107,22 @@ pub fn add_reserve_lineman(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>
     m.players.push(player);
     m.team_mut(team)?.players.push(id);
     Ok(Some(id))
+}
+
+pub(crate) fn add_reserve_lineman(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>> {
+    let held = m.team(team)?;
+    let Some(template) = lineman_template(m, held) else {
+        return Ok(None);
+    };
+    let position = template.get("positionName").and_then(Json::text).unwrap_or_default();
+    let number = m.squad(team).map(|player| player.card.number).max().unwrap_or(0).max(0).saturating_add(1);
+    let recruit = Recruit {
+        key: format!("{}-player-{number}", held.card.key),
+        name: format!("{position} #{number}"),
+        number,
+        kind: PlayerKind::Roster,
+    };
+    sign(m, team, recruit)
 }
 
 pub fn raise_dead(m: &mut Match, victim: PlayerId) -> Flow {

@@ -23,7 +23,7 @@ use crate::{
     },
     skills::{
         contexts::FollowUpContext,
-        folds::{adjacent_standing, fold_follow_up, gather_participants},
+        folds::{Involved, adjacent_standing, fold_follow_up, gather_participants},
         movement::move_allowance,
     },
     square::Square,
@@ -165,7 +165,7 @@ pub fn follow_up_push(m: &mut Match, attacker: PlayerId, target: Square) -> Flow
         return Ok(());
     };
     let mut ctx = FollowUpContext { attacker, target_square: target, triggers: Vec::new() };
-    let participants = gather_participants(m, attacker, None, &adjacent_standing(m, from));
+    let participants = gather_participants(m, Involved { actor: attacker, target: None, others: &adjacent_standing(m, from) });
     fold_follow_up(m, &participants, &mut ctx)?;
     m.announce(ctx.triggers)?;
     let carried_ball = walk_with_ball(m, attacker, target)?;

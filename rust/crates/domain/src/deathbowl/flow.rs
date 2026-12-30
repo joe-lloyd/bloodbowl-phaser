@@ -12,7 +12,7 @@ use crate::{
     ids::{PlayerId, TeamId},
     managers::{
         setup_manager::start_seat_setup,
-        turn_manager::{self, Rotation, seed_turn_counts},
+        turn_manager::{self, seed_turn_counts},
     },
     rules::{
         player_location::{PlayerDestination, move_player_to_box},
@@ -21,6 +21,7 @@ use crate::{
     service::scoreboard::{announce_line, log_drive},
     skills::reroll_arbiter,
     state::{
+        moves::Rotation,
         turn::{BallId, MatchResult},
         words::{Ending, Phase, Status},
     },

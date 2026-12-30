@@ -21,11 +21,7 @@ const BURNS_ON: i32 = 4;
 const STRONG_FROM: i32 = 5;
 
 fn opening(_: &Player, target: &Player) -> Opening {
-    Opening {
-        notice: None,
-        skill: Skill::BreatheFire,
-        effect: format!("Breathe Fire: a gout of flame at {}", target.name()),
-    }
+    Opening::of(Skill::BreatheFire, format!("Breathe Fire: a gout of flame at {}", target.name()))
 }
 
 fn knocked_down(m: &mut Match, player: PlayerId, hit: Armour) -> Flow {
@@ -67,11 +63,5 @@ fn place_prone(m: &mut Match, target: PlayerId) -> Flow {
 }
 
 pub fn breathe_fire(m: &mut Match, op: Duel) -> Flow {
-    let rules = AdjacentTarget {
-        not_adjacent: "Target must be Marked by the breather!",
-        opening,
-        resolve,
-        finish: Match::finish_activation,
-    };
-    adjacent_target(m, op, rules)
+    adjacent_target(m, op, AdjacentTarget { not_adjacent: "Target must be Marked by the breather!", ..AdjacentTarget::of(opening, resolve) })
 }

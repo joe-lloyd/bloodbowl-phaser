@@ -35,7 +35,7 @@ use crate::{
     late_plans::{final_ball_loss, injury_risk_value, player_worth},
     late_reach::next_turn_reach,
     routes::Route,
-    scatter_odds::{AccuracyCounts, Fall, Place, Scatter, accuracy_counts, scatter_from, swoop_from},
+    scatter_odds::{AccuracyCounts, Fall, Place, STEPS, Scatter, accuracy_counts, scatter_from, swoop_from},
     threat_targets::team_share,
 };
 
@@ -295,17 +295,6 @@ impl<'b, 'a> Pricing<'b, 'a> {
         priced
     }
 }
-
-const STEPS: [Square; 8] = [
-    Square::new(-1, -1),
-    Square::new(0, -1),
-    Square::new(1, -1),
-    Square::new(-1, 0),
-    Square::new(1, 0),
-    Square::new(-1, 1),
-    Square::new(0, 1),
-    Square::new(1, 1),
-];
 
 #[must_use]
 pub fn throwable(thrower: &Player, mate: &Player) -> bool {

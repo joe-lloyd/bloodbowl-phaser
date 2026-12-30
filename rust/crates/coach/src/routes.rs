@@ -14,9 +14,9 @@ use domain::{
 pub use crate::found_route::{Route, squares_before_dice};
 use crate::{
     board::{Board, FieldPlayer, other_loose_ball},
-    cells::{Key, Line, Rows, key},
+    cells::{Cells, Key, Line, Near, Rows, key},
     chance::{Rerolls, d6, rerolls_for},
-    desk::{Ground, Scratch},
+    desk::{Arrival, Ground, Layer, Scratch},
     found_route::{Leg, Node, Walk},
     jumps::{Jumps, OVERS},
     route_rules::{Dodging, MAX_STEPS, Pickup, SquareRules, clear_at},
@@ -24,7 +24,6 @@ use crate::{
 };
 
 const BETTER_BY: f64 = 1e-9;
-const LINES: usize = 32;
 
 #[must_use]
 pub fn fall_risk(route: &Route) -> f64 {
@@ -56,9 +55,13 @@ struct Search<'a> {
     rules: &'a SquareRules,
     zones: &'a Zones,
     ground: &'a Ground,
-    scratch: &'a mut Scratch,
+    now: &'a mut Layer,
+    next: &'a mut Layer,
+    later: &'a mut Layer,
+    seen: &'a mut Cells<Arrival>,
     plan: Plan,
     open: Rows,
+    reached: Rows,
     nodes: Vec<Node>,
     k: i32,
     rush: f64,
@@ -83,35 +86,26 @@ struct Exit<'a> {
     free: f64,
 }
 
+fn put(layer: &mut Layer, Offer { to, chance, node }: Offer) {
+    if chance > layer.best.at(to).chance {
+        layer.best.put(to, Arrival { chance, node, steps: 0 });
+        layer.front.insert(to);
+    }
+}
+
 impl<'a> Search<'a> {
-    fn offer_next(&mut self, Offer { to, chance, node }: Offer) {
-        let next = &mut *self.scratch.next;
-        if chance > next.best.at(to) && chance > self.scratch.known.at(to) {
-            next.best.put(to, chance);
-            next.from.put(to, node);
-            next.front.insert(to);
-        }
+    fn does_improve(&self, to: Key, chance: f64) -> bool {
+        let seen = self.seen.at(to).chance;
+        chance > if seen > 0.0 { seen } else { self.now.best.at(to).chance }
     }
 
-    fn offer_later(&mut self, Offer { to, chance, node }: Offer) {
-        let later = &mut *self.scratch.later;
-        if chance > later.best.at(to) && chance > self.scratch.known.at(to) {
-            later.best.put(to, chance);
-            later.from.put(to, node);
-            later.front.insert(to);
-        }
-    }
-
-    fn exit(&self, cell: Key) -> Option<Exit<'a>> {
-        if self.zones.marks.at(cell) == 0 {
-            return None;
-        }
+    fn exit(&self, cell: Key) -> Exit<'a> {
         let dodging = if self.k == 0 { Dodging::First } else { Dodging::Again };
-        Some(Exit {
+        Exit {
             row: SquareRules::row_from(self.zones, cell, dodging),
             clears: self.rules.clears_from(self.zones, cell),
             free: 1.0 - self.rules.grip(self.zones, cell, Leaving::Walk),
-        })
+        }
     }
 
     fn step_chance(&self, exit: Option<&Exit>, from: Key, to: Key) -> f64 {
@@ -129,24 +123,48 @@ impl<'a> Search<'a> {
         chance
     }
 
+    fn walk_surely(&mut self, near: Near, node: u16) {
+        for to in near {
+            self.next.best.put(to, Arrival { chance: 1.0, node, steps: 0 });
+            self.next.front.insert(to);
+            self.open.remove(to);
+        }
+    }
+
+    fn walk_evenly(&mut self, near: Near, source: Source) {
+        let chance = source.chance * self.rush;
+        if chance >= 1.0 {
+            self.walk_surely(near, source.node);
+            return;
+        }
+        for to in near {
+            if self.does_improve(to, chance) {
+                put(self.next, Offer { to, chance, node: source.node });
+            }
+        }
+    }
+
     fn walk_from(&mut self, source: Source) {
         let Source { cell, chance, node } = source;
         let near = self.open.near(cell);
         if near.is_empty() {
             return;
         }
-        let is_plain = self.zones.marks.at(cell) == 0 && !self.ground.fenced.has(cell);
-        if is_plain && !self.rules.ball.is_some_and(|ball| ball.is_beside(cell)) {
-            let chance = chance * self.rush;
-            for to in near {
-                self.offer_next(Offer { to, chance, node });
-            }
+        let is_marked = self.zones.marks.at(cell) > 0;
+        let is_by_the_ball = self.rules.ball.is_some_and(|ball| ball.is_beside(cell));
+        if !is_marked && !is_by_the_ball && !self.ground.fenced.has(cell) {
+            self.walk_evenly(near, source);
             return;
         }
-        let exit = self.exit(cell);
+        let exit = is_marked.then(|| self.exit(cell));
         for to in near {
-            let step = self.step_chance(exit.as_ref(), cell, to);
-            self.offer_next(Offer { to, chance: chance * step, node });
+            let chance = chance * self.step_chance(exit.as_ref(), cell, to);
+            if self.does_improve(to, chance) {
+                put(self.next, Offer { to, chance, node });
+            }
+            if chance >= 1.0 {
+                self.open.remove(to);
+            }
         }
     }
 
@@ -164,37 +182,36 @@ impl<'a> Search<'a> {
             for to in over.beyond.map(|step| cell.plus(step)).into_iter().filter(|to| open.has(*to)) {
                 let kept = self.rules.kept_feet_jumping(jumps.edge(self.zones, cell, to).clear);
                 let landing = if self.rules.ball == Some(to) { self.rules.landing.chance } else { 1.0 };
-                self.offer_later(Offer { to, chance: chance * rushes * free * kept * landing, node });
+                let chance = chance * rushes * free * kept * landing;
+                if self.does_improve(to, chance) {
+                    put(self.later, Offer { to, chance, node });
+                }
             }
         }
     }
 
-    fn record(&mut self, source: Source) {
-        let Source { cell, chance, node } = source;
-        self.scratch.known.put(cell, chance);
-        self.scratch.steps.put(cell, u8::try_from(self.k).unwrap_or(0));
-        self.scratch.last.put(cell, node);
-        self.scratch.reached.insert(cell);
-        if chance >= 1.0 {
-            self.open.remove(cell);
-        }
+    fn has_jumped(&self, cell: Key, from: u16) -> bool {
+        let before = self.nodes.get(usize::from(from)).filter(|_| self.rules.jumps.is_some());
+        before.is_some_and(|before| before.has_jumped || !before.cell.is_beside(cell))
     }
 
     fn visit(&mut self, cell: Key) {
-        let chance = self.scratch.now.best.take(cell);
-        let known = self.scratch.known.at(cell);
+        let Arrival { chance, node: from, .. } = self.now.best.take(cell);
+        let known = self.seen.at(cell).chance;
         if chance <= known {
             return;
         }
         let node = u16::try_from(self.nodes.len()).unwrap_or(0);
-        self.nodes.push(Node { cell, from: self.scratch.now.from.at(cell) });
-        let source = Source { cell, chance, node };
+        self.nodes.push(Node { cell, from, has_jumped: self.has_jumped(cell, from) });
         if self.k > 0 && (known <= 0.0 || chance > known + BETTER_BY) {
-            self.record(source);
+            let steps = u8::try_from(self.k).unwrap_or(0);
+            self.seen.put(cell, Arrival { chance, node, steps });
+            self.reached.insert(cell);
         }
         if self.k == self.plan.steps || (self.k > 0 && self.rules.ball == Some(cell)) {
             return;
         }
+        let source = Source { cell, chance, node };
         self.walk_from(source);
         let rules = self.rules;
         let is_in_time = self.k + 2 <= self.plan.steps;
@@ -203,20 +220,24 @@ impl<'a> Search<'a> {
         }
     }
 
+    fn turn_over(&mut self) {
+        self.now.front = Rows::default();
+        core::mem::swap(&mut self.now, &mut self.next);
+        core::mem::swap(&mut self.next, &mut self.later);
+    }
+
     fn spread(&mut self) {
-        self.scratch.now.best.put(self.plan.start, 1.0);
-        self.scratch.now.front.insert(self.plan.start);
+        self.now.best.put(self.plan.start, Arrival { chance: 1.0, node: 0, steps: 0 });
+        self.now.front.insert(self.plan.start);
         for k in 0..=self.plan.steps {
             self.k = k;
             self.rush = if k >= self.plan.normal { self.rules.rush } else { 1.0 };
-            for line in 0..LINES {
-                let front = self.scratch.now.front.line(line);
-                for column in Line(front) {
+            for line in self.ground.lines() {
+                for column in Line(self.now.front.line(line)) {
                     self.visit(Key::on_line(line, column));
                 }
             }
-            self.scratch.now.front = Rows::default();
-            self.scratch.turn_over();
+            self.turn_over();
         }
     }
 }
@@ -254,49 +275,55 @@ impl Routes {
     }
 }
 
-struct Reached {
-    cell: Key,
-    node: u16,
-    steps: i32,
-    is_certain: bool,
+fn take_routes(seen: &mut Cells<Arrival>, reached: &Rows, walk: &Rc<Walk>) -> Vec<Route> {
+    let mut found = Vec::with_capacity(reached.size());
+    let rerolls = walk.rules.rerolls;
+    for line in walk.ground.lines() {
+        for column in Line(reached.line(line)) {
+            let cell = Key::on_line(line, column);
+            let Arrival { chance, node, steps } = seen.take(cell);
+            let leg = Leg { walk: Rc::clone(walk), node, is_certain: chance >= 1.0, rerolls };
+            found.push(Route::walked(leg, cell.square(), i32::from(steps)));
+        }
+    }
+    found
 }
 
-fn take_reached(scratch: &mut Scratch, start: Key) -> (Rows, Vec<Reached>) {
-    let mut reached = core::mem::take(&mut scratch.reached);
-    let mut found = Vec::with_capacity(reached.size());
-    for cell in reached.iter() {
-        let is_certain = scratch.known.take(cell) >= 1.0;
-        let steps = i32::from(scratch.steps.take(cell));
-        found.push(Reached { cell, node: scratch.last.at(cell), steps, is_certain });
+fn free_cells(board: &Board) -> Rows {
+    let mut open = board.free_cells();
+    if let Some(cell) = other_loose_ball(board).and_then(|at| board.ground.cell(at)) {
+        open.remove(cell);
     }
-    reached.remove(start);
-    found.retain(|reached| reached.cell != start);
-    (reached, found)
+    open
 }
 
 fn search_routes(board: &Board, rules: SquareRules, plan: Plan) -> Routes {
     let mut scratch = board.desk.scratch.borrow_mut();
+    let Scratch { now, next, later, seen } = &mut *scratch;
     let zones = Rc::clone(board.zones());
     let ground = Rc::clone(&board.ground);
-    let mut open = board.free_cells();
-    if let Some(cell) = other_loose_ball(board).and_then(|at| ground.cell(at)) {
-        open.remove(cell);
-    }
+    let open = free_cells(board);
     let mut search = Search {
         rules: &rules,
         zones: &zones,
         ground: &ground,
-        scratch: &mut scratch,
+        now,
+        next,
+        later,
+        seen,
         plan,
         open,
+        reached: Rows::default(),
         nodes: Vec::with_capacity(open.size()),
         k: 0,
         rush: 1.0,
     };
     search.spread();
-    let nodes = core::mem::take(&mut search.nodes);
-    let (reached, cells) = take_reached(&mut scratch, plan.start);
-    let rerolls = rules.rerolls;
+    let Search { mut reached, nodes, .. } = search;
+    if reached.has(plan.start) {
+        reached.remove(plan.start);
+        seen.take(plan.start);
+    }
     let walk = Rc::new(Walk {
         rules,
         zones,
@@ -306,10 +333,7 @@ fn search_routes(board: &Board, rules: SquareRules, plan: Plan) -> Routes {
         normal: plan.normal,
         rolls: RefCell::default(),
     });
-    let route = |Reached { node, steps, is_certain, .. }: Reached| {
-        Route::walked(Leg { walk: Rc::clone(&walk), node, is_certain, rerolls }, steps)
-    };
-    Routes { ground, reached, found: cells.into_iter().map(route).collect() }
+    Routes { found: take_routes(seen, &reached, &walk), ground, reached }
 }
 
 fn may_reroll_walk(board: &Board, player: &Player) -> bool {
@@ -329,14 +353,11 @@ pub fn routes_for(board: &Board, player: &FieldPlayer, terms: Terms) -> Routes {
     let MovesLeft { normal, rushes } = moves_left(board, player, terms.extra_used);
     let plan = Plan { start: key(player.at), steps: MAX_STEPS.min(normal + rushes), normal };
     let rules = SquareRules::of(board, player, terms.pickup);
-    let walking = rules.jumps.is_some().then(|| rules.without_jumps());
+    let walking = (rules.jumps.is_some() && may_reroll_walk(board, player)).then(|| rules.without_jumps());
     let mut routes = search_routes(board, rules, plan);
-    let Some(walking) = walking.filter(|_| may_reroll_walk(board, player)) else {
+    let Some(walking) = walking.filter(|_| routes.iter().any(Route::does_jump)) else {
         return routes;
     };
-    if !routes.iter().any(Route::does_jump) {
-        return routes;
-    }
     let walks = search_routes(board, walking, plan);
     for route in routes.found.iter_mut().filter(|route| route.does_jump()) {
         if let Some(walk) = walks.get(route.to).filter(|walk| walk.chance() >= route.chance()) {

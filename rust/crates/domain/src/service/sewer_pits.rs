@@ -1,12 +1,11 @@
-use alloc::{boxed::Box, format};
+use alloc::format;
 
 use crate::{
     events::{CasualtyCause, Event, PlayerCasualtyInflicted, PlayerClimbedOutOfPit},
     game::{Flow, Match},
     ids::PlayerId,
     operations::{
-        casualty_operation::{Casualty, CasualtyOutcome, casualty},
-        in_order_operation::add_next_from_rest,
+        casualty_operation::{Casualty, CasualtyOutcome, add_casualty},
         injury_verdict::roll_casualty,
     },
     rules::{
@@ -46,8 +45,7 @@ fn pit_casualty(m: &mut Match, player: PlayerId) -> Flow {
     }))?;
     let table = injury_table_for(m, m.find_team(m.player(player)?.team));
     let outcome = CasualtyOutcome::Rolled(roll_casualty(m, player, table)?);
-    let hurt = Casualty { player, outcome, caused_by: None, cause: None };
-    add_next_from_rest(m, Box::new(move |m| casualty(m, hurt)))
+    add_casualty(m, Casualty { player, outcome, caused_by: None, cause: None })
 }
 
 pub fn roll_sewer_pits(m: &mut Match) -> Flow<bool> {

@@ -68,7 +68,7 @@ fn arrival_chance(board: &Board, attacker: &FieldPlayer, gap: i32) -> f64 {
     }
     let is_marked = board.ours().iter().any(|mate| mate.at.is_beside(attacker.at) && mate.has_tackle_zone());
     let leaves = f64::from(7 - attacker.stats.get(Stat::Ag)) / 6.0;
-    let leaves = if is_marked { leaves.max(1.0 / 6.0).min(5.0 / 6.0) } else { 1.0 };
+    let leaves = if is_marked { leaves.clamp(1.0 / 6.0, 5.0 / 6.0) } else { 1.0 };
     leaves * if steps <= ma { 1.0 } else { RUSH_CHANCE }
 }
 
@@ -162,7 +162,7 @@ fn fight_for(board: &Board) -> Features {
     Features { ball_to_goal: f64::from(to_goal(board, at)) / GOAL_SCALE, ..fight }
 }
 
-fn joined(known: Features, more: Features) -> Features {
+fn joined(known: &Features, more: &Features) -> Features {
     Features {
         ball_to_goal: known.ball_to_goal + more.ball_to_goal,
         ours_hit: known.ours_hit + more.ours_hit,
@@ -176,14 +176,13 @@ fn joined(known: Features, more: Features) -> Features {
         loose_they_score: known.loose_they_score + more.loose_they_score,
         loose_we_score: known.loose_we_score + more.loose_we_score,
         loose_closer: known.loose_closer + more.loose_closer,
-        ..known
+        ..*known
     }
 }
 
 #[must_use]
-pub fn ball_fight<'a>(board: &Rc<Board<'a>>, known: Features) -> Features {
+pub fn ball_fight(board: &Rc<Board>, known: &Features) -> Features {
     let prone = count(board.theirs().iter(), |rival| rival.is(Status::Prone));
-    let fight = |board: &Rc<Board<'a>>| fight_for(board);
-    let total = ball_focuses(board).iter().map(fight).fold(known, joined);
+    let total = ball_focuses(board).iter().fold(*known, |known, board| joined(&known, &fight_for(board)));
     Features { theirs_prone: f64::from(prone), ..total }
 }

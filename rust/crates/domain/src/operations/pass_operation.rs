@@ -31,7 +31,7 @@ use crate::{
     skill::Skill,
     skills::{
         contexts::{CatchOrigin, PassDeclaredContext, PassResultContext},
-        folds::{fold_pass_declared, fold_pass_result, gather_participants},
+        folds::{Involved, fold_pass_declared, fold_pass_result, gather_participants},
     },
     square::Square,
     state::{
@@ -154,7 +154,7 @@ fn declare_pass(m: &mut Match, throw: Throw, target_player: Option<PlayerId>) ->
         triggers: Vec::new(),
     };
     let near = opponents_nearby(m, m.player(passer)?.team, from);
-    fold_pass_declared(m, &gather_participants(m, passer, None, &near), &mut ctx)?;
+    fold_pass_declared(m, &gather_participants(m, Involved { actor: passer, target: None, others: &near }), &mut ctx)?;
     m.announce(core::mem::take(&mut ctx.triggers))?;
     Ok(ctx)
 }
