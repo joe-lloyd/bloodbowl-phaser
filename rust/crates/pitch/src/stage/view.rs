@@ -71,6 +71,10 @@ impl Camera {
         self.edit(|eye| eye.is_rounding = is_rounding);
     }
 
+    pub(crate) fn set_pixel_origin(&self, origin: Point) {
+        self.edit(|eye| eye.pixel_origin = origin);
+    }
+
     #[must_use]
     pub fn is_rounding(&self) -> bool {
         self.read(|eye| eye.is_rounding)

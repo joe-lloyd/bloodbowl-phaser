@@ -335,6 +335,40 @@ fn a_sprite_in_a_turned_container_lands_where_phaser_puts_it() {
 }
 
 #[test]
+fn a_fitted_stadium_uses_the_same_vertex_positions_as_phaser() {
+    let stage = Stage::new(Rc::new(WideLetters), Size::new(1280.0, 720.0));
+    let camera = stage.camera();
+    camera.set_zoom(0.568_661_915_758_157_7);
+    let corner = Point::new(-1351.145, -1115.12);
+    camera.set_pixel_origin(corner);
+    camera.centre_on(Point::new(222.0, 264.0));
+    let page = stage.new_page((3171, 2226), Filter::Nearest);
+    let texture = stage.add_texture("stadium", TextureInfo::image(page));
+    let holder = stage.container(stage.world());
+    stage.set_position(holder, corner.x, corner.y);
+    let image = stage.image(holder, texture);
+    stage.set_origin(image, 0.0, 0.0);
+    stage.step(TICK);
+    let frame = stage.frame().unwrap();
+    let positions: Vec<_> = frame
+        .vertices
+        .as_chunks::<FLOATS_PER_VERTEX>()
+        .0
+        .iter()
+        .take(3)
+        .map(|v| format!("{:.5} {:.5}", v[0], v[1]))
+        .collect();
+    assert_eq!(
+        positions,
+        [
+            "-254.50522 -424.18478",
+            "-254.50522 841.65668",
+            "1548.72180 841.65668"
+        ]
+    );
+}
+
+#[test]
 fn flattening_an_odd_sized_image_keeps_its_texels_on_whole_pixels() {
     let stage = stage();
     let page = stage.new_page((3171, 2225), Filter::Nearest);

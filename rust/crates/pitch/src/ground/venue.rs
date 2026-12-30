@@ -5,7 +5,6 @@ use domain::{game::Match, state::words::Venue, variants::Layout};
 use super::benches::{Bench, benches_of};
 use crate::{
     iso::grid_point_to_pixel,
-    maths::floor,
     show::Company,
     stage::{Point, Rect, Size},
 };
@@ -129,7 +128,7 @@ impl VenueArt {
             lighting_for(seed, original)
         };
         let Shape { size, origin } = shape_of(venue);
-        let corner = Point::new(-nearest(origin.x), -nearest(origin.y));
+        let corner = Point::new(-origin.x, -origin.y);
         Self {
             name,
             lighting,
@@ -153,8 +152,4 @@ impl VenueArt {
         let (cols, rows) = (f64::from(layout.cols), f64::from(layout.rows));
         [(0.0, 0.0), (cols, 0.0), (cols, rows), (0.0, rows)].map(|(x, y)| grid_point_to_pixel(x, y))
     }
-}
-
-fn nearest(value: f64) -> f64 {
-    floor(value + 0.5)
 }

@@ -8,7 +8,7 @@ use super::{
     nodes::{Node, Nodes, Prop},
     playing::Playing,
 };
-use crate::maths::{floor, lerp};
+use crate::maths::{floor, lerp, narrow};
 
 pub(super) const WORLD: usize = 0;
 pub(super) const SCREEN: usize = 1;
@@ -45,6 +45,7 @@ pub(super) struct Eye {
     pub(super) root: Node,
     pub(super) view: Rect,
     pub(super) scroll: Point,
+    pub(super) pixel_origin: Point,
     pub(super) zoom: f64,
     pub(super) background: Option<Paint>,
     pub(super) is_visible: bool,
@@ -86,6 +87,7 @@ impl Eye {
             root,
             view,
             scroll: Point::new(0.0, 0.0),
+            pixel_origin: Point::new(0.0, 0.0),
             zoom: 1.0,
             background: None,
             is_visible: true,
@@ -164,6 +166,10 @@ impl Eye {
     }
 
     pub(super) fn matrix(&self) -> Matrix {
+        self.matrix_at(self.zoom)
+    }
+
+    fn matrix_at(&self, zoom: f64) -> Matrix {
         let half = self.half();
         Matrix::placed(&Place {
             at: Point::new(
@@ -171,13 +177,14 @@ impl Eye {
                 floor(self.view.y + half.y + 0.5),
             ),
             rotation: 0.0,
-            scale: Point::new(self.zoom, self.zoom),
+            scale: Point::new(zoom, zoom),
         })
         .times(&Matrix::moved(Point::new(-half.x, -half.y)))
     }
 
     pub(super) fn shaken(&self) -> Matrix {
-        self.matrix().times(&Matrix::moved(self.shift))
+        self.matrix_at(f64::from(narrow(self.zoom)))
+            .times(&Matrix::moved(self.shift))
     }
 
     pub(super) fn world_point(&self, at: Point) -> Point {
@@ -314,7 +321,8 @@ impl Eye {
 
     fn settle(&mut self) {
         if self.is_rounding {
-            self.scroll = Point::new(floor(self.scroll.x), floor(self.scroll.y));
+            let Point { x, y } = self.pixel_origin;
+            self.scroll = Point::new(floor(self.scroll.x - x) + x, floor(self.scroll.y - y) + y);
         }
         self.scroll = self.inside(self.scroll);
     }

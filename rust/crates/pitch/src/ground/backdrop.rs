@@ -7,7 +7,7 @@ use super::venue::VenueArt;
 use crate::{
     iso::grid_point_to_pixel,
     show::{Arrival, Show},
-    stage::{Filter, Node, Page, Pen, Point, Rect, Stage, TextureInfo},
+    stage::{Filter, Node, Page, Pen, Point, Rect, Size, Stage, TextureInfo},
     tasks::{Moment, Task},
 };
 
@@ -61,6 +61,7 @@ fn shade_outside(pen: &mut Pen, (picture, pitch): (Rect, [Point; 4])) {
 
 fn shade_off_pitch(stage: &Stage, holder: Node, (art, layout): (&VenueArt, &Layout)) {
     let shade = stage.graphics(holder);
+    stage.set_position(shade, art.origin.x, art.origin.y);
     stage.set_depth(shade, SHADOW);
     let pitch = VenueArt::pitch_corners(layout);
     stage.draw(shade, |pen| {
@@ -100,7 +101,6 @@ impl Backdrop {
         let texture = stage.add_texture(key, TextureInfo::image(page));
         let image = stage.image(holder, texture);
         stage.set_origin(image, 0.0, 0.0);
-        stage.set_position(image, self.art.picture.x, self.art.picture.y);
         image
     }
 
@@ -139,7 +139,9 @@ impl Backdrop {
         if stage.texture(&key_of(BASE)).is_none() {
             return;
         }
-        let (page, drawn) = stage.flatten(layers.holder, self.art.picture);
+        let picture = self.art.picture;
+        let area = Rect::new(Point::default(), Size::new(picture.width, picture.height));
+        let (page, drawn) = stage.flatten(layers.holder, area);
         drawn.await;
         let flat = self.put(self.holder, (&key_of("flat"), page));
         for old in self
@@ -174,21 +176,20 @@ impl Backdrop {
         };
         let stage = show.stage();
         let texture = stage.add_texture("venue:distance", TextureInfo::image(page));
-        let image = stage.image(stage.world(), texture);
         let picture = art.picture;
-        stage.set_position(
-            image,
-            picture.x + picture.width / 2.0,
-            picture.y + picture.height / 2.0,
-        );
+        let holder = stage.container(stage.world());
+        stage.set_position(holder, picture.x, picture.y);
+        stage.set_depth(holder, DISTANCE_DEPTH);
+        let image = stage.image(holder, texture);
+        stage.set_position(image, picture.width / 2.0, picture.height / 2.0);
         stage.set_scale(image, DISTANCE_SCALE);
-        stage.set_depth(image, DISTANCE_DEPTH);
     }
 }
 
 pub(super) fn show_backdrop(show: &Show, art: &Rc<VenueArt>) -> Task {
     let stage = show.stage();
     let holder = stage.container(stage.world());
+    stage.set_position(holder, art.picture.x, art.picture.y);
     stage.set_depth(holder, PICTURE_DEPTH);
     let game = show.live();
     let names: &[&str] = if game.teams.len() > PAIR.len() {

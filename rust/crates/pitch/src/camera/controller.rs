@@ -119,6 +119,8 @@ impl CameraController {
     pub fn new(show: &Show, grounds: Grounds) -> Rc<Self> {
         let lens = Lens::new(show);
         lens.eye().set_background(BACKGROUND);
+        lens.eye()
+            .set_pixel_origin(Point::new(grounds.world.x, grounds.world.y));
         lens.eye().set_bounds(grounds.world);
         let camera = Rc::new(Self {
             show: show.clone(),
