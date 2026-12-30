@@ -138,3 +138,42 @@ impl FromIterator<Square> for SquareSet {
         set
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Square, SquareSet};
+
+    fn squares() -> impl Iterator<Item = Square> {
+        (0..24).flat_map(|y| (0..32).map(move |x| Square::new(x, y)))
+    }
+
+    #[test]
+    fn every_square_has_exactly_the_neighbours_inside_the_grid() {
+        for centre in squares() {
+            let single = SquareSet::from_iter([centre]);
+            let neighbours = single.beside();
+            let expected = squares().filter(|square| centre.is_beside(*square));
+            assert!(neighbours.iter().eq(expected));
+            assert!((single & neighbours).is_empty());
+            assert_eq!((single | neighbours).without(&neighbours), single);
+        }
+    }
+
+    #[test]
+    fn overlapping_sets_obey_membership_on_every_row_and_column() {
+        let left = SquareSet::from_iter(squares().filter(|square| square.x % 2 == 0));
+        let top = SquareSet::from_iter(squares().filter(|square| square.y % 3 == 0));
+        let union = left | top;
+        let common = left & top;
+        let rest = left.without(&top);
+        for square in squares() {
+            let even = square.x % 2 == 0;
+            let third = square.y % 3 == 0;
+            assert_eq!(union.has(square), even || third);
+            assert_eq!(common.has(square), even && third);
+            assert_eq!(rest.has(square), even && !third);
+        }
+        assert_eq!(rest | common, left);
+        assert!(!common.is_empty());
+    }
+}

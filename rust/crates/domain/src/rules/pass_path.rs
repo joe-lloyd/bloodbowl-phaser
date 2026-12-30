@@ -50,3 +50,22 @@ pub fn path_crosses_off_pitch(format: &Format, from: Square, to: Square) -> bool
         .iter()
         .any(|area| is_any_in(area.columns, |x| is_any_in(area.rows, |y| is_entered(x, y))))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Span, is_any_in};
+
+    #[test]
+    fn a_pass_can_enter_either_edge_of_a_span() {
+        for span in [
+            Span::new(i8::MIN, i8::MAX),
+            Span::new(0, 23),
+            Span::new(31, 31),
+            Span::new(3, 2),
+        ] {
+            for target in i8::MIN..=i8::MAX {
+                assert_eq!(is_any_in(span, |n| n == target), span.holds(target));
+            }
+        }
+    }
+}

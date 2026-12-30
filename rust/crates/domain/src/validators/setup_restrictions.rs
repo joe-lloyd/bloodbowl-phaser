@@ -156,7 +156,7 @@ fn count_message(facts: SetupFacts) -> String {
         ..
     } = facts;
     if maximum_count > required_count {
-        let extra = maximum_count - required_count;
+        let extra = maximum_count.abs_diff(required_count);
         return format!(
             "Swarming allows up to {extra} additional Linemen; the confirmed formation stays in place."
         );
@@ -206,5 +206,33 @@ pub fn setup_validation(restrictions: Vec<Restriction>) -> ValidationResult {
         valid: errors.is_empty(),
         errors,
         restrictions,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SetupFacts, count_message};
+
+    #[test]
+    fn swarming_counts_the_difference_across_the_whole_input_range() {
+        let mut facts = SetupFacts {
+            placed_count: 7,
+            unique_count: 7,
+            required_count: 7,
+            maximum_count: 9,
+            configured_maximum: 7,
+            available_count: 9,
+            top_wide_count: 1,
+            bottom_wide_count: 1,
+            on_centre_los: 3,
+            is_in_neutral_zone: false,
+            is_in_setup_area: true,
+            min_on_los: 3,
+            max_per_wide_zone: 1,
+        };
+        assert!(count_message(facts).contains("up to 2 additional Linemen"));
+        facts.maximum_count = i32::MAX;
+        facts.required_count = i32::MIN;
+        assert!(count_message(facts).contains("up to 4294967295 additional Linemen"));
     }
 }
