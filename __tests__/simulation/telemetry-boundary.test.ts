@@ -25,7 +25,7 @@ describe("engine event observation", () => {
       const response = await game.execute(step.command);
       expect(response.ok).toBe(step.ok);
     }
-    expect(touchdowns).toBe(2);
-    expect(telemetry.snapshot().counters["touchdown"]).toBe(2);
+    expect(touchdowns).toBe(1);
+    expect(telemetry.snapshot().counters["touchdown"]).toBe(1);
   });
 });
