@@ -1,17 +1,19 @@
-use alloc::{boxed::Box, format, string::String, vec::Vec};
+use alloc::{boxed::Box, format, rc::Rc, string::String, vec::Vec};
 
 use crate::{
     commands::Command,
     events::Event,
-    game::{Answers, Flow, FreshDice, Halt, Match, Voice},
+    game::{Answers, Flow, FreshDice, Halt, Match, Replies, Voice},
     ids::TeamId,
     managers::ball_manager::{RehearsedKick, kick_to, resume_kick},
     progression::match_stats,
+    reel::Shot,
     service::{
         answers::answer_from,
         dispatch::dispatch,
         inducements::hold_free_inducements,
         match_flow::begin,
+        match_start::toss_coin,
         opening::{adopt, open},
     },
     state::{
@@ -26,6 +28,7 @@ enum Step {
     Open,
     Adopt(Option<Box<Pending>>),
     Begin,
+    TossCoin,
     HoldInducements(Vec<Held>),
     Rehearse(RehearsedKick),
     ApplySpp(Option<TeamId>),
@@ -38,6 +41,7 @@ impl Step {
             Self::Open => open(game),
             Self::Adopt(pending) => adopt(game, pending.as_deref().cloned()),
             Self::Begin => begin(game),
+            Self::TossCoin => toss_coin(game),
             Self::HoldInducements(inventory) => hold_free_inducements(game, inventory.clone()),
             Self::Rehearse(kick) => kick_to(game, kick.clone()),
             Self::ApplySpp(conceding) => match_stats::apply_spp(game, *conceding),
@@ -115,6 +119,31 @@ fn fault_of(flow: &Flow) -> Option<&String> {
     }
 }
 
+struct Played {
+    is_waiting: bool,
+    refusal: Option<String>,
+}
+
+fn settled(game: &mut Match, outcome: Flow) -> Played {
+    let rest = if outcome == Err(Halt::Unanswered) {
+        Err(Halt::Unanswered)
+    } else {
+        come_to_rest(game)
+    };
+    let is_waiting = rest == Err(Halt::Unanswered);
+    let reason = fault_of(&outcome)
+        .or(fault_of(&rest))
+        .filter(|_| game.answers.are_untouched());
+    let refusal = reason.map(|reason| format!("command-failed: {reason}"));
+    if !is_waiting && refusal.is_none() {
+        game.pending = game.pending.take().or_else(|| game.held_follow_up.take());
+    }
+    Played {
+        is_waiting,
+        refusal,
+    }
+}
+
 fn refused(reason: String) -> Reply {
     Reply {
         refusal: Some(reason),
@@ -144,6 +173,17 @@ impl Engine {
 
     pub fn begin_match(&mut self) -> Reply {
         self.start(Step::Begin)
+    }
+
+    pub fn toss_coin(&mut self) -> Option<TeamId> {
+        let reply = self.start(Step::TossCoin);
+        reply.events.iter().find_map(|event| {
+            if let Event::DiceRoll(rolled) = event {
+                rolled.team
+            } else {
+                None
+            }
+        })
     }
 
     pub fn hold_inducements(&mut self, inventory: Vec<Held>) -> Reply {
@@ -178,6 +218,10 @@ impl Engine {
         self.suspended.is_none() && is_restorable && !self.game.turns.turnover
     }
 
+    pub fn take_shots(&mut self) -> Vec<Shot<Match>> {
+        self.game.reel.take()
+    }
+
     fn start(&mut self, step: Step) -> Reply {
         let start = Box::new(self.game.clone());
         self.run(Suspended {
@@ -189,10 +233,12 @@ impl Engine {
     }
 
     #[must_use]
-    pub fn began_in(&self) -> Phase {
-        self.suspended
+    pub fn did_begin_in_play(&self) -> bool {
+        let began_in = self
+            .suspended
             .as_ref()
-            .map_or(self.game.phase, |suspended| suspended.start.phase)
+            .map_or(self.game.phase, |suspended| suspended.start.phase);
+        began_in == Phase::Play && !matches!(self.game.pending, Some(Pending::Touchback(_)))
     }
 
     pub fn hush(&mut self) {
@@ -233,6 +279,7 @@ impl Engine {
         match answer_from(&self.game.format, pending, command) {
             Ok(answer) => {
                 suspended.answers.push(answer);
+                self.game.clone_from(&suspended.start);
                 self.run(suspended)
             }
             Err(reason) => {
@@ -243,29 +290,52 @@ impl Engine {
     }
 
     fn run(&mut self, asked: Suspended) -> Reply {
-        let mut game = (*asked.start).clone();
-        game.answers = Answers::new(asked.answers.iter().cloned(), &asked.fresh_dice);
-        game.log.clear();
-        game.resumed_at = 0;
-        let outcome = asked.step.take(&mut game);
-        let settled = if outcome == Err(Halt::Unanswered) {
-            outcome.clone()
-        } else {
-            come_to_rest(&mut game)
-        };
-        let is_waiting = settled == Err(Halt::Unanswered);
-        let reason = fault_of(&outcome)
-            .or(fault_of(&settled))
-            .filter(|_| asked.answers.is_empty());
-        let refusal = reason.map(|reason| format!("command-failed: {reason}"));
-        if !is_waiting && refusal.is_none() {
-            game.pending = game.pending.take().or_else(|| game.held_follow_up.take());
-        }
+        self.game.freshen(Answers::new(
+            asked.answers.iter().cloned(),
+            &asked.fresh_dice,
+        ));
+        let outcome = asked.step.take(&mut self.game);
+        let Played {
+            is_waiting,
+            refusal,
+        } = settled(&mut self.game, outcome);
+        let game = &mut self.game;
         let resumed_at = game.resumed_at.min(game.log.len());
         let events = game.log.split_off(resumed_at);
         game.log.clear();
-        self.game = game;
         self.suspended = is_waiting.then_some(asked);
         Reply { refusal, events }
+    }
+
+    fn rewound(&mut self, pending: &Pending, command: &Command) -> Result<Option<Step>, String> {
+        let Some(suspended) = self.suspended.take().filter(|_| asks_first(pending)) else {
+            return Ok(None);
+        };
+        let answer = answer_from(&self.game.format, pending, command)?;
+        self.game = *suspended.start;
+        let answers = suspended.answers.into_iter().chain([answer]);
+        self.game
+            .freshen(Answers::new(answers, &suspended.fresh_dice));
+        Ok(Some(suspended.step))
+    }
+
+    pub fn play(&mut self, command: &Command, replies: &Rc<dyn Replies>) -> Result<(), String> {
+        let pending = self.game.pending.as_ref();
+        if let Some(reason) = gate(pending, command) {
+            return Err(reason);
+        }
+        let asked = match pending.cloned() {
+            Some(pending) => self.rewound(&pending, command)?,
+            None => None,
+        };
+        if asked.is_none() {
+            self.game.freshen(Answers::default());
+        }
+        self.game.answers.go_live(replies);
+        let outcome = match &asked {
+            Some(step) => step.take(&mut self.game),
+            None => dispatch(&mut self.game, command),
+        };
+        settled(&mut self.game, outcome).refusal.map_or(Ok(()), Err)
     }
 }

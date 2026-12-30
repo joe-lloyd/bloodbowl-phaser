@@ -325,6 +325,7 @@ fn tell_turnover(m: &mut Match, banner: UiTurnover) -> Flow {
     m.emit(Event::UiTurnover(banner))?;
     m.when_idle(|m| {
         offer_sports_espionage(m)?;
+        m.wait_for_moments();
         turn_manager::complete_turnover(m)
     });
     Ok(())

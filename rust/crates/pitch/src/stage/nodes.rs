@@ -339,6 +339,10 @@ impl Nodes {
         }
     }
 
+    pub(super) const fn is_changed(&self) -> bool {
+        self.is_changed
+    }
+
     pub(super) const fn take_changed(&mut self) -> bool {
         core::mem::replace(&mut self.is_changed, false)
     }

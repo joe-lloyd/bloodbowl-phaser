@@ -172,3 +172,108 @@ pub fn nearest_free_square(
         .flat_map(|distance| ring_around(from, distance))
         .find(|&square| is_standable_square(format, square) && !is_occupied(square))
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{
+        PushLanding::{self, Crowd, Pit, Pitch, Wall},
+        is_wall_square, nearest_free_square, push_landing_at, ruler_crosses_stall,
+    };
+    use crate::{
+        square::Square,
+        state::words::{MatchType, Venue},
+        variants::Format,
+    };
+
+    fn format(game_type: MatchType, venue: Venue) -> Format {
+        Format::of(Some(game_type), Some(venue))
+    }
+
+    fn at((x, y): (i8, i8)) -> Square {
+        Square::new(x, y)
+    }
+
+    #[test]
+    fn where_a_push_ends() {
+        let sevens = format(MatchType::Sevens, Venue::Stadium);
+        let street = format(MatchType::GutterBowl, Venue::GutterStreet);
+        let sewer = format(MatchType::GutterBowl, Venue::GutterSewer);
+        let table: [(Format, (i8, i8), (i8, i8), PushLanding); 14] = [
+            (sevens, (0, 5), (0, 0), Pitch),
+            (sevens, (18, 5), (19, 10), Pitch),
+            (sevens, (0, 5), (-1, 5), Crowd),
+            (sevens, (19, 5), (20, 5), Crowd),
+            (sevens, (5, 0), (5, -1), Crowd),
+            (sevens, (5, 10), (5, 11), Crowd),
+            (street, (5, 0), (5, -1), Wall),
+            (street, (5, 14), (5, 15), Wall),
+            (street, (0, 0), (-1, -1), Crowd),
+            (street, (25, 14), (26, 15), Crowd),
+            (street, (3, 3), (4, 3), Wall),
+            (sewer, (3, 3), (4, 3), Pit),
+            (street, (11, 2), (12, 2), Wall),
+            (street, (11, 2), (12, 3), Pitch),
+        ];
+        for (format, from, to, expected) in table {
+            assert_eq!(
+                push_landing_at(&format, at(from), at(to)),
+                expected,
+                "{from:?} to {to:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn walls_stand_beside_the_pitch() {
+        let street = format(MatchType::StreetBowl, Venue::Street);
+        let table = [
+            ((0, -1), true),
+            ((25, 7), true),
+            ((26, 7), false),
+            ((-1, 7), false),
+            ((5, 6), false),
+            ((5, 8), false),
+        ];
+        for (square, expected) in table {
+            assert_eq!(is_wall_square(&street, at(square)), expected, "{square:?}");
+        }
+        let sevens = format(MatchType::Sevens, Venue::Stadium);
+        assert!(!is_wall_square(&sevens, at((5, -1))));
+    }
+
+    #[test]
+    fn a_stall_blocks_the_ruler() {
+        let street = format(MatchType::GutterBowl, Venue::GutterStreet);
+        let sewer = format(MatchType::GutterBowl, Venue::GutterSewer);
+        let table = [
+            ((3, 3), (10, 3), true),
+            ((3, 1), (10, 1), false),
+            ((3, 6), (10, 6), false),
+            ((3, 7), (4, 6), false),
+            ((3, 6), (5, 4), true),
+        ];
+        for (from, to, expected) in table {
+            let found = ruler_crosses_stall(&street, at(from), at(to));
+            assert_eq!(found, expected, "{from:?} to {to:?}");
+            assert!(!ruler_crosses_stall(&sewer, at(from), at(to)));
+        }
+    }
+
+    #[test]
+    fn the_nearest_free_square_is_searched_in_rings() {
+        let sevens = format(MatchType::Sevens, Venue::Stadium);
+        let from = at((0, 0));
+        let taken: Vec<Square> = [(1, 0), (0, 1), (1, 1)].map(at).to_vec();
+        assert_eq!(
+            nearest_free_square(&sevens, from, |_| false),
+            Some(at((1, 0)))
+        );
+        assert_eq!(
+            nearest_free_square(&sevens, from, |square| taken.contains(&square)),
+            Some(at((2, 0)))
+        );
+        assert_eq!(nearest_free_square(&sevens, from, |_| true), None);
+    }
+}

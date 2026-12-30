@@ -24,6 +24,7 @@ use crate::{
     variants::Format,
 };
 
+const BOUNCE_SHOWN_MS: u32 = 6_000;
 const DISTURBS_WITHIN: i32 = 3;
 const SET_PIECE_TARGET: i32 = 2;
 
@@ -79,6 +80,7 @@ fn bounces_left(m: &Match, op: Bounce) -> i32 {
 
 pub fn bounce(m: &mut Match, op: Bounce) -> Flow {
     m.let_caller_finish()?;
+    m.wait_for_board();
     let from = op.start_position;
     let bounces = bounces_left(m, op);
     let ball = op.ball.unwrap_or_else(|| resting_ball(m, from));
@@ -99,6 +101,7 @@ pub fn bounce(m: &mut Match, op: Bounce) -> Flow {
         bounce_position: square,
         presentation_id,
     }))?;
+    m.await_presentation(BOUNCE_SHOWN_MS);
     let landing = Landing {
         from,
         away,
@@ -362,6 +365,9 @@ fn caught(m: &mut Match, op: Catch, team: TeamId) -> Flow {
         return Ok(());
     };
     let is_pass = op.pass.is_some_and(|pass| pass.action == PassAction::Pass);
+    if is_pass {
+        m.wait_for_dice();
+    }
     if op.options.diving_catch || is_pass {
         m.place_ball(op.loose_ball(m, position), position)?;
     }

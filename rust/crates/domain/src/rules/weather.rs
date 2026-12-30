@@ -208,3 +208,129 @@ pub fn weather_description(weather: Weather) -> &'static str {
     let described = DESCRIPTIONS.iter().find(|(known, _)| *known == weather);
     described.map_or("No effect on play", |(_, text)| text)
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{
+        catch_weather, normal_weather, pick_up_weather, roll_for_weather, weather_effects,
+        weather_for_roll,
+    };
+    use crate::{
+        state::words::{MatchType, Venue, Weather},
+        variants::Format,
+    };
+
+    #[test]
+    fn the_weather_of_each_format() {
+        let table = [
+            (
+                (MatchType::Sevens, Venue::Stadium),
+                [
+                    Weather::SwelteringHeat,
+                    Weather::VerySunny,
+                    Weather::Nice,
+                    Weather::Nice,
+                    Weather::PouringRain,
+                    Weather::Blizzard,
+                ],
+            ),
+            (
+                (MatchType::StreetBowl, Venue::Street),
+                [
+                    Weather::Smog,
+                    Weather::Wind,
+                    Weather::Normal,
+                    Weather::Normal,
+                    Weather::Rain,
+                    Weather::Snow,
+                ],
+            ),
+            (
+                (MatchType::BeachBowl, Venue::Beach),
+                [
+                    Weather::SwelteringHeat,
+                    Weather::VerySunny,
+                    Weather::Nice,
+                    Weather::Nice,
+                    Weather::PouringRain,
+                    Weather::TropicalStorm,
+                ],
+            ),
+            (
+                (MatchType::GutterBowl, Venue::GutterStreet),
+                [
+                    Weather::CloudsOfSmog,
+                    Weather::HowlingWinds,
+                    Weather::ANormalDay,
+                    Weather::ANormalDay,
+                    Weather::SuddenDownpour,
+                    Weather::AStormyNight,
+                ],
+            ),
+            (
+                (MatchType::GutterBowl, Venue::GutterSewer),
+                [
+                    Weather::UnbearableStench,
+                    Weather::SpiltSewage,
+                    Weather::NoMoreDisgustingThanUsual,
+                    Weather::NoMoreDisgustingThanUsual,
+                    Weather::ItsGettingWarm,
+                    Weather::UndergroundHeatwave,
+                ],
+            ),
+        ];
+        for ((game_type, venue), expected) in table {
+            let format = Format::of(Some(game_type), Some(venue));
+            let rolled: Vec<Weather> = [2, 3, 4, 10, 11, 12]
+                .into_iter()
+                .map(|total| weather_for_roll(&format, total))
+                .collect();
+            assert_eq!(rolled, expected, "{venue:?}");
+            let totals: Vec<i32> = rolled
+                .into_iter()
+                .map(|weather| roll_for_weather(&format, weather))
+                .collect();
+            assert_eq!(totals, [2, 3, 7, 7, 11, 12], "{venue:?}");
+            assert_eq!(Some(normal_weather(&format)), expected.get(2).copied());
+        }
+    }
+
+    #[test]
+    fn what_the_weather_changes() {
+        let calm = [0, 0, 0, 0, 4, 0];
+        let table = [
+            (Weather::SwelteringHeat, calm),
+            (Weather::VerySunny, [-1, 0, 0, 0, 4, 0]),
+            (Weather::Nice, calm),
+            (Weather::PouringRain, [0, -1, -1, 0, 4, 0]),
+            (Weather::Blizzard, [0, 0, 0, -1, 2, 0]),
+            (Weather::Smog, [0, 0, 0, 0, 1, 0]),
+            (Weather::Wind, [-1, 0, 0, 0, 4, 0]),
+            (Weather::Rain, [0, -1, -1, 0, 4, 0]),
+            (Weather::Snow, [0, 0, 0, -1, 2, 0]),
+            (Weather::TropicalStorm, [0, 0, 0, 0, 2, 1]),
+            (Weather::CloudsOfSmog, [0, 0, 0, 0, 2, 0]),
+            (Weather::HowlingWinds, [-1, 0, 0, 0, 4, 0]),
+            (Weather::SuddenDownpour, [0, -1, 0, -1, 4, 0]),
+            (Weather::AStormyNight, [0, -1, 0, -1, 4, 0]),
+            (Weather::UnbearableStench, calm),
+            (Weather::SpiltSewage, [0, 0, 0, -2, 4, 0]),
+            (Weather::ItsGettingWarm, [0, -1, -1, 0, 4, 0]),
+            (Weather::UndergroundHeatwave, calm),
+        ];
+        for (weather, expected) in table {
+            let effects = weather_effects(weather);
+            let found = [
+                effects.passing_ability,
+                pick_up_weather(weather),
+                catch_weather(weather),
+                effects.rush,
+                i32::try_from(effects.pass_types.len()).unwrap(),
+                i32::from(effects.is_kickoff_touchback),
+            ];
+            assert_eq!(found, expected, "{weather:?}");
+        }
+    }
+}

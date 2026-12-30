@@ -1,8 +1,11 @@
+use alloc::format;
+
 use crate::{
-    events::{Event, PhaseChanged, WeatherReady},
+    events::{Event, PhaseChanged, Rolled, WeatherReady},
     game::{Flow, Match},
     ids::TeamId,
     inducements::{master_chef, pregame::assert_pregame_purchases_complete},
+    json::Json,
     managers::{
         setup_manager,
         turn_manager::{self, has_game_started},
@@ -14,6 +17,7 @@ use crate::{
 };
 
 const TEAMS_BEFORE_WEATHER: usize = 2;
+const COIN_SIDES: u16 = 2;
 
 pub fn ready_for_weather(m: &mut Match, team: TeamId) -> Flow<bool> {
     let is_intro = m.phase == Phase::Setup && m.sub_phase == Some(SubPhase::Intro);
@@ -55,6 +59,29 @@ pub fn begin_coin_flip(m: &mut Match) -> Flow {
 #[must_use]
 pub const fn can_coin_flip(m: &Match) -> bool {
     !has_game_started(m) && m.turn.number == 0
+}
+
+pub fn toss_coin(m: &mut Match) -> Flow {
+    assert_pregame_purchases_complete(m)?;
+    let side = m.dice.die(COIN_SIDES);
+    let (heads, tails) = m.pair()?;
+    let (word, winner) = if side == 1 {
+        ("heads", heads)
+    } else {
+        ("tails", tails)
+    };
+    let description = format!("Coin Toss: {word}, {} wins", m.team(winner)?.name());
+    m.emit(Event::DiceRoll(Rolled {
+        roll_type: "Coin Toss".into(),
+        dice_type: "1d2".into(),
+        value: Json::Whole(i64::from(side)),
+        total: side,
+        description,
+        result_state: "none".into(),
+        team: Some(winner),
+        context: None,
+        seed: None,
+    }))
 }
 
 pub fn start_setup(m: &mut Match, kicking_team: Option<TeamId>) -> Flow {

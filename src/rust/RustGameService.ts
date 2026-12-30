@@ -1,0 +1,74 @@
+import { readReply, type RustHost } from "../boundary/rustHost";
+import type { CommandResponse, HeadlessCommand } from "../headless/protocol";
+import { serializeGameState } from "../headless/serialization";
+import { NetworkedGameService } from "../network/NetworkedGameService";
+import type { IEventBus } from "../services/EventBus";
+import type { IGameService } from "../services/interfaces/IGameService";
+import type { Mirror } from "./Mirror";
+
+export type RunCommand = (command: HeadlessCommand) => Promise<CommandResponse>;
+
+const CHOSEN_ON_THE_PITCH = new Set(["block-dice", "push-direction", "follow-up"]);
+
+export function executeOn(host: RustHost, mirror: Mirror, command: HeadlessCommand): CommandResponse {
+  const { ok, reason } = readReply(host.execute(JSON.stringify(command)));
+  return {
+    ok,
+    ...(reason !== undefined && { reason }),
+    events: [],
+    get snapshot() {
+      return serializeGameState(mirror.state, mirror.teams);
+    },
+    pendingDecision: mirror.pending,
+  };
+}
+
+export class RustGameService extends NetworkedGameService {
+  private readonly host: RustHost;
+  private readonly mirror: Mirror;
+
+  constructor(options: {
+    host: RustHost;
+    mirror: Mirror;
+    eventBus: IEventBus;
+    run?: RunCommand | undefined;
+  }) {
+    const { host, mirror, eventBus, run } = options;
+    super({
+      inner: mirror.service,
+      dispatch: run ?? ((command) => Promise.resolve(executeOn(host, mirror, command))),
+      pendingDecision: () => mirror.pending,
+      eventBus,
+    });
+    this.host = host;
+    this.mirror = mirror;
+  }
+
+  override beginMatch: IGameService["beginMatch"] = () => {
+    this.host.beginMatch();
+  };
+
+  override tossCoin(): string {
+    const winner = this.host.tossCoin();
+    if (winner === undefined) throw new Error("The match cannot toss a coin now");
+    return winner;
+  }
+
+  override isKickoffTableResolving(): boolean {
+    const { kick, subPhase } = this.mirror.state;
+    return kick?.stage === "event" && subPhase === "RESOLVE_KICKOFF" && !kick.resolution;
+  }
+
+  override isBlockAwaitingChoice(): boolean {
+    return CHOSEN_ON_THE_PITCH.has(this.mirror.pending?.type ?? "");
+  }
+
+  override kickInTheAir(): Promise<void> | null {
+    const { kick } = this.mirror.state;
+    return kick && kick.stage !== "landed" ? this.host.caughtUp() : null;
+  }
+
+  override isTurnoverInProgress(): boolean {
+    return this.mirror.service.captureTurnManagerState().turnoverInProgress;
+  }
+}

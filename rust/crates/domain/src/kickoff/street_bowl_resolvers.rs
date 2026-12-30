@@ -8,9 +8,10 @@ use crate::{
         guards_block::{GuardOutcome, chosen_guard_outcome, guard_dice},
         kickoff_dice::{
             D16Pick, LoggedEffect, RandomPlayers, Resolver, ResolverContext, RollOffModifier,
-            RollOffRule, everyone_on_pitch, knock_down_with_armour, on_pitch, pick_on_d16,
-            picks_which, place_prone_and_stunned, players_in_wide_zone, random_pitch_player,
-            random_players, random_wide_zone, roll_off, shove_back, tell_drive_effect,
+            RollOffRule, dice_shown, everyone_on_pitch, knock_down_with_armour, on_pitch,
+            pick_on_d16, picks_which, place_prone_and_stunned, players_in_wide_zone,
+            random_pitch_player, random_players, random_wide_zone, roll_off, shove_back,
+            tell_drive_effect,
         },
         kickoff_shoves::line_of_scrimmage_players,
     },
@@ -62,6 +63,7 @@ fn riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     for team in roll_off(m, &rule, ctx.sides)? {
         let reason = format!("Riot: D3 {} players", m.team(team)?.name());
         let count = m.roll_d3(&reason, Some(team))?;
+        dice_shown(m);
         let reason = picks_which(m, "Riot", team)?;
         let pool = on_pitch(m, team);
         for player in random_players(
@@ -104,6 +106,7 @@ fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flo
         player: Some(&name),
         team: Some(team),
     })?;
+    dice_shown(m);
     if dodge.success {
         return Ok(());
     }
@@ -169,6 +172,7 @@ fn guards_block(m: &mut Match, ctx: &mut ResolverContext, target: PlayerId) -> F
     let team = m.player(target)?.team;
     let dice = guard_dice(m.player(target)?.stats.st.into());
     let faces = m.roll_block_dice(dice.count, Some(team))?;
+    dice_shown(m);
     let outcome = chosen_guard_outcome(&faces, m.player(target)?, dice.chooser);
     let name = String::from(m.player(target)?.name());
     let effect = match outcome {

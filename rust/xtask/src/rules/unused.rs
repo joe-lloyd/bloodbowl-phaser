@@ -16,6 +16,7 @@ struct Export {
 #[derive(Default)]
 struct Names {
     path: PathBuf,
+    is_for_the_page: bool,
     exports: BTreeMap<String, Vec<Export>>,
     uses: BTreeMap<String, usize>,
 }
@@ -92,13 +93,20 @@ impl<'ast> Visit<'ast> for Names {
     fn visit_item_use(&mut self, _item: &'ast ItemUse) {}
 
     fn visit_item_impl(&mut self, block: &'ast ItemImpl) {
+        self.is_for_the_page = block
+            .attrs
+            .iter()
+            .any(|attribute| attribute.path().is_ident("wasm_bindgen"));
         for item in &block.items {
             self.visit_impl_item(item);
         }
+        self.is_for_the_page = false;
     }
 
     fn visit_impl_item_fn(&mut self, method: &'ast ImplItemFn) {
-        self.export(&method.vis, &method.sig.ident);
+        if !self.is_for_the_page {
+            self.export(&method.vis, &method.sig.ident);
+        }
         visit::visit_impl_item_fn(self, method);
     }
 

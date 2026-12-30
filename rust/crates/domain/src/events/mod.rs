@@ -2,6 +2,7 @@ mod ball;
 mod block;
 mod kickoff;
 mod match_events;
+mod page;
 mod ui;
 
 use alloc::{boxed::Box, string::String};
@@ -44,12 +45,16 @@ pub use match_events::{
     SetupConcessionResolved, SkillOutcome, SkillTriggered, Touchdown, TurnDataUpdated, TurnEnded,
     TurnStarted, Turnover,
 };
+pub use page::{
+    DiceInAir, LoadProgress, MatchMoment, OtherCoachMoveResolved, PitchReady, PitchWeather,
+    RemoteSelectionChanged, ShowOtherCoachMove, ShowOtherCoachTarget,
+};
 pub use ui::{
-    ActionSelected, Announce, AnnouncementKind, ApothecaryResponse, CoinFlipComplete,
+    ActionSelected, ActiveTeam, Announce, AnnouncementKind, ApothecaryResponse, CoinFlipComplete,
     ConfirmationResult, FormationsUpdated, LogEntry, LogEntryCategory, NetworkCommandRejected,
-    PadBoardCommand, PickFinish, ReactionResponse, RequestConfirmation, RerollResponse,
-    SetupAction, ShowSetupControls, StartCoinFlip, StartWeather, StepPrompt, StepSelected,
-    SyncBoard, UiTurnover, UpdateActionSteps, WizardTargeting,
+    PadBoardCommand, PickFinish, PromptRoll, PromptRollType, ReactionResponse, RequestConfirmation,
+    RerollResponse, SetupAction, ShowSetupControls, StartCoinFlip, StartWeather, StepPrompt,
+    StepSelected, SyncBoard, UiTurnover, UpdateActionSteps, WizardTargeting,
 };
 
 macro_rules! events {
@@ -83,6 +88,17 @@ macro_rules! events {
                     })*
                 }
             }
+
+            pub fn read(
+                (name, data): (&str, &$crate::json::Json),
+                names: &$crate::wire::Names,
+            ) -> $crate::wire::Read<Option<Self>> {
+                match name {
+                    $($unit_word => Ok(Some(Self::$unit)),)+
+                    $($carry_word => $crate::wire::Wire::from_json(data, names).map(Self::$carry).map(Some),)*
+                    _ => Ok(None),
+                }
+            }
         }
     };
 }
@@ -104,6 +120,7 @@ events! {
         SkipDriveSequence = "ui:skipDriveSequence",
         BlockRollCancelled = "ui:blockRollCancelled",
         HidePlayerInfo = "ui:hidePlayerInfo",
+        RequestCoinFlipState = "ui:requestCoinFlipState",
     }
     carries {
         PhaseChanged(PhaseChanged) = "phaseChanged",
@@ -247,5 +264,16 @@ events! {
         StepSelected(StepSelected) = "ui:stepSelected",
         CoinFlip(CoinFlip) = "headless:coinFlip",
         GameStateChanged(GameStateChanged) = "game:stateChanged",
+        DiceInAir(DiceInAir) = "ui:diceInAir",
+        PresentMoment(Option<MatchMoment>) = "ui:presentMoment",
+        LoadProgress(LoadProgress) = "ui:loadProgress",
+        PitchReady(PitchReady) = "ui:pitchReady",
+        PitchSpeaker(Option<PlayerId>) = "ui:pitchSpeaker",
+        PitchWeather(PitchWeather) = "ui:pitchWeather",
+        RemoteSelectionChanged(RemoteSelectionChanged) = "remoteSelectionChanged",
+        ShowOtherCoachMove(ShowOtherCoachMove) = "ui:showOtherCoachMove",
+        OtherCoachMoveResolved(OtherCoachMoveResolved) = "ui:otherCoachMoveResolved",
+        ShowOtherCoachTarget(ShowOtherCoachTarget) = "ui:showOtherCoachTarget",
+        ShowInfo(Json) = "ui:showInfo",
     }
 }

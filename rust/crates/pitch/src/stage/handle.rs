@@ -34,6 +34,13 @@ pub(super) struct World {
 }
 
 impl World {
+    fn is_resting(&self) -> bool {
+        let is_paused = self.speed == 0.0;
+        let is_playing = !self.timers.is_resting() || !self.timeline.is_resting();
+        let is_waiting = self.is_forced || !self.texts.is_empty() || self.nodes.is_changed();
+        !is_waiting && (is_paused || !is_playing) && self.cameras.is_resting()
+    }
+
     pub(super) fn frame(&mut self) -> Option<Rc<Frame>> {
         self.cameras.settle(&self.nodes);
         let is_forced = mem::replace(&mut self.is_forced, false);
@@ -123,6 +130,11 @@ impl Stage {
             world.size = size;
             world.is_forced = true;
         });
+    }
+
+    #[must_use]
+    pub fn is_resting(&self) -> bool {
+        self.tasks.is_resting() && self.read(World::is_resting)
     }
 
     pub fn redraw(&self) {

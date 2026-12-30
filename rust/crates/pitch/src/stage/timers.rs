@@ -59,6 +59,10 @@ impl Timers {
         mem::take(&mut self.next_step)
     }
 
+    pub(super) fn is_resting(&self) -> bool {
+        self.active.is_empty() && self.waiting.is_empty() && !self.next_step.is_wanted()
+    }
+
     pub(super) fn admit(&mut self) {
         self.active.append(&mut self.waiting);
     }

@@ -163,3 +163,109 @@ pub fn validate_frame_formation(
         max_per_wide_zone: rules.max_per_wide_zone,
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{
+        SetupPlayerLimits, ValidateFrameFormationArgs, ValidatePlacementArgs,
+        validate_frame_formation, validate_placement,
+    };
+    use crate::{
+        square::Square,
+        state::words::RestrictionId::{
+            self, DuplicateSquare, LineOfScrimmage, MaxSeven, NeutralZone, RequiredPlayerCount,
+            SetupArea, ShortHandedLine, WideZoneLimit,
+        },
+        variants::{Format, Frame},
+    };
+
+    const SEVEN: [(i8, i8); 7] = [(6, 3), (6, 5), (6, 7), (5, 1), (5, 9), (3, 5), (0, 5)];
+
+    fn home() -> (Format, Frame) {
+        let format = Format::of(None, None);
+        let frame = *format.layout.frames.first().unwrap();
+        (format, frame)
+    }
+
+    fn with(changes: &[(usize, (i8, i8))]) -> Vec<Square> {
+        let mut squares = SEVEN;
+        for &(place, square) in changes {
+            squares[place] = square;
+        }
+        squares.map(|(x, y)| Square::new(x, y)).to_vec()
+    }
+
+    fn missed(positions: &[Square], available: i32, limits: Option<(i32, i32)>) -> Vec<RestrictionId> {
+        let (format, frame) = home();
+        let args = ValidateFrameFormationArgs {
+            positions,
+            frame,
+            available_player_count: available,
+            limits: limits.map(|(minimum, maximum)| SetupPlayerLimits { minimum, maximum }),
+        };
+        validate_frame_formation(&format, args)
+            .restrictions
+            .into_iter()
+            .filter(|rule| rule.satisfiable && !rule.satisfied)
+            .map(|rule| rule.id)
+            .collect()
+    }
+
+    #[test]
+    fn what_a_sevens_formation_breaks() {
+        let table: [(&[(usize, (i8, i8))], &[RestrictionId]); 7] = [
+            (&[], &[]),
+            (&[(6, (3, 5))], &[DuplicateSquare]),
+            (&[(6, (4, 2))], &[]),
+            (&[(6, (4, 1))], &[WideZoneLimit]),
+            (&[(0, (5, 3))], &[LineOfScrimmage]),
+            (&[(0, (6, 1)), (3, (4, 4))], &[LineOfScrimmage]),
+            (&[(6, (7, 5))], &[NeutralZone, SetupArea]),
+        ];
+        for (changes, expected) in table {
+            assert_eq!(missed(&with(changes), 11, None), expected, "{changes:?}");
+        }
+        assert_eq!(missed(&with(&[(6, (13, 5))]), 11, None), [SetupArea]);
+    }
+
+    #[test]
+    fn how_many_players_a_team_fields() {
+        let line = [(6, 4), (6, 5)].map(|(x, y)| Square::new(x, y));
+        let table: [(&[Square], i32, Option<(i32, i32)>, &[RestrictionId]); 7] = [
+            (&with(&[]), 7, None, &[]),
+            (&with(&[])[..6], 7, None, &[RequiredPlayerCount]),
+            (&with(&[])[..6], 6, None, &[]),
+            (&with(&[]), 6, None, &[MaxSeven, RequiredPlayerCount]),
+            (&with(&[]), 9, Some((6, 8)), &[]),
+            (&line, 2, None, &[]),
+            (&line[..1], 2, None, &[ShortHandedLine, RequiredPlayerCount]),
+        ];
+        for (positions, available, limits, expected) in table {
+            let count = positions.len();
+            assert_eq!(
+                missed(positions, available, limits),
+                expected,
+                "{count} of {available}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_short_handed_team_fills_the_line_first() {
+        let (format, frame) = home();
+        let table = [((6, 5), 2, true), ((5, 5), 2, false), ((5, 5), 3, true)];
+        for ((x, y), available_player_count, expected) in table {
+            let args = ValidatePlacementArgs {
+                candidate: Square::new(x, y),
+                current_positions: &[],
+                frame,
+                available_player_count,
+                limits: None,
+            };
+            let found = validate_placement(&format, args).valid;
+            assert_eq!(found, expected, "{x}, {y} with {available_player_count}");
+        }
+    }
+}

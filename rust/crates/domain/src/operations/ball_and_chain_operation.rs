@@ -37,6 +37,8 @@ use crate::{
     },
 };
 
+const SWING_MS: u32 = 400;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BallAndChain {
     pub fanatic: PlayerId,
@@ -123,6 +125,7 @@ pub fn ball_and_chain(m: &mut Match, op: BallAndChain) -> Flow {
         pushed_down: None,
     };
     m.let_caller_finish()?;
+    m.wait(SWING_MS);
     let Some(from) = m.player(fanatic)?.at else {
         return Ok(());
     };

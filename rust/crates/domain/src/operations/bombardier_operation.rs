@@ -26,6 +26,7 @@ use crate::{
     state::{player::Player, words::Status},
 };
 
+const BOMB_MS: u32 = 600;
 const MAX_RETHROWS: i32 = 5;
 const BOMB_SCATTERS: usize = 3;
 const BLAST_TARGET: i32 = 4;
@@ -106,7 +107,18 @@ fn roll_lob(m: &mut Match, lob: Lob) -> Flow<AccuracyTest> {
     test_accuracy(m, args)
 }
 
+fn show_bomb(m: &mut Match, lob: Lob, to: Square) -> Flow {
+    m.emit(Event::BombThrown(BombThrown {
+        player: lob.thrower,
+        from: lob.from,
+        to,
+    }))?;
+    m.wait(BOMB_MS);
+    Ok(())
+}
+
 fn resolve_throw(m: &mut Match, lob: Lob) -> Flow {
+    m.wait(BOMB_MS);
     let AccuracyTest { accurate, fumbled } = roll_lob(m, lob)?;
     if fumbled {
         return fumble_bomb(m, lob);
@@ -114,11 +126,7 @@ fn resolve_throw(m: &mut Match, lob: Lob) -> Flow {
     let lobbed = Lobbed { lob, accurate };
     if let Some(player) = resolve_interception(m, lobbed)? {
         if let Some(to) = m.player(player)?.at {
-            m.emit(Event::BombThrown(BombThrown {
-                player: lob.thrower,
-                from: lob.from,
-                to,
-            }))?;
+            show_bomb(m, lob, to)?;
         }
         return rethrow(
             m,
@@ -140,11 +148,7 @@ fn resolve_throw(m: &mut Match, lob: Lob) -> Flow {
         "The bomb scatters!"
     };
     m.emit(Event::Notification(notice.into()))?;
-    m.emit(Event::BombThrown(BombThrown {
-        player: lob.thrower,
-        from: lob.from,
-        to,
-    }))?;
+    show_bomb(m, lob, to)?;
     match m.player_at(to).map(|occupant| occupant.id) {
         Some(occupant) if is_bomb_caught(m, occupant, lobbed)? => rethrow(
             m,

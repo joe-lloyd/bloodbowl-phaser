@@ -1,6 +1,7 @@
 use alloc::{format, sync::Arc, vec::Vec};
 
 use crate::{
+    beats::BALL_FLIGHT_MS,
     deathbowl::{
         opening_balls::{ball_name, centre_square},
         points::award_points,
@@ -132,5 +133,6 @@ pub fn ball_reentry(m: &mut Match, op: BallReentry) -> Flow {
         to: square,
         presentation,
     }))?;
+    m.await_presentation(BALL_FLIGHT_MS);
     landing(m, op.ball, square)
 }

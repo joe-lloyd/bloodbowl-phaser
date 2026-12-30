@@ -7,7 +7,7 @@ use crate::{
     kickoff::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
-            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch,
+            Resolver, ResolverContext, RollOffModifier, RollOffRule, dice_shown, everyone_on_pitch,
             note_both_teams, place_prone, place_prone_and_stunned, players_in_wide_zone,
             random_pitch_player, random_wide_zone, roll_off, shove_back, special_armour,
             stun_a_loser,
@@ -76,7 +76,9 @@ fn gutter_riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         let rioter = m.player(player)?;
         let team = rioter.team;
         let reason = format!("Riot!: D6 for {}, a 6 is Stunned", rioter.name());
-        if m.roll_d6(&reason, Some(team))? != 6 {
+        let roll = m.roll_d6(&reason, Some(team))?;
+        dice_shown(m);
+        if roll != 6 {
             continue;
         }
         place_prone_and_stunned(m, player)?;
@@ -139,7 +141,9 @@ fn guards_are_coming(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         let reason = format!("The Guards Are Coming!: D6 for {name}, 1-2 is arrested");
         let slips = format!("{name} slips away from the Guards");
         let arrested = format!("{name} is arrested for the rest of the game");
-        if m.roll_d6(&reason, Some(team))? > 2 {
+        let roll = m.roll_d6(&reason, Some(team))?;
+        dice_shown(m);
+        if roll > 2 {
             ctx.grant(team, slips);
             continue;
         }

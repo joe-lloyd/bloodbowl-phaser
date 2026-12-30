@@ -39,6 +39,8 @@ use crate::{
     validators::setup_validator::{ValidatePlacementArgs, validate_placement},
 };
 
+const WEATHER_SHOWN_MS: u32 = 2_000;
+const NEXT_COACH_MS: u32 = 100;
 const SWARMING: &str = "Swarming";
 
 fn is_eligible(m: &Match, player: &Player) -> bool {
@@ -227,6 +229,7 @@ fn roll_before_coin_flip(m: &mut Match) -> Flow {
     emit_setup_phase(m, None)?;
     roll_weather(m)?;
     m.when_idle(|m| {
+        m.wait(WEATHER_SHOWN_MS);
         m.sub_phase = Some(SubPhase::CoinFlip);
         emit_setup_phase(m, None)
     });
@@ -631,6 +634,7 @@ fn after_confirmed(m: &mut Match) -> Flow {
     let setup = ensure_setup_state(m)?;
     let (kicking, receiving) = (setup.kicking_team, setup.receiving_team);
     if m.sub_phase == Some(SubPhase::SetupKicking) {
+        m.wait(NEXT_COACH_MS);
         return receiving.map_or(Ok(()), |team| hand_to(m, team, SubPhase::SetupReceiving));
     }
     if m.sub_phase == Some(SubPhase::SetupReceiving) {

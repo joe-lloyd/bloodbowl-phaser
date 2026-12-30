@@ -102,5 +102,38 @@ pub fn legal_jump_targets(format: &Format, args: LegalJumpTargetsArgs) -> Vec<Ju
 
 #[must_use]
 pub fn jump_rushes(used: i32, ma: i32) -> i32 {
-    (used + JUMP_COST - ma).clamp(0, JUMP_COST)
+    used
+        .saturating_add(JUMP_COST)
+        .saturating_sub(ma)
+        .clamp(0, JUMP_COST)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{jump_rushes, push_back_squares};
+    use crate::square::Square;
+
+    #[test]
+    fn the_three_squares_behind_a_jumped_player() {
+        let table = [
+            ((1, 0), [(2, 0), (2, -1), (2, 1)]),
+            ((-1, 0), [(-2, 0), (-2, -1), (-2, 1)]),
+            ((0, 1), [(0, 2), (-1, 2), (1, 2)]),
+            ((0, -1), [(0, -2), (-1, -2), (1, -2)]),
+            ((1, 1), [(2, 2), (2, 1), (1, 2)]),
+            ((-1, 1), [(-2, 2), (-2, 1), (-1, 2)]),
+        ];
+        for ((x, y), expected) in table {
+            let found = push_back_squares(Square::new(0, 0), Square::new(x, y));
+            assert_eq!(found, expected.map(|(x, y)| Square::new(x, y)), "{x}, {y}");
+        }
+    }
+
+    #[test]
+    fn a_jump_needs_two_squares_of_movement() {
+        let table = [(4, 6, 0), (5, 6, 1), (6, 6, 2), (8, 6, 2), (0, 6, 0)];
+        for (used, ma, expected) in table {
+            assert_eq!(jump_rushes(used, ma), expected, "{used} of {ma}");
+        }
+    }
 }

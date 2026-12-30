@@ -14,6 +14,7 @@ use crate::{
         kickoff_dice::{RandomPlayers, on_pitch, random_players},
     },
     operations::secret_weapons_after_drive::secret_weapons_after_drive,
+    reel::Beat,
     rules::{
         extra_time::roll_off,
         player_location::{PlayerDestination, move_player_to_box},
@@ -25,6 +26,10 @@ use crate::{
         words::{SubPhase, Weather},
     },
 };
+
+const CELEBRATION_MS: u32 = 2_000;
+const CLEAR_PITCH_MS: u32 = 800;
+const NEXT_DRIVE_MS: u32 = 400;
 
 fn active_team_first(m: &Match) -> Vec<PlayerId> {
     let Some(team) = m.active_team else {
@@ -55,6 +60,7 @@ pub struct TouchdownCelebration {
 }
 
 pub fn touchdown_celebration(m: &mut Match, op: TouchdownCelebration) -> Flow {
+    m.beat(Beat::MomentsOr(CELEBRATION_MS));
     m.end_drive(
         DriveEnd::Touchdown,
         NextHalf {
@@ -89,6 +95,7 @@ fn faint(m: &mut Match, player: PlayerId) -> Flow {
 }
 
 pub fn clear_pitch(m: &mut Match, op: ClearPitch) -> Flow {
+    m.wait_for_moments();
     let reason = match op.reason {
         DriveEnd::Touchdown => DriveEndReason::Touchdown,
         DriveEnd::Halftime => DriveEndReason::Halftime,
@@ -107,6 +114,7 @@ pub fn clear_pitch(m: &mut Match, op: ClearPitch) -> Flow {
     if op.another_drive {
         you_dope_collapse(m)?;
     }
+    m.wait(CLEAR_PITCH_MS);
     m.reset_drive_state()?;
     for player in fainted {
         faint(m, player)?;
@@ -160,6 +168,7 @@ pub struct StartNextDrive {
 }
 
 pub fn start_next_drive(m: &mut Match, op: StartNextDrive) -> Flow {
+    m.wait(NEXT_DRIVE_MS);
     m.start_setup(Some(op.kicking_team))?;
     let headline = format!("{} kick next", m.team(op.kicking_team)?.name());
     m.emit(Event::Announce(Announce {

@@ -8,7 +8,7 @@ use crate::{
     kickoff::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
-            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch,
+            Resolver, ResolverContext, RollOffModifier, RollOffRule, dice_shown, everyone_on_pitch,
             move_players, note_both_teams, note_turn_markers, players_in_wide_zone,
             random_pitch_player, random_wide_zone, reroll_for_only_winner, roll_off,
         },
@@ -76,6 +76,7 @@ fn rousted(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         0 => 1,
         _ => {
             let roll = m.roll_d6("Rousted: D6, 1-3 forward, 4-6 back", None)?;
+            dice_shown(m);
             if roll <= 3 { 1 } else { -1 }
         }
     };
@@ -86,6 +87,7 @@ fn rousted(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 
 fn lost_ball(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let roll = m.roll_d6("Lost Ball: D6, 1-3 a conch shell, 4-6 a beach ball", None)?;
+    dice_shown(m);
     let (ball, note) = if roll <= 3 {
         (
             LostBall::Conch,
@@ -153,6 +155,7 @@ fn wash_off(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow 
 fn monster_wave(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let direction = m.roll_d8("Monster Wave: direction", None)?;
     let distance = m.roll_d3("Monster Wave: squares", None)?;
+    dice_shown(m);
     let step = d8_step(direction)?;
     let mut moves = Vec::new();
     for player in everyone_on_pitch(m, ctx) {

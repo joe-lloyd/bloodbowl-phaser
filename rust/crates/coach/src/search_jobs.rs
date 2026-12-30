@@ -152,7 +152,7 @@ impl Crew {
         Ok(())
     }
 
-    pub fn score(&mut self, jobs: &[Job], deadline: Deadline) -> Vec<Option<f64>> {
+    pub fn score(&mut self, jobs: &[Job], deadline: &Deadline) -> Vec<Option<f64>> {
         let Some(position) = &self.position else {
             return jobs.iter().map(|_| None).collect();
         };

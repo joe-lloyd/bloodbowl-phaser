@@ -35,6 +35,10 @@ use crate::{
     },
 };
 
+const ASSISTS_READ_MS: u32 = 1_000;
+const ARMOUR_READ_MS: u32 = 800;
+const FOUL_READ_MS: u32 = 1_000;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Foul {
     pub fouler: PlayerId,
@@ -184,6 +188,7 @@ fn count_assists(m: &mut Match, pair: Pair) -> Flow<Helped> {
     let shown = signed(modifier);
     let text = format!("Assists: +{offensive} Offensive, -{defended} Defensive. Mod: {shown}");
     m.emit(Event::Notification(text))?;
+    m.wait(ASSISTS_READ_MS);
     let has_no_assists = available == 0 && defensive == 0 && lent_count(&lent) == 0;
     Ok(Helped {
         modifier,
@@ -325,6 +330,7 @@ fn announce_foul_armour(
 fn injure(m: &mut Match, pair: Pair, armour: ArmourOutcome) -> Flow<bool> {
     let Pair { fouler, target } = pair;
     m.emit(Event::Notification("ARMOUR BROKEN!".into()))?;
+    m.wait(ARMOUR_READ_MS);
     let fouled = m.player(target)?;
     let (card, team) = (Arc::clone(&fouled.card), fouled.team);
     let roll_type = format!("Injury Roll ({})", card.name);
@@ -466,6 +472,7 @@ fn resolve_foul(m: &mut Match, pair: Pair, (grudge, helped): (Grudge, Helped)) -
     } else {
         hold_armour(m)?
     };
+    m.wait(FOUL_READ_MS);
     let seen = Seen {
         spotted: is_natural_double || is_injury_double,
         broken,

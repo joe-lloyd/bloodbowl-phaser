@@ -4,12 +4,20 @@ use wasm_bindgen::{JsCast as _, JsValue, closure::Closure};
 
 type Tick = Closure<dyn FnMut(f64)>;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pulse {
+    Beating,
+    Resting,
+}
+
 #[derive(Default)]
 struct Loop {
     tick: Option<Tick>,
-    request: i32,
+    request: Option<i32>,
+    last: Option<f64>,
 }
 
+#[derive(Clone, Default)]
 pub struct Frames(Rc<RefCell<Loop>>);
 
 fn request(tick: &Tick) -> Result<i32, JsValue> {
@@ -17,31 +25,51 @@ fn request(tick: &Tick) -> Result<i32, JsValue> {
     window.request_animation_frame(tick.as_ref().unchecked_ref())
 }
 
-impl Frames {
-    pub fn run(mut work: impl FnMut(f64) + 'static) -> Result<Self, JsValue> {
-        let state = Rc::new(RefCell::new(Loop::default()));
-        let again = Rc::downgrade(&state);
-        let mut last = None;
-        let tick = Closure::<dyn FnMut(f64)>::new(move |now: f64| {
-            if let Some(state) = again.upgrade() {
-                let next = state.borrow().tick.as_ref().map(request);
-                state.borrow_mut().request = next.and_then(Result::ok).unwrap_or(0);
-            }
-            work(now - last.replace(now).unwrap_or(now));
-        });
-        let request = request(&tick)?;
-        *state.borrow_mut() = Loop {
-            tick: Some(tick),
-            request,
-        };
-        Ok(Self(state))
+impl Loop {
+    fn begin(&mut self, now: f64) -> f64 {
+        self.request = None;
+        now - self.last.replace(now).unwrap_or(now)
+    }
+
+    fn ask(&mut self) {
+        if self.request.is_none() {
+            let asked = self.tick.as_ref().map(request);
+            self.request = asked.and_then(Result::ok);
+        }
     }
 }
 
-impl Drop for Frames {
-    fn drop(&mut self) {
-        let cancelled =
-            web_sys::window().map(|window| window.cancel_animation_frame(self.0.borrow().request));
+impl Frames {
+    pub fn run(&self, mut work: impl FnMut(f64) -> Pulse + 'static) {
+        let again = Rc::downgrade(&self.0);
+        let tick = Closure::<dyn FnMut(f64)>::new(move |now: f64| {
+            let Some(state) = again.upgrade() else {
+                return;
+            };
+            let delta = state.borrow_mut().begin(now);
+            let pulse = work(delta);
+            let mut state = state.borrow_mut();
+            match pulse {
+                Pulse::Beating => state.ask(),
+                Pulse::Resting if state.request.is_none() => state.last = None,
+                Pulse::Resting => {}
+            }
+        });
+        self.0.borrow_mut().tick = Some(tick);
+        self.wake();
+    }
+
+    pub fn wake(&self) {
+        self.0.borrow_mut().ask();
+    }
+
+    pub fn stop(&self) {
+        let mut state = self.0.borrow_mut();
+        let asked = state.request.take();
+        let cancelled = asked.and_then(|request| {
+            web_sys::window().map(|window| window.cancel_animation_frame(request))
+        });
+        state.tick = None;
         debug_assert!(
             cancelled.is_none_or(|cancelled| cancelled.is_ok()),
             "The browser cancels a frame it promised"

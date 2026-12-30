@@ -88,3 +88,62 @@ pub fn plan_crossings(format: &Format, args: PlanCrossingsArgs) -> Vec<MoveStep>
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{Crossing, CrossingAtArgs, PlanCrossingsArgs, crossing_at, plan_crossings};
+    use crate::{
+        commands::MoveStep,
+        square::Square,
+        state::words::{MatchType, Venue},
+        variants::Format,
+    };
+
+    fn street() -> Format {
+        Format::of(Some(MatchType::GutterBowl), Some(Venue::GutterStreet))
+    }
+
+    #[test]
+    fn a_safe_crossing_costs_two_more_squares() {
+        let table = [
+            ((12, 1), None, 3, Some(Crossing::Safe)),
+            ((12, 1), None, 4, Some(Crossing::Reckless)),
+            ((12, 1), Some(true), 3, Some(Crossing::Reckless)),
+            ((11, 1), None, 3, None),
+        ];
+        for ((x, y), reckless, used, expected) in table {
+            let args = CrossingAtArgs {
+                from: Square::new(11, 2),
+                step: &MoveStep { x, y, reckless },
+                used,
+                ma: 6,
+            };
+            assert_eq!(crossing_at(&street(), args), expected, "{x}, {y} {used}");
+        }
+    }
+
+    #[test]
+    fn a_path_crosses_safely_when_the_rest_still_fits() {
+        let table = [
+            (6, [None, None, None]),
+            (5, [None, None, None]),
+            (4, [None, Some(true), None]),
+        ];
+        for (ma, expected) in table {
+            let path = [(11, 1), (12, 1), (13, 1)].map(|(x, y)| Square::new(x, y));
+            let args = PlanCrossingsArgs {
+                start: Square::new(10, 1),
+                path: &path,
+                used: 0,
+                ma,
+            };
+            let steps: Vec<Option<bool>> = plan_crossings(&street(), args)
+                .into_iter()
+                .map(|step| step.reckless)
+                .collect();
+            assert_eq!(steps, expected, "with {ma} squares");
+        }
+    }
+}

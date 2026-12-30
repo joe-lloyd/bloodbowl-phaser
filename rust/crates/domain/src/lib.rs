@@ -2,6 +2,7 @@
 
 extern crate alloc;
 
+mod beats;
 pub mod commands;
 pub mod controllers;
 pub mod deathbowl;
@@ -19,6 +20,7 @@ pub mod managers;
 pub mod new_match;
 pub mod operations;
 pub mod progression;
+pub mod reel;
 pub mod restore;
 pub mod rolls;
 pub mod rules;

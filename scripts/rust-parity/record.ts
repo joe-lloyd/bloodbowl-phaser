@@ -5,8 +5,8 @@ import { canonical, fnv1a, stateChecksum } from "../../src/headless/checksum";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import type { HeadlessCommand } from "../../src/headless/protocol";
 import type { GameType } from "../../src/game/variants/gameTypes";
-import { activateMatchFormat, activateStateFormat, DEATHBOWL_FORMAT } from "../../src/game/variants/activeMatch";
-import { playgroundEvent, playgroundLanding, playgroundScenario } from "../../src/data/kickoffPlayground";
+import { activateMatchFormat, activateStateFormat, DEATHBOWL_FORMAT, type MatchFormat } from "../../src/game/variants/activeMatch";
+import { playgroundLanding, playgroundScenario } from "../../src/data/kickoffPlayground";
 import type { KickoffTableId } from "../../src/game/variants/gameTypeRules";
 import { planMatches } from "../../src/simulation/commands/run";
 import { type CoachName, makeCoach } from "../../src/simulation/commands/shared";
@@ -195,6 +195,14 @@ function arenaStart({ seed }: Planned): Start {
   return { teams, seed, startingPhase: GamePhase.SETUP, ...DEATHBOWL_FORMAT };
 }
 
+const TABLE_FORMATS: Record<KickoffTableId, MatchFormat> = {
+  sevens: { gameType: "sevens", venue: "stadium" },
+  "street-bowl": { gameType: "street-bowl", venue: "street" },
+  "beach-bowl": { gameType: "beach-bowl", venue: "beach" },
+  "gutter-street": { gameType: "gutter-bowl", venue: "gutter-street" },
+  "gutter-sewer": { gameType: "gutter-bowl", venue: "gutter-sewer" },
+};
+
 interface Rehearsed {
   start: Start;
   line: RehearsalLine;
@@ -203,7 +211,9 @@ interface Rehearsed {
 function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
   const planned = KICKOFF_TABLE_EVENTS[(seed - FIRST_SEED) % KICKOFF_TABLE_EVENTS.length];
   if (!planned) throw new Error("no kick-off event to rehearse");
-  const scene = playgroundEvent(planned.table as KickoffTableId, planned.event);
+  const { event, table } = planned;
+  const format = TABLE_FORMATS[table as KickoffTableId];
+  const scene = { id: event, event, label: event, group: table, coach: "kicking" as const, format };
   activateMatchFormat(scene.format);
   const kicking = rng.pick(["team1", "team2"] as const);
   const teams = ["team1", "team2"].map((id) => wildTeam(rng, id, (roster) => createLineupTeam(roster, id, 0xcc0000)));
@@ -227,6 +237,22 @@ function rehearsalStart({ seed }: Planned, rng: CoachRng): Rehearsed {
 }
 
 type Commit = HeadlessGame["ctx"]["gameService"]["commitInducements"];
+
+class Stuck extends Error {}
+
+const STUCK_AFTER_MS = 5000;
+
+function orStuck<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stuck = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Stuck("the engine never answers"));
+    }, STUCK_AFTER_MS);
+  });
+  return Promise.race([work, stuck]).finally(() => {
+    clearTimeout(timer);
+  });
+}
 
 class Tape {
   readonly entries: Entry[] = [];
@@ -262,7 +288,7 @@ class Tape {
     const asked = command as HeadlessCommand;
     if (!QUERIES.has(asked.type)) this.entries.push({ c: structuredClone(asked) });
     this.isBusy = true;
-    const response = await this.current.execute(command);
+    const response = await orStuck(this.current.execute(command));
     this.isBusy = false;
     return response;
   }
@@ -373,7 +399,7 @@ async function finish(tape: Tape, rng: CoachRng): Promise<void> {
 interface Performance {
   start: Start;
   entries: Entry[];
-  last: string;
+  last: string | null;
 }
 
 function startOf(suite: Suite, match: Planned, rng: CoachRng): { start: Start; line?: RehearsalLine } {
@@ -404,9 +430,15 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
     await tape.do({ do: "hold", c: { inventory: [] } });
     await tape.do({ do: "rehearse", c: line });
   }
-  if (isArena) await playFourSeats(game, coach, match.seed, suite.maxCommands ?? DEATHBOWL_COMMANDS);
-  else await playPair(suite, match, game, coach);
-  if (isWild(suite)) await finish(tape, rng);
+  try {
+    if (isArena) await playFourSeats(game, coach, match.seed, suite.maxCommands ?? DEATHBOWL_COMMANDS);
+    else await playPair(suite, match, game, coach);
+    if (isWild(suite)) await finish(tape, rng);
+  } catch (error) {
+    if (!(error instanceof Stuck)) throw error;
+    process.stdout.write(`STUCK ${suite.label} ${String(match.seed)}: ${JSON.stringify(tape.entries.at(-1))}\n`);
+    return { start, entries: tape.told().slice(0, -1), last: null };
+  }
   return { start, entries: tape.told(), last: stateChecksum(game) };
 }
 
@@ -425,14 +457,15 @@ async function recordMatch(suite: Suite, index: number, out: string, full: boole
   const { start, entries, last } = await performed(suite, match, full);
   const recorder = isWild(suite) ? new Recorder(gameFrom(start), start, full) : await fromFirstCommand(start, entries, full);
   for (const entry of entries) await recorder.record(entry);
-  if (stateChecksum(recorder.game) !== last)
+  if (last !== null && stateChecksum(recorder.game) !== last)
     process.stdout.write(`DRIFTED ${suite.label} ${String(match.seed)}\n`);
   recorder.write(path.join(out, `${suite.label}-${String(match.seed)}.jsonl.gz`));
   return entries.length;
 }
 
 const USAGE = `Usage: tsx scripts/rust-parity/record.ts <out folder> [--suite <label>] [--from <n>] [--games <n>] [--full]
-       tsx scripts/rust-parity/record.ts <out folder> --harvest <folder> [--part <n> --parts <n>]`;
+       tsx scripts/rust-parity/record.ts <out folder> --harvest <folder> [--part <n> --parts <n>]
+       tsx scripts/rust-parity/record.ts <out folder> --again <recording>`;
 
 function option(argv: readonly string[], name: string): string | undefined {
   const at = argv.indexOf(name);
@@ -451,6 +484,20 @@ async function recordHarvest(folder: string, out: string, argv: readonly string[
   }
 }
 
+interface RecordedLine extends Entry {
+  start?: Start;
+  save?: unknown;
+}
+
+async function recordAgain(file: string, out: string): Promise<void> {
+  const text = fs.readFileSync(file).toString().trimEnd();
+  const [first, ...entries] = text.split("\n").map((line) => JSON.parse(line) as RecordedLine);
+  if (!first) return;
+  const recorder = new Recorder(first.start ? gameFrom(first.start) : loaded(first.save), first.start, true);
+  for (const entry of entries) await recorder.record({ ...(entry.do !== undefined && { do: entry.do }), c: entry.c });
+  recorder.write(path.join(out, "again.jsonl.gz"));
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const [out] = argv;
   if (!out || out.startsWith("--")) {
@@ -463,7 +510,12 @@ async function main(argv: readonly string[]): Promise<number> {
   const games = Number(option(argv, "--games") ?? Infinity);
   const full = argv.includes("--full");
   const harvest = option(argv, "--harvest");
+  const again = option(argv, "--again");
   console.log = () => undefined;
+  if (again !== undefined) {
+    await recordAgain(again, out);
+    return 0;
+  }
   if (harvest !== undefined) {
     await recordHarvest(harvest, out, argv);
     return 0;

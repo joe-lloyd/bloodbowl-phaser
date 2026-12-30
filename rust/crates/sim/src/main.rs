@@ -1,17 +1,21 @@
 mod candidates;
 mod coaching;
+mod coverage;
 mod probe;
 mod replay;
 
 use std::{path::PathBuf, process::ExitCode};
 
-const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...";
+const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim coverage <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...";
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     match arguments.split_first() {
         Some((command, files)) if command == "replay" && !files.is_empty() => {
             replay::replay_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
+        }
+        Some((command, files)) if command == "coverage" && !files.is_empty() => {
+            coverage::report(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
         }
         Some((command, files)) if command == "candidates" && !files.is_empty() => {
             candidates::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())

@@ -22,11 +22,19 @@ fn pixels(length: f64) -> u32 {
 }
 
 impl Fit {
-    pub fn new(canvas: &HtmlCanvasElement, container: &Element) -> Result<Self, JsValue> {
+    pub fn new(
+        canvas: &HtmlCanvasElement,
+        container: &Element,
+        wake: impl Fn() + Clone + 'static,
+    ) -> Result<Self, JsValue> {
         let window = web_sys::window().ok_or_else(|| JsValue::from_str("This is not a page"))?;
         let is_stale = Rc::new(Cell::new(true));
         let (seen, resized) = (Rc::clone(&is_stale), Rc::clone(&is_stale));
-        let heard = Closure::<dyn FnMut()>::new(move || seen.set(true));
+        let wake_again = wake.clone();
+        let heard = Closure::<dyn FnMut()>::new(move || {
+            seen.set(true);
+            wake_again();
+        });
         let observer = ResizeObserver::new(heard.as_ref().unchecked_ref())?;
         observer.observe(container);
         Ok(Self {
@@ -35,7 +43,10 @@ impl Fit {
             is_stale,
             observer,
             _heard: heard,
-            _resized: Listener::new(&window, "resize", move |_| resized.set(true))?,
+            _resized: Listener::new(&window, "resize", move |_| {
+                resized.set(true);
+                wake();
+            })?,
         })
     }
 
@@ -43,6 +54,11 @@ impl Fit {
     pub fn ratio() -> f64 {
         let ratio = web_sys::window().map_or(1.0, |window| window.device_pixel_ratio());
         ratio.clamp(1.0, LARGEST_SCALE)
+    }
+
+    #[must_use]
+    pub fn is_stale(&self) -> bool {
+        self.is_stale.get()
     }
 
     pub fn refit(&self) -> Result<Option<Size>, JsValue> {
