@@ -37,7 +37,10 @@ fn known() -> BTreeMap<&'static str, Words> {
         ("question", texts(Pending::WORDS)),
         ("skill", words(Skill::ALL, Skill::word)),
         ("action", words(Action::ALL, Action::word)),
-        ("kick-off event", words(KickoffEvent::ALL, KickoffEvent::word)),
+        (
+            "kick-off event",
+            words(KickoffEvent::ALL, KickoffEvent::word),
+        ),
         ("weather", words(Weather::ALL, Weather::word)),
         ("venue", words(Venue::ALL, Venue::word)),
         ("format", words(MatchType::ALL, MatchType::word)),
@@ -47,13 +50,25 @@ fn known() -> BTreeMap<&'static str, Words> {
         ("souvenir", words(Souvenir::ALL, Souvenir::word)),
         ("potion", words(PotionEffect::ALL, PotionEffect::word)),
         ("condition", words(ConditionKind::ALL, ConditionKind::word)),
-        ("drive condition", words(DriveCondition::ALL, DriveCondition::word)),
+        (
+            "drive condition",
+            words(DriveCondition::ALL, DriveCondition::word),
+        ),
         ("lasting injury", words(Injury::ALL, Injury::word)),
-        ("casualty grade", words(CasualtyGrade::ALL, CasualtyGrade::word)),
-        ("casualty cause", words(CasualtyCause::ALL, CasualtyCause::word)),
+        (
+            "casualty grade",
+            words(CasualtyGrade::ALL, CasualtyGrade::word),
+        ),
+        (
+            "casualty cause",
+            words(CasualtyCause::ALL, CasualtyCause::word),
+        ),
         ("choice", words(ChoiceKind::ALL, ChoiceKind::word)),
         ("re-roll kind", words(RollKind::ALL, RollKind::word)),
-        ("re-roll source", words(RerollSource::ALL, RerollSource::word)),
+        (
+            "re-roll source",
+            words(RerollSource::ALL, RerollSource::word),
+        ),
         ("bite", words(BitePurpose::ALL, BitePurpose::word)),
         ("ending", words(Ending::ALL, Ending::word)),
     ])
@@ -64,7 +79,12 @@ struct Seen(BTreeMap<&'static str, BTreeMap<String, usize>>);
 
 impl Seen {
     fn note(&mut self, group: &'static str, word: impl Into<String>) {
-        let count = self.0.entry(group).or_default().entry(word.into()).or_default();
+        let count = self
+            .0
+            .entry(group)
+            .or_default()
+            .entry(word.into())
+            .or_default();
         *count = count.saturating_add(1);
     }
 
@@ -111,7 +131,12 @@ impl Seen {
         for prayer in held.prayers.iter().flat_map(|(_, prayers)| prayers) {
             self.note("prayer", prayer.word());
         }
-        for entry in held.measures.iter().flat_map(|(_, entries)| entries).filter(|entry| entry.used) {
+        for entry in held
+            .measures
+            .iter()
+            .flat_map(|(_, entries)| entries)
+            .filter(|entry| entry.used)
+        {
             self.note("measure used", entry.measure.word());
         }
         if let Some(variant) = &held.variant {
@@ -131,7 +156,12 @@ impl Seen {
         if let Some(action) = game.active.as_ref().and_then(|active| active.action) {
             self.note("action", action.word());
         }
-        for condition in game.drive_effects.iter().filter_map(|effects| effects.conditions.as_ref()).flatten() {
+        for condition in game
+            .drive_effects
+            .iter()
+            .filter_map(|effects| effects.conditions.as_ref())
+            .flatten()
+        {
             self.note("drive condition", condition.word());
         }
         if let Some(result) = &game.result {
@@ -157,16 +187,32 @@ impl Seen {
         if let Some(pending) = &engine.game.pending {
             self.note("question", pending.word());
             let asked = pending.to_json(&names);
-            self.note_text("casualty grade", asked.get("casualtyRoll").and_then(|roll| roll.get("grade")));
+            self.note_text(
+                "casualty grade",
+                asked.get("casualtyRoll").and_then(|roll| roll.get("grade")),
+            );
         }
         self.note_match(&engine.game);
     }
 }
 
 fn told(group: &str, seen: &BTreeMap<String, usize>, known: Option<&Words>) {
-    let counted: Vec<String> = seen.iter().map(|(word, count)| format!("{word} {count}")).collect();
-    let never: Vec<&str> = known.into_iter().flatten().filter(|word| !seen.contains_key(*word)).map(String::as_str).collect();
-    say(&format!("{group}: seen {}\n  {}\n  never: {}", counted.len(), counted.join(", "), never.join(", ")));
+    let counted: Vec<String> = seen
+        .iter()
+        .map(|(word, count)| format!("{word} {count}"))
+        .collect();
+    let never: Vec<&str> = known
+        .into_iter()
+        .flatten()
+        .filter(|word| !seen.contains_key(*word))
+        .map(String::as_str)
+        .collect();
+    say(&format!(
+        "{group}: seen {}\n  {}\n  never: {}",
+        counted.len(),
+        counted.join(", "),
+        never.join(", ")
+    ));
 }
 
 pub(crate) fn report(files: &[PathBuf]) -> ExitCode {
@@ -174,8 +220,10 @@ pub(crate) fn report(files: &[PathBuf]) -> ExitCode {
     let mut is_same = true;
     for file in files {
         let outcome = read_recording(file).and_then(|recording| {
-            replay(&recording, |engine, step, reply| seen.note_step(engine, step, reply))
-                .map_err(|difference| format!("command {}: {}", difference.step, difference.what))
+            replay(&recording, |engine, step, reply| {
+                seen.note_step(engine, step, reply)
+            })
+            .map_err(|difference| format!("command {}: {}", difference.step, difference.what))
         });
         if let Err(problem) = outcome {
             say(&format!("DIFFERENT {}: {problem}", file.display()));
@@ -186,7 +234,15 @@ pub(crate) fn report(files: &[PathBuf]) -> ExitCode {
     let nothing = BTreeMap::new();
     let groups: BTreeSet<&&str> = known.keys().chain(seen.0.keys()).collect();
     for &&group in &groups {
-        told(group, seen.0.get(group).unwrap_or(&nothing), known.get(group));
+        told(
+            group,
+            seen.0.get(group).unwrap_or(&nothing),
+            known.get(group),
+        );
     }
-    if is_same { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    if is_same {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

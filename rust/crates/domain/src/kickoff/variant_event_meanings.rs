@@ -1,7 +1,6 @@
 use crate::state::kick::KickoffEvent;
 
-pub(crate) const FAN_FACTOR_REROLL_MEANING: &str =
-    "D6 + Fan Factor per coach; the higher total gains a team re-roll for this drive. A tie gives nothing.";
+pub(crate) const FAN_FACTOR_REROLL_MEANING: &str = "D6 + Fan Factor per coach; the higher total gains a team re-roll for this drive. A tie gives nothing.";
 
 pub(crate) static VARIANT_EVENT_MEANING: [(KickoffEvent, &str); 30] = [
     (

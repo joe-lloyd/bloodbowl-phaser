@@ -14,6 +14,7 @@ pub mod potion_shared;
 pub mod potion_tables;
 pub mod prayers_to_nuffle;
 pub mod pregame;
+pub mod pregame_tables;
 pub mod regeneration;
 pub mod rules;
 pub mod sawbones;

@@ -69,7 +69,11 @@ impl Frame {
     }
 
     const fn local(self, square: Square) -> Local {
-        let (along, across) = if self.runs_along_x() { (square.x, square.y) } else { (square.y, square.x) };
+        let (along, across) = if self.runs_along_x() {
+            (square.x, square.y)
+        } else {
+            (square.y, square.x)
+        };
         Local {
             along: self.forward(along),
             across: across.saturating_sub(self.arm.offset),
@@ -80,11 +84,18 @@ impl Frame {
     pub const fn square_at(self, along: i8, across: i8) -> Square {
         let along = self.forward(along);
         let across = across.saturating_add(self.arm.offset);
-        if self.runs_along_x() { Square::new(along, across) } else { Square::new(across, along) }
+        if self.runs_along_x() {
+            Square::new(along, across)
+        } else {
+            Square::new(across, along)
+        }
     }
 
     const fn in_arm(self, local: Local) -> bool {
-        local.along >= 0 && local.along < self.arm.length && local.across >= 0 && local.across < self.arm.width
+        local.along >= 0
+            && local.along < self.arm.length
+            && local.across >= 0
+            && local.across < self.arm.width
     }
 
     #[must_use]
@@ -112,7 +123,9 @@ impl Frame {
     #[must_use]
     pub const fn in_setup_section(self, square: Square) -> bool {
         let local = self.local(square);
-        self.in_arm(local) && local.along <= self.arm.scrimmage && self.arm.setup_across.holds(local.across)
+        self.in_arm(local)
+            && local.along <= self.arm.scrimmage
+            && self.arm.setup_across.holds(local.across)
     }
 
     #[must_use]
@@ -125,15 +138,25 @@ impl Frame {
     pub const fn no_mans_land(self) -> Option<Span> {
         let span = Span::new(
             self.arm.scrimmage.saturating_add(1),
-            self.arm.length.saturating_sub(2).saturating_sub(self.arm.scrimmage),
+            self.arm
+                .length
+                .saturating_sub(2)
+                .saturating_sub(self.arm.scrimmage),
         );
-        if span.min <= span.max { Some(span) } else { None }
+        if span.min <= span.max {
+            Some(span)
+        } else {
+            None
+        }
     }
 
     #[must_use]
     pub fn in_no_mans_land(self, square: Square) -> bool {
         let local = self.local(square);
-        self.in_arm(local) && self.no_mans_land().is_some_and(|span| span.holds(local.along))
+        self.in_arm(local)
+            && self
+                .no_mans_land()
+                .is_some_and(|span| span.holds(local.along))
     }
 
     #[must_use]
@@ -142,7 +165,10 @@ impl Frame {
         if !self.in_arm(local) {
             return None;
         }
-        self.arm.wide.iter().position(|zone| zone.holds(local.across))
+        self.arm
+            .wide
+            .iter()
+            .position(|zone| zone.holds(local.across))
     }
 
     #[must_use]

@@ -23,12 +23,23 @@ fn random_mutation(m: &mut Match, player: PlayerId) -> Flow<Option<Skill>> {
     let table = skill_roll_table("Mutation").iter().copied();
     let options: Vec<Skill> = table.filter(|&skill| !drinker.has(skill)).collect();
     let (label, team) = (format!("Mutation ({})", drinker.name()), drinker.team);
-    pick_random(m, &options, PickRoll { label: &label, team })
+    pick_random(
+        m,
+        &options,
+        PickRoll {
+            label: &label,
+            team,
+        },
+    )
 }
 
 fn apply_boost(m: &mut Match, player: PlayerId, boost: PotionBoost) -> Flow {
     return_to_play(m, player)?;
-    let mutation = if boost.extra == Extra::Mutation { random_mutation(m, player)? } else { None };
+    let mutation = if boost.extra == Extra::Mutation {
+        random_mutation(m, player)?
+    } else {
+        None
+    };
     grant_skills(m, player, boost.skills)?;
     grant_skills(m, player, mutation.as_slice())?;
     grant_stats(m, player, boost.stats)?;
@@ -40,7 +51,10 @@ fn apply_boost(m: &mut Match, player: PlayerId, boost: PotionBoost) -> Flow {
 
 fn pour(m: &mut Match, player: PlayerId, potion: Potion) -> Flow<PotionOutcome> {
     let drinker = m.player(player)?;
-    let (label, team) = (format!("{} ({})", potion.inducement(), drinker.name()), drinker.team);
+    let (label, team) = (
+        format!("{} ({})", potion.inducement(), drinker.name()),
+        drinker.team,
+    );
     potion_outcome(potion, m.roll_d8(&label, Some(team))?)
 }
 
@@ -51,14 +65,27 @@ pub fn drink_potion(m: &mut Match, player: PlayerId, potion: Potion) -> Flow {
         log_potion(m, text)?;
         outcome = pour(m, player, Potion::Superior)?;
     }
-    let text = format!("{}: {} drinks {}", potion.inducement(), m.player(player)?.name(), outcome.name());
+    let text = format!(
+        "{}: {} drinks {}",
+        potion.inducement(),
+        m.player(player)?.name(),
+        outcome.name()
+    );
     log_potion(m, text)?;
     match outcome {
         PotionOutcome::Dies(_) => kill_player(m, player),
         PotionOutcome::Casualty(_) => {
             let table = player_injury_table(m, m.player(player)?);
             let record = roll_casualty(m, player, table)?;
-            casualty(m, Casualty { player, outcome: CasualtyOutcome::Rolled(record), caused_by: None, cause: None })
+            casualty(
+                m,
+                Casualty {
+                    player,
+                    outcome: CasualtyOutcome::Rolled(record),
+                    caused_by: None,
+                    cause: None,
+                },
+            )
         }
         PotionOutcome::Nothing(_) | PotionOutcome::Superior(_) => Ok(()),
         PotionOutcome::Boost(boost) => apply_boost(m, player, boost),

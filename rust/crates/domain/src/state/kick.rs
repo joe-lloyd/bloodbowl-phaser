@@ -28,7 +28,12 @@ wire_words!(KickoffEvent);
 
 record!(KickoffOutcome { event: KickoffEvent = "event", meaning: String = "meaning", per_team: Table<TeamId, Vec<String>> = "perTeam" });
 
-record!(KickResolution { roll: i32 = "roll", event: KickoffEvent = "event", meaning: String = "meaning", outcome: KickoffOutcome = "outcome" });
+record!(KickResolution {
+    roll: i32 = "roll",
+    event: KickoffEvent = "event",
+    meaning: String = "meaning",
+    outcome: KickoffOutcome = "outcome"
+});
 
 record!(KickAim { player: Option<PlayerId> = "playerId" as blank, x: i32 = "targetX", y: i32 = "targetY" });
 
@@ -80,13 +85,21 @@ impl Kick {
         }
     }
 
-    #[must_use]
-    pub const fn turn(&self) -> Option<&KickoffTurn> {
-        if let Some(KickStep::Play(turn)) = &self.step { Some(turn) } else { None }
+    const fn steps(&self) -> (Option<&KickoffChoice>, Option<&KickoffTurn>) {
+        match &self.step {
+            Some(KickStep::Choose(choice)) => (Some(choice), None),
+            Some(KickStep::Play(turn)) => (None, Some(turn)),
+            None => (None, None),
+        }
     }
 
     #[must_use]
     pub const fn choice(&self) -> Option<&KickoffChoice> {
-        if let Some(KickStep::Choose(choice)) = &self.step { Some(choice) } else { None }
+        self.steps().0
+    }
+
+    #[must_use]
+    pub const fn turn(&self) -> Option<&KickoffTurn> {
+        self.steps().1
     }
 }

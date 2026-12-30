@@ -59,7 +59,10 @@ pub struct ArmourRules {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "each one is a separate rule of the format")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is a separate rule of the format"
+)]
 pub struct FormatRules {
     pub ball_count: i32,
     pub do_rerolls_refill_at_half: bool,
@@ -121,16 +124,26 @@ const ONE_BALL: FormatRules = FormatRules {
     may_passes_target_rivals: true,
     is_scored_in_points: false,
 };
-const ALL_STAFF: StaffRules =
-    StaffRules { has_apothecary: true, has_assistant_coaches: true, has_cheerleaders: true };
-const NO_STAFF: StaffRules =
-    StaffRules { has_apothecary: false, has_assistant_coaches: false, has_cheerleaders: false };
+const ALL_STAFF: StaffRules = StaffRules {
+    has_apothecary: true,
+    has_assistant_coaches: true,
+    has_cheerleaders: true,
+};
+const NO_STAFF: StaffRules = StaffRules {
+    has_apothecary: false,
+    has_assistant_coaches: false,
+    has_cheerleaders: false,
+};
 const SEVENS_RULES: Rules = Rules {
     first_venue: Venue::Stadium,
     venue_count: 1,
     format: ONE_BALL,
     turns_per_half: 6,
-    setup: SetupRules { max_on_pitch: 7, min_on_line_of_scrimmage: 3, max_per_wide_zone: 1 },
+    setup: SetupRules {
+        max_on_pitch: 7,
+        min_on_line_of_scrimmage: 3,
+        max_per_wide_zone: 1,
+    },
     staff: ALL_STAFF,
     short_injuries: InjuryTable::Sevens,
     lasting_injuries: InjuryTable::Standard,
@@ -148,7 +161,10 @@ const SEVENS_RULES: Rules = Rules {
 static SEVENS: Rules = SEVENS_RULES;
 static STREET_BOWL: Rules = Rules {
     first_venue: Venue::Street,
-    setup: SetupRules { min_on_line_of_scrimmage: 1, ..SEVENS_RULES.setup },
+    setup: SetupRules {
+        min_on_line_of_scrimmage: 1,
+        ..SEVENS_RULES.setup
+    },
     staff: NO_STAFF,
     kick_deviation: KickDeviation::D6,
     throw_in_distance: ThrowInDistance::TwoD6,
@@ -161,8 +177,14 @@ static STREET_BOWL: Rules = Rules {
 };
 static BEACH_BOWL: Rules = Rules {
     first_venue: Venue::Beach,
-    setup: SetupRules { min_on_line_of_scrimmage: 2, ..SEVENS_RULES.setup },
-    staff: StaffRules { has_apothecary: false, ..ALL_STAFF },
+    setup: SetupRules {
+        min_on_line_of_scrimmage: 2,
+        ..SEVENS_RULES.setup
+    },
+    staff: StaffRules {
+        has_apothecary: false,
+        ..ALL_STAFF
+    },
     short_injuries: InjuryTable::BeachBowl,
     lasting_injuries: InjuryTable::BeachBowl,
     throw_in_distance: ThrowInDistance::D6,
@@ -181,12 +203,18 @@ static BEACH_BOWL: Rules = Rules {
 static GUTTER_BOWL: Rules = Rules {
     first_venue: Venue::GutterStreet,
     venue_count: 2,
-    setup: SetupRules { max_per_wide_zone: 2, ..SEVENS_RULES.setup },
+    setup: SetupRules {
+        max_per_wide_zone: 2,
+        ..SEVENS_RULES.setup
+    },
     staff: NO_STAFF,
     kick_deviation: KickDeviation::D6,
     throw_in_distance: ThrowInDistance::TwoD6,
     ball_bounces: 2,
-    armour: ArmourRules { wall_push: 0, ..COBBLES },
+    armour: ArmourRules {
+        wall_push: 0,
+        ..COBBLES
+    },
     has_referee: false,
     secret_weapons: SecretWeapons::GutterCrowd,
     stalling_penalty: StallingPenalty::Bottle,
@@ -201,8 +229,14 @@ static DEATHBOWL: Rules = Rules {
         may_passes_target_rivals: false,
         is_scored_in_points: true,
     },
-    setup: SetupRules { max_per_wide_zone: 0, ..SEVENS_RULES.setup },
-    staff: StaffRules { has_apothecary: true, ..NO_STAFF },
+    setup: SetupRules {
+        max_per_wide_zone: 0,
+        ..SEVENS_RULES.setup
+    },
+    staff: StaffRules {
+        has_apothecary: true,
+        ..NO_STAFF
+    },
     ..SEVENS_RULES
 };
 

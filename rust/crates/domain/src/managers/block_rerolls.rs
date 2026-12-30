@@ -11,7 +11,8 @@ use crate::{
     skill::Skill,
     skills::{
         reroll_arbiter::{
-            consume_once, consume_veteran_reroll, once_available, team_reroll_available, veteran_reroll_available,
+            consume_once, consume_veteran_reroll, once_available, team_reroll_available,
+            veteran_reroll_available,
         },
         rerolls::{PRO_TARGET, spend_team_reroll},
     },
@@ -23,7 +24,12 @@ use crate::{
 };
 
 pub(crate) fn faces(results: &[BlockDie]) -> Json {
-    Json::List(results.iter().map(|die| Json::Text(die.label().into())).collect())
+    Json::List(
+        results
+            .iter()
+            .map(|die| Json::Text(die.label().into()))
+            .collect(),
+    )
 }
 
 fn block_knocks_attacker_down(attacker: &Player, roll: &BlockRollData) -> bool {
@@ -40,7 +46,7 @@ fn block_knocks_attacker_down(attacker: &Player, roll: &BlockRollData) -> bool {
 }
 
 fn is_active(m: &Match, player: &Player) -> bool {
-    m.active.as_ref().is_some_and(|active| active.player == player.id)
+    m.active_as(player.id).is_some()
 }
 
 fn pro_usable(m: &Match, attacker: &Player) -> bool {
@@ -73,7 +79,10 @@ pub(crate) fn offer_block_rerolls(m: &Match, roll: &mut BlockRollData) -> Flow {
 }
 
 fn pending_of(m: &mut Match, attacker: PlayerId) -> Option<&mut BlockRollData> {
-    m.blocks.pending_roll.as_mut().filter(|roll| roll.attacker == attacker)
+    m.blocks
+        .pending_roll
+        .as_mut()
+        .filter(|roll| roll.attacker == attacker)
 }
 
 fn close_offers(roll: &mut BlockRollData) -> BlockRollData {
@@ -93,7 +102,8 @@ fn close_rerolls(m: &mut Match, attacker: PlayerId) -> Flow {
 }
 
 pub fn keep_block_dice(m: &mut Match, attacker: PlayerId) -> Flow {
-    let pending = pending_of(m, attacker).filter(|roll| roll.choice_stage == Some(ChoiceStage::AttackerReroll));
+    let pending = pending_of(m, attacker)
+        .filter(|roll| roll.choice_stage == Some(ChoiceStage::AttackerReroll));
     match pending.map(close_offers) {
         Some(kept) => m.emit(Event::BlockDiceKept(kept)),
         None => Ok(()),
@@ -107,7 +117,11 @@ struct Rerolled {
 }
 
 fn put_dice(m: &mut Match, rerolled: &Rerolled, results: Vec<BlockDie>) -> Flow {
-    let Rerolled { attacker: player, source, skill } = *rerolled;
+    let Rerolled {
+        attacker: player,
+        source,
+        skill,
+    } = *rerolled;
     let after = faces(&results);
     let Some(pending) = pending_of(m, player) else {
         return Ok(());
@@ -137,7 +151,15 @@ pub fn team_reroll_block(m: &mut Match, attacker: PlayerId) -> Flow {
         return Ok(());
     }
     if spend_team_reroll(m, attacker)? {
-        reroll_all(m, &Rerolled { attacker, source: RerollSource::Team, skill: None }, dice)?;
+        reroll_all(
+            m,
+            &Rerolled {
+                attacker,
+                source: RerollSource::Team,
+                skill: None,
+            },
+            dice,
+        )?;
     }
     close_rerolls(m, attacker)
 }
@@ -156,7 +178,10 @@ fn reroll_one(m: &mut Match, rerolled: &Rerolled, place: usize) -> Flow {
 
 pub fn pro_reroll_block_die(m: &mut Match, attacker: PlayerId, die_index: i32) -> Flow {
     let dice = pending_of(m, attacker).map_or(0, |roll| roll.results.len());
-    let Some(place) = usize::try_from(die_index).ok().filter(|place| *place < dice) else {
+    let Some(place) = usize::try_from(die_index)
+        .ok()
+        .filter(|place| *place < dice)
+    else {
         return Ok(());
     };
     let user = m.player(attacker)?;
@@ -165,13 +190,32 @@ pub fn pro_reroll_block_die(m: &mut Match, attacker: PlayerId, die_index: i32) -
     }
     let name = user.card.name.clone();
     consume_once(m, attacker, Skill::Pro)?;
-    let check = Check { reason: "Pro", target: PRO_TARGET, modifier: 0, player: Some(&name), team: None };
+    let check = Check {
+        reason: "Pro",
+        target: PRO_TARGET,
+        modifier: 0,
+        player: Some(&name),
+        team: None,
+    };
     let trigger = if m.roll_skill_check(check)?.success {
-        reroll_one(m, &Rerolled { attacker, source: RerollSource::Pro, skill: None }, place)?;
-        SkillTriggered::of(attacker, Skill::Pro, "Pro: re-rolled a block die").ending(SkillOutcome::Passed)
+        reroll_one(
+            m,
+            &Rerolled {
+                attacker,
+                source: RerollSource::Pro,
+                skill: None,
+            },
+            place,
+        )?;
+        SkillTriggered::of(attacker, Skill::Pro, "Pro: re-rolled a block die")
+            .ending(SkillOutcome::Passed)
     } else {
-        SkillTriggered::of(attacker, Skill::Pro, "Pro: the attempt fails — no other re-roll may be used")
-            .ending(SkillOutcome::Failed)
+        SkillTriggered::of(
+            attacker,
+            Skill::Pro,
+            "Pro: the attempt fails — no other re-roll may be used",
+        )
+        .ending(SkillOutcome::Failed)
     };
     m.emit(Event::SkillTriggered(trigger))?;
     close_rerolls(m, attacker)
@@ -179,7 +223,11 @@ pub fn pro_reroll_block_die(m: &mut Match, attacker: PlayerId, die_index: i32) -
 
 pub fn brawler_reroll_block_die(m: &mut Match, attacker: PlayerId) -> Flow {
     let offered = pending_of(m, attacker).filter(|roll| roll.brawler_available == Some(true));
-    let place = offered.and_then(|roll| roll.results.iter().position(|die| die.0 == BlockFace::BothDown));
+    let place = offered.and_then(|roll| {
+        roll.results
+            .iter()
+            .position(|die| die.0 == BlockFace::BothDown)
+    });
     let Some(place) = place else {
         return Ok(());
     };
@@ -187,7 +235,15 @@ pub fn brawler_reroll_block_die(m: &mut Match, attacker: PlayerId) -> Flow {
         return Ok(());
     }
     consume_once(m, attacker, Skill::Brawler)?;
-    reroll_one(m, &Rerolled { attacker, source: RerollSource::Skill, skill: Some(Skill::Brawler) }, place)?;
+    reroll_one(
+        m,
+        &Rerolled {
+            attacker,
+            source: RerollSource::Skill,
+            skill: Some(Skill::Brawler),
+        },
+        place,
+    )?;
     let trigger = SkillTriggered::of(attacker, Skill::Brawler, "Brawler: re-rolled a Both Down");
     m.emit(Event::SkillTriggered(trigger.ending(SkillOutcome::Used)))?;
     close_rerolls(m, attacker)
@@ -201,6 +257,14 @@ pub fn veteran_reroll_block(m: &mut Match, attacker: PlayerId) -> Flow {
         return Ok(());
     }
     consume_veteran_reroll(m, attacker)?;
-    reroll_all(m, &Rerolled { attacker, source: RerollSource::Veteran, skill: None }, roll.num_dice)?;
+    reroll_all(
+        m,
+        &Rerolled {
+            attacker,
+            source: RerollSource::Veteran,
+            skill: None,
+        },
+        roll.num_dice,
+    )?;
     close_rerolls(m, attacker)
 }

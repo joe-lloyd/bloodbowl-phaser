@@ -1,7 +1,10 @@
 use alloc::{format, vec::Vec};
 
 use crate::{
-    events::{Event, PlayerMoved, PlayerMovedInAction, PlayerPushedIntoCrowd, ResumeBallAndChain, SkillTriggered},
+    events::{
+        Event, PlayerMoved, PlayerMovedInAction, PlayerPushedIntoCrowd, ResumeBallAndChain,
+        SkillTriggered,
+    },
     game::{Flow, Match, fault},
     ids::PlayerId,
     inducements::match_inducements::rush_modifier,
@@ -41,10 +44,9 @@ pub struct BallAndChain {
 }
 
 fn may_swing(m: &mut Match, fanatic: PlayerId) -> Flow<bool> {
-    let is_declared = m
-        .active
-        .as_ref()
-        .is_some_and(|active| active.player == fanatic && active.action == Some(Action::BallAndChain));
+    let is_declared = m.active.as_ref().is_some_and(|active| {
+        active.player == fanatic && active.action == Some(Action::BallAndChain)
+    });
     let swinger = m.player(fanatic)?;
     if swinger.at.is_none() || m.turns.turnover || !is_declared {
         return Ok(false);
@@ -65,7 +67,11 @@ fn announce_swing(m: &mut Match, fanatic: PlayerId) -> Flow {
     let text = format!("{} swings the ball and chain!", m.player(fanatic)?.name());
     m.emit(Event::Notification(text))?;
     let effect = "Ball & Chain Special Action";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(fanatic, Skill::BallAndChain, effect)))
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        fanatic,
+        Skill::BallAndChain,
+        effect,
+    )))
 }
 
 fn rush_fails(m: &mut Match, fanatic: PlayerId) -> Flow<bool> {
@@ -75,9 +81,20 @@ fn rush_fails(m: &mut Match, fanatic: PlayerId) -> Flow<bool> {
     }
     let (name, modifier) = (rusher.card.name.clone(), rush_modifier(m, rusher));
     let target = m.format.rules.rush_target;
-    let mut roll =
-        |m: &mut Match| m.roll_skill_check(Check { reason: "Rush", target, modifier, player: Some(&name), team: None });
-    Ok(!with_reroll_offer(m, WithRerollOfferArgs::of(fanatic, RollKind::Rush, &mut roll))?.success)
+    let mut roll = |m: &mut Match| {
+        m.roll_skill_check(Check {
+            reason: "Rush",
+            target,
+            modifier,
+            player: Some(&name),
+            team: None,
+        })
+    };
+    Ok(!with_reroll_offer(
+        m,
+        WithRerollOfferArgs::of(fanatic, RollKind::Rush, &mut roll),
+    )?
+    .success)
 }
 
 fn deviates_to(m: &mut Match, op: BallAndChain, from: Square) -> Flow<Square> {
@@ -100,7 +117,11 @@ pub fn ball_and_chain(m: &mut Match, op: BallAndChain) -> Flow {
     }
     m.commit_action(fanatic)?;
     m.turn.movement_used.add(fanatic, 1);
-    let square = ChainSquare { fanatic, rush_failed: rush_fails(m, fanatic)?, pushed_down: None };
+    let square = ChainSquare {
+        fanatic,
+        rush_failed: rush_fails(m, fanatic)?,
+        pushed_down: None,
+    };
     m.let_caller_finish()?;
     let Some(from) = m.player(fanatic)?.at else {
         return Ok(());
@@ -114,7 +135,10 @@ pub fn ball_and_chain(m: &mut Match, op: BallAndChain) -> Flow {
 }
 
 fn stop_at_obstacle(m: &mut Match, square: ChainSquare) -> Flow {
-    let text = format!("{} lurches into an obstacle and stops!", m.player(square.fanatic)?.name());
+    let text = format!(
+        "{} lurches into an obstacle and stops!",
+        m.player(square.fanatic)?.name()
+    );
     m.emit(Event::Notification(text))?;
     m.add(move |m| finish_ball_and_chain_square(m, square))
 }
@@ -124,9 +148,25 @@ fn lurch_off_the_pitch(m: &mut Match, square: ChainSquare, exit_square: Square) 
     let text = format!("{} lurches off the pitch!", m.player(player)?.name());
     m.emit(Event::Notification(text))?;
     m.player_mut(player)?.at = None;
-    m.emit(Event::PlayerPushedIntoCrowd(PlayerPushedIntoCrowd { player, exit_square, awaits_follow_up: None }))?;
-    let fall = CrowdFall { is_turnover: true, ..CrowdFall::default() };
-    m.add_next(move |m| crowd_injury(m, CrowdInjury { player, exit_square, fall }))?;
+    m.emit(Event::PlayerPushedIntoCrowd(PlayerPushedIntoCrowd {
+        player,
+        exit_square,
+        awaits_follow_up: None,
+    }))?;
+    let fall = CrowdFall {
+        is_turnover: true,
+        ..CrowdFall::default()
+    };
+    m.add_next(move |m| {
+        crowd_injury(
+            m,
+            CrowdInjury {
+                player,
+                exit_square,
+                fall,
+            },
+        )
+    })?;
     m.add(move |m| finish_ball_and_chain_square(m, square))
 }
 
@@ -138,20 +178,36 @@ fn swing_into(m: &mut Match, square: ChainSquare, next: Square) -> Flow {
     };
     let hit = occupant.id;
     if !occupant.is(Status::Active) {
-        return m.ball_and_chain_collision(ChainSquare { pushed_down: Some(hit), ..square }, hit);
+        return m.ball_and_chain_collision(
+            ChainSquare {
+                pushed_down: Some(hit),
+                ..square
+            },
+            hit,
+        );
     }
-    let text = format!("{} smashes into {}!", m.player(fanatic)?.name(), occupant.name());
+    let text = format!(
+        "{} smashes into {}!",
+        m.player(fanatic)?.name(),
+        occupant.name()
+    );
     m.emit(Event::Notification(text))?;
     m.ball_and_chain_collision(square, hit)
 }
 
 fn is_swinging(m: &Match, fanatic: PlayerId) -> bool {
-    m.find(fanatic).is_some_and(|fanatic| fanatic.at.is_some() && fanatic.is(Status::Active))
+    m.find(fanatic)
+        .is_some_and(|fanatic| fanatic.at.is_some() && fanatic.is(Status::Active))
 }
 
 pub fn finish_ball_and_chain_square(m: &mut Match, square: ChainSquare) -> Flow {
-    let ChainSquare { fanatic, rush_failed, pushed_down } = square;
-    let pushed = pushed_down.filter(|&pushed| m.find(pushed).is_some_and(|pushed| pushed.at.is_some()));
+    let ChainSquare {
+        fanatic,
+        rush_failed,
+        pushed_down,
+    } = square;
+    let pushed =
+        pushed_down.filter(|&pushed| m.find(pushed).is_some_and(|pushed| pushed.at.is_some()));
     if let Some(pushed) = pushed {
         m.run_to_rest(move |m| armour(m, Armour::by(pushed, fanatic)))?;
     }
@@ -165,15 +221,22 @@ pub fn finish_ball_and_chain_square(m: &mut Match, square: ChainSquare) -> Flow 
     if !is_swinging(m, fanatic) || left <= 0 || m.turns.turnover {
         return m.finish_activation(fanatic);
     }
-    m.emit(Event::PlayerMovedInAction(PlayerMovedInAction { player: fanatic }))?;
-    m.emit(Event::ResumeBallAndChain(ResumeBallAndChain { player: fanatic }))
+    m.emit(Event::PlayerMovedInAction(PlayerMovedInAction {
+        player: fanatic,
+    }))?;
+    m.emit(Event::ResumeBallAndChain(ResumeBallAndChain {
+        player: fanatic,
+    }))
 }
 
 fn fall_over(m: &mut Match, fanatic: PlayerId) -> Flow {
     let text = format!("{} falls over!", m.player(fanatic)?.name());
     m.emit(Event::Notification(text))?;
     knock_down_player(m, fanatic)?;
-    let hurt = Injury { stunned_is_knocked_out: true, ..Injury::of(fanatic) };
+    let hurt = Injury {
+        stunned_is_knocked_out: true,
+        ..Injury::of(fanatic)
+    };
     m.run_to_rest(move |m| injury(m, hurt))?;
     m.trigger_turnover("Ball & Chain fell over")
 }
@@ -183,7 +246,11 @@ pub fn move_ball_and_chain(m: &mut Match, fanatic: PlayerId, to: Square) -> Flow
         return Ok(());
     };
     m.player_mut(fanatic)?.at = Some(to);
-    m.emit(Event::PlayerMoved(PlayerMoved::along(fanatic, (from, to), Vec::from([to]))))?;
+    m.emit(Event::PlayerMoved(PlayerMoved::along(
+        fanatic,
+        (from, to),
+        Vec::from([to]),
+    )))?;
     if ground_ball(m) == Some(to) {
         m.run_to_rest(move |m| bounce(m, Bounce::at(to)))?;
     }

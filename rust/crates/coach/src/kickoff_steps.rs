@@ -88,10 +88,7 @@ pub fn kickoff_steps(ground: &KickoffGround, player: &FieldPlayer) -> Vec<Kickof
 }
 
 #[must_use]
-pub fn best_kickoff_step<'b>(
-    steps: &'b [KickoffStep],
-    is_open: impl Fn(Square) -> bool,
-) -> Option<&'b KickoffStep> {
+pub fn best_kickoff_step(steps: &[KickoffStep], is_open: impl Fn(Square) -> bool) -> Option<&KickoffStep> {
     let mut best: Option<&KickoffStep> = None;
     for step in steps.iter().filter(|step| is_open(step.at)) {
         if step.value > best.map_or(WORTHWHILE, |best| best.value) {

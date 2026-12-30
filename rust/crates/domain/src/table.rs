@@ -1,7 +1,12 @@
 use alloc::vec::Vec;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Table<K, V>(Vec<(K, V)>);
+
+pub(crate) fn entry_of<'a, K: PartialEq, V>(entries: &'a [(K, V)], key: &K) -> Option<&'a V> {
+    let found = entries.iter().find(|(held, _)| held == key);
+    found.map(|(_, value)| value)
+}
 
 impl<K, V> Default for Table<K, V> {
     fn default() -> Self {
@@ -11,11 +16,14 @@ impl<K, V> Default for Table<K, V> {
 
 impl<K: Copy + PartialEq, V> Table<K, V> {
     pub fn get(&self, key: K) -> Option<&V> {
-        self.0.iter().find(|(held, _)| *held == key).map(|(_, value)| value)
+        entry_of(&self.0, &key)
     }
 
     pub fn get_mut(&mut self, key: K) -> Option<&mut V> {
-        self.0.iter_mut().find(|(held, _)| *held == key).map(|(_, value)| value)
+        self.0
+            .iter_mut()
+            .find(|(held, _)| *held == key)
+            .map(|(_, value)| value)
     }
 
     pub fn has(&self, key: K) -> bool {

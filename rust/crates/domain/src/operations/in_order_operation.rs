@@ -5,9 +5,11 @@ use crate::{
     state::words::Phase,
 };
 
+const DRIVE_OVER: [Phase; 4] = [Phase::Touchdown, Phase::Setup, Phase::Halftime, Phase::GameOver];
+
 #[must_use]
-pub const fn drive_over(phase: Phase) -> bool {
-    matches!(phase, Phase::Touchdown | Phase::Setup | Phase::Halftime | Phase::GameOver)
+pub fn drive_over(phase: Phase) -> bool {
+    DRIVE_OVER.contains(&phase)
 }
 
 pub fn in_order(m: &mut Match, operations: Vec<Task>) -> Flow {

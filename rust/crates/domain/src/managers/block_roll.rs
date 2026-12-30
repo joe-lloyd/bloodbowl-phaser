@@ -25,7 +25,9 @@ use crate::{
     },
     validators::{
         assist_validator::{AssistContact, contact_assist_triggers},
-        block_validator::{AnalyzeBlockArgs, BlockDiceCount, analyze_block as analyze, block_dice_for_strength},
+        block_validator::{
+            AnalyzeBlockArgs, BlockDiceCount, analyze_block as analyze, block_dice_for_strength,
+        },
         cross_assists::{lent_count, with_lent},
     },
 };
@@ -39,7 +41,11 @@ pub struct RollBlockDiceArgs {
 }
 
 fn owed_assist_bonus(m: &Match, team: TeamId) -> i32 {
-    let turn = if m.turn.team == Some(team) { m.turn.number } else { -1 };
+    let turn = if m.turn.team == Some(team) {
+        m.turn.number
+    } else {
+        -1
+    };
     offensive_assist_bonus(m, team, turn)
 }
 
@@ -48,14 +54,20 @@ pub(crate) fn apply_owed_assist(m: &Match, team: TeamId, analysis: &mut BlockAna
         return false;
     }
     analysis.attacker_st = analysis.attacker_st.saturating_add(1);
-    let BlockDiceCount { dice_count, is_uphill } =
-        block_dice_for_strength(analysis.attacker_st, analysis.defender_st);
+    let BlockDiceCount {
+        dice_count,
+        is_uphill,
+    } = block_dice_for_strength(analysis.attacker_st, analysis.defender_st);
     analysis.dice_count = dice_count;
     analysis.is_uphill = is_uphill;
     true
 }
 
-pub(crate) fn analyze_now(m: &Match, attacker: PlayerId, defender: PlayerId) -> Flow<BlockAnalysis> {
+pub(crate) fn analyze_now(
+    m: &Match,
+    attacker: PlayerId,
+    defender: PlayerId,
+) -> Flow<BlockAnalysis> {
     let all_players: Vec<&Player> = m.everyone().collect();
     let args = AnalyzeBlockArgs {
         attacker: m.player(attacker)?,
@@ -67,7 +79,11 @@ pub(crate) fn analyze_now(m: &Match, attacker: PlayerId, defender: PlayerId) -> 
 }
 
 fn analyze_block(m: &Match, attacker: PlayerId, defender: PlayerId) -> Flow<BlockAnalysis> {
-    let multiple = m.blocks.multiple_block.as_ref().filter(|state| state.attacker == attacker);
+    let multiple = m
+        .blocks
+        .multiple_block
+        .as_ref()
+        .filter(|state| state.attacker == attacker);
     match multiple.and_then(|state| state.analyses.get(defender)) {
         Some(declared) => Ok(declared.clone()),
         None => analyze_now(m, attacker, defender),
@@ -91,26 +107,49 @@ fn cheer_owed_assist(m: &mut Match, attacker: PlayerId, analysis: &mut BlockAnal
         return Ok(());
     }
     consume_offensive_assist(m, team, m.turn.number)?;
-    m.emit(Event::Notification("Cheering Fans: +1 Offensive Assist on the first Block!".into()))
+    m.emit(Event::Notification(
+        "Cheering Fans: +1 Offensive Assist on the first Block!".into(),
+    ))
 }
 
-fn analysis_with_lent(m: &mut Match, args: RollBlockDiceArgs) -> Flow<(BlockAnalysis, RollBlockDiceArgs)> {
-    let RollBlockDiceArgs { attacker, defender, .. } = args;
+fn analysis_with_lent(
+    m: &mut Match,
+    args: RollBlockDiceArgs,
+) -> Flow<(BlockAnalysis, RollBlockDiceArgs)> {
+    let RollBlockDiceArgs {
+        attacker, defender, ..
+    } = args;
     let active_team = m.active_team;
-    let lent = lend_assists(m, LendAssistsArgs { attacker, defender, action: AssistAction::Block, active_team })?;
+    let lent = lend_assists(
+        m,
+        LendAssistsArgs {
+            attacker,
+            defender,
+            action: AssistAction::Block,
+            active_team,
+        },
+    )?;
     let mut analysis = with_lent(analyze_block(m, attacker, defender)?, &lent);
     cheer_owed_assist(m, attacker, &mut analysis)?;
     if lent_count(&lent) == 0 {
         return Ok((analysis, args));
     }
-    let args =
-        RollBlockDiceArgs { num_dice: analysis.dice_count, is_attacker_choice: !analysis.is_uphill, ..args };
+    let args = RollBlockDiceArgs {
+        num_dice: analysis.dice_count,
+        is_attacker_choice: !analysis.is_uphill,
+        ..args
+    };
     Ok((analysis, args))
 }
 
 fn declare(m: &mut Match, args: RollBlockDiceArgs) -> Flow<Option<BlockDeclaredContext>> {
     let (analysis, args) = analysis_with_lent(m, args)?;
-    let RollBlockDiceArgs { attacker, defender, num_dice, is_attacker_choice } = args;
+    let RollBlockDiceArgs {
+        attacker,
+        defender,
+        num_dice,
+        is_attacker_choice,
+    } = args;
     let mut ctx = BlockDeclaredContext {
         attacker,
         defender,
@@ -152,13 +191,31 @@ fn announce_counted_assists(m: &mut Match, attacker: PlayerId, defender: PlayerI
 fn analyze_relocated(m: &Match, ctx: &BlockDeclaredContext) -> Flow<BlockAnalysis> {
     let (attacker, defender) = (m.player(ctx.attacker)?, m.player(ctx.defender)?);
     let is_declared = is_multiple_blocker(m, ctx.attacker);
-    let declared = m.blocks.multiple_block.iter().filter(|_| is_declared).flat_map(|state| &state.board);
+    let declared = m
+        .blocks
+        .multiple_block
+        .iter()
+        .filter(|_| is_declared)
+        .flat_map(|state| &state.board);
     let board: Vec<&Player> = if is_declared {
-        declared.map(|player| if player.id == defender.id { defender } else { player }).collect()
+        declared
+            .map(|player| {
+                if player.id == defender.id {
+                    defender
+                } else {
+                    player
+                }
+            })
+            .collect()
     } else {
         m.everyone().collect()
     };
-    let args = AnalyzeBlockArgs { attacker, defender, all_players: &board, active_team: m.active_team };
+    let args = AnalyzeBlockArgs {
+        attacker,
+        defender,
+        all_players: &board,
+        active_team: m.active_team,
+    };
     Ok(analyze(&m.format, &args))
 }
 
@@ -168,10 +225,14 @@ fn relocate_defender(m: &mut Match, ctx: &mut BlockDeclaredContext, to: Square) 
         return Ok(());
     };
     m.player_mut(defender)?.at = Some(to);
-    let moved = PlayerMoved { path: None, ..PlayerMoved::along(defender, (from, to), Vec::new()) };
+    let moved = PlayerMoved {
+        path: None,
+        ..PlayerMoved::along(defender, (from, to), Vec::new())
+    };
     m.emit(Event::PlayerMoved(moved))?;
     if m.player(defender)?.has_condition(ConditionKind::Chomped) {
-        m.player_mut(defender)?.remove_condition(ConditionKind::Chomped);
+        m.player_mut(defender)?
+            .remove_condition(ConditionKind::Chomped);
         m.emit_status(defender)?;
     }
     let analysis = analyze_relocated(m, ctx)?;
@@ -183,11 +244,19 @@ fn relocate_defender(m: &mut Match, ctx: &mut BlockDeclaredContext, to: Square) 
 fn dice_team(m: &Match, attacker: PlayerId) -> Flow<Option<TeamId>> {
     let key = &m.player(attacker)?.card.key;
     let prefix = key.split_once('-').map_or(&**key, |(prefix, _)| prefix);
-    Ok(m.teams.iter().find(|team| *team.card.key == *prefix).map(|team| team.id))
+    Ok(m.teams
+        .iter()
+        .find(|team| *team.card.key == *prefix)
+        .map(|team| team.id))
 }
 
 fn announce_block_dice_rolled(m: &mut Match, roll: &mut BlockRollData) -> Flow {
-    let BlockRollData { attacker, defender, is_attacker_choice, .. } = *roll;
+    let BlockRollData {
+        attacker,
+        defender,
+        is_attacker_choice,
+        ..
+    } = *roll;
     let mut ctx = BlockDiceRolledContext {
         attacker,
         defender,
@@ -199,9 +268,19 @@ fn announce_block_dice_rolled(m: &mut Match, roll: &mut BlockRollData) -> Flow {
     fold_block_dice_rolled(m, &block_participants(m, attacker, defender), &mut ctx)?;
     m.announce(ctx.triggers)?;
     roll.results = ctx.results;
-    for DiceReroll { skill, before, after } in ctx.rerolls {
+    for DiceReroll {
+        skill,
+        before,
+        after,
+    } in ctx.rerolls
+    {
         let labels = |faces: Vec<_>| {
-            Json::List(faces.into_iter().map(|face| Json::Text(BlockDie(face).label().into())).collect())
+            Json::List(
+                faces
+                    .into_iter()
+                    .map(|face| Json::Text(BlockDie(face).label().into()))
+                    .collect(),
+            )
         };
         m.emit(Event::RerollUsed(RerollUsed {
             player: attacker,
@@ -221,7 +300,9 @@ fn is_dumped_off(m: &mut Match, attacker: PlayerId, defender: PlayerId) -> Flow<
 }
 
 pub fn roll_block_dice(m: &mut Match, args: RollBlockDiceArgs) -> Flow {
-    let RollBlockDiceArgs { attacker, defender, .. } = args;
+    let RollBlockDiceArgs {
+        attacker, defender, ..
+    } = args;
     m.blocks.pile_driver_targets.remove(attacker);
     if is_dumped_off(m, attacker, defender)? {
         return Ok(());

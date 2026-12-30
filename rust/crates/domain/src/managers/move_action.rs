@@ -12,8 +12,9 @@ use crate::{
     },
     kickoff::drive_effects::with_drive_modifiers,
     managers::movement_shared::{
-        DiveIntoVacatedArgs, FallOverArgs, dive_into_vacated, drop_through_trapdoor, fall_over, finish_if_spent,
-        held_in_square, hold, movement_used, park, roll_rush, run_first, stand_to_move, wait_until_idle,
+        DiveIntoVacatedArgs, FallOverArgs, dive_into_vacated, drop_through_trapdoor, fall_over,
+        finish_if_spent, held_in_square, hold, movement_used, park, roll_rush, run_first,
+        stand_to_move, wait_until_idle,
     },
     operations::{
         armour_operation::ArmourFall,
@@ -24,7 +25,8 @@ use crate::{
     rules::{
         balls::{ball_at, ball_on_square, may_take_ball, place_ball},
         barricades::{
-            Crossing, CrossingAtArgs, RECKLESS_CROSSING_TARGET, SAFE_CROSSING_EXTRA, crossing_at, step_square,
+            Crossing, CrossingAtArgs, RECKLESS_CROSSING_TARGET, SAFE_CROSSING_EXTRA, crossing_at,
+            step_square,
         },
         secure_ball::is_securing_ball,
         steady_footing::steady_footing_saves,
@@ -32,8 +34,8 @@ use crate::{
     skills::{
         contexts::{DodgeDeclaredContext, DodgeResolvedContext},
         folds::{
-            Involved,
-            adjacent_standing_of, fold_dodge_declared, fold_dodge_resolved, fold_dodge_succeeded, gather_participants,
+            Involved, adjacent_standing_of, fold_dodge_declared, fold_dodge_resolved,
+            fold_dodge_succeeded, gather_participants,
         },
         rerolls::{WithRerollOfferArgs, with_reroll_offer},
     },
@@ -97,10 +99,19 @@ fn prepare_move(m: &mut Match, player: PlayerId, path: &[MoveStep]) -> Flow<Vec<
     let Some(start) = mover.at else {
         return fault("Cannot read properties of undefined (reading 'x')");
     };
-    let rivals: Vec<&Player> = m.opponents_of(mover.team).filter(|rival| rival.at.is_some()).collect();
+    let rivals: Vec<&Player> = m
+        .opponents_of(mover.team)
+        .filter(|rival| rival.at.is_some())
+        .collect();
     let teammates: Vec<&Player> = m.teammates_of(player).collect();
-    let first = MoveStep { x: start.column(), y: start.row(), reckless: None };
-    let whole: Vec<MoveStep> = core::iter::once(first).chain(path.iter().cloned()).collect();
+    let first = MoveStep {
+        x: start.column(),
+        y: start.row(),
+        reckless: None,
+    };
+    let whole: Vec<MoveStep> = core::iter::once(first)
+        .chain(path.iter().cloned())
+        .collect();
     let checked = validate_path(
         &m.format,
         ValidatePathArgs {
@@ -114,7 +125,11 @@ fn prepare_move(m: &mut Match, player: PlayerId, path: &[MoveStep]) -> Flow<Vec<
     if !checked.valid {
         return fault("Invalid Move");
     }
-    Ok(rivals.iter().filter(|rival| rival.is(Status::Active)).map(|rival| rival.id).collect())
+    Ok(rivals
+        .iter()
+        .filter(|rival| rival.is(Status::Active))
+        .map(|rival| rival.id)
+        .collect())
 }
 
 fn begin_route(m: &Match, player: PlayerId, opponents: Vec<PlayerId>) -> Flow<MoveRun> {
@@ -147,11 +162,19 @@ impl MoveRun {
     }
 
     fn rivals<'a>(&self, m: &'a Match) -> Vec<&'a Player> {
-        self.opponents.iter().filter_map(|&rival| m.find(rival)).collect()
+        self.opponents
+            .iter()
+            .filter_map(|&rival| m.find(rival))
+            .collect()
     }
 
     fn walk(&mut self) -> PlayerMoved {
-        let steps: Vec<Square> = self.completed_path.iter().skip(self.shown_steps).copied().collect();
+        let steps: Vec<Square> = self
+            .completed_path
+            .iter()
+            .skip(self.shown_steps)
+            .copied()
+            .collect();
         let is_carried = self.ball_from.is_some() && self.ball_join_step <= self.shown_steps;
         let piece = PlayerMoved {
             dodge: self.dodge.take(),
@@ -203,8 +226,15 @@ fn walk_path(m: &mut Match, run: &mut MoveRun, path: &[MoveStep]) -> Flow<MoveEn
 
 fn take_step(m: &mut Match, run: &mut MoveRun, step: &MoveStep) -> Flow<Option<MoveEnd>> {
     let square = step_square(step);
-    let crossing =
-        crossing_at(&m.format, CrossingAtArgs { from: run.current, step, used: run.used(), ma: run.ma });
+    let crossing = crossing_at(
+        &m.format,
+        CrossingAtArgs {
+            from: run.current,
+            step,
+            used: run.used(),
+            ma: run.ma,
+        },
+    );
     if !rush_through(m, run, square)? {
         return Ok(Some(MoveEnd::Failed));
     }
@@ -225,7 +255,10 @@ fn take_step(m: &mut Match, run: &mut MoveRun, step: &MoveStep) -> Flow<Option<M
 }
 
 fn start_step(m: &mut Match, run: &MoveRun, to: Square) -> Flow {
-    m.emit(Event::PlayerStepStarted(PlayerStepStarted { player: run.player, to }))
+    m.emit(Event::PlayerStepStarted(PlayerStepStarted {
+        player: run.player,
+        to,
+    }))
 }
 
 fn rush_through(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<bool> {
@@ -241,7 +274,15 @@ fn rush_through(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<bool> 
     run.spill = Some(true);
     run.steps_taken += 1;
     run.completed_path.push(square);
-    fall_into(m, run, Fall { square, slip: ArmourFall::Rush, reason: "Failed Rush" })?;
+    fall_into(
+        m,
+        run,
+        Fall {
+            square,
+            slip: ArmourFall::Rush,
+            reason: "Failed Rush",
+        },
+    )?;
     Ok(false)
 }
 
@@ -253,13 +294,26 @@ struct Fall {
 }
 
 fn fall_into(m: &mut Match, run: &mut MoveRun, fall: Fall) -> Flow {
-    let Fall { square, slip, reason } = fall;
+    let Fall {
+        square,
+        slip,
+        reason,
+    } = fall;
     run.current = square;
     let faller = m.player_mut(run.player)?;
     faller.at = Some(square);
     faller.status = Status::Prone;
     run.show_walk(m)?;
-    fall_over(m, FallOverArgs { player: run.player, square, carried: run.ball, slip: Some(slip), reason })
+    fall_over(
+        m,
+        FallOverArgs {
+            player: run.player,
+            square,
+            carried: run.ball,
+            slip: Some(slip),
+            reason,
+        },
+    )
 }
 
 fn dodge_declared_context(m: &Match, run: &MoveRun, to: Square) -> DodgeDeclaredContext {
@@ -277,13 +331,27 @@ fn dodge_declared_context(m: &Match, run: &MoveRun, to: Square) -> DodgeDeclared
 }
 
 fn slip_away(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<Option<MoveEnd>> {
-    let Some(marker) = leaving_marker(run.current, square, &run.rivals(m)).map(|marker| marker.id) else {
+    let Some(marker) = leaving_marker(run.current, square, &run.rivals(m)).map(|marker| marker.id)
+    else {
         return Ok(None);
     };
     run.show_walk(m)?;
     let mut ctx = dodge_declared_context(m, run, square);
-    let near = [run.current, square].map(|at| adjacent_standing_of(m, at, &run.opponents)).concat();
-    fold_dodge_declared(m, &gather_participants(m, Involved { actor: run.player, target: None, others: &near }), &mut ctx)?;
+    let near = [run.current, square]
+        .map(|at| adjacent_standing_of(m, at, &run.opponents))
+        .concat();
+    fold_dodge_declared(
+        m,
+        &gather_participants(
+            m,
+            Involved {
+                actor: run.player,
+                target: None,
+                others: &near,
+            },
+        ),
+        &mut ctx,
+    )?;
     m.announce(core::mem::take(&mut ctx.triggers))?;
     if ctx.escape_cancelled {
         m.emit(Event::PlayerStepHeld(PlayerStepHeld { player: run.player }))?;
@@ -292,7 +360,10 @@ fn slip_away(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<Option<Mo
     start_step(m, run, square)?;
     let mut resolved = roll_dodge(m, &ctx)?;
     resolve_dodge(m, run, &mut resolved)?;
-    run.dodge = Some(DodgeStep { marker, failed: false });
+    run.dodge = Some(DodgeStep {
+        marker,
+        failed: false,
+    });
     dive_into_vacated(
         m,
         DiveIntoVacatedArgs {
@@ -303,7 +374,10 @@ fn slip_away(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<Option<Mo
         },
     )?;
     if !resolved.success && !steady_footing_saves(m, run.player)? {
-        run.dodge = Some(DodgeStep { marker, failed: true });
+        run.dodge = Some(DodgeStep {
+            marker,
+            failed: true,
+        });
         return fall_on_dodge(m, run, square).map(Some);
     }
     shadow_follow(m, &resolved)?;
@@ -311,7 +385,14 @@ fn slip_away(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<Option<Mo
 }
 
 fn roll_dodge(m: &mut Match, ctx: &DodgeDeclaredContext) -> Flow<DodgeResolvedContext> {
-    let DodgeDeclaredContext { player, from, to, modifiers, skill_reroll_allowed, .. } = *ctx;
+    let DodgeDeclaredContext {
+        player,
+        from,
+        to,
+        modifiers,
+        skill_reroll_allowed,
+        ..
+    } = *ctx;
     let mut target = 0;
     let mut roll = |m: &mut Match| {
         let dodge = attempt_dodge(m, player, modifiers)?;
@@ -319,8 +400,17 @@ fn roll_dodge(m: &mut Match, ctx: &DodgeDeclaredContext) -> Flow<DodgeResolvedCo
         Ok(dodge.check)
     };
     let offer = WithRerollOfferArgs::of(player, RollKind::Dodge, &mut roll);
-    let Checked { success, roll: natural_roll, .. } =
-        with_reroll_offer(m, WithRerollOfferArgs { is_skill_allowed: skill_reroll_allowed, ..offer })?;
+    let Checked {
+        success,
+        roll: natural_roll,
+        ..
+    } = with_reroll_offer(
+        m,
+        WithRerollOfferArgs {
+            is_skill_allowed: skill_reroll_allowed,
+            ..offer
+        },
+    )?;
     Ok(DodgeResolvedContext {
         player,
         from,
@@ -344,9 +434,19 @@ fn resolve_dodge(m: &mut Match, run: &MoveRun, resolved: &mut DodgeResolvedConte
 }
 
 fn fall_on_dodge(m: &mut Match, run: &mut MoveRun, square: Square) -> Flow<MoveEnd> {
-    let slip = ArmourFall::Dodge { vacated_square: run.current };
+    let slip = ArmourFall::Dodge {
+        vacated_square: run.current,
+    };
     run.completed_path.push(square);
-    fall_into(m, run, Fall { square, slip, reason: "Failed Dodge" })?;
+    fall_into(
+        m,
+        run,
+        Fall {
+            square,
+            slip,
+            reason: "Failed Dodge",
+        },
+    )?;
     Ok(MoveEnd::Failed)
 }
 
@@ -359,7 +459,11 @@ fn shadow_follow(m: &mut Match, resolved: &DodgeResolvedContext) -> Flow {
         return Ok(());
     };
     m.player_mut(shadower)?.at = Some(into);
-    m.emit(Event::PlayerMoved(PlayerMoved::along(shadower, (from, into), vec![from, into])))
+    m.emit(Event::PlayerMoved(PlayerMoved::along(
+        shadower,
+        (from, into),
+        vec![from, into],
+    )))
 }
 
 fn cross_over(m: &mut Match, run: &mut MoveRun, crossing: Option<Crossing>) -> Flow<bool> {
@@ -376,7 +480,15 @@ fn cross_over(m: &mut Match, run: &mut MoveRun, crossing: Option<Crossing>) -> F
         return Ok(true);
     }
     let slip = ArmourFall::Barricade;
-    fall_into(m, run, Fall { square: run.current, slip, reason: "Fell over a Barricade" })?;
+    fall_into(
+        m,
+        run,
+        Fall {
+            square: run.current,
+            slip,
+            reason: "Fell over a Barricade",
+        },
+    )?;
     Ok(false)
 }
 
@@ -409,9 +521,18 @@ fn is_banana_skin_thrown(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
     };
     run.show_walk(m)?;
     let name = m.player(run.player)?.name();
-    let prompt = format!("{name} steps into your Tackle Zone — throw down the Discarded Banana Skin?");
+    let prompt =
+        format!("{name} steps into your Tackle Zone — throw down the Discarded Banana Skin?");
     let measure = Measure::DiscardedBananaSkin;
-    if !offer_measure(m, OfferMeasureArgs { team, player: run.player, measure, prompt })? {
+    if !offer_measure(
+        m,
+        OfferMeasureArgs {
+            team,
+            player: run.player,
+            measure,
+            prompt,
+        },
+    )? {
         return Ok(false);
     }
     carry_along(m, run)?;
@@ -454,7 +575,10 @@ fn is_pickup_due(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
 
 fn does_take_and_secure(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
     let here = Some(run.current);
-    run.ball = (0..).zip(&m.balls).find(|(_, slot)| slot.at == here).map(|(ball, _)| ball);
+    run.ball = (0..)
+        .zip(&m.balls)
+        .find(|(_, slot)| slot.at == here)
+        .map(|(ball, _)| ball);
     let Some(ball) = run.ball else {
         return Ok(false);
     };
@@ -466,7 +590,11 @@ fn does_take_and_secure(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
 
 fn knock_aside(m: &mut Match, run: &mut MoveRun, other: BallId) -> Flow {
     run.show_walk(m)?;
-    let aside = Bounce { ball: Some(other), bounces: Some(1), ..Bounce::at(run.current) };
+    let aside = Bounce {
+        ball: Some(other),
+        bounces: Some(1),
+        ..Bounce::at(run.current)
+    };
     hold(m, |m| m.add(move |m| bounce(m, aside)))?;
     wait_until_idle(m)
 }
@@ -491,7 +619,10 @@ fn carry_ball(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
         return Ok(false);
     }
     let presentation_id = Some(m.next_presentation("score-run"));
-    m.emit(Event::PlayerMoved(PlayerMoved { presentation_id, ..run.walk() }))?;
+    m.emit(Event::PlayerMoved(PlayerMoved {
+        presentation_id,
+        ..run.walk()
+    }))?;
     hold(m, |m| m.add_touchdown(run.player))?;
     Ok(true)
 }

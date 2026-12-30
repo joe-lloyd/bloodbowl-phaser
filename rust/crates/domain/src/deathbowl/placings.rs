@@ -17,9 +17,20 @@ pub struct Placing {
 
 #[must_use]
 pub fn placings(tallies: &[Tally]) -> Vec<Placing> {
-    let place_of = |tally: &Tally| tallies.iter().filter(|other| other.points > tally.points).count().saturating_add(1);
-    let mut placed: Vec<Placing> =
-        tallies.iter().map(|tally| Placing { tally: *tally, place: place_of(tally) }).collect();
+    let place_of = |tally: &Tally| {
+        tallies
+            .iter()
+            .filter(|other| other.points > tally.points)
+            .count()
+            .saturating_add(1)
+    };
+    let mut placed: Vec<Placing> = tallies
+        .iter()
+        .map(|tally| Placing {
+            tally: *tally,
+            place: place_of(tally),
+        })
+        .collect();
     placed.sort_by_key(|placing| placing.place);
     placed
 }

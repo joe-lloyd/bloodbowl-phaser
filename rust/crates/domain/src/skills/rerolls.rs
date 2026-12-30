@@ -14,8 +14,9 @@ use crate::{
         contexts::TeamRerollGateContext,
         folds::fold_team_reroll_gate,
         reroll_arbiter::{
-            consume_once, consume_skill_reroll, consume_team_reroll, consume_veteran_reroll, mark_team_reroll_used,
-            once_available, skill_reroll_available, team_reroll_available, veteran_reroll_available,
+            consume_once, consume_skill_reroll, consume_team_reroll, consume_veteran_reroll,
+            mark_team_reroll_used, once_available, skill_reroll_available, team_reroll_available,
+            veteran_reroll_available,
         },
     },
     state::{
@@ -85,29 +86,49 @@ pub struct AvailableRerollsArgs<'a> {
 }
 
 fn is_team_reroll_open(m: &Match, player: &Player, kind: RollKind) -> bool {
-    let rolled = if kind == RollKind::Pickup { RerolledRoll::Pickup } else { RerolledRoll::Other };
+    let rolled = if kind == RollKind::Pickup {
+        RerolledRoll::Pickup
+    } else {
+        RerolledRoll::Other
+    };
     team_reroll_available(m, player.team) && !team_reroll_barred(m, rolled)
 }
 
 fn is_pro_open(m: &Match, player: &Player) -> bool {
     player.has(Skill::Pro)
-        && m.active.as_ref().is_some_and(|active| active.player == player.id)
+        && m.active_as(player.id).is_some()
         && once_available(m, player.id, Skill::Pro)
 }
 
 #[must_use]
 pub fn available_rerolls(m: &Match, args: AvailableRerollsArgs) -> AvailableRerolls {
-    let AvailableRerollsArgs { player, kind, is_skill_allowed } = args;
-    let skill_source = if is_skill_allowed { find_skill_source(m, player, kind) } else { None };
-    let is_veteran_open = VETERAN_REROLL_KINDS.contains(&kind) && veteran_reroll_available(m, player.id);
+    let AvailableRerollsArgs {
+        player,
+        kind,
+        is_skill_allowed,
+    } = args;
+    let skill_source = if is_skill_allowed {
+        find_skill_source(m, player, kind)
+    } else {
+        None
+    };
+    let is_veteran_open =
+        VETERAN_REROLL_KINDS.contains(&kind) && veteran_reroll_available(m, player.id);
     let offers = [
         (RerollSource::Skill, skill_source.is_some()),
         (RerollSource::Team, is_team_reroll_open(m, player, kind)),
         (RerollSource::Pro, is_pro_open(m, player)),
         (RerollSource::Veteran, is_veteran_open),
     ];
-    let sources = offers.into_iter().filter(|(_, is_open)| *is_open).map(|(source, _)| source).collect();
-    AvailableRerolls { sources, skill_source }
+    let sources = offers
+        .into_iter()
+        .filter(|(_, is_open)| *is_open)
+        .map(|(source, _)| source)
+        .collect();
+    AvailableRerolls {
+        sources,
+        skill_source,
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -122,13 +143,28 @@ fn attempt_pro(m: &mut Match, spent: Spent) -> Flow<bool> {
     let Spent { player, kind, .. } = spent;
     consume_once(m, player, Skill::Pro)?;
     let name = m.player(player)?.card.name.clone();
-    let check = Check { reason: "Pro", target: PRO_TARGET, modifier: 0, player: Some(&name), team: None };
+    let check = Check {
+        reason: "Pro",
+        target: PRO_TARGET,
+        modifier: 0,
+        player: Some(&name),
+        team: None,
+    };
     let is_passed = m.roll_skill_check(check)?.success;
     let trigger = if is_passed {
-        SkillTriggered::of(player, Skill::Pro, format!("Pro: re-roll the failed {kind}")).ending(SkillOutcome::Passed)
+        SkillTriggered::of(
+            player,
+            Skill::Pro,
+            format!("Pro: re-roll the failed {kind}"),
+        )
+        .ending(SkillOutcome::Passed)
     } else {
-        SkillTriggered::of(player, Skill::Pro, "Pro: the attempt fails — no other re-roll may be used")
-            .ending(SkillOutcome::Failed)
+        SkillTriggered::of(
+            player,
+            Skill::Pro,
+            "Pro: the attempt fails — no other re-roll may be used",
+        )
+        .ending(SkillOutcome::Failed)
     };
     m.emit(Event::SkillTriggered(trigger))?;
     Ok(is_passed)
@@ -158,29 +194,60 @@ pub struct WithRerollOfferArgs<'a, T> {
 }
 
 impl<'a, T> WithRerollOfferArgs<'a, T> {
-    pub fn of(player: PlayerId, kind: RollKind, do_roll: &'a mut dyn FnMut(&mut Match) -> Flow<T>) -> Self {
-        Self { player, kind, is_skill_allowed: true, roll_name: None, do_roll }
+    pub fn of(
+        player: PlayerId,
+        kind: RollKind,
+        do_roll: &'a mut dyn FnMut(&mut Match) -> Flow<T>,
+    ) -> Self {
+        Self {
+            player,
+            kind,
+            is_skill_allowed: true,
+            roll_name: None,
+            do_roll,
+        }
     }
 }
 
 fn chosen_source(m: &mut Match, question: RerollQuestion) -> Flow<Option<RerollSource>> {
     let sources = question.sources.clone();
     let answer = m.ask(Question::Reroll(question))?;
-    let Answer::Reroll { accept: true, source } = answer else {
+    let Answer::Reroll {
+        accept: true,
+        source,
+    } = answer
+    else {
         return Ok(None);
     };
-    Ok(source.filter(|source| sources.contains(source)).or_else(|| sources.first().copied()))
+    Ok(source
+        .filter(|source| sources.contains(source))
+        .or_else(|| sources.first().copied()))
 }
 
 pub fn with_reroll_offer<T: RollLike>(m: &mut Match, args: WithRerollOfferArgs<T>) -> Flow<T> {
-    let WithRerollOfferArgs { player, kind, is_skill_allowed, roll_name, do_roll } = args;
+    let WithRerollOfferArgs {
+        player,
+        kind,
+        is_skill_allowed,
+        roll_name,
+        do_roll,
+    } = args;
     let first = do_roll(m)?;
     if first.is_success() {
         return Ok(first);
     }
     let roller = m.player(player)?;
-    let AvailableRerolls { sources, skill_source } =
-        available_rerolls(m, AvailableRerollsArgs { player: roller, kind, is_skill_allowed });
+    let AvailableRerolls {
+        sources,
+        skill_source,
+    } = available_rerolls(
+        m,
+        AvailableRerollsArgs {
+            player: roller,
+            kind,
+            is_skill_allowed,
+        },
+    );
     if sources.is_empty() {
         return Ok(first);
     }
@@ -197,7 +264,12 @@ pub fn with_reroll_offer<T: RollLike>(m: &mut Match, args: WithRerollOfferArgs<T
     let Some(source) = chosen_source(m, question)? else {
         return Ok(first);
     };
-    let spent = Spent { player, source, skill: skill_source, kind };
+    let spent = Spent {
+        player,
+        source,
+        skill: skill_source,
+        kind,
+    };
     if !spend_reroll(m, spent)? {
         return Ok(first);
     }
@@ -206,13 +278,28 @@ pub fn with_reroll_offer<T: RollLike>(m: &mut Match, args: WithRerollOfferArgs<T
     Ok(second)
 }
 
-fn announce_reroll(m: &mut Match, spent: Spent, (before, after): (&impl RollLike, &impl RollLike)) -> Flow {
-    let Spent { player, source, skill, kind } = spent;
+fn announce_reroll(
+    m: &mut Match,
+    spent: Spent,
+    (before, after): (&impl RollLike, &impl RollLike),
+) -> Flow {
+    let Spent {
+        player,
+        source,
+        skill,
+        kind,
+    } = spent;
     let skill = skill.filter(|_| source == RerollSource::Skill);
     if let Some(skill) = skill {
-        let outcome = if after.is_success() { SkillOutcome::Passed } else { SkillOutcome::Failed };
+        let outcome = if after.is_success() {
+            SkillOutcome::Passed
+        } else {
+            SkillOutcome::Failed
+        };
         let effect = format!("{skill}: reroll the failed {kind}");
-        m.emit(Event::SkillTriggered(SkillTriggered::of(player, skill, effect).ending(outcome)))?;
+        m.emit(Event::SkillTriggered(
+            SkillTriggered::of(player, skill, effect).ending(outcome),
+        ))?;
     }
     m.emit(Event::RerollUsed(RerollUsed {
         player,
@@ -226,7 +313,11 @@ fn announce_reroll(m: &mut Match, spent: Spent, (before, after): (&impl RollLike
 
 pub fn spend_team_reroll(m: &mut Match, player: PlayerId) -> Flow<bool> {
     let team = m.player(player)?.team;
-    let mut gate = TeamRerollGateContext { player, allowed: true, triggers: Vec::new() };
+    let mut gate = TeamRerollGateContext {
+        player,
+        allowed: true,
+        triggers: Vec::new(),
+    };
     fold_team_reroll_gate(m, &mut gate)?;
     m.announce(gate.triggers)?;
     if does_snack_stand_free_it(m, team)? {
@@ -243,7 +334,9 @@ fn does_snack_stand_free_it(m: &mut Match, team: TeamId) -> Flow<bool> {
     }
     let is_free = m.roll_d6("Snack Stand", Some(team))? == 6;
     if is_free {
-        m.emit(Event::GameLog("Snack Stand: a natural 6, the Team Re-roll is free".into()))?;
+        m.emit(Event::GameLog(
+            "Snack Stand: a natural 6, the Team Re-roll is free".into(),
+        ))?;
     }
     Ok(is_free)
 }

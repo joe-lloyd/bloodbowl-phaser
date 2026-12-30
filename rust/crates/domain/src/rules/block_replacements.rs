@@ -34,11 +34,18 @@ fn is_open_target(attacker: &Player, target: &Player) -> bool {
 }
 
 #[must_use]
-pub fn is_legal_block_replacement_target(attacker: &Player, target: &Player, replacement: BlockReplacement) -> bool {
+pub fn is_legal_block_replacement_target(
+    attacker: &Player,
+    target: &Player,
+    replacement: BlockReplacement,
+) -> bool {
     attacker.is(Status::Active)
         && is_open_target(attacker, target)
         && attacker.has(block_replacement_skill(replacement))
-        && attacker.at.zip(target.at).is_some_and(|(from, to)| from.is_beside(to))
+        && attacker
+            .at
+            .zip(target.at)
+            .is_some_and(|(from, to)| from.is_beside(to))
 }
 
 pub fn legal_block_replacement_targets<'a>(
@@ -61,12 +68,23 @@ pub struct HasReachableBlockReplacementTargetArgs<'a> {
 }
 
 #[must_use]
-pub fn has_reachable_block_replacement_target(args: HasReachableBlockReplacementTargetArgs) -> bool {
-    let HasReachableBlockReplacementTargetArgs { attacker, opponents, reachable, replacement } = args;
-    let Some(here) = attacker.at.filter(|_| attacker.has(block_replacement_skill(replacement))) else {
+pub fn has_reachable_block_replacement_target(
+    args: HasReachableBlockReplacementTargetArgs,
+) -> bool {
+    let HasReachableBlockReplacementTargetArgs {
+        attacker,
+        opponents,
+        reachable,
+        replacement,
+    } = args;
+    let Some(here) = attacker
+        .at
+        .filter(|_| attacker.has(block_replacement_skill(replacement)))
+    else {
         return false;
     };
-    let can_end_beside = |at: Square| at.is_beside(here) || reachable.iter().any(|square| square.is_beside(at));
+    let can_end_beside =
+        |at: Square| at.is_beside(here) || reachable.iter().any(|square| square.is_beside(at));
     opponents
         .iter()
         .any(|target| is_open_target(attacker, target) && target.at.is_some_and(can_end_beside))

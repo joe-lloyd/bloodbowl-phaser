@@ -20,7 +20,12 @@ pub struct AgilityTest {
 }
 
 fn announcement(test: AgilityTest) -> String {
-    let AgilityTest { test_name, target_number, modifiers, .. } = test;
+    let AgilityTest {
+        test_name,
+        target_number,
+        modifiers,
+        ..
+    } = test;
     let needed = required_roll(target_number, modifiers);
     if modifiers == 0 {
         format!("{test_name} Test: {needed}+")
@@ -30,7 +35,13 @@ fn announcement(test: AgilityTest) -> String {
 }
 
 pub fn agility_test(m: &mut Match, test: AgilityTest) -> Flow<Checked> {
-    let AgilityTest { player, test_name, target_number, modifiers, reroll_kind } = test;
+    let AgilityTest {
+        player,
+        test_name,
+        target_number,
+        modifiers,
+        reroll_kind,
+    } = test;
     m.emit(Event::Notification(announcement(test)))?;
     let tested = m.player(player)?;
     let (card, team) = (Arc::clone(&tested.card), tested.team);

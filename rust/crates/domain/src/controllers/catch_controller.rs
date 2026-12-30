@@ -12,6 +12,11 @@ pub struct CalculateModifiersArgs<'a> {
 
 #[must_use]
 pub fn calculate_modifiers(args: CalculateModifiersArgs) -> i32 {
-    let CalculateModifiersArgs { position, opponents, is_bounce, is_throw_in } = args;
+    let CalculateModifiersArgs {
+        position,
+        opponents,
+        is_bounce,
+        is_throw_in,
+    } = args;
     -i32::from(is_bounce || is_throw_in) - count_marking_opponents(position, opponents)
 }

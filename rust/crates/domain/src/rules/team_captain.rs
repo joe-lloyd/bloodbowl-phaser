@@ -22,17 +22,27 @@ pub fn team_captain<'a>(m: &'a Match, team: &Team) -> Option<&'a Player> {
 }
 
 fn may_captain(player: &Player) -> bool {
-    player.card.kind.is_none_or(|kind| kind == PlayerKind::Roster) && !player.has_keyword(KeyWord::BigGuy)
+    player
+        .card
+        .kind
+        .is_none_or(|kind| kind == PlayerKind::Roster)
+        && !player.has_keyword(KeyWord::BigGuy)
 }
 
 fn names_pro(list: Option<&Json>, key: &str) -> bool {
     let entries = list.and_then(Json::list).unwrap_or_default();
-    entries.iter().any(|entry| entry.get(key).and_then(Json::text) == Some(Skill::Pro.word()))
+    entries
+        .iter()
+        .any(|entry| entry.get(key).and_then(Json::text) == Some(Skill::Pro.word()))
 }
 
 fn has_native_pro(m: &Match, player: &Player) -> bool {
-    let is_own = |template: &&Json| template.get("positionName").and_then(Json::text) == Some(&*player.card.position);
-    let template = m.find_team(player.team).and_then(|team| templates(m, team).find(is_own));
+    let is_own = |template: &&Json| {
+        template.get("positionName").and_then(Json::text) == Some(&*player.card.position)
+    };
+    let template = m
+        .find_team(player.team)
+        .and_then(|team| templates(m, team).find(is_own));
     names_pro(template.and_then(|template| template.get("skills")), "type")
         || names_pro(player.rest.get("advancements"), "name")
 }
@@ -68,7 +78,10 @@ pub fn appoint_team_captain(m: &mut Match, team: TeamId, chosen: PlayerId) -> Fl
 }
 
 fn is_active_league_team(team: &Team) -> bool {
-    let has_played = team.rest.get("firstMatchPlayedAt").is_some_and(|played| *played != Json::Null);
+    let has_played = team
+        .rest
+        .get("firstMatchPlayedAt")
+        .is_some_and(|played| *played != Json::Null);
     has_played && is_league_team(team)
 }
 

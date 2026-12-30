@@ -1,29 +1,24 @@
-use alloc::format;
-
 use crate::{
     events::{CasualtyCause, Event},
     game::{Flow, Match},
     kickoff::drive_effects::effective_av,
     operations::{
         armour_operation::{
-            AnnounceArmourArgs, Armour, ArmourRoll, announce_armour, armour, armour_broken, fold_armour_roll,
+            AnnounceArmourArgs, Armour, ArmourRoll, announce_armour, armour, armour_broken,
+            fold_armour_roll,
         },
-        knock_down::{SpecialArmourHit, bounce_if_ball_under, knock_down_player, settle_special_armour},
-        special_action_target::{AdjacentTarget, Duel, Opening, adjacent_target},
+        knock_down::{
+            SpecialArmourHit, bounce_if_ball_under, knock_down_player, settle_special_armour,
+        },
+        special_action_target::{AdjacentTarget, Duel, PLAIN_TARGET, adjacent_target},
     },
     rolls::{ArmourCheck, Check},
     skill::Skill,
     skills::folds::{Involved, gather_participants},
-    state::player::Player,
 };
 
 const KICKS_BACK_BELOW: i32 = 2;
 const CHAINSAW_BONUS: i32 = 3;
-
-fn opening(attacker: &Player, target: &Player) -> Opening {
-    let notice = Some(format!("{} revs the chainsaw at {}!", attacker.name(), target.name()));
-    Opening { notice, ..Opening::of(Skill::Chainsaw, format!("Chainsaw Attack against {}", target.name())) }
-}
 
 fn resolve(m: &mut Match, duel: Duel) -> Flow {
     let name = m.player(duel.attacker)?.card.name.clone();
@@ -34,7 +29,11 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
         player: Some(&name),
         team: None,
     };
-    if m.roll_skill_check(check)?.success { saw(m, duel) } else { kick_back(m, duel) }
+    if m.roll_skill_check(check)?.success {
+        saw(m, duel)
+    } else {
+        kick_back(m, duel)
+    }
 }
 
 fn kick_back(m: &mut Match, duel: Duel) -> Flow {
@@ -59,7 +58,14 @@ fn saw(m: &mut Match, duel: Duel) -> Flow {
         roll_type: None,
     };
     let total = m.roll_armour_check(check)?.1.total();
-    let participants = gather_participants(m, Involved { actor: attacker, target: Some(target), others: &[] });
+    let participants = gather_participants(
+        m,
+        Involved {
+            actor: attacker,
+            target: Some(target),
+            others: &[],
+        },
+    );
     let roll = ArmourRoll {
         caused_by: Some(attacker),
         cause: Some(CasualtyCause::Special),
@@ -71,7 +77,13 @@ fn saw(m: &mut Match, duel: Duel) -> Flow {
     let rolled = total.saturating_add(ctx.armour_modifier);
     announce_armour(
         m,
-        AnnounceArmourArgs { player: target, roll: rolled, broken, roll_type: "Armor Check", dice_team },
+        AnnounceArmourArgs {
+            player: target,
+            roll: rolled,
+            broken,
+            roll_type: "Armor Check",
+            dice_team,
+        },
     )?;
     let hit = SpecialArmourHit {
         victim: target,
@@ -83,6 +95,14 @@ fn saw(m: &mut Match, duel: Duel) -> Flow {
     settle_special_armour(m, hit).map(|_| ())
 }
 
+const RULES: AdjacentTarget = AdjacentTarget {
+    skill: Skill::Chainsaw,
+    notice: Some("{attacker} revs the chainsaw at {target}!"),
+    effect: "Chainsaw Attack against {target}",
+    resolve,
+    ..PLAIN_TARGET
+};
+
 pub fn chainsaw_attack(m: &mut Match, op: Duel) -> Flow {
-    adjacent_target(m, op, AdjacentTarget::of(opening, resolve))
+    adjacent_target(m, op, &RULES)
 }

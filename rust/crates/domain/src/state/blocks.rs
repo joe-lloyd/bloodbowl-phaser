@@ -17,7 +17,10 @@ pub struct PushLink {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-#[expect(clippy::struct_excessive_bools, reason = "each skill sets its own fact about the push")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each skill sets its own fact about the push"
+)]
 pub struct PushChain {
     pub attacker: PlayerId,
     pub result: BlockFace,

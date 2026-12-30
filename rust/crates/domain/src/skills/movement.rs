@@ -14,5 +14,9 @@ pub fn move_allowance(player: &Player) -> i32 {
 
 #[must_use]
 pub fn stand_up_cost(player: &Player) -> i32 {
-    if player.has(Skill::JumpUp) { 0 } else { i32::from(player.stats.ma).min(3) }
+    if player.has(Skill::JumpUp) {
+        0
+    } else {
+        i32::from(player.stats.ma).min(3)
+    }
 }

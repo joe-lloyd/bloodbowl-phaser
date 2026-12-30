@@ -7,7 +7,11 @@ use crate::{
 };
 
 fn block_dice_decision(m: &Match, data: &BlockRollData) -> Option<Pending> {
-    let chooser = m.find(if data.is_attacker_choice { data.attacker } else { data.defender })?;
+    let chooser = m.find(if data.is_attacker_choice {
+        data.attacker
+    } else {
+        data.defender
+    })?;
     Some(Pending::BlockDice(BlockDicePending {
         attacker: data.attacker,
         defender: data.defender,
@@ -44,7 +48,10 @@ fn engine_decision(m: &Match, event: &Event) -> Option<Pending> {
         return Some(push_decision(data));
     }
     if let Event::PlayerMoved(moved) = event {
-        return moved.follow_up.as_ref().map(|data| follow_up(data.attacker, data.target));
+        return moved
+            .follow_up
+            .as_ref()
+            .map(|data| follow_up(data.attacker, data.target));
     }
     if let Event::TouchbackAwarded(awarded) = event {
         return Some(Pending::Touchback(TouchbackPending { team: awarded.team }));

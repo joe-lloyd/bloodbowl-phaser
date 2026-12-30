@@ -98,21 +98,35 @@ words!(PotionEffect { ActFirst = "act-first", OrcaCola = "orca-cola", FungusBeer
 
 words!(Provenance { Purchased = "purchased", Free = "free" });
 
-wire_words!(Inducement, Prayer, Measure, Souvenir, PotionEffect, Provenance);
+wire_words!(
+    Inducement,
+    Prayer,
+    Measure,
+    Souvenir,
+    PotionEffect,
+    Provenance
+);
 
-record!(Profile { id: String = "id", advanced_league: bool = "advancedLeague", star_players_allowed: bool = "starPlayersAllowed" });
+record!(
+    #[derive(Hash)]
+    Profile {
+        id: String = "id",
+        advanced_league: bool = "advancedLeague",
+        star_players_allowed: bool = "starPlayersAllowed"
+    }
+);
 
-record!(Held {
+record!(#[derive(Hash)] Held {
     inducement: Inducement = "inducement", owner: TeamId = "ownerTeamId", quantity: i32 = "quantity",
     remaining: i32 = "remainingUses", price: i32 = "price", provenance: Provenance = "provenance",
     duration: Option<String> = "duration" as maybe,
 });
 
-record!(PrayerRoll { team: TeamId = "teamId", rejected: Vec<i32> = "rejectedRolls", result: i32 = "result", prayer: Prayer = "prayer" });
+record!(#[derive(Hash)] PrayerRoll { team: TeamId = "teamId", rejected: Vec<i32> = "rejectedRolls", result: i32 = "result", prayer: Prayer = "prayer" });
 
-record!(MasterChef { half: Half = "half", rerolls: Table<TeamId, i32> = "rerolls" });
+record!(#[derive(Hash)] MasterChef { half: Half = "half", rerolls: Table<TeamId, i32> = "rerolls" });
 
-record!(#[derive(Default)] Inducements {
+record!(#[derive(Default, Hash)] Inducements {
     profile: Option<Profile> = "profile" as maybe, budgets: Table<TeamId, i32> = "budgets",
     inventory: Vec<Held> = "inventory", confirmed: Table<TeamId, bool> = "confirmed",
     apothecary_used: Table<TeamId, bool> = "apothecaryUsed",
@@ -121,9 +135,16 @@ record!(#[derive(Default)] Inducements {
     master_chef: Option<MasterChef> = "masterChef" as maybe,
 });
 
-record!(CatalogEntry { inducement: Inducement = "inducement", price: i32 = "price", max_count: i32 = "maxCount" });
+record!(CatalogEntry {
+    inducement: Inducement = "inducement",
+    price: i32 = "price",
+    max_count: i32 = "maxCount"
+});
 
-record!(SelectionLine { inducement: Inducement = "inducement", quantity: i32 = "quantity" });
+record!(SelectionLine {
+    inducement: Inducement = "inducement",
+    quantity: i32 = "quantity"
+});
 
 record!(Offer {
     profile: Profile = "profile", budgets: Table<TeamId, i32> = "budgets",
@@ -137,27 +158,52 @@ record!(Pregame {
     resolving: Option<bool> = "resolving" as maybe,
 });
 
-record!(HeldMeasure { measure: Measure = "measure", used: bool = "used" });
+record!(
+    #[derive(Hash)]
+    HeldMeasure {
+        measure: Measure = "measure",
+        used: bool = "used"
+    }
+);
 
-record!(SkillGrant { player: PlayerId = "playerId", skill: Skill = "skill" });
+record!(
+    #[derive(Hash)]
+    SkillGrant {
+        player: PlayerId = "playerId",
+        skill: Skill = "skill"
+    }
+);
 
-record!(StatGrant { player: PlayerId = "playerId", stat: Stat = "stat", delta: i32 = "delta" });
+record!(
+    #[derive(Hash)]
+    StatGrant {
+        player: PlayerId = "playerId",
+        stat: Stat = "stat",
+        delta: i32 = "delta"
+    }
+);
 
-tagged!(Grant by "kind" { Skill(SkillGrant) = "skill", Stat(StatGrant) = "stat" });
+tagged!(#[derive(Hash)] Grant by "kind" { Skill(SkillGrant) = "skill", Stat(StatGrant) = "stat" });
 
-record!(Frog { player: PlayerId = "playerId", stats: Stats = "stats", skills: Skills = "skills", drives_left: Option<i32> = "drivesLeft" as maybe });
+record!(#[derive(Hash)] Frog { player: PlayerId = "playerId", stats: Stats = "stats", skills: Skills = "skills", drives_left: Option<i32> = "drivesLeft" as maybe });
 
-record!(PotionRecord { player: PlayerId = "playerId", effect: PotionEffect = "effect" });
+record!(
+    #[derive(Hash)]
+    PotionRecord {
+        player: PlayerId = "playerId",
+        effect: PotionEffect = "effect"
+    }
+);
 
-record!(HeldSouvenir { team: TeamId = "teamId", souvenir: Souvenir = "souvenir", player: Option<PlayerId> = "playerId" as maybe });
+record!(#[derive(Hash)] HeldSouvenir { team: TeamId = "teamId", souvenir: Souvenir = "souvenir", player: Option<PlayerId> = "playerId" as maybe });
 
-record!(#[derive(Default)] VariantInducements {
+record!(#[derive(Default, Hash)] VariantInducements {
     effects: Vec<PotionRecord> = "effects", dosed: Vec<PlayerId> = "dosedPlayerIds",
     souvenirs: Vec<HeldSouvenir> = "souvenirs", souvenirs_rolled: bool = "souvenirsRolled",
     half_grants: Vec<Grant> = "halfGrants",
 });
 
-record!(#[derive(Default)] MatchInducements {
+record!(#[derive(Default, Hash)] MatchInducements {
     rolled: bool = "rolled", prayers: Table<TeamId, Vec<Prayer>> = "prayers",
     measures: Table<TeamId, Vec<HeldMeasure>> = "measures", grants: Vec<Grant> = "grants",
     doped: Vec<PlayerId> = "dopedPlayerIds", no_recovery: Vec<PlayerId> = "noRecoveryPlayerIds",

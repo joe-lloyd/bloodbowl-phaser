@@ -7,8 +7,8 @@ use crate::{
     rules::{
         casualty_credit::earns_casualty_spp,
         injury_tables::{
-            InjuryBand, Knockout, LastingInjury, casualty_grade, casualty_grade_injuries, casualty_type,
-            lasting_injury, reduce_characteristic,
+            InjuryBand, Knockout, LastingInjury, casualty_grade, casualty_grade_injuries,
+            casualty_type, lasting_injury, reduce_characteristic,
         },
     },
     skill::Skill,
@@ -28,7 +28,11 @@ pub struct CasualtyRecord {
 
 impl From<CasualtyGrade> for CasualtyRecord {
     fn from(grade: CasualtyGrade) -> Self {
-        Self { result: grade_result(grade), grade, lasting: None }
+        Self {
+            result: grade_result(grade),
+            grade,
+            lasting: None,
+        }
     }
 }
 
@@ -43,9 +47,9 @@ const fn grade_result(grade: CasualtyGrade) -> InjuryResult {
     match grade {
         CasualtyGrade::BadlyHurt => InjuryResult::BadlyHurt,
         CasualtyGrade::Dead => InjuryResult::Dead,
-        CasualtyGrade::SeriouslyHurt | CasualtyGrade::SeriousInjury | CasualtyGrade::LastingInjury => {
-            InjuryResult::SeriouslyHurt
-        }
+        CasualtyGrade::SeriouslyHurt
+        | CasualtyGrade::SeriousInjury
+        | CasualtyGrade::LastingInjury => InjuryResult::SeriouslyHurt,
     }
 }
 
@@ -81,7 +85,11 @@ pub fn roll_casualty(m: &mut Match, player: PlayerId, table: InjuryTable) -> Flo
 
 fn announce_decay(m: &mut Match, player: PlayerId, grade: CasualtyGrade) -> Flow {
     let effect = format!("Decay: +1 to the Casualty Roll makes it {grade}");
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::Decay, effect)))
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::Decay,
+        effect,
+    )))
 }
 
 fn roll_lasting_injury(m: &mut Match, player: PlayerId) -> Flow<LastingInjury> {
@@ -92,7 +100,11 @@ fn roll_lasting_injury(m: &mut Match, player: PlayerId) -> Flow<LastingInjury> {
 
 fn roll_rulebook_casualty(m: &mut Match, player: PlayerId) -> Flow<CasualtyRecord> {
     let hurt = m.player(player)?;
-    let niggles = hurt.injuries.iter().filter(|injury| **injury == Injury::NigglingInjury).count();
+    let niggles = hurt
+        .injuries
+        .iter()
+        .filter(|injury| **injury == Injury::NigglingInjury)
+        .count();
     let niggles = i32::try_from(niggles).unwrap_or(i32::MAX);
     let decay = i32::from(hurt.has(Skill::Decay));
     let (reason, team) = (format!("Casualty Roll ({})", hurt.name()), hurt.team);
@@ -101,8 +113,15 @@ fn roll_rulebook_casualty(m: &mut Match, player: PlayerId) -> Flow<CasualtyRecor
     if grade != casualty_grade(total) {
         announce_decay(m, player, grade)?;
     }
-    let lasting = if grade == CasualtyGrade::LastingInjury { Some(roll_lasting_injury(m, player)?) } else { None };
-    Ok(CasualtyRecord { lasting, ..grade.into() })
+    let lasting = if grade == CasualtyGrade::LastingInjury {
+        Some(roll_lasting_injury(m, player)?)
+    } else {
+        None
+    };
+    Ok(CasualtyRecord {
+        lasting,
+        ..grade.into()
+    })
 }
 
 pub fn injury_verdict(m: &mut Match, band: InjuryBand, player: PlayerId) -> Flow<InjuryVerdict> {
@@ -110,7 +129,11 @@ pub fn injury_verdict(m: &mut Match, band: InjuryBand, player: PlayerId) -> Flow
         InjuryBand::CasualtyRoll => {
             let casualty = roll_rulebook_casualty(m, player)?;
             let result = casualty.result;
-            return Ok(InjuryVerdict { result, casualty: Some(casualty), knockout: Knockout::Ordinary });
+            return Ok(InjuryVerdict {
+                result,
+                casualty: Some(casualty),
+                knockout: Knockout::Ordinary,
+            });
         }
         InjuryBand::Stunned => InjuryResult::Stunned,
         InjuryBand::Ko | InjuryBand::SeriousKo => InjuryResult::Ko,
@@ -118,25 +141,42 @@ pub fn injury_verdict(m: &mut Match, band: InjuryBand, player: PlayerId) -> Flow
         InjuryBand::SeriouslyHurt => InjuryResult::SeriouslyHurt,
         InjuryBand::Dead => InjuryResult::Dead,
     };
-    let knockout = if band == InjuryBand::SeriousKo { Knockout::Serious } else { Knockout::Ordinary };
-    Ok(InjuryVerdict { result, casualty: None, knockout })
+    let knockout = if band == InjuryBand::SeriousKo {
+        Knockout::Serious
+    } else {
+        Knockout::Ordinary
+    };
+    Ok(InjuryVerdict {
+        result,
+        casualty: None,
+        knockout,
+    })
 }
 
 #[must_use]
 pub fn casualty_record_for(result: InjuryResult, record: Option<CasualtyRecord>) -> CasualtyRecord {
     record
         .filter(|record| record.result == result)
-        .unwrap_or_else(|| CasualtyRecord { result, grade: result_grade(result), lasting: None })
+        .unwrap_or_else(|| CasualtyRecord {
+            result,
+            grade: result_grade(result),
+            lasting: None,
+        })
 }
 
 pub fn record_casualty(m: &mut Match, player: PlayerId, grade: CasualtyGrade) -> Flow {
-    m.player_mut(player)?.injuries.extend(casualty_grade_injuries(grade));
+    m.player_mut(player)?
+        .injuries
+        .extend(casualty_grade_injuries(grade));
     Ok(())
 }
 
 #[must_use]
 pub fn casualty_label(grade: CasualtyGrade, lasting: Option<LastingInjury>) -> String {
-    lasting.map_or_else(|| grade.word().into(), |lasting| format!("{grade}, {}", lasting.name))
+    lasting.map_or_else(
+        || grade.word().into(),
+        |lasting| format!("{grade}, {}", lasting.name),
+    )
 }
 
 pub fn suffer_lasting_injury(m: &mut Match, player: PlayerId, lasting: LastingInjury) -> Flow {
@@ -150,7 +190,9 @@ pub fn suffer_lasting_injury(m: &mut Match, player: PlayerId, lasting: LastingIn
     let text = if has_got_worse {
         format!("{name}: {who} loses a point of {stat}")
     } else {
-        format!("{name}: {who}'s {stat} is already as bad as it gets, so it is a Miss Next Game only")
+        format!(
+            "{name}: {who}'s {stat} is already as bad as it gets, so it is a Miss Next Game only"
+        )
     };
     m.emit(Event::GameLog(text))
 }
@@ -165,7 +207,12 @@ pub(crate) fn inflict_casualty(m: &mut Match, victim: PlayerId, blame: Blame) ->
     let Blame { caused_by, cause } = blame;
     let causer = caused_by.and_then(|causer| m.find(causer));
     let spp_eligible = earns_casualty_spp(causer, m.player(victim)?, cause);
-    m.emit(Event::PlayerCasualtyInflicted(PlayerCasualtyInflicted { causer: caused_by, victim, cause, spp_eligible }))
+    m.emit(Event::PlayerCasualtyInflicted(PlayerCasualtyInflicted {
+        causer: caused_by,
+        victim,
+        cause,
+        spp_eligible,
+    }))
 }
 
 pub fn record_serious_knockout(m: &mut Match, player: PlayerId, blame: Blame) -> Flow {

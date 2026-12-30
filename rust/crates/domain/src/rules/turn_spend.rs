@@ -56,7 +56,10 @@ pub fn open_targets<'a>(
         Targeted::Blitz => &ledger.blitzed,
         Targeted::Foul => &ledger.fouled,
     };
-    rivals.iter().copied().filter(|rival| !spent.contains(rival))
+    rivals
+        .iter()
+        .copied()
+        .filter(|rival| !spent.contains(rival))
 }
 
 #[must_use]
@@ -104,7 +107,9 @@ pub fn throw_player(ledger: &Spend, player: PlayerId) -> Spend {
 
 #[must_use]
 pub fn outside_target(active: Option<&Active>, team: TeamId) -> bool {
-    active.and_then(|active| active.against).is_some_and(|against| against != team)
+    active
+        .and_then(|active| active.against)
+        .is_some_and(|against| against != team)
 }
 
 #[must_use]

@@ -39,18 +39,30 @@ pub fn roll_souvenirs(m: &mut Match) -> Flow<Vec<HeldSouvenir>> {
         let reason = format!("Souvenir Shop ({})", m.team(team)?.name());
         for _ in 0..inducement_count(m, team, Inducement::Souvenir) {
             let souvenir = souvenir_for_roll(m.roll_d8(&reason, Some(team))?)?;
-            rolled.push(HeldSouvenir { team, souvenir, player: None });
+            rolled.push(HeldSouvenir {
+                team,
+                souvenir,
+                player: None,
+            });
         }
     }
-    get_variant_inducements(m).souvenirs.extend(rolled.iter().cloned());
+    get_variant_inducements(m)
+        .souvenirs
+        .extend(rolled.iter().cloned());
     Ok(rolled)
 }
 
 #[must_use]
 pub fn unassigned_souvenirs(m: &Match, team: TeamId) -> Vec<HeldSouvenir> {
-    let variant = m.match_inducements.as_ref().and_then(|held| held.variant.as_ref());
+    let variant = m
+        .match_inducements
+        .as_ref()
+        .and_then(|held| held.variant.as_ref());
     let souvenirs = variant.into_iter().flat_map(|variant| &variant.souvenirs);
-    souvenirs.filter(|held| held.team == team && held.player.is_none()).cloned().collect()
+    souvenirs
+        .filter(|held| held.team == team && held.player.is_none())
+        .cloned()
+        .collect()
 }
 
 pub fn assign_souvenir(m: &mut Match, held: &HeldSouvenir, player: PlayerId) -> Flow {
@@ -66,7 +78,11 @@ pub fn assign_souvenir(m: &mut Match, held: &HeldSouvenir, player: PlayerId) -> 
 }
 
 pub fn break_souvenirs(m: &mut Match) -> Flow {
-    let Some(variant) = m.match_inducements.as_mut().and_then(|held| held.variant.as_mut()) else {
+    let Some(variant) = m
+        .match_inducements
+        .as_mut()
+        .and_then(|held| held.variant.as_mut())
+    else {
         return Ok(());
     };
     variant.souvenirs.retain(|held| held.player.is_none());

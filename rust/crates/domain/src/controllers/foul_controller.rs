@@ -8,5 +8,9 @@ pub enum ArgueTheCall {
 
 #[must_use]
 pub const fn resolve_argue_the_call(roll: i32) -> ArgueTheCall {
-    if roll >= 5 { ArgueTheCall::Swayed } else { ArgueTheCall::Stay }
+    if roll >= 5 {
+        ArgueTheCall::Swayed
+    } else {
+        ArgueTheCall::Stay
+    }
 }

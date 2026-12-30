@@ -21,6 +21,7 @@ use crate::{
     board::{Board, FieldPlayer, distance, middle_row, to_goal},
     candidates::Candidate,
     coach_choice::CoachChoice,
+    decision_picks::first,
     kickoff_ground::{KickoffGround, KickoffGroundArgs, catch_chance, kickoff_ground, team_squares},
     kickoff_plans::{PlanArgs, alone_value, player_plans, team_plans},
     kickoff_steps::{KickoffStep, best_kickoff_step, kickoff_steps, step_index},
@@ -124,14 +125,10 @@ fn noted(index: usize, note: String) -> CoachChoice {
     CoachChoice { index, note: Some(note), ..CoachChoice::default() }
 }
 
-fn place_of(candidates: &[Candidate], test: impl Fn(&Command) -> bool) -> Option<usize> {
-    candidates.iter().position(|candidate| test(&candidate.command))
-}
-
 #[must_use]
 pub fn kickoff_pick(args: PickArgs, candidates: &[Candidate]) -> CoachChoice {
     let KickoffEventPending { event, selected, .. } = args.pending;
-    if let Some(placing) = place_of(candidates, |command| matches!(command, Command::KickoffPlacePlayer(_))) {
+    if let Some(placing) = first(candidates, |command| matches!(command, Command::KickoffPlacePlayer(_))) {
         return noted(placing, format!("{event}: {UNDER_THE_BALL}"));
     }
     let wanted = wanted_picks(args);
@@ -139,13 +136,13 @@ pub fn kickoff_pick(args: PickArgs, candidates: &[Candidate]) -> CoachChoice {
         let is_next = |command: &Command| {
             matches!(command, Command::KickoffSelectPlayer(chosen) if chosen.player == next.player)
         };
-        Some(noted(place_of(candidates, is_next)?, format!("{event}: {}", next.what)))
+        Some(noted(first(candidates, is_next)?, format!("{event}: {}", next.what)))
     });
     let done = || {
         let place = if wanted.is_empty() {
-            place_of(candidates, |command| matches!(command, Command::KickoffSkip(_)))
+            first(candidates, |command| matches!(command, Command::KickoffSkip(_)))
         } else {
-            place_of(candidates, |command| matches!(command, Command::KickoffConfirm(_)))
+            first(candidates, |command| matches!(command, Command::KickoffConfirm(_)))
         };
         CoachChoice { index: place.unwrap_or(0), ..CoachChoice::default() }
     };

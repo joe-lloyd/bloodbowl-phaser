@@ -12,7 +12,10 @@ const ROSTERS: &str = include_str!("../../../data/rosters.json");
 const SKILLS: &str = include_str!("../../../data/skills.json");
 
 fn records(text: &str) -> Record {
-    parse(text).ok().and_then(|json| json.record().cloned()).unwrap_or_default()
+    parse(text)
+        .ok()
+        .and_then(|json| json.record().cloned())
+        .unwrap_or_default()
 }
 
 fn entry(skill: Skill, json: &Json) -> Record {
@@ -27,7 +30,11 @@ fn load() -> Library {
     let skills = records(SKILLS);
     let entries = Skill::ALL
         .iter()
-        .filter_map(|&skill| skills.get(skill.word()).map(|json| (skill, entry(skill, json))))
+        .filter_map(|&skill| {
+            skills
+                .get(skill.word())
+                .map(|json| (skill, entry(skill, json)))
+        })
         .collect();
     Library {
         book: Arc::new(SkillBook::new(entries)),

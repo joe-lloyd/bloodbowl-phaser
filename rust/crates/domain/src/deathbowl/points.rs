@@ -20,15 +20,25 @@ pub fn award_points(m: &mut Match, player: PlayerId, reason: PointsReason) -> Fl
     let ledger = m.points.get_or_insert_default();
     ledger.add(team, points);
     let total = ledger.count(team);
-    m.emit(Event::PointsAwarded(PointsAwarded { team, player, reason, points, total }))
+    m.emit(Event::PointsAwarded(PointsAwarded {
+        team,
+        player,
+        reason,
+        points,
+        total,
+    }))
 }
 
 fn contact_reason(injury: &InjuryRolled) -> PointsReason {
     match injury.result {
-        InjuryResult::Stunned if injury.stunned_to_reserves == Some(true) => PointsReason::CrowdSurf,
+        InjuryResult::Stunned if injury.stunned_to_reserves == Some(true) => {
+            PointsReason::CrowdSurf
+        }
         InjuryResult::Stunned => PointsReason::Stun,
         InjuryResult::Ko => PointsReason::Ko,
-        InjuryResult::BadlyHurt | InjuryResult::SeriouslyHurt | InjuryResult::Dead => PointsReason::Casualty,
+        InjuryResult::BadlyHurt | InjuryResult::SeriouslyHurt | InjuryResult::Dead => {
+            PointsReason::Casualty
+        }
     }
 }
 
@@ -40,11 +50,20 @@ fn rival_causer(m: &Match, injury: &InjuryRolled) -> Option<PlayerId> {
 
 fn earned_by(m: &Match, event: &Event) -> Option<(PlayerId, PointsReason)> {
     if let Event::BallPickup(pickup) = event {
-        return pickup.success.then_some((pickup.player, PointsReason::PickUp));
+        return pickup
+            .success
+            .then_some((pickup.player, PointsReason::PickUp));
     }
     if let Event::PassCompleted(pass) = event {
         let is_handoff = pass.action == PassAction::Handoff;
-        return Some((pass.player, if is_handoff { PointsReason::HandOff } else { PointsReason::Completion }));
+        return Some((
+            pass.player,
+            if is_handoff {
+                PointsReason::HandOff
+            } else {
+                PointsReason::Completion
+            },
+        ));
     }
     if let Event::PassIntercepted(pass) = event {
         return Some((pass.interceptor, PointsReason::Interception));

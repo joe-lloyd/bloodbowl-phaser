@@ -9,9 +9,9 @@ use crate::{
         drive_effects::get_drive_effects,
         gutter_bowl_resolvers::GUTTER_BOWL_RESOLVERS,
         kickoff_dice::{
-            LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffPick, RollOffRule, StunnedLoser,
-            grant_drive_reroll, note_both_teams, note_turn_markers, random_pitch_player, reroll_for_only_winner,
-            roll_off, stun_a_loser, tell_drive_effect,
+            LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule,
+            grant_drive_reroll, note_both_teams, note_turn_markers,
+            random_pitch_player, reroll_for_only_winner, roll_off, stun_a_loser, tell_drive_effect,
         },
         street_bowl_resolvers::STREET_BOWL_RESOLVERS,
     },
@@ -43,13 +43,24 @@ fn get_the_ref(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         m.bribes.get_or_insert_default().add(team, 1);
         ctx.grant(team, "gains a Bribe (lost at full time)");
         let detail = "one Bribe, usable until the end of the match";
-        tell_drive_effect(m, LoggedEffect { team, effect: "bribe", detail })?;
+        tell_drive_effect(
+            m,
+            LoggedEffect {
+                team,
+                effect: "bribe",
+                detail,
+            },
+        )?;
     }
     Ok(())
 }
 
 fn time_out(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let delta = if get_turn_number(m, ctx.sides.kicking) >= LATE_TURN { -1 } else { 1 };
+    let delta = if get_turn_number(m, ctx.sides.kicking) >= LATE_TURN {
+        -1
+    } else {
+        1
+    };
     move_turn_markers(m, delta)?;
     note_turn_markers(ctx, delta);
     Ok(())
@@ -57,22 +68,29 @@ fn time_out(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 
 fn owe_assist(m: &mut Match, ctx: &mut ResolverContext, team: TeamId) -> Flow {
     let turn = get_turn_number(m, team).saturating_add(1);
-    get_drive_effects(m).owed_assists.set(team, OwedAssist { turn, used: false });
-    ctx.grant(team, "owes an extra Offensive Assist to the first Block of its next turn");
+    get_drive_effects(m)
+        .owed_assists
+        .set(team, OwedAssist { turn, used: false });
+    ctx.grant(
+        team,
+        "owes an extra Offensive Assist to the first Block of its next turn",
+    );
     let detail = "+1 Offensive Assist on the first Block of your next turn";
-    tell_drive_effect(m, LoggedEffect { team, effect: "offensive-assist", detail })
+    tell_drive_effect(
+        m,
+        LoggedEffect {
+            team,
+            effect: "offensive-assist",
+            detail,
+        },
+    )
 }
 
 fn cheering_fans(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     if m.format.kickoff_table() != TableId::Sevens {
         return fan_factor_reroll(m, ctx, "Cheering Fans");
     }
-    let rule = RollOffRule {
-        label: "Cheering Fans",
-        modifier: RollOffModifier::Cheerleaders,
-        pick: RollOffPick::Highest,
-        stakes: "higher total gets an extra assist",
-    };
+    let rule = RollOffRule::highest("Cheering Fans", "higher total gets an extra assist").plus(RollOffModifier::Cheerleaders);
     for team in roll_off(m, &rule, ctx.sides)? {
         owe_assist(m, ctx, team)?;
     }
@@ -80,12 +98,7 @@ fn cheering_fans(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn fan_factor_reroll(m: &mut Match, ctx: &mut ResolverContext, label: &'static str) -> Flow {
-    let rule = RollOffRule {
-        label,
-        modifier: RollOffModifier::DedicatedFans,
-        pick: RollOffPick::Highest,
-        stakes: "higher total gets a free re-roll",
-    };
+    let rule = RollOffRule::highest(label, "higher total gets a free re-roll").plus(RollOffModifier::DedicatedFans);
     reroll_for_only_winner(m, ctx, &rule)
 }
 
@@ -94,12 +107,7 @@ fn brilliant_coaching(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     if table == TableId::StreetBowl {
         return fan_factor_reroll(m, ctx, "Brilliant Coaching");
     }
-    let rule = RollOffRule {
-        label: "Brilliant Coaching",
-        modifier: RollOffModifier::AssistantCoaches,
-        pick: RollOffPick::Highest,
-        stakes: "higher total gets a free re-roll",
-    };
+    let rule = RollOffRule::highest("Brilliant Coaching", "higher total gets a free re-roll").plus(RollOffModifier::AssistantCoaches);
     if table == TableId::BeachBowl {
         return reroll_for_only_winner(m, ctx, &rule);
     }
@@ -113,14 +121,22 @@ fn weather_note(weather: Weather, squares: i32) -> String {
     if squares == 0 {
         return format!("weather becomes {weather}");
     }
-    let name = if weather == Weather::Nice { "Perfect Conditions" } else { weather.word() };
+    let name = if weather == Weather::Nice {
+        "Perfect Conditions"
+    } else {
+        weather.word()
+    };
     format!("weather becomes {name} — the kick Scatters ({squares}) in the air")
 }
 
 fn changing_weather(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let weather = roll_weather(m)?;
     let is_normal = weather == normal_weather(&m.format);
-    let squares = if is_normal { weather_scatter_squares(m.format.kickoff_table()) } else { 0 };
+    let squares = if is_normal {
+        weather_scatter_squares(m.format.kickoff_table())
+    } else {
+        0
+    };
     note_both_teams(ctx, &weather_note(weather, squares));
     if squares > 0
         && let Some(kick) = &mut m.kick
@@ -140,29 +156,50 @@ fn send_to_reserves(m: &mut Match, player: PlayerId) -> Flow {
 fn eat_snack(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow {
     let team = m.player(player)?.team;
     let name = String::from(m.player(player)?.name());
-    let roll = m.roll_d6(&format!("Dodgy Snack: D6 for {name}, a 1 sends them to the Reserves"), Some(team))?;
+    let roll = m.roll_d6(
+        &format!("Dodgy Snack: D6 for {name}, a 1 sends them to the Reserves"),
+        Some(team),
+    )?;
     let detail = if roll == 1 {
-        get_drive_effects(m).modifiers.set(player, DriveModifiers { confined: Some(true), ..DriveModifiers::default() });
+        get_drive_effects(m).modifiers.set(
+            player,
+            DriveModifiers {
+                confined: Some(true),
+                ..DriveModifiers::default()
+            },
+        );
         send_to_reserves(m, player)?;
-        ctx.grant(team, format!("{name} is confined to the Reserves for the drive"));
+        ctx.grant(
+            team,
+            format!("{name} is confined to the Reserves for the drive"),
+        );
         format!("{name} is confined to Reserves for the drive")
     } else {
-        let sick = DriveModifiers { ma: Some(-1), av: Some(-1), ..DriveModifiers::default() };
+        let sick = DriveModifiers {
+            ma: Some(-1),
+            av: Some(-1),
+            ..DriveModifiers::default()
+        };
         get_drive_effects(m).modifiers.set(player, sick);
-        ctx.grant(team, format!("{name} suffers -1 MA and -1 AV for the drive"));
+        ctx.grant(
+            team,
+            format!("{name} suffers -1 MA and -1 AV for the drive"),
+        );
         format!("{name} has -1 MA and -1 AV for the drive")
     };
     m.emit_status(player)?;
-    tell_drive_effect(m, LoggedEffect { team, effect: "dodgy-snack", detail: &detail })
+    tell_drive_effect(
+        m,
+        LoggedEffect {
+            team,
+            effect: "dodgy-snack",
+            detail: &detail,
+        },
+    )
 }
 
 fn dodgy_snack(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Dodgy Snack",
-        modifier: RollOffModifier::Nothing,
-        pick: RollOffPick::Lowest,
-        stakes: "lower roll eats the snack",
-    };
+    let rule = RollOffRule::lowest("Dodgy Snack", "lower roll eats the snack");
     for team in roll_off(m, &rule, ctx.sides)? {
         if let Some(player) = random_pitch_player(m, team, "Dodgy Snack")? {
             eat_snack(m, ctx, player)?;
@@ -172,13 +209,8 @@ fn dodgy_snack(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn pitch_invasion(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule {
-        label: "Pitch Invasion",
-        modifier: RollOffModifier::DedicatedFans,
-        pick: RollOffPick::Lowest,
-        stakes: "lower total has a player Stunned",
-    };
-    stun_a_loser(m, ctx, StunnedLoser { rule, by: "the crowd" })
+    let rule = RollOffRule::lowest("Pitch Invasion", "lower total has a player Stunned").plus(RollOffModifier::DedicatedFans);
+    stun_a_loser(m, ctx, (rule, "the crowd"))
 }
 
 static SEVENS_RESOLVERS: [(KickoffEvent, Resolver); 7] = [

@@ -28,10 +28,20 @@ pub fn steady_footing_saves(m: &mut Match, player: PlayerId) -> Flow<bool> {
         })
     };
     let offer = WithRerollOfferArgs::of(player, RollKind::SteadyFooting, &mut roll);
-    if !with_reroll_offer(m, WithRerollOfferArgs { roll_name: Some("Steady Footing"), ..offer })?.success {
+    if !with_reroll_offer(
+        m,
+        WithRerollOfferArgs {
+            roll_name: Some("Steady Footing"),
+            ..offer
+        },
+    )?
+    .success
+    {
         return Ok(false);
     }
     let effect = format!("{} keeps their feet with Steady Footing", card.name);
-    m.announce(alloc::vec![SkillTriggered::of(player, Skill::SteadyFooting, effect).ending(SkillOutcome::Passed)])?;
+    m.announce(alloc::vec![
+        SkillTriggered::of(player, Skill::SteadyFooting, effect).ending(SkillOutcome::Passed)
+    ])?;
     Ok(true)
 }

@@ -44,7 +44,11 @@ impl PassFlight {
         m.emit(Event::PassApproach(approach))
     }
 
-    fn shown(&self, m: &mut Match, (final_position, scatter_path): (Square, Option<Vec<Square>>)) -> PassAttempted {
+    fn shown(
+        &self,
+        m: &mut Match,
+        (final_position, scatter_path): (Square, Option<Vec<Square>>),
+    ) -> PassAttempted {
         PassAttempted {
             presentation_id: Some(m.next_presentation("pass")),
             progress: Some(self.shown_so_far()),
@@ -58,7 +62,12 @@ impl PassFlight {
         }
     }
 
-    pub fn fly(&self, m: &mut Match, final_position: Square, scatter_path: Option<Vec<Square>>) -> Flow {
+    pub fn fly(
+        &self,
+        m: &mut Match,
+        final_position: Square,
+        scatter_path: Option<Vec<Square>>,
+    ) -> Flow {
         let attempted = self.shown(m, (final_position, scatter_path));
         m.emit(Event::PassAttempted(attempted))
     }

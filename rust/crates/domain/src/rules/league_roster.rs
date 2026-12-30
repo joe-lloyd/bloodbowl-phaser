@@ -22,7 +22,10 @@ const JOURNEYMAN_LONER: &str = "5+";
 
 #[must_use]
 pub fn is_league_team(team: &Team) -> bool {
-    matches!(team.card.advancement_mode.as_deref(), Some("advanced-league" | "sevens-skill-selection"))
+    matches!(
+        team.card.advancement_mode.as_deref(),
+        Some("advanced-league" | "sevens-skill-selection")
+    )
 }
 
 pub(crate) fn ready_team(m: &mut Match, team: TeamId) -> Flow {
@@ -36,7 +39,11 @@ pub(crate) fn ready_team(m: &mut Match, team: TeamId) -> Flow {
     for player in m.squad_ids(team) {
         sit_out_injured(m, player)?;
     }
-    if m.pays_winnings { take_on_journeymen(m, team) } else { Ok(()) }
+    if m.pays_winnings {
+        take_on_journeymen(m, team)
+    } else {
+        Ok(())
+    }
 }
 
 fn sit_out_injured(m: &mut Match, player: PlayerId) -> Flow {
@@ -59,7 +66,8 @@ fn next_free_number(m: &Match, team: TeamId) -> i32 {
 
 fn take_on_journeymen(m: &mut Match, team: TeamId) -> Flow {
     let held = m.team(team)?;
-    let is_available = |player: &&Player| player.is(Status::Reserve) && !is_pending_recruit(held, player);
+    let is_available =
+        |player: &&Player| player.is(Status::Reserve) && !is_pending_recruit(held, player);
     let available = m.squad(team).filter(is_available).count();
     for _ in available..JOURNEYMEN_FILL_TO {
         add_journeyman(m, team)?;
@@ -78,7 +86,10 @@ fn add_journeyman(m: &mut Match, team: TeamId) -> Flow {
     if let Some(journeyman) = sign(m, team, recruit)? {
         let skills = &mut m.player_mut(journeyman)?.skills;
         skills.forget(Skill::Loner);
-        skills.learn(Known { parameter: Some(Json::Text(JOURNEYMAN_LONER.into())), ..Known::plain(Skill::Loner) });
+        skills.learn(Known {
+            parameter: Some(Json::Text(JOURNEYMAN_LONER.into())),
+            ..Known::plain(Skill::Loner)
+        });
     }
     Ok(())
 }

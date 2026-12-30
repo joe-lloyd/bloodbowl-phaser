@@ -14,11 +14,15 @@ use crate::{
 };
 
 pub(crate) fn recompute_block_dice(ctx: &mut BlockDeclaredContext, analysis: &BlockAnalysis) {
-    if ctx.attacker_strength == analysis.attacker_st && ctx.defender_strength == analysis.defender_st {
+    if ctx.attacker_strength == analysis.attacker_st
+        && ctx.defender_strength == analysis.defender_st
+    {
         return;
     }
-    let BlockDiceCount { dice_count, is_uphill } =
-        block_dice_for_strength(ctx.attacker_strength, ctx.defender_strength);
+    let BlockDiceCount {
+        dice_count,
+        is_uphill,
+    } = block_dice_for_strength(ctx.attacker_strength, ctx.defender_strength);
     ctx.dice_count = dice_count;
     ctx.is_attacker_choice = !is_uphill;
 }
@@ -38,7 +42,9 @@ pub(crate) fn block_choice_stage(roll: &BlockRollData) -> ChoiceStage {
 }
 
 pub(crate) fn both_down_rolls(m: &Match, ctx: &BlockResultContext) -> Flow<Vec<Task>> {
-    let BlockResultContext { attacker, defender, .. } = *ctx;
+    let BlockResultContext {
+        attacker, defender, ..
+    } = *ctx;
     let mut rolls: Vec<Task> = Vec::new();
     if !ctx.placed_prone {
         if ctx.defender_knocked_down {
@@ -51,7 +57,10 @@ pub(crate) fn both_down_rolls(m: &Match, ctx: &BlockResultContext) -> Flow<Vec<T
     }
     for player in [defender, attacker] {
         if m.player(player)?.has(Skill::BallAndChain) {
-            let hurt = Injury { stunned_is_knocked_out: true, ..Injury::of(player) };
+            let hurt = Injury {
+                stunned_is_knocked_out: true,
+                ..Injury::of(player)
+            };
             rolls.push(Box::new(move |m| injury(m, hurt)));
         }
     }

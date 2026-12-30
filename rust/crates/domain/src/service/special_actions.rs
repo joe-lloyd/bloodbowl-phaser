@@ -39,17 +39,12 @@ use crate::{
     state::{
         moves::ChainSquare,
         player::Player,
-        turn::Active,
         words::{Action, BlockReplacement, Phase, Status, TeamMateMode},
     },
 };
 
-fn declared_by(m: &Match, player: PlayerId) -> Option<&Active> {
-    m.active.as_ref().filter(|active| active.player == player)
-}
-
 fn has_declared(m: &Match, player: PlayerId, action: Action) -> bool {
-    declared_by(m, player).is_some_and(|active| active.action == Some(action))
+    m.active_as(player).is_some_and(|active| active.action == Some(action))
 }
 
 fn foul_refusal(m: &Match, fouler: &Player, at: Square) -> Option<alloc::string::String> {
@@ -57,7 +52,9 @@ fn foul_refusal(m: &Match, fouler: &Player, at: Square) -> Option<alloc::string:
     if m.turns.turnover || !has_declared(m, fouler.id, Action::Foul) {
         return Some(format!("{name} has no Foul declared."));
     }
-    if m.player_at(at).is_some_and(|target| outside_target(m.active.as_ref(), target.team)) {
+    if m.player_at(at)
+        .is_some_and(|target| outside_target(m.active.as_ref(), target.team))
+    {
         return Some(format!("{name} declared this Foul against another team."));
     }
     let is_beside = fouler.at.is_some_and(|from| from.is_beside(at));
@@ -93,25 +90,40 @@ pub fn stab_player(m: &mut Match, attacker: PlayerId, target: PlayerId) -> Flow<
 
 fn teammate_throw_mode(m: &Match, thrower: PlayerId) -> Flow<Option<TeamMateMode>> {
     let player = m.player(thrower)?;
-    let (can_throw, can_kick) = (player.has(Skill::ThrowTeamMate), player.has(Skill::KickTeamMate));
+    let (can_throw, can_kick) = (
+        player.has(Skill::ThrowTeamMate),
+        player.has(Skill::KickTeamMate),
+    );
     if !is_turn_running(m) || !player.is(Status::Active) || (!can_throw && !can_kick) {
         return Ok(None);
     }
-    Ok(Some(if can_throw { TeamMateMode::Throw } else { TeamMateMode::Kick }))
+    Ok(Some(if can_throw {
+        TeamMateMode::Throw
+    } else {
+        TeamMateMode::Kick
+    }))
 }
 
 fn throws_fresh(m: &Match, thrower: PlayerId, teammate: PlayerId) -> bool {
-    let is_spent = m.format.rules.format.does_team_mate_throw_use_pass && m.turn.spend.thrown.contains(&teammate);
+    let is_spent = m.format.rules.format.does_team_mate_throw_use_pass
+        && m.turn.spend.thrown.contains(&teammate);
     has_declared(m, thrower, Action::ThrowTeamMate) && !is_spent
 }
 
 pub fn throw_teammate(m: &mut Match, request: &commands::ThrowTeammate) -> Flow {
-    let commands::ThrowTeammate { thrower, teammate, swoop_facing, .. } = *request;
+    let commands::ThrowTeammate {
+        thrower,
+        teammate,
+        swoop_facing,
+        ..
+    } = *request;
     let aim = Square::of(request.x, request.y);
     if cannot_act_now(m, thrower) {
         return Ok(());
     }
-    let Some(default_mode) = teammate_throw_mode(m, thrower)?.filter(|_| throws_fresh(m, thrower, teammate)) else {
+    let Some(default_mode) =
+        teammate_throw_mode(m, thrower)?.filter(|_| throws_fresh(m, thrower, teammate))
+    else {
         return Ok(());
     };
     if m.format.rules.format.does_team_mate_throw_use_pass {
@@ -122,13 +134,20 @@ pub fn throw_teammate(m: &mut Match, request: &commands::ThrowTeammate) -> Flow 
     if swoop_facing.is_some() && !m.player(teammate)?.has(Skill::Swoop) {
         return fault("The thrown player does not have Swoop");
     }
-    let op = ThrowTeammate { thrower, teammate, aim, mode, swoop_facing };
+    let op = ThrowTeammate {
+        thrower,
+        teammate,
+        aim,
+        mode,
+        swoop_facing,
+    };
     m.add(move |m| throw_teammate_operation::throw_teammate(m, op))
 }
 
 fn may_perform(m: &Match, player: PlayerId, (skill, action): (Skill, Action)) -> Flow<bool> {
     let performer = m.player(player)?;
-    let is_ready = performer.is(Status::Active) && performer.has(skill) && has_declared(m, player, action);
+    let is_ready =
+        performer.is(Status::Active) && performer.has(skill) && has_declared(m, player, action);
     Ok(is_ready && m.phase == Phase::Play && !cannot_act_now(m, player))
 }
 
@@ -177,7 +196,10 @@ const fn required_skill(action: SpecialAction) -> Skill {
 
 fn may_gaze(m: &Match, duel: Duel) -> Flow<bool> {
     let (attacker, target) = (m.player(duel.attacker)?, m.player(duel.target)?);
-    let is_beside = attacker.at.zip(target.at).is_some_and(|(from, to)| from.is_beside(to));
+    let is_beside = attacker
+        .at
+        .zip(target.at)
+        .is_some_and(|(from, to)| from.is_beside(to));
     Ok(has_declared(m, duel.attacker, Action::Gaze)
         && is_beside
         && target.team != attacker.team
@@ -185,9 +207,14 @@ fn may_gaze(m: &Match, duel: Duel) -> Flow<bool> {
 }
 
 pub fn perform_special_action(m: &mut Match, command: &SpecialActionUse) -> Flow<bool> {
-    let SpecialActionUse { action, attacker, defender: target } = *command;
+    let SpecialActionUse {
+        action,
+        attacker,
+        defender: target,
+    } = *command;
     let duel = Duel { attacker, target };
-    if cannot_act_now(m, attacker) || !is_turn_running(m) || !m.player(attacker)?.is(Status::Active) {
+    if cannot_act_now(m, attacker) || !is_turn_running(m) || !m.player(attacker)?.is(Status::Active)
+    {
         return Ok(false);
     }
     if let Some(replacement) = replacement_of(action) {
@@ -229,22 +256,29 @@ enum Gate {
 
 fn may_replace_block(m: &Match, duel: Duel, replacement: BlockReplacement) -> Flow<bool> {
     let (attacker, target) = (m.player(duel.attacker)?, m.player(duel.target)?);
-    let is_declared = declared_by(m, duel.attacker).is_some_and(|active| {
+    let is_declared = m.active_as(duel.attacker).is_some_and(|active| {
         active.block_replacement == Some(replacement)
             && active.block_replacement_used != Some(true)
             && matches!(active.action, Some(action) if action == Action::Blitz || action == direct_action(replacement))
             && !outside_target(Some(active), target.team)
     });
-    Ok(is_declared && is_turn_running(m) && is_legal_block_replacement_target(attacker, target, replacement))
+    Ok(is_declared
+        && is_turn_running(m)
+        && is_legal_block_replacement_target(attacker, target, replacement))
 }
 
-fn commit_block_replacement(m: &mut Match, duel: Duel, replacement: BlockReplacement) -> Flow<Gate> {
+fn commit_block_replacement(
+    m: &mut Match,
+    duel: Duel,
+    replacement: BlockReplacement,
+) -> Flow<Gate> {
     let attacker = duel.attacker;
     if !may_replace_block(m, duel, replacement)? {
         return Ok(Gate::Refused);
     }
     let is_blitz = has_declared(m, attacker, Action::Blitz);
-    let is_block_used = declared_by(m, attacker).is_some_and(|active| active.blitz_block_used == Some(true));
+    let is_block_used =
+        m.active_as(attacker).is_some_and(|active| active.blitz_block_used == Some(true));
     let used = m.turn.movement_used.count(attacker).saturating_add(1);
     let effective = with_drive_modifiers(m, m.player(attacker)?);
     let (allowance, ma) = (move_allowance(&effective), i32::from(effective.stats.ma));
@@ -257,7 +291,11 @@ fn commit_block_replacement(m: &mut Match, duel: Duel, replacement: BlockReplace
     }
     mark_blitz_block_used(m);
     m.turn.movement_used.set(attacker, used);
-    if used <= ma { Ok(Gate::Open) } else { rush_before_replacement(m, attacker, used.saturating_sub(ma)) }
+    if used <= ma {
+        Ok(Gate::Open)
+    } else {
+        rush_before_replacement(m, attacker, used.saturating_sub(ma))
+    }
 }
 
 fn mark_replacement_used(m: &mut Match, attacker: PlayerId) -> Flow {
@@ -269,7 +307,14 @@ fn mark_replacement_used(m: &mut Match, attacker: PlayerId) -> Flow {
 
 fn rush_before_replacement(m: &mut Match, attacker: PlayerId, rush: i32) -> Flow<Gate> {
     let team = Some(m.player(attacker)?.team);
-    if rush_succeeds(m, RushAttempt { attacker, rush, team })? {
+    if rush_succeeds(
+        m,
+        RushAttempt {
+            attacker,
+            rush,
+            team,
+        },
+    )? {
         return Ok(Gate::Open);
     }
     from_rest(m, |m| {

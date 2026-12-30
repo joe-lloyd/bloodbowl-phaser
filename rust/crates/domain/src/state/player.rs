@@ -9,7 +9,16 @@ use crate::{
     wire::{Names, Read, Wire, record},
 };
 
-record!(#[derive(Copy, Default, Eq)] Stats { ma: i8 = "MA", st: i8 = "ST", ag: i8 = "AG", pa: i8 = "PA", av: i8 = "AV" });
+record!(
+    #[derive(Copy, Default, Eq, Hash)]
+    Stats {
+        ma: i8 = "MA",
+        st: i8 = "ST",
+        ag: i8 = "AG",
+        pa: i8 = "PA",
+        av: i8 = "AV"
+    }
+);
 
 impl Stats {
     #[must_use]
@@ -43,7 +52,7 @@ impl Stats {
     }
 }
 
-record!(#[derive(Eq)] Condition { kind: ConditionKind = "type", by: Option<PlayerId> = "byPlayerId" as maybe });
+record!(#[derive(Eq, Hash)] Condition { kind: ConditionKind = "type", by: Option<PlayerId> = "byPlayerId" as maybe });
 
 record!(Card {
     key: Arc<str> = "id", name: Arc<str> = "playerName", position: Arc<str> = "positionName", number: i32 = "number",
@@ -52,7 +61,7 @@ record!(Card {
     cost: i32 = "cost", captain: bool = "teamCaptain" as flag, veteran: bool = "veteran" as flag,
 });
 
-record!(Condensed {
+record!(#[derive(Hash)] Condensed {
     team: TeamId = "teamId", stats: Stats = "stats", skills: Skills = "skills", status: Status = "status",
     conditions: Option<Vec<Condition>> = "conditions" as maybe, injuries: Vec<Injury> = "injuries",
     has_acted: bool = "hasActed", plague_ridden_used: Option<bool> = "plagueRiddenUsed" as maybe,
@@ -104,12 +113,19 @@ impl Player {
 
     #[must_use]
     pub fn condition(&self, kind: ConditionKind) -> Option<&Condition> {
-        self.now.conditions.iter().flatten().find(|held| held.kind == kind)
+        self.now
+            .conditions
+            .iter()
+            .flatten()
+            .find(|held| held.kind == kind)
     }
 
     pub fn add_condition(&mut self, kind: ConditionKind, by: Option<PlayerId>) {
         if !self.has_condition(kind) {
-            self.now.conditions.get_or_insert_default().push(Condition { kind, by });
+            self.now
+                .conditions
+                .get_or_insert_default()
+                .push(Condition { kind, by });
         }
     }
 
@@ -152,6 +168,11 @@ impl Wire for Player {
         let known = [card.to_json(names), now.to_json(names)];
         let mut rest = json.record().cloned().unwrap_or_default();
         rest.retain(|key, _| known.iter().all(|part| part.get(key).is_none()));
-        Ok(Self { id, card: Arc::new(card), rest: Arc::new(rest), now })
+        Ok(Self {
+            id,
+            card: Arc::new(card),
+            rest: Arc::new(rest),
+            now,
+        })
     }
 }

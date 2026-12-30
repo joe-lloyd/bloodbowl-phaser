@@ -3,7 +3,10 @@ use alloc::{vec, vec::Vec};
 use super::movement_squares::{Grid, ReachableSquare, movement_neighbors};
 use crate::{
     rules::{
-        jump::{JUMP_COST, LegalJumpTargetsArgs, legal_jump_targets, may_jump_anything, push_back_squares},
+        jump::{
+            JUMP_COST, LegalJumpTargetsArgs, legal_jump_targets, may_jump_anything,
+            push_back_squares,
+        },
         pitch_squares::is_standable_square,
         square_set::SquareSet,
     },
@@ -44,7 +47,11 @@ struct Flood<'a> {
 
 fn downed_squares(others: &[&Player]) -> Vec<Square> {
     let is_down = |player: &&&Player| player.is(Status::Prone) || player.is(Status::Stunned);
-    others.iter().filter(is_down).filter_map(|player| player.at).collect()
+    others
+        .iter()
+        .filter(is_down)
+        .filter_map(|player| player.at)
+        .collect()
 }
 
 impl<'a> Flood<'a> {
@@ -68,7 +75,14 @@ impl<'a> Flood<'a> {
     fn landings(&self, from: Square) -> Vec<Square> {
         let JumpSearch { player, others, .. } = self.search;
         if self.can_jump_anything {
-            let targets = legal_jump_targets(self.format, LegalJumpTargetsArgs { player, from, players: others });
+            let targets = legal_jump_targets(
+                self.format,
+                LegalJumpTargetsArgs {
+                    player,
+                    from,
+                    players: others,
+                },
+            );
             return targets.into_iter().map(|target| target.dest).collect();
         }
         self.downed
@@ -88,7 +102,10 @@ impl<'a> Flood<'a> {
             self.order.push(square);
         }
         self.costs.set(square, cost);
-        if let Some(bucket) = usize::try_from(cost).ok().and_then(|place| self.buckets.get_mut(place)) {
+        if let Some(bucket) = usize::try_from(cost)
+            .ok()
+            .and_then(|place| self.buckets.get_mut(place))
+        {
             bucket.push(square);
         }
     }
@@ -107,7 +124,9 @@ impl<'a> Flood<'a> {
     }
 
     fn frontier(&mut self, cost: i32) -> Vec<Square> {
-        let bucket = usize::try_from(cost).ok().and_then(|place| self.buckets.get_mut(place));
+        let bucket = usize::try_from(cost)
+            .ok()
+            .and_then(|place| self.buckets.get_mut(place));
         bucket.map_or_else(Vec::new, core::mem::take)
     }
 }
@@ -125,5 +144,10 @@ pub fn reach_with_jumps(format: &Format, search: JumpSearch) -> Vec<ReachableSqu
     }
     let costs = &flood.costs;
     let reached = flood.order.iter().skip(1);
-    reached.map(|&square| ReachableSquare { square, cost: costs.get(square).unwrap_or(UNSEEN) }).collect()
+    reached
+        .map(|&square| ReachableSquare {
+            square,
+            cost: costs.get(square).unwrap_or(UNSEEN),
+        })
+        .collect()
 }

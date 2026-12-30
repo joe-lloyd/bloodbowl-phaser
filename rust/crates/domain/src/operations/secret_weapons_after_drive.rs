@@ -34,7 +34,11 @@ fn is_gone(player: &Player, rule: SecretWeapons) -> bool {
 }
 
 fn secret_weapon_log(m: &mut Match, player: PlayerId, effect: &str) -> Flow {
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::SecretWeapon, effect)))
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::SecretWeapon,
+        effect,
+    )))
 }
 
 fn roll_for_crowd(m: &mut Match, player: PlayerId) -> Flow<i32> {
@@ -46,15 +50,28 @@ fn roll_for_crowd(m: &mut Match, player: PlayerId) -> Flow<i32> {
 
 fn crowd_casualty(m: &mut Match, victim: PlayerId) -> Flow {
     let cause = CasualtyCause::Crowd;
-    m.emit(Event::PlayerCasualtyInflicted(PlayerCasualtyInflicted { causer: None, victim, cause, spp_eligible: false }))
+    m.emit(Event::PlayerCasualtyInflicted(PlayerCasualtyInflicted {
+        causer: None,
+        victim,
+        cause,
+        spp_eligible: false,
+    }))
 }
 
 fn street_crowd(m: &mut Match, player: PlayerId) -> Flow {
-    let needs = if m.player(player)?.has(Skill::Loner) { LONER_STAYS_ON } else { STAYS_ON };
+    let needs = if m.player(player)?.has(Skill::Loner) {
+        LONER_STAYS_ON
+    } else {
+        STAYS_ON
+    };
     if roll_for_crowd(m, player)? >= needs {
         return secret_weapon_log(m, player, "Secret Weapon: fights free of the crowd");
     }
-    secret_weapon_log(m, player, "Secret Weapon: the crowd drags them off, Badly Hurt")?;
+    secret_weapon_log(
+        m,
+        player,
+        "Secret Weapon: the crowd drags them off, Badly Hurt",
+    )?;
     move_player_to_box(m, player, PlayerDestination::Casualty)?;
     m.player_mut(player)?.injuries.push(Injury::BadlyHurt);
     crowd_casualty(m, player)
@@ -65,7 +82,11 @@ fn gutter_crowd(m: &mut Match, player: PlayerId) -> Flow {
         return secret_weapon_log(m, player, "Secret Weapon: fights free of the crowd");
     }
     if roll_for_crowd(m, player)? > CROWD_CASUALTY_ON {
-        secret_weapon_log(m, player, "Secret Weapon: the crowd runs them out of the game")?;
+        secret_weapon_log(
+            m,
+            player,
+            "Secret Weapon: the crowd runs them out of the game",
+        )?;
         return move_player_to_box(m, player, PlayerDestination::SentOff);
     }
     secret_weapon_log(m, player, "Secret Weapon: the crowd leaves them a Casualty")?;
@@ -73,11 +94,25 @@ fn gutter_crowd(m: &mut Match, player: PlayerId) -> Flow {
     let outcome = CasualtyOutcome::Rolled(roll_casualty(m, player, table)?);
     move_player_to_box(m, player, PlayerDestination::Casualty)?;
     crowd_casualty(m, player)?;
-    m.run_to_rest(move |m| casualty(m, Casualty { player, outcome, caused_by: None, cause: None }))
+    m.run_to_rest(move |m| {
+        casualty(
+            m,
+            Casualty {
+                player,
+                outcome,
+                caused_by: None,
+                cause: None,
+            },
+        )
+    })
 }
 
 fn one_drive(m: &mut Match, player: PlayerId) -> Flow {
-    secret_weapon_log(m, player, "Secret Weapon: sand in the works, out for the rest of the match")?;
+    secret_weapon_log(
+        m,
+        player,
+        "Secret Weapon: sand in the works, out for the rest of the match",
+    )?;
     move_player_to_box(m, player, PlayerDestination::SentOff)
 }
 
@@ -95,8 +130,12 @@ pub fn secret_weapons_after_drive(m: &mut Match, players: &[PlayerId]) -> Flow {
         SecretWeapons::GutterCrowd => gutter_crowd,
     };
     let has_played = |player: &&Player| player.has(Skill::SecretWeapon) && !is_gone(player, rule);
-    let drivers: Vec<PlayerId> =
-        players.iter().filter_map(|&id| m.find(id)).filter(has_played).map(|player| player.id).collect();
+    let drivers: Vec<PlayerId> = players
+        .iter()
+        .filter_map(|&id| m.find(id))
+        .filter(has_played)
+        .map(|player| player.id)
+        .collect();
     for player in drivers {
         after_drive(m, player)?;
     }

@@ -1,4 +1,4 @@
-use alloc::string::String;
+use alloc::{string::String, vec::Vec};
 
 use crate::{
     events::{Event, SkillTriggered},
@@ -15,33 +15,35 @@ pub struct Duel {
     pub target: PlayerId,
 }
 
-pub(crate) struct Opening {
-    pub(crate) skill: Skill,
-    pub(crate) effect: String,
-    pub(crate) notice: Option<String>,
-}
-
-impl Opening {
-    pub(crate) const fn of(skill: Skill, effect: String) -> Self {
-        Self { skill, effect, notice: None }
-    }
-}
-
 #[derive(Clone, Copy)]
 pub(crate) struct AdjacentTarget {
     pub(crate) not_adjacent: &'static str,
-    pub(crate) opening: fn(&Player, &Player) -> Opening,
+    pub(crate) skill: Skill,
+    pub(crate) notice: Option<&'static str>,
+    pub(crate) effect: &'static str,
     pub(crate) resolve: fn(&mut Match, Duel) -> Flow,
     pub(crate) finish: fn(&mut Match, PlayerId) -> Flow,
 }
 
-impl AdjacentTarget {
-    pub(crate) fn of(opening: fn(&Player, &Player) -> Opening, resolve: fn(&mut Match, Duel) -> Flow) -> Self {
-        Self { not_adjacent: "Target must be adjacent!", opening, resolve, finish: Match::finish_activation }
-    }
+pub(crate) const PLAIN_TARGET: AdjacentTarget = AdjacentTarget {
+    not_adjacent: "Target must be adjacent!",
+    skill: Skill::Stab,
+    notice: None,
+    effect: "",
+    resolve: |_, _| Ok(()),
+    finish: Match::finish_activation,
+};
+
+fn told(text: &str, attacker: &Player, target: &Player) -> String {
+    text.replace("{attacker}", attacker.name())
+        .replace("{target}", target.name())
 }
 
-fn refusal(squares: (Square, Square), target: &Player, not_adjacent: &'static str) -> Option<&'static str> {
+fn refusal(
+    squares: (Square, Square),
+    target: &Player,
+    not_adjacent: &'static str,
+) -> Option<&'static str> {
     if !target.is(Status::Active) {
         return Some("Target must be Standing!");
     }
@@ -49,7 +51,7 @@ fn refusal(squares: (Square, Square), target: &Player, not_adjacent: &'static st
     (!from.is_beside(to)).then_some(not_adjacent)
 }
 
-pub(crate) fn adjacent_target(m: &mut Match, duel: Duel, rules: AdjacentTarget) -> Flow {
+pub(crate) fn adjacent_target(m: &mut Match, duel: Duel, rules: &AdjacentTarget) -> Flow {
     let (attacker, target) = (m.player(duel.attacker)?, m.player(duel.target)?);
     let Some(squares) = attacker.at.zip(target.at) else {
         return Ok(());
@@ -57,12 +59,14 @@ pub(crate) fn adjacent_target(m: &mut Match, duel: Duel, rules: AdjacentTarget) 
     if let Some(refusal) = refusal(squares, target, rules.not_adjacent) {
         return m.emit(Event::Notification(refusal.into()));
     }
-    let Opening { skill, effect, notice } = (rules.opening)(attacker, target);
+    let effect = told(rules.effect, attacker, target);
+    let notice = rules.notice.map(|notice| told(notice, attacker, target));
     if let Some(notice) = notice {
         m.emit(Event::Notification(notice))?;
     }
-    m.emit(Event::SkillTriggered(SkillTriggered::of(duel.attacker, skill, effect)))?;
+    m.announce(Vec::from([SkillTriggered::of(duel.attacker, rules.skill, effect)]))?;
     m.let_caller_finish()?;
     (rules.resolve)(m, duel)?;
-    m.add(move |m| (rules.finish)(m, duel.attacker))
+    let finish = rules.finish;
+    m.add(move |m| finish(m, duel.attacker))
 }

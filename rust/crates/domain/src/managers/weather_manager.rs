@@ -13,7 +13,10 @@ static WEATHER_EFFECT: [(Weather, &str); 5] = [
         Weather::SwelteringHeat,
         "At the end of each drive, roll a D3: each coach picks that many of their players on the pitch at random, and they miss the next drive in the Reserves.",
     ),
-    (Weather::VerySunny, "The glare gives passers a -1 penalty to Passing rolls."),
+    (
+        Weather::VerySunny,
+        "The glare gives passers a -1 penalty to Passing rolls.",
+    ),
     (Weather::Nice, "Perfect conditions — no effect on play."),
     (
         Weather::PouringRain,
@@ -29,7 +32,10 @@ fn effect_of(weather: Weather) -> String {
     WEATHER_EFFECT
         .iter()
         .find(|(known, _)| *known == weather)
-        .map_or_else(|| format!("{weather}: {}.", weather_description(weather)), |(_, effect)| (*effect).into())
+        .map_or_else(
+            || format!("{weather}: {}.", weather_description(weather)),
+            |(_, effect)| (*effect).into(),
+        )
 }
 
 pub fn roll_weather(m: &mut Match) -> Flow<Weather> {

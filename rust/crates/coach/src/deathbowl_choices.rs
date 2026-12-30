@@ -1,5 +1,5 @@
 use domain::{
-    commands::Command,
+    commands::{Command, LendAssists},
     ids::TeamId,
     state::questions::{AssistSide, CrossAssistQuestion, ReserveMoveQuestion},
 };
@@ -34,20 +34,19 @@ fn side_to_lend(board: &Board, pending: &CrossAssistQuestion) -> Option<AssistSi
     (!does_lead(board, helped)).then_some(side)
 }
 
-fn lends_to(command: &Command) -> Option<Option<AssistSide>> {
-    let Command::LendAssists(lent) = command else {
-        return None;
-    };
+fn helped_side(lent: &LendAssists) -> Option<AssistSide> {
     if !lent.to_attacker.is_empty() {
-        return Some(Some(AssistSide::Attacker));
+        return Some(AssistSide::Attacker);
     }
-    Some((!lent.to_defender.is_empty()).then_some(AssistSide::Defender))
+    (!lent.to_defender.is_empty()).then_some(AssistSide::Defender)
 }
 
 #[must_use]
 pub fn cross_assist_choice(board: &Board, pending: &CrossAssistQuestion, candidates: &[Candidate]) -> Option<usize> {
     let side = side_to_lend(board, pending);
-    let lending = |wanted| first(candidates, |command| lends_to(command) == Some(wanted));
+    let lending = |wanted| {
+        first(candidates, |command| matches!(command, Command::LendAssists(lent) if helped_side(lent) == wanted))
+    };
     side.and_then(|side| lending(Some(side))).or_else(|| lending(None))
 }
 

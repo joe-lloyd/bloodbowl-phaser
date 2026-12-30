@@ -2,7 +2,10 @@ use alloc::{format, sync::Arc, vec::Vec};
 
 use crate::{
     commands::AwardMvp,
-    events::{AwardedTouchdownAssigned, Event, MvpAwarded, PlayerCasualtyInflicted, PlayerMoved, ThrowTeammateLanded},
+    events::{
+        AwardedTouchdownAssigned, Event, MvpAwarded, PlayerCasualtyInflicted, PlayerMoved,
+        ThrowTeammateLanded,
+    },
     game::{Flow, Match, fault},
     ids::{PlayerId, TeamId},
     json::Json,
@@ -17,7 +20,10 @@ fn stats_of(m: &mut Match, player: PlayerId) -> Option<&mut PlayerMatchStats> {
         let team = m.find(player)?.team;
         m.stats.players.push(PlayerMatchStats::empty(player, team));
     }
-    m.stats.players.iter_mut().find(|stats| stats.player == player)
+    m.stats
+        .players
+        .iter_mut()
+        .find(|stats| stats.player == player)
 }
 
 fn participate(m: &mut Match, player: PlayerId) {
@@ -34,7 +40,11 @@ fn count(m: &mut Match, player: Option<PlayerId>, tally: fn(&mut PlayerMatchStat
 }
 
 fn kick_off(m: &mut Match) {
-    let on_pitch: Vec<PlayerId> = m.everyone().filter(|player| player.at.is_some()).map(|player| player.id).collect();
+    let on_pitch: Vec<PlayerId> = m
+        .everyone()
+        .filter(|player| player.at.is_some())
+        .map(|player| player.id)
+        .collect();
     for player in on_pitch {
         participate(m, player);
     }
@@ -43,18 +53,29 @@ fn kick_off(m: &mut Match) {
 fn land_team_mate(m: &mut Match, landed: &ThrowTeammateLanded) {
     if landed.safe_landing {
         count(m, Some(landed.thrown), |stats| &mut stats.safe_landings);
-        count(m, landed.superb_throw.then_some(landed.thrower), |stats| &mut stats.superb_throws);
+        count(m, landed.superb_throw.then_some(landed.thrower), |stats| {
+            &mut stats.superb_throws
+        });
     }
 }
 
 fn suffer_casualty(m: &mut Match, casualty: &PlayerCasualtyInflicted) {
-    count(m, Some(casualty.victim), |stats| &mut stats.injuries_suffered);
-    count(m, casualty.causer.filter(|_| casualty.spp_eligible), |stats| &mut stats.casualties);
+    count(m, Some(casualty.victim), |stats| {
+        &mut stats.injuries_suffered
+    });
+    count(
+        m,
+        casualty.causer.filter(|_| casualty.spp_eligible),
+        |stats| &mut stats.casualties,
+    );
 }
 
 fn run(m: &mut Match, moved: &PlayerMoved) {
     participate(m, moved.player);
-    let yards = moved.path.as_ref().map_or(1, |path| i32::try_from(path.len()).unwrap_or(i32::MAX));
+    let yards = moved
+        .path
+        .as_ref()
+        .map_or(1, |path| i32::try_from(path.len()).unwrap_or(i32::MAX));
     if let Some(stats) = stats_of(m, moved.player).filter(|_| moved.thrown != Some(true)) {
         stats.yards = stats.yards.saturating_add(yards);
     }
@@ -89,7 +110,9 @@ fn count_rewards(m: &mut Match, event: &Event) {
     if let Event::MvpAwarded(awarded) = event {
         count(m, Some(awarded.player), |stats| &mut stats.mvps);
     } else if let Event::AwardedTouchdownAssigned(assigned) = event {
-        count(m, Some(assigned.player), |stats| &mut stats.awarded_touchdown_spp);
+        count(m, Some(assigned.player), |stats| {
+            &mut stats.awarded_touchdown_spp
+        });
     }
 }
 
@@ -109,7 +132,11 @@ pub fn count_event(m: &mut Match, event: &Event) {
 
 #[must_use]
 pub fn get_eligible_mvp_players(m: &Match, team: TeamId) -> Vec<PlayerId> {
-    let eligible = m.stats.players.iter().filter(|stats| stats.team == team && stats.participated);
+    let eligible = m
+        .stats
+        .players
+        .iter()
+        .filter(|stats| stats.team == team && stats.participated);
     eligible.map(|stats| stats.player).collect()
 }
 
@@ -124,9 +151,13 @@ pub fn award_mvp(m: &mut Match, command: &AwardMvp, roll: i32) -> Flow {
         }
     }
     if unique.len() != required || !unique.iter().all(|player| eligible.contains(player)) {
-        return fault(format!("MVP requires {required} unique participating players"));
+        return fault(format!(
+            "MVP requires {required} unique participating players"
+        ));
     }
-    let slot = usize::try_from(roll).ok().and_then(|roll| roll.checked_sub(1));
+    let slot = usize::try_from(roll)
+        .ok()
+        .and_then(|roll| roll.checked_sub(1));
     let Some(&player) = slot.and_then(|slot| unique.get(slot)) else {
         return fault("MVP roll is outside the nominated player slots");
     };
@@ -137,7 +168,10 @@ pub fn assign_awarded_touchdown(m: &mut Match, player: PlayerId) -> Flow {
     let Some(team) = stats_of(m, player).map(|stats| stats.team) else {
         return fault("Unknown touchdown recipient");
     };
-    m.emit(Event::AwardedTouchdownAssigned(AwardedTouchdownAssigned { team, player }))
+    m.emit(Event::AwardedTouchdownAssigned(AwardedTouchdownAssigned {
+        team,
+        player,
+    }))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -149,12 +183,22 @@ pub struct SppValues {
 const PASSING_SPP: i32 = 1;
 const INTERCEPTION_SPP: i32 = 2;
 const MVP_SPP: i32 = 4;
-const SPP_VALUES: SppValues = SppValues { casualty: 2, touchdown: 3 };
-const BRAWLIN_BRUTES_SPP_VALUES: SppValues = SppValues { casualty: 3, touchdown: 2 };
+const SPP_VALUES: SppValues = SppValues {
+    casualty: 2,
+    touchdown: 3,
+};
+const BRAWLIN_BRUTES_SPP_VALUES: SppValues = SppValues {
+    casualty: 3,
+    touchdown: 2,
+};
 
 #[must_use]
 pub fn spp_values_for(m: &Match, team: &Team) -> SppValues {
-    if has_roster_rule(m, team, "Brawlin' Brutes") { BRAWLIN_BRUTES_SPP_VALUES } else { SPP_VALUES }
+    if has_roster_rule(m, team, "Brawlin' Brutes") {
+        BRAWLIN_BRUTES_SPP_VALUES
+    } else {
+        SPP_VALUES
+    }
 }
 
 #[must_use]
@@ -169,11 +213,16 @@ pub fn spp_from_match_stats(stats: &PlayerMatchStats, values: SppValues) -> i32 
         (stats.awarded_touchdown_spp, values.touchdown),
         (stats.mvps, MVP_SPP),
     ];
-    earned.into_iter().fold(0, |sum, (count, worth)| count.saturating_mul(worth).saturating_add(sum))
+    earned.into_iter().fold(0, |sum, (count, worth)| {
+        count.saturating_mul(worth).saturating_add(sum)
+    })
 }
 
 fn does_earn_spp(team: &Team) -> bool {
-    team.card.advancement_mode.as_deref().is_none_or(|mode| mode == "advanced-league")
+    team.card
+        .advancement_mode
+        .as_deref()
+        .is_none_or(|mode| mode == "advanced-league")
 }
 
 fn spp_earned(m: &Match, stats: &PlayerMatchStats) -> i32 {
@@ -188,17 +237,20 @@ fn spp_earned(m: &Match, stats: &PlayerMatchStats) -> i32 {
 
 #[must_use]
 pub fn summary(m: &Match) -> Vec<PlayerMatchStats> {
-    let with_spp = |stats: &PlayerMatchStats| PlayerMatchStats { spp_earned: spp_earned(m, stats), ..stats.clone() };
+    let with_spp = |stats: &PlayerMatchStats| PlayerMatchStats {
+        spp_earned: spp_earned(m, stats),
+        ..stats.clone()
+    };
     m.stats.players.iter().map(with_spp).collect()
 }
 
 fn credit_spp(player: &mut Player, earned: i32) {
     let rest = Arc::make_mut(&mut player.rest);
-    let held = match rest.get("spp") {
-        Some(Json::Whole(spp)) => *spp,
-        Some(Json::Null | Json::Flag(_) | Json::Real(_) | Json::Text(_) | Json::List(_) | Json::Record(_)) | None => 0,
-    };
-    rest.insert("spp".into(), Json::Whole(held.saturating_add(i64::from(earned))));
+    let held = rest.get("spp").and_then(Json::whole).unwrap_or(0);
+    rest.insert(
+        "spp".into(),
+        Json::Whole(held.saturating_add(i64::from(earned))),
+    );
 }
 
 pub fn apply_spp(m: &mut Match, conceding_team: Option<TeamId>) -> Flow {
@@ -207,7 +259,11 @@ pub fn apply_spp(m: &mut Match, conceding_team: Option<TeamId>) -> Flow {
     }
     m.stats.conceding_team = conceding_team;
     m.stats.applied = true;
-    let earned = if m.stats.progression { summary(m) } else { Vec::new() };
+    let earned = if m.stats.progression {
+        summary(m)
+    } else {
+        Vec::new()
+    };
     for stats in earned {
         let player = m.player_mut(stats.player)?;
         if !player.is_star() {

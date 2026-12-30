@@ -20,7 +20,8 @@ import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { runMatch, seededFormat } from "../../src/simulation/runMatch";
 import type { InducementInventoryEntry } from "../../src/types/Inducements";
 import { RosterName } from "../../src/types/Team";
-import { type Harvested, recordHarvested } from "./harvested";
+import { recordHarvested } from "./harvested";
+import type { HarvestedStep } from "./harvestSetup";
 import {
   type DecisionLine,
   type Entry,
@@ -62,6 +63,7 @@ interface Suite {
 const FIRST_SEED = 7000;
 const LINEUP_REROLLS = 3;
 const DEATHBOWL_COMMANDS = 8000;
+const WILD_COMMANDS = 2500;
 
 const SUITES: readonly Suite[] = [
   { label: "sevens", kind: "lineups", games: 210, coach: "planner" },
@@ -82,8 +84,8 @@ const SUITES: readonly Suite[] = [
   { label: "deathbowl", kind: "arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
   { label: "deathbowl-random", kind: "arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
   { label: "deathbowl-clumsy", kind: "arena", games: 12, coach: "random", maxCommands: DEATHBOWL_COMMANDS, clumsy: true },
-  { label: "wild-random", kind: "wild", games: 160, coach: "random" },
-  { label: "wild-planner", kind: "wild", games: 80, coach: "planner" },
+  { label: "wild-random", kind: "wild", games: 160, coach: "random", maxCommands: WILD_COMMANDS },
+  { label: "wild-planner", kind: "wild", games: 80, coach: "planner", maxCommands: WILD_COMMANDS },
   { label: "wild-arena", kind: "wild-arena", games: 40, coach: "random", maxCommands: DEATHBOWL_COMMANDS },
   { label: "wild-arena-planner", kind: "wild-arena", games: 12, coach: "planner", maxCommands: DEATHBOWL_COMMANDS },
   { label: "rehearsal", kind: "rehearsal", games: KICKOFF_TABLE_EVENTS.length * 4, coach: "random", maxCommands: 70 },
@@ -288,12 +290,13 @@ class Tape {
 }
 
 const RELOAD_SHARE = 0.03;
-const RELOAD_QUESTION_SHARE = 0.5;
+const RELOAD_QUESTION_SHARE = 0.25;
 const QUESTION_SHARE = 0.04;
 
 function interlude(game: HeadlessGame, rng: CoachRng): Entry | null {
-  const pending = game.pendingDecision();
-  if (pending?.type === "apothecary" && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
+  const isTurnover = game.ctx.gameService.captureTurnManagerState().turnoverInProgress;
+  const isAsked = game.pendingDecision()?.type === "apothecary" && !isTurnover;
+  if (isAsked && rng.next() < RELOAD_QUESTION_SHARE) return { do: "reload", c: matchSaveOf(game) };
   if (rng.next() < QUESTION_SHARE) return questionLine(game, rng);
   if (!game.isAtRest() || rng.next() >= RELOAD_SHARE) return null;
   return rng.int(2) === 0 ? { do: "reload", c: matchSaveOf(game) } : { do: "resync", c: onlineStateOf(game) };
@@ -429,21 +432,22 @@ async function recordMatch(suite: Suite, index: number, out: string, full: boole
 }
 
 const USAGE = `Usage: tsx scripts/rust-parity/record.ts <out folder> [--suite <label>] [--from <n>] [--games <n>] [--full]
-       tsx scripts/rust-parity/record.ts <out folder> --harvest <file> [--part <n> --parts <n>]`;
+       tsx scripts/rust-parity/record.ts <out folder> --harvest <folder> [--part <n> --parts <n>]`;
 
 function option(argv: readonly string[], name: string): string | undefined {
   const at = argv.indexOf(name);
   return at === -1 ? undefined : argv[at + 1];
 }
 
-async function recordHarvest(file: string, out: string, argv: readonly string[]): Promise<void> {
+async function recordHarvest(folder: string, out: string, argv: readonly string[]): Promise<void> {
   const parts = Number(option(argv, "--parts") ?? 1);
   const part = Number(option(argv, "--part") ?? 1);
-  const cases = gunzipSync(fs.readFileSync(file)).toString().trimEnd().split("\n");
-  for (const [index, line] of cases.entries()) {
+  const files = fs.readdirSync(folder).filter((file) => file.endsWith(".json.gz")).sort();
+  for (const [index, file] of files.entries()) {
     if (index % parts !== part - 1) continue;
-    const harvested = JSON.parse(line) as Harvested;
-    for (const dice of ["as played", 11, 22] as const) await recordHarvested(harvested, out, dice);
+    const steps = JSON.parse(gunzipSync(fs.readFileSync(path.join(folder, file))).toString()) as HarvestedStep[];
+    const name = path.basename(file, ".json.gz");
+    for (const dice of ["as played", 11, 22] as const) await recordHarvested({ name, steps }, out, dice);
   }
 }
 

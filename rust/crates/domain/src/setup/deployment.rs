@@ -5,10 +5,7 @@ use crate::{
     commands::{DeploymentRole, FormationPosition},
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
-    rules::{
-        square_set::SquareSet,
-        team_captain::team_captain,
-    },
+    rules::{square_set::SquareSet, team_captain::team_captain},
     square::Square,
     state::player::Player,
     variants::{Frame, Layout, Span},
@@ -46,11 +43,21 @@ const TOUCHLINE: i8 = 99;
 const INNER_WIDE: i8 = 4;
 
 const fn at(back: i8, lane: i8, role: DeploymentRole) -> DeploymentSlot {
-    DeploymentSlot { back, lane, role, reach: Reach::Centre }
+    DeploymentSlot {
+        back,
+        lane,
+        role,
+        reach: Reach::Centre,
+    }
 }
 
 const fn wide(back: i8, lane: i8) -> DeploymentSlot {
-    DeploymentSlot { back, lane, role: DeploymentRole::Flank, reach: Reach::Wide }
+    DeploymentSlot {
+        back,
+        lane,
+        role: DeploymentRole::Flank,
+        reach: Reach::Wide,
+    }
 }
 
 const fn line(lane: i8) -> DeploymentSlot {
@@ -69,7 +76,15 @@ pub static DEPLOYMENTS: [Deployment; 9] = [
     Deployment {
         name: "Balanced",
         usage: DeploymentUse::Any,
-        slots: [line(-1), line(0), line(1), support(2, -3), support(2, 3), deep(4, -1), support(4, 1)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            support(2, -3),
+            support(2, 3),
+            deep(4, -1),
+            support(4, 1),
+        ],
     },
     Deployment {
         name: "Spread",
@@ -87,44 +102,108 @@ pub static DEPLOYMENTS: [Deployment; 9] = [
     Deployment {
         name: "Bunker",
         usage: DeploymentUse::Any,
-        slots: [line(-1), line(0), line(1), support(1, -1), support(1, 1), support(2, 0), deep(4, 0)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            support(1, -1),
+            support(1, 1),
+            support(2, 0),
+            deep(4, 0),
+        ],
     },
     Deployment {
         name: "Kick: Blitz line",
         usage: DeploymentUse::Kick,
-        slots: [line(-2), line(-1), line(0), line(1), line(2), wide(0, -INNER_WIDE), wide(0, INNER_WIDE)],
+        slots: [
+            line(-2),
+            line(-1),
+            line(0),
+            line(1),
+            line(2),
+            wide(0, -INNER_WIDE),
+            wide(0, INNER_WIDE),
+        ],
     },
     Deployment {
         name: "Kick: Press",
         usage: DeploymentUse::Kick,
-        slots: [line(-1), line(0), line(1), wide(0, -INNER_WIDE), wide(0, INNER_WIDE), support(2, 0), deep(4, 0)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            wide(0, -INNER_WIDE),
+            wide(0, INNER_WIDE),
+            support(2, 0),
+            deep(4, 0),
+        ],
     },
     Deployment {
         name: "Kick: Screen",
         usage: DeploymentUse::Kick,
-        slots: [line(-1), line(0), line(1), support(2, -3), support(2, 3), support(3, 0), deep(5, 0)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            support(2, -3),
+            support(2, 3),
+            support(3, 0),
+            deep(5, 0),
+        ],
     },
     Deployment {
         name: "Receive: Wedge",
         usage: DeploymentUse::Receive,
-        slots: [line(-1), line(0), line(1), support(1, -2), support(1, 2), deep(2, 0), support(3, 0)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            support(1, -2),
+            support(1, 2),
+            deep(2, 0),
+            support(3, 0),
+        ],
     },
     Deployment {
         name: "Receive: Full line",
         usage: DeploymentUse::Receive,
-        slots: [line(-2), line(-1), line(0), line(1), line(2), deep(3, -1), support(3, 1)],
+        slots: [
+            line(-2),
+            line(-1),
+            line(0),
+            line(1),
+            line(2),
+            deep(3, -1),
+            support(3, 1),
+        ],
     },
     Deployment {
         name: "Receive: Flank",
         usage: DeploymentUse::Receive,
-        slots: [line(-1), line(0), line(1), wide(1, -INNER_WIDE), wide(1, INNER_WIDE), deep(3, -1), support(3, 1)],
+        slots: [
+            line(-1),
+            line(0),
+            line(1),
+            wide(1, -INNER_WIDE),
+            wide(1, INNER_WIDE),
+            deep(3, -1),
+            support(3, 1),
+        ],
     },
 ];
 
 const ARENA: Deployment = Deployment {
     name: "Arena",
     usage: DeploymentUse::Any,
-    slots: [line(-1), line(0), line(1), support(1, 0), support(2, -3), support(2, 3), deep(4, -1)],
+    slots: [
+        line(-1),
+        line(0),
+        line(1),
+        support(1, 0),
+        support(2, -3),
+        support(2, 3),
+        deep(4, -1),
+    ],
 };
 
 #[must_use]
@@ -149,7 +228,10 @@ fn nearest_free(area: SetupArea, wanted: Square, taken: &SquareSet) -> Square {
     let is_free = |&square: &Square| {
         area.frame.in_setup_section(square) && area.layout.is_playable(square) && !taken.has(square)
     };
-    (0..area.layout.cols).flat_map(|reach| ring(wanted, reach)).find(is_free).unwrap_or(wanted)
+    (0..area.layout.cols)
+        .flat_map(|reach| ring(wanted, reach))
+        .find(is_free)
+        .unwrap_or(wanted)
 }
 
 #[must_use]
@@ -172,7 +254,10 @@ fn slot_across(frame: Frame, slot: DeploymentSlot) -> i8 {
         Reach::Wide => Span::new(0, arm.width.saturating_sub(1)),
         Reach::Centre => arm.centre,
     };
-    (arm.width / 2).saturating_add(slot.lane).max(span.min).min(span.max)
+    (arm.width / 2)
+        .saturating_add(slot.lane)
+        .max(span.min)
+        .min(span.max)
 }
 
 fn slot_square(frame: Frame, slot: DeploymentSlot) -> Square {
@@ -187,7 +272,10 @@ pub fn deployment_squares(area: SetupArea, deployment: &Deployment) -> Vec<Slot>
     settle_squares(area, &wanted)
         .into_iter()
         .zip(deployment.slots)
-        .map(|(square, slot)| Slot { square, role: Some(slot.role) })
+        .map(|(square, slot)| Slot {
+            square,
+            role: Some(slot.role),
+        })
         .collect()
 }
 
@@ -206,7 +294,10 @@ struct Reached {
     slot: Option<usize>,
 }
 
-const NOT_REACHED: Reached = Reached { total: f64::NEG_INFINITY, slot: None };
+const NOT_REACHED: Reached = Reached {
+    total: f64::NEG_INFINITY,
+    slot: None,
+};
 
 struct Turn<'a> {
     fit: &'a [f64],
@@ -214,20 +305,34 @@ struct Turn<'a> {
 }
 
 fn with_slot(mask: usize, slot: usize) -> usize {
-    let bit = u32::try_from(slot).ok().and_then(|slot| 1_usize.checked_shl(slot));
+    let bit = u32::try_from(slot)
+        .ok()
+        .and_then(|slot| 1_usize.checked_shl(slot));
     mask | bit.unwrap_or(0)
 }
 
 fn extend(before: &[Reached], turn: &Turn) -> Vec<Reached> {
-    let left_out = |held: &Reached| Reached { slot: None, ..if turn.is_required { NOT_REACHED } else { *held } };
+    let left_out = |held: &Reached| Reached {
+        slot: None,
+        ..if turn.is_required { NOT_REACHED } else { *held }
+    };
     let mut next: Vec<Reached> = before.iter().map(left_out).collect();
-    let bases = before.iter().enumerate().filter(|(_, held)| held.total.is_finite());
+    let bases = before
+        .iter()
+        .enumerate()
+        .filter(|(_, held)| held.total.is_finite());
     for (mask, base) in bases {
         for (slot, gain) in turn.fit.iter().enumerate() {
             let into = with_slot(mask, slot);
             let total = base.total + gain;
-            if let Some(held) = next.get_mut(into).filter(|held| into != mask && total > held.total) {
-                *held = Reached { total, slot: Some(slot) };
+            if let Some(held) = next
+                .get_mut(into)
+                .filter(|held| into != mask && total > held.total)
+            {
+                *held = Reached {
+                    total,
+                    slot: Some(slot),
+                };
             }
         }
     }
@@ -254,9 +359,20 @@ pub fn assign_players(assignment: Assignment) -> Vec<FormationPosition> {
     assign_by(assignment, slot_fit)
 }
 
-pub(crate) fn assign_by(assignment: Assignment, fit_of: fn(Fitting) -> f64) -> Vec<FormationPosition> {
-    let Assignment { squares, players, frame, kicking, must_field } = assignment;
-    let slots = squares.get(..squares.len().min(players.len())).unwrap_or_default();
+pub(crate) fn assign_by(
+    assignment: Assignment,
+    fit_of: fn(Fitting) -> f64,
+) -> Vec<FormationPosition> {
+    let Assignment {
+        squares,
+        players,
+        frame,
+        kicking,
+        must_field,
+    } = assignment;
+    let slots = squares
+        .get(..squares.len().min(players.len()))
+        .unwrap_or_default();
     let masks = with_slot(0, slots.len());
     let mut held = vec![NOT_REACHED; masks];
     if let Some(empty) = held.first_mut() {
@@ -264,21 +380,59 @@ pub(crate) fn assign_by(assignment: Assignment, fit_of: fn(Fitting) -> f64) -> V
     }
     let mut turns = Vec::with_capacity(players.len());
     for &player in players {
-        let standing = Standing { player, frame, kicking };
-        let fit: Vec<f64> = slots.iter().map(|&slot| fit_of(Fitting { standing, slot })).collect();
-        held = extend(&held, &Turn { fit: &fit, is_required: must_field == Some(player.id) });
+        let standing = Standing {
+            player,
+            frame,
+            kicking,
+        };
+        let fit: Vec<f64> = slots
+            .iter()
+            .map(|&slot| fit_of(Fitting { standing, slot }))
+            .collect();
+        held = extend(
+            &held,
+            &Turn {
+                fit: &fit,
+                is_required: must_field == Some(player.id),
+            },
+        );
         turns.push(held.clone());
     }
     let place = |(player, slot): (&&Player, Option<usize>)| {
         let Slot { square, role } = *slots.get(slot?)?;
-        Some(FormationPosition { player: player.id, x: square.column(), y: square.row(), role })
+        Some(FormationPosition {
+            player: player.id,
+            x: square.column(),
+            y: square.row(),
+            role,
+        })
     };
-    players.iter().zip(slots_left(masks, &turns)).filter_map(place).collect()
+    players
+        .iter()
+        .zip(slots_left(masks, &turns))
+        .filter_map(place)
+        .collect()
 }
 
-pub fn seat_formation(m: &Match, team: TeamId, players: &[&Player]) -> Flow<Vec<FormationPosition>> {
+pub fn seat_formation(
+    m: &Match,
+    team: TeamId,
+    players: &[&Player],
+) -> Flow<Vec<FormationPosition>> {
     let frame = m.frame(team)?;
     let must_field = team_captain(m, m.team(team)?).map(|captain| captain.id);
-    let squares = deployment_squares(SetupArea { layout: m.format.layout, frame }, &ARENA);
-    Ok(assign_players(Assignment { squares: &squares, players, frame, kicking: false, must_field }))
+    let squares = deployment_squares(
+        SetupArea {
+            layout: m.format.layout,
+            frame,
+        },
+        &ARENA,
+    );
+    Ok(assign_players(Assignment {
+        squares: &squares,
+        players,
+        frame,
+        kicking: false,
+        must_field,
+    }))
 }

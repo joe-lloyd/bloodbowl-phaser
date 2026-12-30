@@ -33,7 +33,11 @@ pub const fn player_box_of(player: &Player) -> PlayerBox {
         Status::Removed => PlayerBox::SentOff,
         Status::Reserve => PlayerBox::Reserves,
         Status::Active | Status::Prone | Status::Stunned => {
-            if player.now.at.is_some() { PlayerBox::Pitch } else { PlayerBox::Reserves }
+            if player.now.at.is_some() {
+                PlayerBox::Pitch
+            } else {
+                PlayerBox::Reserves
+            }
         }
     }
 }
@@ -49,7 +53,11 @@ const fn place_in(destination: PlayerDestination) -> (Option<Square>, Status) {
     }
 }
 
-pub fn move_player_to_box_quietly(m: &mut Match, player: PlayerId, destination: PlayerDestination) -> Flow {
+pub fn move_player_to_box_quietly(
+    m: &mut Match,
+    player: PlayerId,
+    destination: PlayerDestination,
+) -> Flow {
     let (at, status) = place_in(destination);
     let moved = m.player_mut(player)?;
     moved.at = at;
@@ -74,6 +82,10 @@ pub fn drop_into_sewer_pit(m: &mut Match, player: PlayerId, fall: SewerFall) -> 
     fallen.at = None;
     fallen.pit = Some(fall.pit);
     fallen.status = Status::Active;
-    m.emit(Event::PlayerFellIntoPit(PlayerFellIntoPit { player, from: fall.from, pit: fall.pit }))?;
+    m.emit(Event::PlayerFellIntoPit(PlayerFellIntoPit {
+        player,
+        from: fall.from,
+        pit: fall.pit,
+    }))?;
     m.emit_status(player)
 }

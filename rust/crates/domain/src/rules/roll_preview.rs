@@ -6,7 +6,9 @@ use crate::{
         match_inducements::rush_modifier,
         souvenir_modifiers::{SouvenirRoll, souvenir_modifier},
     },
-    kickoff::ball_conditions::{catch_modifier, lost_ball_handling, pass_modifier, pick_up_modifier},
+    kickoff::ball_conditions::{
+        catch_modifier, lost_ball_handling, pass_modifier, pick_up_modifier,
+    },
     rules::{
         marking::count_marking,
         pass_range::{PassRange, PassType},
@@ -58,21 +60,36 @@ fn jump_penalty(player: &Player, marks: JumpMarks) -> i32 {
         return 0;
     }
     let penalty = marks.leaving.max(marks.landing) + i32::from(marks.tail);
-    if player.has(Skill::Leap) && penalty > 1 { penalty - 1 } else { penalty }
+    if player.has(Skill::Leap) && penalty > 1 {
+        penalty - 1
+    } else {
+        penalty
+    }
 }
 
 #[must_use]
 pub fn jump_target_for(player: &Player, marks: JumpMarks, extra: i32) -> i32 {
     let legs = bonus(player, Skill::VeryLongLegs);
-    required_roll(player.stats.get(Stat::Ag), legs + extra - jump_penalty(player, marks))
+    required_roll(
+        player.stats.get(Stat::Ag),
+        legs + extra - jump_penalty(player, marks),
+    )
 }
 
 fn disturbing<P: Borrow<Player>>(player: &Player, opponents: &[P]) -> i32 {
     let Some(here) = player.at else {
         return 0;
     };
-    let is_near = |other: &Player| other.at.is_some_and(|at| at.distance(here) <= PRESENCE_REACH);
-    opponents.iter().map(Borrow::borrow).map(|other: &Player| i32::from(other.has(Skill::DisturbingPresence) && is_near(other))).sum()
+    let is_near = |other: &Player| {
+        other
+            .at
+            .is_some_and(|at| at.distance(here) <= PRESENCE_REACH)
+    };
+    opponents
+        .iter()
+        .map(Borrow::borrow)
+        .map(|other: &Player| i32::from(other.has(Skill::DisturbingPresence) && is_near(other)))
+        .sum()
 }
 
 #[derive(Clone, Copy)]
@@ -85,7 +102,11 @@ pub struct PickupTargetArgs<'a, P = &'a Player> {
 pub type SecureBallTargetArgs<'a, P = &'a Player> = PickupTargetArgs<'a, P>;
 
 fn handling<P: Borrow<Player>>(m: &Match, args: &PickupTargetArgs<P>) -> i32 {
-    let &PickupTargetArgs { player, square, opponents } = args;
+    let &PickupTargetArgs {
+        player,
+        square,
+        opponents,
+    } = args;
     let conditions = pick_up_modifier(m);
     let ground = if player.has(Skill::BigHand) {
         conditions.max(0)
@@ -124,13 +145,25 @@ pub struct CatchTargetArgs<'a, P = &'a Player> {
 }
 
 fn nervous_marks<P: Borrow<Player>>(player: &Player, opponents: &[P]) -> i32 {
-    if player.has(Skill::NervesOfSteel) { 0 } else { count_marking(player.at, opponents) }
+    if player.has(Skill::NervesOfSteel) {
+        0
+    } else {
+        count_marking(player.at, opponents)
+    }
 }
 
 #[must_use]
 pub fn catch_target<P: Borrow<Player>>(m: &Match, args: &CatchTargetArgs<P>) -> i32 {
-    let &CatchTargetArgs { player, opponents, origin } = args;
-    let dive = if origin == CatchOrigin::Pass { bonus(player, Skill::DivingCatch) } else { 0 };
+    let &CatchTargetArgs {
+        player,
+        opponents,
+        origin,
+    } = args;
+    let dive = if origin == CatchOrigin::Pass {
+        bonus(player, Skill::DivingCatch)
+    } else {
+        0
+    };
     let modifier = catch_modifier(m) + souvenir_modifier(m, player.id, SouvenirRoll::Catch)
         - nervous_marks(player, opponents)
         - disturbing(player, opponents)
@@ -149,7 +182,12 @@ pub struct PassThrow<'a, P = &'a Player> {
 
 #[must_use]
 pub fn pass_accuracy_modifier<P: Borrow<Player>>(throw: &PassThrow<P>) -> i32 {
-    let &PassThrow { player, opponents, conditions, range } = throw;
+    let &PassThrow {
+        player,
+        opponents,
+        conditions,
+        range,
+    } = throw;
     let arm = match range.kind {
         PassType::QuickPass | PassType::ShortPass => Skill::Accurate,
         PassType::LongPass | PassType::LongBomb => Skill::Cannoneer,
@@ -174,14 +212,25 @@ pub struct InterceptModifiers {
 }
 
 #[must_use]
-pub fn intercept_modifiers<P: Borrow<Player>>(args: &InterceptModifiersArgs<P>) -> InterceptModifiers {
-    let &InterceptModifiersArgs { interceptor, corridor_modifier, passing_team, weather } = args;
+pub fn intercept_modifiers<P: Borrow<Player>>(
+    args: &InterceptModifiersArgs<P>,
+) -> InterceptModifiers {
+    let &InterceptModifiersArgs {
+        interceptor,
+        corridor_modifier,
+        passing_team,
+        weather,
+    } = args;
     let marking = count_marking(interceptor.at, passing_team);
     let base = corridor_modifier
         + 2 * bonus(interceptor, Skill::VeryLongLegs)
         + bonus(interceptor, Skill::ExtraArms)
         + weather_effects(weather).ball_handling;
-    InterceptModifiers { base, marking, total: base - marking }
+    InterceptModifiers {
+        base,
+        marking,
+        total: base - marking,
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -193,8 +242,17 @@ pub struct InterceptTargetArgs<'a, P = &'a Player> {
 
 #[must_use]
 pub fn intercept_target<P: Borrow<Player>>(m: &Match, args: &InterceptTargetArgs<P>) -> i32 {
-    let &InterceptTargetArgs { interceptor, corridor_modifier, passing_team } = args;
-    let modifiers = InterceptModifiersArgs { interceptor, corridor_modifier, passing_team, weather: m.weather };
+    let &InterceptTargetArgs {
+        interceptor,
+        corridor_modifier,
+        passing_team,
+    } = args;
+    let modifiers = InterceptModifiersArgs {
+        interceptor,
+        corridor_modifier,
+        passing_team,
+        weather: m.weather,
+    };
     let modifier = intercept_modifiers(&modifiers).total
         + lost_ball_handling(m)
         + souvenir_modifier(m, interceptor.id, SouvenirRoll::Intercept);
@@ -213,7 +271,10 @@ pub struct InterceptLine {
 }
 
 #[must_use]
-pub fn bomb_intercept_preview_line<P: Borrow<Player>>(interceptor: &Player, throwing_team: &[P]) -> InterceptLine {
+pub fn bomb_intercept_preview_line<P: Borrow<Player>>(
+    interceptor: &Player,
+    throwing_team: &[P],
+) -> InterceptLine {
     let marking = count_marking(interceptor.at, throwing_team);
     InterceptLine {
         accurate: intercept_need(interceptor, -3 - marking),

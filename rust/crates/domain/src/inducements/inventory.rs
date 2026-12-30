@@ -13,12 +13,16 @@ fn purchased(m: &Match, team: TeamId, inducement: Inducement) -> impl Iterator<I
 
 #[must_use]
 pub fn inducement_count(m: &Match, team: TeamId, inducement: Inducement) -> i32 {
-    purchased(m, team, inducement).map(|entry| entry.quantity).sum()
+    purchased(m, team, inducement)
+        .map(|entry| entry.quantity)
+        .sum()
 }
 
 #[must_use]
 pub fn inducement_uses_left(m: &Match, team: TeamId, inducement: Inducement) -> i32 {
-    purchased(m, team, inducement).map(|entry| entry.remaining).sum()
+    purchased(m, team, inducement)
+        .map(|entry| entry.remaining)
+        .sum()
 }
 
 pub fn spend_inducement(m: &mut Match, team: TeamId, inducement: Inducement) -> Flow<bool> {
@@ -49,5 +53,6 @@ pub fn grant_free_potion(m: &mut Match, team: TeamId, kind: Inducement) -> Flow 
 
 #[must_use]
 pub fn ko_recovery_bonus(m: &Match, team: TeamId) -> i32 {
-    inducement_count(m, team, Inducement::BlitzersBestKegs) + inducement_count(m, team, Inducement::SnackStand)
+    inducement_count(m, team, Inducement::BlitzersBestKegs)
+        + inducement_count(m, team, Inducement::SnackStand)
 }

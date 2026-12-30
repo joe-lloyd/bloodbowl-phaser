@@ -60,8 +60,14 @@ pub struct Layout {
 
 const fn pair(arm: Arm) -> [Frame; 2] {
     [
-        Frame { heading: Heading::Right, arm },
-        Frame { heading: Heading::Left, arm },
+        Frame {
+            heading: Heading::Right,
+            arm,
+        },
+        Frame {
+            heading: Heading::Left,
+            arm,
+        },
     ]
 }
 
@@ -73,7 +79,10 @@ const fn whole_width(length: i8, width: i8, scrimmage: i8) -> Arm {
         scrimmage,
         setup_across: Span::new(0, width.saturating_sub(1)),
         centre: Span::new(2, width.saturating_sub(3)),
-        wide: [Span::new(0, 1), Span::new(width.saturating_sub(2), width.saturating_sub(1))],
+        wide: [
+            Span::new(0, 1),
+            Span::new(width.saturating_sub(2), width.saturating_sub(1)),
+        ],
     }
 }
 
@@ -98,10 +107,22 @@ static STREET_FRAMES: [Frame; 2] = pair(whole_width(26, 7, 12));
 static BEACH_FRAMES: [Frame; 2] = pair(whole_width(20, 9, 6));
 static GUTTER_FRAMES: [Frame; 2] = pair(GUTTER_ARM);
 static PLUS_FRAMES: [Frame; 4] = [
-    Frame { heading: Heading::Down, arm: PLUS_ARM },
-    Frame { heading: Heading::Left, arm: PLUS_ARM },
-    Frame { heading: Heading::Up, arm: PLUS_ARM },
-    Frame { heading: Heading::Right, arm: PLUS_ARM },
+    Frame {
+        heading: Heading::Down,
+        arm: PLUS_ARM,
+    },
+    Frame {
+        heading: Heading::Left,
+        arm: PLUS_ARM,
+    },
+    Frame {
+        heading: Heading::Up,
+        arm: PLUS_ARM,
+    },
+    Frame {
+        heading: Heading::Right,
+        arm: PLUS_ARM,
+    },
 ];
 
 const fn blocks(kind: ObstacleKind) -> [Obstacle; 4] {
@@ -110,20 +131,44 @@ const fn blocks(kind: ObstacleKind) -> [Obstacle; 4] {
     let top = Span::new(2, 5);
     let bottom = Span::new(9, 12);
     [
-        Obstacle { kind, area: Area::new(near, top) },
-        Obstacle { kind, area: Area::new(near, bottom) },
-        Obstacle { kind, area: Area::new(far, top) },
-        Obstacle { kind, area: Area::new(far, bottom) },
+        Obstacle {
+            kind,
+            area: Area::new(near, top),
+        },
+        Obstacle {
+            kind,
+            area: Area::new(near, bottom),
+        },
+        Obstacle {
+            kind,
+            area: Area::new(far, top),
+        },
+        Obstacle {
+            kind,
+            area: Area::new(far, bottom),
+        },
     ]
 }
 
 static STALLS: [Obstacle; 4] = blocks(ObstacleKind::MarketStall);
 static PITS: [Obstacle; 4] = blocks(ObstacleKind::SewerPit);
 static GUTTER_BARRICADES: [Barricade; 4] = [
-    Barricade { after_column: 11, rows: Span::new(0, 2) },
-    Barricade { after_column: 10, rows: Span::new(6, 8) },
-    Barricade { after_column: 14, rows: Span::new(6, 8) },
-    Barricade { after_column: 13, rows: Span::new(12, 14) },
+    Barricade {
+        after_column: 11,
+        rows: Span::new(0, 2),
+    },
+    Barricade {
+        after_column: 10,
+        rows: Span::new(6, 8),
+    },
+    Barricade {
+        after_column: 14,
+        rows: Span::new(6, 8),
+    },
+    Barricade {
+        after_column: 13,
+        rows: Span::new(12, 14),
+    },
 ];
 static CORNERS: [Area; 4] = [
     Area::new(Span::new(0, 4), Span::new(0, 4)),
@@ -155,7 +200,10 @@ const GUTTER: Layout = Layout {
     ..PLAIN
 };
 
-static STADIUM: Layout = Layout { trapdoors: &TRAPDOORS, ..PLAIN };
+static STADIUM: Layout = Layout {
+    trapdoors: &TRAPDOORS,
+    ..PLAIN
+};
 static STREET: Layout = Layout {
     venue: Venue::Street,
     label: "Cobbled street",
@@ -212,7 +260,10 @@ pub(super) const fn layout_of(venue: Venue) -> &'static Layout {
 impl Layout {
     #[must_use]
     pub fn obstacle_at(&self, square: Square) -> Option<ObstacleKind> {
-        self.obstacles.iter().find(|obstacle| obstacle.area.holds(square)).map(|obstacle| obstacle.kind)
+        self.obstacles
+            .iter()
+            .find(|obstacle| obstacle.area.holds(square))
+            .map(|obstacle| obstacle.kind)
     }
 
     #[must_use]

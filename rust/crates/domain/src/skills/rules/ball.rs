@@ -1,6 +1,7 @@
 use alloc::{format, vec::Vec};
 
 use super::{Hook, Rule, keywords::matches_keyword};
+use crate::skills::trigger::Telling as _;
 use crate::{
     events::SkillTriggered,
     game::{Flow, Match},
@@ -8,7 +9,8 @@ use crate::{
     rolls::Check,
     skill::Skill,
     skills::contexts::{
-        CatchContext, CatchOrigin, HandoffDeclaredContext, PassDeclaredContext, PassResultContext, PickupContext,
+        CatchContext, CatchOrigin, HandoffDeclaredContext, PassDeclaredContext, PassResultContext,
+        PickupContext,
     },
     state::player::Player,
 };
@@ -25,7 +27,10 @@ pub(crate) const CATCH: Hook<CatchContext> = Hook(&[
     (Skill::ExtraArms, Rule::Reads(extra_arms_catch)),
     (Skill::NoBall, Rule::Reads(no_ball_catch)),
     (Skill::NervesOfSteel, Rule::Reads(nerves_of_steel_catch)),
-    (Skill::DisturbingPresence, Rule::Reads(disturbing_presence_catch)),
+    (
+        Skill::DisturbingPresence,
+        Rule::Reads(disturbing_presence_catch),
+    ),
     (Skill::DivingCatch, Rule::Reads(diving_catch)),
 ]);
 
@@ -33,13 +38,17 @@ pub(crate) const PASS_DECLARED: Hook<PassDeclaredContext> = Hook(&[
     (Skill::Accurate, Rule::Reads(accurate)),
     (Skill::Cannoneer, Rule::Reads(cannoneer)),
     (Skill::NervesOfSteel, Rule::Reads(nerves_of_steel_pass)),
-    (Skill::DisturbingPresence, Rule::Reads(disturbing_presence_pass)),
+    (
+        Skill::DisturbingPresence,
+        Rule::Reads(disturbing_presence_pass),
+    ),
     (Skill::Animosity, Rule::Acts(animosity_pass)),
     (Skill::CloudBurster, Rule::Reads(cloud_burster)),
     (Skill::HailMaryPass, Rule::Reads(hail_mary_pass)),
 ]);
 
-pub(crate) const PASS_RESULT: Hook<PassResultContext> = Hook(&[(Skill::SafePass, Rule::Reads(safe_pass))]);
+pub(crate) const PASS_RESULT: Hook<PassResultContext> =
+    Hook(&[(Skill::SafePass, Rule::Reads(safe_pass))]);
 
 pub(crate) const HANDOFF_DECLARED: Hook<HandoffDeclaredContext> =
     Hook(&[(Skill::Animosity, Rule::Acts(animosity_handoff))]);
@@ -51,41 +60,31 @@ struct Roll<'a> {
     triggers: &'a mut Vec<SkillTriggered>,
 }
 
-impl<'a> From<&'a mut CatchContext> for Roll<'a> {
-    fn from(ctx: &'a mut CatchContext) -> Self {
-        let CatchContext { player, marking, modifiers, triggers, .. } = ctx;
-        Self { player: *player, marking: *marking, modifiers, triggers }
-    }
+macro_rules! rolls_in {
+    ($($context:ident),+) => { $(
+        impl<'a> From<&'a mut $context> for Roll<'a> {
+            fn from(ctx: &'a mut $context) -> Self {
+                let $context { player, marking, modifiers, triggers, .. } = ctx;
+                Self { player: *player, marking: *marking, modifiers, triggers }
+            }
+        }
+    )+ };
 }
 
-impl<'a> From<&'a mut PickupContext> for Roll<'a> {
-    fn from(ctx: &'a mut PickupContext) -> Self {
-        let PickupContext { player, marking, modifiers, triggers, .. } = ctx;
-        Self { player: *player, marking: *marking, modifiers, triggers }
-    }
-}
-
-impl<'a> From<&'a mut PassDeclaredContext> for Roll<'a> {
-    fn from(ctx: &'a mut PassDeclaredContext) -> Self {
-        let PassDeclaredContext { player, marking, modifiers, triggers, .. } = ctx;
-        Self { player: *player, marking: *marking, modifiers, triggers }
-    }
-}
+rolls_in!(CatchContext, PickupContext, PassDeclaredContext);
 
 fn big_hand(_: &Match, ctx: &mut PickupContext, holder: &Player) {
     let ignored = ctx.marking + (-ctx.weather).max(0);
     if holder.id == ctx.player && ignored != 0 {
         ctx.modifiers += ignored;
-        let effect = format!("Big Hand: ignores {ignored} negative pick-up modifier(s)");
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::BigHand, effect));
+        ctx.triggers.tell(holder.id, Skill::BigHand, format!("Big Hand: ignores {ignored} negative pick-up modifier(s)"));
     }
 }
 
 fn extra_arms(roll: &mut Roll, holder: &Player, what: &str) {
     if holder.id == roll.player {
         *roll.modifiers += 1;
-        let effect = format!("Extra Arms: +1 to the {what}");
-        roll.triggers.push(SkillTriggered::of(holder.id, Skill::ExtraArms, effect));
+        roll.triggers.tell(holder.id, Skill::ExtraArms, format!("Extra Arms: +1 to the {what}"));
     }
 }
 
@@ -99,29 +98,30 @@ fn extra_arms_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
     extra_arms(&mut ctx.into(), holder, "catch");
 }
 
-fn no_ball(holder: &Player, what: &str) -> SkillTriggered {
-    SkillTriggered::of(holder.id, Skill::NoBall, format!("No Ball: automatically fails the {what}"))
+fn no_ball(roll: &mut Roll, holder: &Player, what: &str) -> bool {
+    let does_fail = holder.id == roll.player;
+    if does_fail {
+        let effect = format!("No Ball: automatically fails the {what}");
+        roll.triggers.tell(holder.id, Skill::NoBall, effect);
+    }
+    does_fail
 }
 
 fn no_ball_pickup(_: &Match, ctx: &mut PickupContext, holder: &Player) {
-    if holder.id == ctx.player {
-        ctx.auto_fail = true;
-        ctx.triggers.push(no_ball(holder, "pick-up"));
-    }
+    ctx.auto_fail |= no_ball(&mut ctx.into(), holder, "pick-up");
 }
 
 fn no_ball_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
-    if holder.id == ctx.player {
-        ctx.auto_fail = true;
-        ctx.triggers.push(no_ball(holder, "catch"));
-    }
+    ctx.auto_fail |= no_ball(&mut ctx.into(), holder, "catch");
 }
 
 fn nerves_of_steel(roll: &mut Roll, holder: &Player, what: &str) {
     if holder.id == roll.player && roll.marking != 0 {
         *roll.modifiers += roll.marking;
-        let effect = format!("Nerves of Steel: ignores {} marking modifier(s) on the {what}", roll.marking);
-        roll.triggers.push(SkillTriggered::of(holder.id, Skill::NervesOfSteel, effect));
+        roll.triggers.tell(holder.id, Skill::NervesOfSteel, format!(
+            "Nerves of Steel: ignores {} marking modifier(s) on the {what}",
+            roll.marking
+        ));
     }
 }
 
@@ -136,14 +136,16 @@ fn nerves_of_steel_pass(_: &Match, ctx: &mut PassDeclaredContext, holder: &Playe
 fn does_disturb(m: &Match, holder: &Player, target: PlayerId) -> bool {
     m.find(target).is_some_and(|target| {
         target.team != holder.team
-            && holder.at.zip(target.at).is_some_and(|(there, here)| there.distance(here) <= DISTURBS_WITHIN)
+            && holder
+                .at
+                .zip(target.at)
+                .is_some_and(|(there, here)| there.distance(here) <= DISTURBS_WITHIN)
     })
 }
 
 fn disturb(roll: &mut Roll, holder: &Player, test: &str) {
     *roll.modifiers -= 1;
-    let effect = format!("Disturbing Presence: -1 to the {test}");
-    roll.triggers.push(SkillTriggered::of(holder.id, Skill::DisturbingPresence, effect));
+    roll.triggers.tell(holder.id, Skill::DisturbingPresence, format!("Disturbing Presence: -1 to the {test}"));
 }
 
 fn disturbing_presence_catch(m: &Match, ctx: &mut CatchContext, holder: &Player) {
@@ -175,21 +177,18 @@ fn diving_catch(_: &Match, ctx: &mut CatchContext, holder: &Player) {
     }
     if ctx.diving_catch {
         let origin = origin_word(ctx.origin);
-        let effect = format!("Diving Catch: attempts the {origin} ball from an adjacent square");
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::DivingCatch, effect));
+        ctx.triggers.tell(holder.id, Skill::DivingCatch, format!("Diving Catch: attempts the {origin} ball from an adjacent square"));
     }
     if ctx.origin == Some(CatchOrigin::Pass) && ctx.is_pass_target {
         ctx.modifiers += 1;
-        let effect = "Diving Catch: +1 to catch the Pass in the target square";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::DivingCatch, effect));
+        ctx.triggers.tell(holder.id, Skill::DivingCatch, "Diving Catch: +1 to catch the Pass in the target square");
     }
 }
 
 fn better_at(ctx: &mut PassDeclaredContext, holder: &Player, (skill, ranges): (Skill, [&str; 2])) {
     if holder.id == ctx.player && ranges.contains(&ctx.pass_type.as_str()) {
         ctx.modifiers += 1;
-        let effect = format!("{skill}: +1 to the {}", ctx.pass_type);
-        ctx.triggers.push(SkillTriggered::of(holder.id, skill, effect));
+        ctx.triggers.tell(holder.id, skill, format!("{skill}: +1 to the {}", ctx.pass_type));
     }
 }
 
@@ -204,8 +203,7 @@ fn cannoneer(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
 fn cloud_burster(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
     ctx.cloud_burster |= holder.id == ctx.player;
     if holder.id == ctx.player {
-        let effect = "Cloud Burster: only Very Long Legs may Intercept";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::CloudBurster, effect));
+        ctx.triggers.tell(holder.id, Skill::CloudBurster, "Cloud Burster: only Very Long Legs may Intercept");
     }
 }
 
@@ -213,8 +211,7 @@ fn hail_mary_pass(_: &Match, ctx: &mut PassDeclaredContext, holder: &Player) {
     let does_heave = holder.id == ctx.player && ctx.hail_mary;
     ctx.suppress_interception |= does_heave;
     if does_heave {
-        let effect = "Hail Mary Pass: Accurate → Inaccurate, cannot be Intercepted";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::HailMaryPass, effect));
+        ctx.triggers.tell(holder.id, Skill::HailMaryPass, "Hail Mary Pass: Accurate → Inaccurate, cannot be Intercepted");
     }
 }
 
@@ -236,16 +233,32 @@ fn animosity(m: &mut Match, giving: Giving) -> Flow<Option<SkillTriggered>> {
         mate.name()
     );
     let name = giver.card.name.clone();
-    let check = Check { reason: "Animosity", target: 2, modifier: 0, player: Some(&name), team: None };
+    let check = Check {
+        reason: "Animosity",
+        target: 2,
+        modifier: 0,
+        player: Some(&name),
+        team: None,
+    };
     let is_willing = m.roll_skill_check(check)?.success;
     Ok((!is_willing).then(|| SkillTriggered::of(giving.from, Skill::Animosity, effect)))
 }
 
 fn animosity_pass(m: &mut Match, ctx: &mut PassDeclaredContext, holder: PlayerId) -> Flow {
-    let Some(to) = ctx.target_player.filter(|_| holder == ctx.player && !ctx.refused) else {
+    let Some(to) = ctx
+        .target_player
+        .filter(|_| holder == ctx.player && !ctx.refused)
+    else {
         return Ok(());
     };
-    if let Some(refusal) = animosity(m, Giving { from: holder, to, verb: "throw to" })? {
+    if let Some(refusal) = animosity(
+        m,
+        Giving {
+            from: holder,
+            to,
+            verb: "throw to",
+        },
+    )? {
         ctx.refused = true;
         ctx.triggers.push(refusal);
     }
@@ -256,7 +269,14 @@ fn animosity_handoff(m: &mut Match, ctx: &mut HandoffDeclaredContext, holder: Pl
     if holder != ctx.player || ctx.refused {
         return Ok(());
     }
-    if let Some(refusal) = animosity(m, Giving { from: holder, to: ctx.target_player, verb: "hand off to" })? {
+    if let Some(refusal) = animosity(
+        m,
+        Giving {
+            from: holder,
+            to: ctx.target_player,
+            verb: "hand off to",
+        },
+    )? {
         ctx.refused = true;
         ctx.triggers.push(refusal);
     }
@@ -271,7 +291,6 @@ pub fn safe_pass_holds(thrower: &Player, roll: i32) -> bool {
 fn safe_pass(_: &Match, ctx: &mut PassResultContext, holder: &Player) {
     if holder.id == ctx.player && ctx.fumbled && safe_pass_holds(holder, ctx.roll) {
         ctx.keep_ball = true;
-        let effect = "Safe Pass: fumble cancelled, ball held, activation ends";
-        ctx.triggers.push(SkillTriggered::of(holder.id, Skill::SafePass, effect));
+        ctx.triggers.tell(holder.id, Skill::SafePass, "Safe Pass: fumble cancelled, ball held, activation ends");
     }
 }

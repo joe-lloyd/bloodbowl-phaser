@@ -150,7 +150,9 @@ pub fn reduce_characteristic(stats: &mut Stats, stat: Stat) -> bool {
 
 pub(crate) const fn casualty_type(result: InjuryResult) -> CasualtyType {
     match result {
-        InjuryResult::Stunned | InjuryResult::Ko | InjuryResult::BadlyHurt => CasualtyType::BadlyHurt,
+        InjuryResult::Stunned | InjuryResult::Ko | InjuryResult::BadlyHurt => {
+            CasualtyType::BadlyHurt
+        }
         InjuryResult::SeriouslyHurt => CasualtyType::SeriouslyHurt,
         InjuryResult::Dead => CasualtyType::Dead,
     }

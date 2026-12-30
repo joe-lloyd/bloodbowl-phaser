@@ -40,9 +40,16 @@ fn kick_distance(m: &mut Match, team: Option<TeamId>) -> Flow<i32> {
 }
 
 pub fn deviate(m: &mut Match, args: DeviateArgs) -> Flow<Square> {
-    let DeviateArgs { position, use_kick_d3, team } = args;
+    let DeviateArgs {
+        position,
+        use_kick_d3,
+        team,
+    } = args;
     let direction = m.roll_d8("Kickoff Deviate Direction", team)?;
-    let distance =
-        if use_kick_d3 { m.roll_d3("Kickoff Deviate Distance (Kick)", team)? } else { kick_distance(m, team)? };
+    let distance = if use_kick_d3 {
+        m.roll_d3("Kickoff Deviate Distance (Kick)", team)?
+    } else {
+        kick_distance(m, team)?
+    };
     d8_offset(position, direction, distance)
 }

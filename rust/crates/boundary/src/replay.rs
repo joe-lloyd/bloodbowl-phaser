@@ -12,7 +12,9 @@ use domain::{
     restore::{restore, restore_pending},
     scenario::{Scenario, apply_scenario},
     service::CALLS,
-    setup::saved_formation::{SavedSquare, default_squares, field_saved_formation, is_built_in, squares_to_save},
+    setup::saved_formation::{
+        SavedSquare, default_squares, field_saved_formation, is_built_in, squares_to_save,
+    },
     square::Square,
     state::{kick::Rehearsal, player::Player, words::Weather},
     validators::{
@@ -37,7 +39,10 @@ pub struct Difference {
 }
 
 fn rulebook() -> Rulebook {
-    Rulebook { calls: &CALLS, library: library() }
+    Rulebook {
+        calls: &CALLS,
+        library: library(),
+    }
 }
 
 fn sum_of(json: &Json) -> String {
@@ -45,7 +50,8 @@ fn sum_of(json: &Json) -> String {
 }
 
 fn field<T: Wire>(json: &Json, key: &str, names: &Names) -> Result<T, String> {
-    T::from_json(json.get(key).unwrap_or(&Json::Null), names).map_err(|problem| format!("{key}: {problem}"))
+    T::from_json(json.get(key).unwrap_or(&Json::Null), names)
+        .map_err(|problem| format!("{key}: {problem}"))
 }
 
 fn saved_at(save: &Json) -> Result<i64, String> {
@@ -71,7 +77,11 @@ fn reloaded(save: &Json) -> Result<Engine, String> {
 }
 
 fn same_save(wanted: &Json, found: &Json) -> Result<(), String> {
-    if found == wanted { Ok(()) } else { Err(differences("save", Some(wanted), found)) }
+    if found == wanted {
+        Ok(())
+    } else {
+        Err(differences("save", Some(wanted), found))
+    }
 }
 
 fn check_save(engine: &Engine, wanted: &Json) -> Result<(), String> {
@@ -82,9 +92,13 @@ fn as_loaded(json: &Json) -> Json {
     match json {
         Json::List(items) => Json::List(items.iter().map(as_loaded).collect()),
         Json::Record(record) => {
-            let is_told = |(key, value): &(&String, &Json)| *key != "conditions" || value.list() != Some(&[]);
+            let is_told =
+                |(key, value): &(&String, &Json)| *key != "conditions" || value.list() != Some(&[]);
             let told = record.iter().filter(is_told);
-            Json::Record(told.map(|(key, value)| (key.clone(), as_loaded(value))).collect())
+            Json::Record(
+                told.map(|(key, value)| (key.clone(), as_loaded(value)))
+                    .collect(),
+            )
         }
         Json::Null | Json::Flag(_) | Json::Whole(_) | Json::Real(_) | Json::Text(_) => json.clone(),
     }
@@ -107,7 +121,11 @@ fn opened(recording: &Recording) -> Result<Engine, String> {
 fn check_first_state(engine: &Engine, recording: &Recording) -> Result<(), String> {
     let state = engine.game.whole_state();
     if sum_of(&state) != recording.first_sum {
-        return Err(differences("first state", recording.first_state.as_ref(), &state));
+        return Err(differences(
+            "first state",
+            recording.first_state.as_ref(),
+            &state,
+        ));
     }
     Ok(())
 }
@@ -117,7 +135,10 @@ fn without_number(data: Json) -> Json {
         return data;
     };
     if let Some(Json::Text(id)) = record.get_mut("presentationId") {
-        *id = id.trim_end_matches(|letter: char| letter.is_ascii_digit()).trim_end_matches('-').to_owned();
+        *id = id
+            .trim_end_matches(|letter: char| letter.is_ascii_digit())
+            .trim_end_matches('-')
+            .to_owned();
     }
     Json::Record(record)
 }
@@ -137,11 +158,19 @@ pub fn events_json(events: &[Event], names: &Names) -> Json {
 fn rehearsed(json: &Json, names: &Names) -> Result<RehearsedKick, String> {
     let landing: Square = field(json, "landing", names)?;
     let kicking_team: TeamId = field(json, "kickingTeamId", names)?;
-    Ok(RehearsedKick { kicking_team, landing, rehearsal: Rehearsal::from_json(json, names)? })
+    Ok(RehearsedKick {
+        kicking_team,
+        landing,
+        rehearsal: Rehearsal::from_json(json, names)?,
+    })
 }
 
 fn same(what: &str, wanted: Option<&Json>, found: &Json) -> Result<(), String> {
-    if wanted == Some(found) { Ok(()) } else { Err(differences(what, wanted, found)) }
+    if wanted == Some(found) {
+        Ok(())
+    } else {
+        Err(differences(what, wanted, found))
+    }
 }
 
 fn fault_text(halt: Halt) -> String {
@@ -159,16 +188,37 @@ fn check_formation(game: &Match, json: &Json) -> Result<(), String> {
     let title: String = field(json, "named", &names)?;
     let fielded = field_saved_formation(game, team, &saved).map_err(fault_text)?;
     same("fielded", json.get("positions"), &fielded.to_json(&names))?;
-    same("to save", json.get("toSave"), &squares_to_save(game, team).to_json(&names))?;
-    same("defaults", json.get("defaults"), &default_squares(&game.format, frame).to_json(&names))?;
-    same("zone", json.get("zone"), &get_setup_zone(&game.format, frame).to_json(&names))?;
-    same("built in", json.get("isBuiltIn"), &Json::Flag(is_built_in(&title)))
+    same(
+        "to save",
+        json.get("toSave"),
+        &squares_to_save(game, team).to_json(&names),
+    )?;
+    same(
+        "defaults",
+        json.get("defaults"),
+        &default_squares(&game.format, frame).to_json(&names),
+    )?;
+    same(
+        "zone",
+        json.get("zone"),
+        &get_setup_zone(&game.format, frame).to_json(&names),
+    )?;
+    same(
+        "built in",
+        json.get("isBuiltIn"),
+        &Json::Flag(is_built_in(&title)),
+    )
 }
 
 fn check_path(game: &Match, json: &Json) -> Result<(), String> {
     let names = game.names();
-    let player = game.player(field(json, "playerId", &names)?).map_err(fault_text)?;
-    let opponents: Vec<&Player> = game.opponents_of(player.team).filter(|other| other.at.is_some()).collect();
+    let player = game
+        .player(field(json, "playerId", &names)?)
+        .map_err(fault_text)?;
+    let opponents: Vec<&Player> = game
+        .opponents_of(player.team)
+        .filter(|other| other.at.is_some())
+        .collect();
     let teammates: Vec<&Player> = game.teammates_of(player.id).collect();
     let args = FindPathArgs {
         player,
@@ -178,18 +228,29 @@ fn check_path(game: &Match, json: &Json) -> Result<(), String> {
         movement_used: field(json, "movementUsed", &names)?,
     };
     let found = find_path(&game.format, args);
-    let rolled = json.get("rolls").and_then(Json::list).map_or(0, <[Json]>::len);
+    let rolled = json
+        .get("rolls")
+        .and_then(Json::list)
+        .map_or(0, <[Json]>::len);
     same("valid", json.get("valid"), &Json::Flag(found.valid))?;
     same("path", json.get("path"), &found.path.to_json(&names))?;
     same("cost", json.get("cost"), &found.cost.to_json(&names))?;
-    if rolled == found.rolls.len() { Ok(()) } else { Err(format!("{rolled} rolls wanted, found {:?}", found.rolls)) }
+    if rolled == found.rolls.len() {
+        Ok(())
+    } else {
+        Err(format!("{rolled} rolls wanted, found {:?}", found.rolls))
+    }
 }
 
 fn check_legal(game: &Match, json: &Json) -> Result<(), String> {
     let names = game.names();
     let focus: PlayerId = field(json, "playerId", &names)?;
     let legal = legal_actions_for(game, focus).to_json(&names);
-    same("legal actions", json.get("sum"), &Json::Text(sum_of(&legal)))
+    same(
+        "legal actions",
+        json.get("sum"),
+        &Json::Text(sum_of(&legal)),
+    )
 }
 
 fn check_question(game: &Match, (deed, json): (&str, &Json)) -> Result<(), String> {
@@ -245,14 +306,22 @@ fn act(engine: &mut Engine, step: &Step) -> Result<Reply, String> {
 
 fn check_reply(step: &Step, reply: &Reply) -> Result<(), String> {
     let wanted = step.reason.clone();
-    if step.is_accepted == reply.refusal.is_none() && (step.is_accepted || wanted == reply.refusal) {
+    if step.is_accepted == reply.refusal.is_none() && (step.is_accepted || wanted == reply.refusal)
+    {
         return Ok(());
     }
-    Err(format!("the answer differs: wanted {wanted:?}, found {:?}", reply.refusal))
+    Err(format!(
+        "the answer differs: wanted {wanted:?}, found {:?}",
+        reply.refusal
+    ))
 }
 
 fn resting_sum(engine: &Engine) -> Result<String, String> {
-    if engine.is_at_rest() { Ok(sum_of(&engine.game.match_save(0)?)) } else { Ok(NOT_AT_REST.to_owned()) }
+    if engine.is_at_rest() {
+        Ok(sum_of(&engine.game.match_save(0)?))
+    } else {
+        Ok(NOT_AT_REST.to_owned())
+    }
 }
 
 fn check_outcome(engine: &Engine, step: &Step, reply: &Reply) -> Result<(), String> {
@@ -262,7 +331,10 @@ fn check_outcome(engine: &Engine, step: &Step, reply: &Reply) -> Result<(), Stri
     let state = engine.game.whole_state();
     if sum_of(&state) != step.state_sum {
         let told = differences("events", step.events.as_ref(), &events);
-        return Err(format!("{}\n{told}", differences("state", step.state.as_ref(), &state)));
+        return Err(format!(
+            "{}\n{told}",
+            differences("state", step.state.as_ref(), &state)
+        ));
     }
     if sum_of(&events) != step.event_sum {
         return Err(differences("events", step.events.as_ref(), &events));
@@ -272,21 +344,33 @@ fn check_outcome(engine: &Engine, step: &Step, reply: &Reply) -> Result<(), Stri
         return Err(format!("legal actions differ: {}", canonical(&legal)));
     }
     if step.save_sum.is_some() && step.is_suspended != engine.is_suspended() {
-        return Err(format!("wanted suspended {}, found {}", step.is_suspended, engine.is_suspended()));
+        return Err(format!(
+            "wanted suspended {}, found {}",
+            step.is_suspended,
+            engine.is_suspended()
+        ));
     }
     let resting = resting_sum(engine)?;
     match &step.save_sum {
-        Some(wanted) if *wanted != resting => Err(format!("the save differs: wanted {wanted}, found {resting}")),
+        Some(wanted) if *wanted != resting => Err(format!(
+            "the save differs: wanted {wanted}, found {resting}"
+        )),
         Some(_) | None => Ok(()),
     }
 }
 
-pub fn replay(recording: &Recording, mut watch: impl FnMut(&Engine, &Step, &Reply)) -> Result<(), Difference> {
+pub fn replay(
+    recording: &Recording,
+    mut watch: impl FnMut(&Engine, &Step, &Reply),
+) -> Result<(), Difference> {
     let mut engine = opened(recording).map_err(|what| Difference { step: 0, what })?;
     for (place, step) in recording.steps.iter().enumerate() {
         let told = |what: String| {
             let deed = step.deed.as_deref().unwrap_or("command");
-            Difference { step: place + 1, what: format!("{deed} {}\n{what}", canonical(&step.command)) }
+            Difference {
+                step: place + 1,
+                what: format!("{deed} {}\n{what}", canonical(&step.command)),
+            }
         };
         let reply = act(&mut engine, step).map_err(told)?;
         watch(&engine, step, &reply);

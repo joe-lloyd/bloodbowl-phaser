@@ -2,8 +2,8 @@ use alloc::{boxed::Box, format, vec::Vec};
 
 use crate::{
     events::{
-        ActionResolved, DecisionResolved, Event, PlayerMovedInAction, RazzleDazzleSecondAction, ResumeBlitzMove,
-        UiTurnover,
+        ActionResolved, DecisionResolved, Event, PlayerMovedInAction, RazzleDazzleSecondAction,
+        ResumeBlitzMove, UiTurnover,
     },
     game::{Flow, Match, Task},
     ids::{PlayerId, TeamId},
@@ -19,7 +19,7 @@ use crate::{
     },
     managers::{
         block_activation::{end_block_activation, offer_pile_driver, resolve_hit_and_run},
-        block_push_chain::release_held_knock_down,
+        push_landing::release_held_knock_down,
         turn_manager,
     },
     operations::{
@@ -39,18 +39,14 @@ use crate::{
     state::{
         inducements::Measure,
         player::Player,
-        turn::Active,
         words::{Action, Phase, Status},
     },
     validators::activation_validator,
 };
 
-fn active_as(m: &Match, player: PlayerId) -> Option<&Active> {
-    m.active.as_ref().filter(|active| active.player == player)
-}
-
 fn has_ball(m: &Match, player: PlayerId) -> bool {
-    m.find(player).is_some_and(|player| ball_of(m, player).is_some())
+    m.find(player)
+        .is_some_and(|player| ball_of(m, player).is_some())
 }
 
 #[must_use]
@@ -69,7 +65,16 @@ pub fn has_player_acted(m: &Match, player: PlayerId) -> bool {
 }
 
 fn bite_first(m: &mut Match, player: PlayerId, then: Bitten) -> Flow {
-    m.add(move |m| bloodlust_bite(m, BloodlustBite { player, unsated: Unsated::Consequences, then }))
+    m.add(move |m| {
+        bloodlust_bite(
+            m,
+            BloodlustBite {
+                player,
+                unsated: Unsated::Consequences,
+                then,
+            },
+        )
+    })
 }
 
 pub fn end_turn(m: &mut Match) -> Flow {
@@ -94,7 +99,11 @@ pub fn end_turn(m: &mut Match) -> Flow {
 }
 
 pub fn finish_activation(m: &mut Match, player: PlayerId) -> Flow {
-    if let Some(square) = m.marks.ball_and_chain.take_if(|square| square.fanatic == player) {
+    if let Some(square) = m
+        .marks
+        .ball_and_chain
+        .take_if(|square| square.fanatic == player)
+    {
         return m.add(move |m| finish_ball_and_chain_square(m, square));
     }
     if hold_for_second_action(m, player)? {
@@ -116,13 +125,15 @@ pub fn finish_activation(m: &mut Match, player: PlayerId) -> Flow {
 fn finish_remaining_activation(m: &mut Match, player: PlayerId) -> Flow {
     m.marks.crowd_rolled_for = None;
     check_secure_ball_end(m, player)?;
-    if active_as(m, player).is_some() {
+    if m.active_as(player).is_some() {
         m.commit_action(player)?;
         m.active = None;
     }
     turn_manager::finish_activation(m, player)?;
     m.emit(Event::ActionResolved(ActionResolved { player }))?;
-    if m.find(player).is_some_and(|player| rats_can_strike(m, player)) {
+    if m.find(player)
+        .is_some_and(|player| rats_can_strike(m, player))
+    {
         m.add(move |m| swarm_of_rats(m, SwarmOfRats { player }))?;
     }
     Ok(())
@@ -130,7 +141,7 @@ fn finish_remaining_activation(m: &mut Match, player: PlayerId) -> Flow {
 
 #[must_use]
 pub fn activation_over(m: &Match, player: PlayerId) -> bool {
-    active_as(m, player).is_none() && has_player_acted(m, player)
+    m.active_as(player).is_none() && has_player_acted(m, player)
 }
 
 #[must_use]
@@ -139,7 +150,7 @@ pub fn cannot_act_now(m: &Match, player: PlayerId) -> bool {
 }
 
 fn may_act_again(m: &Match, player: PlayerId) -> bool {
-    let razzle = active_as(m, player).and_then(|active| active.razzle.as_ref());
+    let razzle = m.active_as(player).and_then(|active| active.razzle.as_ref());
     razzle.is_some_and(|razzle| razzle.actions.len() == 1 && razzle.awaiting_second != Some(true))
         && m.phase == Phase::Play
         && !m.turns.turnover
@@ -155,14 +166,19 @@ fn hold_for_second_action(m: &mut Match, player: PlayerId) -> Flow<bool> {
     if let Some(razzle) = m.active.as_mut().and_then(|active| active.razzle.as_mut()) {
         razzle.awaiting_second = Some(true);
     }
-    let text = format!("Razzle-Dazzle: {} may declare a second Action", m.player(player)?.name());
+    let text = format!(
+        "Razzle-Dazzle: {} may declare a second Action",
+        m.player(player)?.name()
+    );
     m.emit(Event::GameLog(text))?;
-    m.emit(Event::RazzleDazzleSecondAction(RazzleDazzleSecondAction { player }))?;
+    m.emit(Event::RazzleDazzleSecondAction(RazzleDazzleSecondAction {
+        player,
+    }))?;
     Ok(true)
 }
 
 fn is_stalling(m: &Match, staller: &Player) -> bool {
-    let Some(active) = active_as(m, staller.id) else {
+    let Some(active) = m.active_as(staller.id) else {
         return !has_player_acted(m, staller.id) && could_score_without_dice(m, staller);
     };
     let gives_ball_away = matches!(active.action, Some(Action::Pass | Action::Handoff));
@@ -183,7 +199,14 @@ fn take_stalling(m: &mut Match, player: PlayerId) -> bool {
 pub fn could_score_without_dice(m: &Match, player: &Player) -> bool {
     let players: Vec<&Player> = m.everyone().collect();
     m.frame(player.team).is_ok_and(|frame| {
-        can_score_without_dice(m, CanScoreWithoutDiceArgs { player, players: &players, frame })
+        can_score_without_dice(
+            m,
+            CanScoreWithoutDiceArgs {
+                player,
+                players: &players,
+                frame,
+            },
+        )
     })
 }
 
@@ -202,20 +225,39 @@ pub fn bite_before_ball_action(m: &mut Match, player: PlayerId, perform: Task) -
         }
         Ok(())
     });
-    m.add(move |m| bloodlust_bite(m, BloodlustBite { player, unsated: Unsated::Refuse, then }))
+    m.add(move |m| {
+        bloodlust_bite(
+            m,
+            BloodlustBite {
+                player,
+                unsated: Unsated::Refuse,
+                then,
+            },
+        )
+    })
 }
 
 pub fn finish_block_activation(m: &mut Match, attacker: PlayerId) -> Flow {
-    m.emit(Event::DecisionResolved(DecisionResolved { kind: "follow-up".into(), result: None }))?;
+    m.emit(Event::DecisionResolved(DecisionResolved {
+        kind: "follow-up".into(),
+        result: None,
+    }))?;
     let complete: Task = Box::new(move |m| complete_block_activation(m, attacker));
-    if release_held_knock_down(m, attacker, complete)? { Ok(()) } else { complete_block_activation(m, attacker) }
+    if release_held_knock_down(m, attacker, complete)? {
+        Ok(())
+    } else {
+        complete_block_activation(m, attacker)
+    }
 }
 
 fn may_blitz_on(m: &Match, attacker: PlayerId) -> bool {
-    let is_blitz = active_as(m, attacker).is_some_and(|active| active.action == Some(Action::Blitz));
-    m.find(attacker).filter(|player| is_blitz && player.is(Status::Active)).is_some_and(|player| {
-        m.turn.movement_used.count(attacker) < move_allowance(&with_drive_modifiers(m, player))
-    })
+    let is_blitz =
+        m.active_as(attacker).is_some_and(|active| active.action == Some(Action::Blitz));
+    m.find(attacker)
+        .filter(|player| is_blitz && player.is(Status::Active))
+        .is_some_and(|player| {
+            m.turn.movement_used.count(attacker) < move_allowance(&with_drive_modifiers(m, player))
+        })
 }
 
 fn complete_block_activation(m: &mut Match, attacker: PlayerId) -> Flow {
@@ -224,14 +266,18 @@ fn complete_block_activation(m: &mut Match, attacker: PlayerId) -> Flow {
         return Ok(());
     }
     if may_blitz_on(m, attacker) {
-        m.emit(Event::PlayerMovedInAction(PlayerMovedInAction { player: attacker }))?;
+        m.emit(Event::PlayerMovedInAction(PlayerMovedInAction {
+            player: attacker,
+        }))?;
         return m.emit(Event::ResumeBlitzMove(ResumeBlitzMove { player: attacker }));
     }
     end_block_activation(m, attacker)
 }
 
 pub fn finish_stab_activation(m: &mut Match, attacker: PlayerId) -> Flow {
-    if m.find(attacker).is_some_and(|player| player.has(Skill::HitAndRun)) {
+    if m.find(attacker)
+        .is_some_and(|player| player.has(Skill::HitAndRun))
+    {
         resolve_hit_and_run(m, attacker)
     } else {
         m.finish_activation(attacker)
@@ -283,7 +329,9 @@ fn tell_turnover(m: &mut Match, banner: UiTurnover) -> Flow {
 
 fn offer_sports_espionage(m: &mut Match) -> Flow {
     let measure = Measure::SportsEspionage;
-    let sufferer = m.active_team.filter(|team| m.phase == Phase::Play && holds_measure(m, *team, measure));
+    let sufferer = m
+        .active_team
+        .filter(|team| m.phase == Phase::Play && holds_measure(m, *team, measure));
     let Some(team) = sufferer else {
         return Ok(());
     };
@@ -292,8 +340,17 @@ fn offer_sports_espionage(m: &mut Match) -> Flow {
         return Ok(());
     };
     let name = m.team(team)?.name();
-    let prompt = format!("{name} suffered a Turnover — use Sports Espionage for two team re-rolls?");
-    if offer_measure(m, OfferMeasureArgs { team, player, measure, prompt })? {
+    let prompt =
+        format!("{name} suffered a Turnover — use Sports Espionage for two team re-rolls?");
+    if offer_measure(
+        m,
+        OfferMeasureArgs {
+            team,
+            player,
+            measure,
+            prompt,
+        },
+    )? {
         grant_espionage_rerolls(m, team)?;
     }
     Ok(())
@@ -301,12 +358,16 @@ fn offer_sports_espionage(m: &mut Match) -> Flow {
 
 fn grant_espionage_rerolls(m: &mut Match, team: TeamId) -> Flow {
     m.team_rerolls_used.get_or_insert_default().add(team, -2);
-    let text = format!("Sports Espionage: {} gains two team re-rolls", m.team(team)?.name());
+    let text = format!(
+        "Sports Espionage: {} gains two team re-rolls",
+        m.team(team)?.name()
+    );
     m.emit(Event::GameLog(text))
 }
 
 fn check_secure_ball_end(m: &mut Match, player: PlayerId) -> Flow {
-    let is_on_ball = ground_ball(m).is_some() && m.find(player).and_then(|player| player.at) == ground_ball(m);
+    let is_on_ball =
+        ground_ball(m).is_some() && m.find(player).and_then(|player| player.at) == ground_ball(m);
     if is_securing_ball(m, player) && !is_on_ball {
         m.trigger_turnover("Secure the Ball ended off the ball")?;
     }
@@ -322,5 +383,6 @@ fn record_stalling(m: &mut Match, player: PlayerId) {
 }
 
 fn standing_player(m: &Match, player: PlayerId) -> Option<&Player> {
-    m.find(player).filter(|player| player.at.is_some() && player.is(Status::Active))
+    m.find(player)
+        .filter(|player| player.at.is_some() && player.is(Status::Active))
 }

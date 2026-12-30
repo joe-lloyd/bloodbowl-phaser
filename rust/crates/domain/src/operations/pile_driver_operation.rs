@@ -24,8 +24,13 @@ pub struct PileDriver {
 fn pile_drive_square(m: &Match, op: &PileDriver) -> Flow<Option<Square>> {
     let (attacker, defender) = (m.player(op.attacker)?, m.player(op.defender)?);
     let is_down = defender.is(Status::Prone) || defender.is(Status::Stunned);
-    let is_beside = attacker.at.zip(defender.at).is_some_and(|(from, to)| from.is_beside(to));
-    Ok(defender.at.filter(|_| attacker.is(Status::Active) && is_down && is_beside))
+    let is_beside = attacker
+        .at
+        .zip(defender.at)
+        .is_some_and(|(from, to)| from.is_beside(to));
+    Ok(defender
+        .at
+        .filter(|_| attacker.is(Status::Active) && is_down && is_beside))
 }
 
 fn is_accepted(m: &mut Match, op: &PileDriver) -> Flow<bool> {
@@ -43,7 +48,11 @@ fn is_accepted(m: &mut Match, op: &PileDriver) -> Flow<bool> {
 }
 
 fn drop_held_ball(m: &mut Match, attacker: PlayerId) -> Flow {
-    let Some(at) = m.player(attacker)?.at.filter(|&at| ground_ball(m) == Some(at)) else {
+    let Some(at) = m
+        .player(attacker)?
+        .at
+        .filter(|&at| ground_ball(m) == Some(at))
+    else {
         return Ok(());
     };
     m.add_next(move |m| bounce(m, Bounce::at(at)))?;
@@ -57,7 +66,10 @@ fn place_prone(m: &mut Match, attacker: PlayerId) -> Flow {
     m.player_mut(attacker)?.status = Status::Prone;
     m.emit_status(attacker)?;
     if m.player(attacker)?.has(Skill::BallAndChain) {
-        let hurt = Injury { stunned_is_knocked_out: true, ..Injury::of(attacker) };
+        let hurt = Injury {
+            stunned_is_knocked_out: true,
+            ..Injury::of(attacker)
+        };
         m.run_to_rest(move |m| injury(m, hurt))?;
     }
     drop_held_ball(m, attacker)
@@ -72,11 +84,22 @@ pub fn pile_driver(m: &mut Match, op: PileDriver) -> Flow {
     }
     let attacker = op.attacker;
     let effect = "Pile Driver: performs a free Foul, then is Placed Prone";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(attacker, Skill::PileDriver, effect)))?;
-    foul(m, Foul { fouler: attacker, target })?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        attacker,
+        Skill::PileDriver,
+        effect,
+    )))?;
+    foul(
+        m,
+        Foul {
+            fouler: attacker,
+            target,
+        },
+    )?;
     place_prone(m, attacker)?;
     m.finish_activation(attacker)?;
-    if m.active.as_ref().is_some_and(|active| active.player == attacker) {
+    if m.active_as(attacker).is_some()
+    {
         m.active = None;
     }
     Ok(())

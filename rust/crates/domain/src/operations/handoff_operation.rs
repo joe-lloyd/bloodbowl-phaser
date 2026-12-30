@@ -30,8 +30,12 @@ fn squares_of(m: &Match, op: Handoff) -> Flow<Option<(Square, Square)>> {
 
 fn is_refused(m: &mut Match, op: Handoff) -> Flow<bool> {
     let Handoff { passer, target } = op;
-    let mut ctx =
-        HandoffDeclaredContext { player: passer, target_player: target, refused: false, triggers: Vec::new() };
+    let mut ctx = HandoffDeclaredContext {
+        player: passer,
+        target_player: target,
+        refused: false,
+        triggers: Vec::new(),
+    };
     fold_handoff_declared(m, &[passer], &mut ctx)?;
     m.announce(ctx.triggers)?;
     Ok(ctx.refused)
@@ -49,7 +53,10 @@ pub fn handoff(m: &mut Match, op: Handoff) -> Flow {
     }
     m.let_caller_finish()?;
     if is_refused(m, op)? {
-        let notice = format!("{} refuses to hand off to that team-mate!", m.player(passer)?.name());
+        let notice = format!(
+            "{} refuses to hand off to that team-mate!",
+            m.player(passer)?.name()
+        );
         m.emit(Event::Notification(notice))?;
         return m.finish_activation(passer);
     }
@@ -64,8 +71,11 @@ pub fn handoff(m: &mut Match, op: Handoff) -> Flow {
 fn queue_handoff(m: &mut Match, op: Handoff, ball: BallId) -> Flow {
     let Handoff { passer, target } = op;
     let hander = m.player(passer)?;
-    let options =
-        CatchOptions { origin: Some(CatchOrigin::Handoff), ball: Some(ball), ..CatchOptions::default() };
+    let options = CatchOptions {
+        origin: Some(CatchOrigin::Handoff),
+        ball: Some(ball),
+        ..CatchOptions::default()
+    };
     let pass = Some(CatchPass {
         passer,
         passer_team: hander.team,
@@ -73,7 +83,20 @@ fn queue_handoff(m: &mut Match, op: Handoff, ball: BallId) -> Flow {
         action: PassAction::Handoff,
         set_piece: false,
     });
-    let finish = FinishPassActivation { passer, give_and_go_exempt: hander.has(Skill::GiveAndGo), ball };
-    m.add_next(move |m| catch(m, Catch { player: target, options, pass }))?;
+    let finish = FinishPassActivation {
+        passer,
+        give_and_go_exempt: hander.has(Skill::GiveAndGo),
+        ball,
+    };
+    m.add_next(move |m| {
+        catch(
+            m,
+            Catch {
+                player: target,
+                options,
+                pass,
+            },
+        )
+    })?;
     m.add(move |m| finish_pass_activation(m, finish))
 }

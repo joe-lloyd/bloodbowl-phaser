@@ -1,6 +1,10 @@
 use alloc::{string::String, sync::Arc, vec::Vec};
+use core::hash::{Hash, Hasher};
 
-use crate::json::{Json, Record};
+use crate::{
+    json::{Json, Record},
+    table::entry_of,
+};
 
 macro_rules! placed_words {
     ($name:ident { $($variant:ident = $place:literal $word:literal),+ $(,)? }) => {
@@ -133,7 +137,7 @@ const fn bit(skill: Skill) -> u128 {
     1_u128.wrapping_shl(u32::from_be_bytes([0, 0, 0, skill.place()]))
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Hash)]
 pub struct Known {
     pub skill: Skill,
     pub parameter: Option<Json>,
@@ -193,6 +197,15 @@ impl Skills {
     }
 }
 
+impl Hash for Skills {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.held.hash(state);
+        for known in self.list.iter().filter(|known| known.parameter.is_some()) {
+            known.hash(state);
+        }
+    }
+}
+
 impl FromIterator<Known> for Skills {
     fn from_iter<I: IntoIterator<Item = Known>>(list: I) -> Self {
         let list: Vec<Known> = list.into_iter().collect();
@@ -214,7 +227,7 @@ impl SkillBook {
 
     #[must_use]
     pub fn entry(&self, skill: Skill) -> Option<&Record> {
-        self.0.iter().find(|(known, _)| *known == skill).map(|(_, record)| record)
+        entry_of(&self.0, &skill)
     }
 
     #[must_use]
@@ -224,6 +237,9 @@ impl SkillBook {
 
     #[must_use]
     pub fn description(&self, skill: Skill) -> Option<String> {
-        self.entry(skill)?.get("description")?.text().map(Into::into)
+        self.entry(skill)?
+            .get("description")?
+            .text()
+            .map(Into::into)
     }
 }

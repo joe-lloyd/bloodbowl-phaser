@@ -47,8 +47,9 @@ pub fn offer_bribe(m: &mut Match, player: PlayerId) -> Flow<Option<Bribe>> {
     if held <= 0 {
         return Ok(None);
     }
-    let prompt =
-        format!("{name} is being Sent-off. Use a Bribe ({held} left)? A 2+ keeps them on the pitch.");
+    let prompt = format!(
+        "{name} is being Sent-off. Use a Bribe ({held} left)? A 2+ keeps them on the pitch."
+    );
     let question = ReactionQuestion {
         player,
         chooser: team,

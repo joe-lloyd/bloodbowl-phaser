@@ -197,6 +197,7 @@ export async function perform(game: HeadlessGame, entry: Entry): Promise<Played>
     await settle();
     return { game, ...(!ok && { refusal: reason ?? "refused" }) };
   }
+  await settle(QUIET);
   if (entry.do === "reload" || entry.do === "load") {
     const next = loaded(entry.c);
     await settle(QUIET);

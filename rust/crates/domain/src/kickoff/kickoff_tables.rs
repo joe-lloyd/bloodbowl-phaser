@@ -7,6 +7,7 @@ use crate::{
         variant_event_meanings::{FAN_FACTOR_REROLL_MEANING, VARIANT_EVENT_MEANING},
     },
     state::kick::KickoffEvent,
+    table::entry_of,
     variants::{Format, TableId},
 };
 
@@ -84,33 +85,34 @@ static GUTTER_SEWER: TableRolls = [
     KickoffEvent::SwarmOfRats,
 ];
 
-const fn kickoff_table(table: TableId) -> &'static TableRolls {
-    match table {
-        TableId::Sevens => &SEVENS,
-        TableId::StreetBowl => &STREET_BOWL,
-        TableId::BeachBowl => &BEACH_BOWL,
-        TableId::GutterStreet => &GUTTER_STREET,
-        TableId::GutterSewer => &GUTTER_SEWER,
-    }
-}
+static TABLES: [(TableId, &TableRolls); 5] = [
+    (TableId::Sevens, &SEVENS),
+    (TableId::StreetBowl, &STREET_BOWL),
+    (TableId::BeachBowl, &BEACH_BOWL),
+    (TableId::GutterStreet, &GUTTER_STREET),
+    (TableId::GutterSewer, &GUTTER_SEWER),
+];
 
 fn rolls(format: &Format) -> impl Iterator<Item = (i32, KickoffEvent)> {
-    (LOWEST_ROLL..).zip(kickoff_table(format.kickoff_table()).iter().copied())
+    let table = entry_of(&TABLES, &format.kickoff_table());
+    (LOWEST_ROLL..).zip(table.into_iter().copied().flatten().copied())
 }
 
 pub fn kickoff_event_for_roll(format: &Format, roll: i32) -> Flow<KickoffEvent> {
-    rolls(format)
-        .find(|(total, _)| *total == roll)
-        .map_or_else(|| fault(format!("Invalid kickoff table roll: {roll}")), |(_, event)| Ok(event))
+    rolls(format).find(|(total, _)| *total == roll).map_or_else(
+        || fault(format!("Invalid kickoff table roll: {roll}")),
+        |(_, event)| Ok(event),
+    )
 }
 
 #[must_use]
 pub(crate) fn roll_for_kickoff_event(format: &Format, wanted: KickoffEvent) -> i32 {
-    rolls(format).find(|(_, event)| *event == wanted).map_or(0, |(total, _)| total)
+    rolls(format)
+        .find(|(_, event)| *event == wanted)
+        .map_or(0, |(total, _)| total)
 }
 
-const HIGH_KICK_ANYWHERE: &str =
-    "If the ball will land in the receiving half, one Open receiving player may be placed in that square.";
+const HIGH_KICK_ANYWHERE: &str = "If the ball will land in the receiving half, one Open receiving player may be placed in that square.";
 
 static STREET_MEANINGS: [(KickoffEvent, &str); 4] = [
     (KickoffEvent::HighKick, HIGH_KICK_ANYWHERE),
@@ -161,8 +163,14 @@ const fn table_meanings(table: TableId) -> &'static [(KickoffEvent, &'static str
     }
 }
 
-pub(crate) fn text_of(texts: &[(KickoffEvent, &'static str)], wanted: KickoffEvent) -> Option<&'static str> {
-    texts.iter().find(|(event, _)| *event == wanted).map(|(_, text)| *text)
+pub(crate) fn text_of(
+    texts: &[(KickoffEvent, &'static str)],
+    wanted: KickoffEvent,
+) -> Option<&'static str> {
+    texts
+        .iter()
+        .find(|(event, _)| *event == wanted)
+        .map(|(_, text)| *text)
 }
 
 #[must_use]

@@ -9,7 +9,9 @@ use crate::{
         action_availability::team_mate_throw_spent,
         awaiting_declaration::must_redeclare,
         balls::ball_of,
-        turn_spend::{BallMovedArgs, Counted, Declaration, ball_moved, may_spend, spend, target_of},
+        turn_spend::{
+            BallMovedArgs, Counted, Declaration, ball_moved, may_spend, spend, target_of,
+        },
     },
     skill::Skill,
     state::{
@@ -49,14 +51,22 @@ enum ThrowLimit {
 
 #[must_use]
 pub fn open_activation(active: &Active) -> Active {
-    Active { squig_rage_settled: Some(true), stalling: active.stalling, ..Active::new(active.player, None) }
+    Active {
+        squig_rage_settled: Some(true),
+        stalling: active.stalling,
+        ..Active::new(active.player, None)
+    }
 }
 
 pub fn declare_action(m: &mut Match, declaring: Declaring) -> Flow<bool> {
     if !can_declare_action(m, declaring) {
         return Ok(false);
     }
-    let Declaring { player, action, choices } = declaring;
+    let Declaring {
+        player,
+        action,
+        choices,
+    } = declaring;
     let is_grudge = matches!(
         declaration_of(m, declaring),
         Some(foul @ Declaration::Foul(_)) if !may_spend(&m.format, &m.turn.spend, foul)
@@ -69,13 +79,16 @@ pub fn declare_action(m: &mut Match, declaring: Declaring) -> Flow<bool> {
         team_mate_mode: choices.team_mate_mode,
         ..Active::new(player, Some(action))
     });
-    m.emit(Event::Notification(format!("Action Declared: {}", action.word().to_uppercase())))?;
+    m.emit(Event::Notification(format!(
+        "Action Declared: {}",
+        action.word().to_uppercase()
+    )))?;
     Ok(true)
 }
 
 #[must_use]
 pub fn is_action_committed(m: &Match, player: PlayerId) -> Option<CommitReason> {
-    let active = m.active.as_ref().filter(|active| active.player == player)?;
+    let active = m.active_as(player)?;
     if has_moved_since_declaration(m, active) {
         return Some(CommitReason::Movement);
     }
@@ -90,7 +103,11 @@ pub fn is_action_committed(m: &Match, player: PlayerId) -> Option<CommitReason> 
 }
 
 fn has_moved_since_declaration(m: &Match, active: &Active) -> bool {
-    let before = active.razzle.as_ref().and_then(|razzle| razzle.movement_before).unwrap_or(0);
+    let before = active
+        .razzle
+        .as_ref()
+        .and_then(|razzle| razzle.movement_before)
+        .unwrap_or(0);
     m.turn.movement_used.count(active.player) > before
 }
 
@@ -105,21 +122,33 @@ pub const fn describe_commit_reason(reason: CommitReason) -> &'static str {
 }
 
 pub fn commit_action(m: &mut Match, player: PlayerId) -> Flow {
-    let Some(active) = m.active.as_mut().filter(|active| active.player == player && active.committed != Some(true))
+    let Some(active) = m
+        .active
+        .as_mut()
+        .filter(|active| active.player == player && active.committed != Some(true))
     else {
         return Ok(());
     };
     active.committed = Some(true);
     let active = active.clone();
-    if active.razzle.as_ref().is_some_and(|razzle| razzle.actions.len() == 1) {
+    if active
+        .razzle
+        .as_ref()
+        .is_some_and(|razzle| razzle.actions.len() == 1)
+    {
         spend_measure(m, m.player(player)?.team, Measure::RazzleDazzle)?;
     }
     update_turn_flags(m, &active)
 }
 
 fn can_cancel(m: &Match, active: &Active) -> bool {
-    let is_waiting = active.razzle.as_ref().is_some_and(|razzle| razzle.awaiting_second == Some(true));
-    !is_waiting && !must_redeclare(m, active.player) && is_action_committed(m, active.player).is_none()
+    let is_waiting = active
+        .razzle
+        .as_ref()
+        .is_some_and(|razzle| razzle.awaiting_second == Some(true));
+    !is_waiting
+        && !must_redeclare(m, active.player)
+        && is_action_committed(m, active.player).is_none()
 }
 
 fn after_cancel(active: &Active) -> Option<Active> {
@@ -132,13 +161,21 @@ fn after_cancel(active: &Active) -> Option<Active> {
     Some(Active {
         bloodlust_unsated: active.bloodlust_unsated.filter(|is_unsated| *is_unsated),
         committed: Some(true),
-        razzle: Some(Razzle { actions: Vec::from([*first]), awaiting_second: Some(true), movement_before: None }),
+        razzle: Some(Razzle {
+            actions: Vec::from([*first]),
+            awaiting_second: Some(true),
+            movement_before: None,
+        }),
         ..Active::new(active.player, Some(*first))
     })
 }
 
 pub fn cancel_action(m: &mut Match, player: PlayerId) -> Flow<bool> {
-    let Some(active) = m.active.as_ref().filter(|active| active.player == player && can_cancel(m, active)) else {
+    let Some(active) = m
+        .active
+        .as_ref()
+        .filter(|active| active.player == player && can_cancel(m, active))
+    else {
         return Ok(false);
     };
     m.active = after_cancel(active);
@@ -147,7 +184,11 @@ pub fn cancel_action(m: &mut Match, player: PlayerId) -> Flow<bool> {
 
 #[must_use]
 pub fn can_declare_action(m: &Match, declaring: Declaring) -> bool {
-    let Declaring { player, action, choices } = declaring;
+    let Declaring {
+        player,
+        action,
+        choices,
+    } = declaring;
     if holds_moved_ball(m, player, action) {
         return false;
     }
@@ -163,7 +204,11 @@ pub fn can_declare_action(m: &Match, declaring: Declaring) -> bool {
     !needs_target && !is_bomb_spent && !is_secure_spent
 }
 
-fn team_mate_throw_limit(m: &Match, player: PlayerId, mode: Option<TeamMateMode>) -> Option<ThrowLimit> {
+fn team_mate_throw_limit(
+    m: &Match,
+    player: PlayerId,
+    mode: Option<TeamMateMode>,
+) -> Option<ThrowLimit> {
     let player = m.find(player)?;
     let may_throw = mode != Some(TeamMateMode::Kick)
         && player.has(Skill::ThrowTeamMate)
@@ -171,8 +216,9 @@ fn team_mate_throw_limit(m: &Match, player: PlayerId, mode: Option<TeamMateMode>
     if may_throw {
         return Some(ThrowLimit::Thrown);
     }
-    let may_kick =
-        mode != Some(TeamMateMode::Throw) && player.has(Skill::KickTeamMate) && !m.turn.has_kicked_team_mate;
+    let may_kick = mode != Some(TeamMateMode::Throw)
+        && player.has(Skill::KickTeamMate)
+        && !m.turn.has_kicked_team_mate;
     may_kick.then_some(ThrowLimit::Kicked)
 }
 
@@ -182,17 +228,32 @@ fn throw_uses_pass(m: &Match, player: PlayerId, mode: Option<TeamMateMode>) -> b
 }
 
 fn holds_moved_ball(m: &Match, player: PlayerId, action: Action) -> bool {
-    let kind = if action == Action::Handoff { Counted::Handoff } else { Counted::Pass };
+    let kind = if action == Action::Handoff {
+        Counted::Handoff
+    } else {
+        Counted::Pass
+    };
     if !matches!(action, Action::Pass | Action::Handoff) {
         return false;
     }
     let ball = m.find(player).and_then(|player| ball_of(m, player));
-    ball.is_some_and(|ball| ball_moved(&m.format, BallMovedArgs { ledger: &m.turn.spend, kind, ball }))
+    ball.is_some_and(|ball| {
+        ball_moved(
+            &m.format,
+            BallMovedArgs {
+                ledger: &m.turn.spend,
+                kind,
+                ball,
+            },
+        )
+    })
 }
 
 fn may_declare(m: &Match, player: PlayerId, declaration: Declaration) -> bool {
     match declaration {
-        Declaration::Foul(against) => m.find(player).is_some_and(|fouler| !foul_spent(m, fouler.team, against)),
+        Declaration::Foul(against) => m
+            .find(player)
+            .is_some_and(|fouler| !foul_spent(m, fouler.team, against)),
         Declaration::Blitz(_) | Declaration::Pass | Declaration::Handoff => {
             may_spend(&m.format, &m.turn.spend, declaration)
         }
@@ -200,7 +261,11 @@ fn may_declare(m: &Match, player: PlayerId, declaration: Declaration) -> bool {
 }
 
 fn declaration_of(m: &Match, declaring: Declaring) -> Option<Declaration> {
-    let Declaring { player, action, choices } = declaring;
+    let Declaring {
+        player,
+        action,
+        choices,
+    } = declaring;
     let is_pass = action == Action::Pass
         || (action == Action::ThrowTeamMate && throw_uses_pass(m, player, choices.team_mate_mode));
     if is_pass {
@@ -213,7 +278,11 @@ fn declaration_of(m: &Match, declaring: Declaring) -> Option<Declaration> {
         return None;
     }
     let target = target_of(m, m.find(player)?.team, choices.against)?;
-    Some(if action == Action::Blitz { Declaration::Blitz(target) } else { Declaration::Foul(target) })
+    Some(if action == Action::Blitz {
+        Declaration::Blitz(target)
+    } else {
+        Declaration::Foul(target)
+    })
 }
 
 fn update_turn_flags(m: &mut Match, active: &Active) -> Flow {
@@ -223,9 +292,18 @@ fn update_turn_flags(m: &mut Match, active: &Active) -> Flow {
             against: active.against,
             team_mate_mode: active.team_mate_mode,
         };
-        spend_on(m, Declaring { player: active.player, action, choices });
+        spend_on(
+            m,
+            Declaring {
+                player: active.player,
+                action,
+                choices,
+            },
+        );
     }
-    m.emit(Event::TurnDataUpdated(TurnDataUpdated { spend: m.turn.spend.clone() }))
+    m.emit(Event::TurnDataUpdated(TurnDataUpdated {
+        spend: m.turn.spend.clone(),
+    }))
 }
 
 fn spend_on(m: &mut Match, declaring: Declaring) {

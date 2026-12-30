@@ -8,9 +8,9 @@ use crate::{
     skill::SkillBook,
     square::Square,
     state::{
+        blocks::BlockState,
         inducements::{Inducements, MatchInducements, Pregame},
         kick::Kick,
-        blocks::BlockState,
         moves::{BlockPair, ChainSquare, DriveEnd, NextHalf, ThrowIn},
         notes::Notes,
         player::Player,
@@ -18,8 +18,8 @@ use crate::{
         setup::Setup,
         team::Team,
         turn::{
-            Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats, PlayerMatchStats, Turn,
-            TurnManagerState,
+            Active, BallId, BallSlot, DriveEffects, LeaderRerolls, MatchResult, MatchStats,
+            PlayerMatchStats, Turn, TurnManagerState,
         },
         usage::TurnUsage,
         words::{BlockFace, LostBall, Phase, SubPhase, Weather},
@@ -58,15 +58,38 @@ impl Clone for Work {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct FreshDice {
+    pub(crate) after_answer: usize,
+    pub(crate) seed: i64,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Answers {
-    pub(crate) given: VecDeque<Answer>,
+    given: VecDeque<Answer>,
+    taken: usize,
+    fresh_dice: Vec<FreshDice>,
 }
 
 impl Answers {
     #[must_use]
-    pub fn new(given: impl IntoIterator<Item = Answer>) -> Self {
-        Self { given: given.into_iter().collect() }
+    pub(crate) fn new(given: impl IntoIterator<Item = Answer>, fresh_dice: &[FreshDice]) -> Self {
+        Self {
+            given: given.into_iter().collect(),
+            taken: 0,
+            fresh_dice: fresh_dice.to_vec(),
+        }
+    }
+
+    pub(crate) fn take(&mut self) -> Option<(Answer, Option<i64>)> {
+        let answer = self.given.pop_front()?;
+        let fresh = self
+            .fresh_dice
+            .iter()
+            .find(|fresh| fresh.after_answer == self.taken);
+        let seed = fresh.map(|fresh| fresh.seed);
+        self.taken = self.taken.saturating_add(1);
+        Some((answer, seed))
     }
 }
 
@@ -116,7 +139,7 @@ calls! {
     seat_set_up();
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Marks {
     pub ball_and_chain: Option<ChainSquare>,
     pub crowd_rolled_for: Option<PlayerId>,
@@ -140,7 +163,10 @@ pub enum Voice {
 }
 
 #[derive(Clone)]
-#[expect(clippy::struct_excessive_bools, reason = "each one is a separate fact in the saved match")]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is a separate fact in the saved match"
+)]
 pub struct Match {
     pub calls: &'static Calls,
     pub library: Arc<Library>,
@@ -226,13 +252,20 @@ fn no_stats(players: &[Player]) -> MatchStats {
         progression: false,
         applied: false,
         conceding_team: None,
-        players: players.iter().map(|player| PlayerMatchStats::empty(player.id, player.team)).collect(),
+        players: players
+            .iter()
+            .map(|player| PlayerMatchStats::empty(player.id, player.team))
+            .collect(),
     }
 }
 
 impl Match {
     #[must_use]
-    pub fn blank(rulebook: Rulebook, format: Format, (teams, players): (Vec<Team>, Vec<Player>)) -> Self {
+    pub fn blank(
+        rulebook: Rulebook,
+        format: Format,
+        (teams, players): (Vec<Team>, Vec<Player>),
+    ) -> Self {
         Self {
             calls: rulebook.calls,
             library: rulebook.library,
@@ -294,8 +327,16 @@ impl Match {
     #[must_use]
     pub fn names(&self) -> Names {
         Names {
-            players: self.players.iter().map(|player| Arc::clone(&player.card.key)).collect(),
-            teams: self.teams.iter().map(|team| Arc::clone(&team.card.key)).collect(),
+            players: self
+                .players
+                .iter()
+                .map(|player| Arc::clone(&player.card.key))
+                .collect(),
+            teams: self
+                .teams
+                .iter()
+                .map(|team| Arc::clone(&team.card.key))
+                .collect(),
             book: Arc::clone(&self.library.book),
         }
     }

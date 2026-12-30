@@ -51,7 +51,10 @@ fn bind_part_events(m: &mut Match, event: &Event) -> Flow {
     if let Event::PhaseChanged(changed) = event {
         return change_phase(m, changed.phase);
     }
-    if matches!(event, Event::TurnStarted(_) | Event::KickoffTurnStarted(_) | Event::KickoffTurnEnded(_)) {
+    if matches!(
+        event,
+        Event::TurnStarted(_) | Event::KickoffTurnStarted(_) | Event::KickoffTurnEnded(_)
+    ) {
         reset_activation_marks(m);
     }
     Ok(())

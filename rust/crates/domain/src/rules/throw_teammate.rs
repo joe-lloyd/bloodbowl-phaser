@@ -15,12 +15,14 @@ use crate::{
 
 const STRONGEST_THROWN: i8 = 3;
 
-const fn mode_skill(mode: TeamMateMode) -> Skill {
-    if matches!(mode, TeamMateMode::Throw) { Skill::ThrowTeamMate } else { Skill::KickTeamMate }
-}
+const MODES: [(TeamMateMode, Skill); 2] = [
+    (TeamMateMode::Throw, Skill::ThrowTeamMate),
+    (TeamMateMode::Kick, Skill::KickTeamMate),
+];
 
 pub fn team_mate_modes(player: &Player) -> impl Iterator<Item = TeamMateMode> {
-    TeamMateMode::ALL.iter().copied().filter(move |mode| player.has(mode_skill(*mode)))
+    let known = MODES.iter().filter(|(_, skill)| player.has(*skill));
+    known.map(|(mode, _)| *mode)
 }
 
 #[must_use]
@@ -52,7 +54,10 @@ pub fn fails_landing_outright(thrown: &Player) -> bool {
 #[must_use]
 pub fn is_throw_teammate_in_range(format: &Format, from: Square, to: Square) -> bool {
     obstacle_kind_at(format, to) != Some(ObstacleKind::MarketStall)
-        && matches!(range_value(from, to), Some(PassType::QuickPass | PassType::ShortPass))
+        && matches!(
+            range_value(from, to),
+            Some(PassType::QuickPass | PassType::ShortPass)
+        )
 }
 
 pub fn short_throw_aims(format: &Format, from: Square) -> impl Iterator<Item = Square> {

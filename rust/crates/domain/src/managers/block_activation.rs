@@ -34,12 +34,19 @@ use crate::{
 const MULTIPLE_BLOCK_PENALTY: i8 = 2;
 
 fn are_standing_neighbours(m: &Match, attacker: PlayerId, defender: PlayerId) -> bool {
-    let standing = |player| m.find(player).filter(|player| player.is(Status::Active)).and_then(|player| player.at);
-    standing(attacker).zip(standing(defender)).is_some_and(|(from, to)| from.distance(to) <= 1)
+    let standing = |player| {
+        m.find(player)
+            .filter(|player| player.is(Status::Active))
+            .and_then(|player| player.at)
+    };
+    standing(attacker)
+        .zip(standing(defender))
+        .is_some_and(|(from, to)| from.distance(to) <= 1)
 }
 
 fn is_active(m: &Match, player: PlayerId) -> bool {
-    m.find(player).is_some_and(|player| player.is(Status::Active))
+    m.find(player)
+        .is_some_and(|player| player.is(Status::Active))
 }
 
 #[must_use]
@@ -49,10 +56,15 @@ pub fn hit_and_run_squares(format: &Format, player: &Player, players: &[&Player]
     };
     let is_clear_of = |other: &Player, square: Square| {
         let is_marking = other.team != player.team && other.is(Status::Active);
-        other.at.is_none_or(|at| at != square && !(is_marking && at.distance(square) <= 1))
+        other
+            .at
+            .is_none_or(|at| at != square && !(is_marking && at.distance(square) <= 1))
     };
     from.around()
-        .filter(|&square| is_standable_square(format, square) && players.iter().all(|other| is_clear_of(other, square)))
+        .filter(|&square| {
+            is_standable_square(format, square)
+                && players.iter().all(|other| is_clear_of(other, square))
+        })
         .collect()
 }
 
@@ -89,11 +101,24 @@ pub fn offer_pile_driver(
     let Some(defender) = target.filter(|_| is_active(m, attacker)) else {
         return Ok(false);
     };
-    m.add(move |m| pile_driver(m, PileDriver { attacker, defender, resume: Box::new(resume) }))?;
+    m.add(move |m| {
+        pile_driver(
+            m,
+            PileDriver {
+                attacker,
+                defender,
+                resume: Box::new(resume),
+            },
+        )
+    })?;
     Ok(true)
 }
 
-fn multiple_block_refusal(m: &Match, attacker: PlayerId, defenders: [PlayerId; 2]) -> Flow<Option<&'static str>> {
+fn multiple_block_refusal(
+    m: &Match,
+    attacker: PlayerId,
+    defenders: [PlayerId; 2],
+) -> Flow<Option<&'static str>> {
     let blocker = m.player(attacker)?;
     let [first, second] = defenders;
     if !blocker.is(Status::Active) {
@@ -107,19 +132,25 @@ fn multiple_block_refusal(m: &Match, attacker: PlayerId, defenders: [PlayerId; 2
     }
     for defender in defenders {
         let target = m.player(defender)?;
-        let is_beside = blocker.at.zip(target.at).is_some_and(|(from, to)| from.is_beside(to));
+        let is_beside = blocker
+            .at
+            .zip(target.at)
+            .is_some_and(|(from, to)| from.is_beside(to));
         if target.team == blocker.team || !target.is(Status::Active) || !is_beside {
             return Ok(Some("illegal-multiple-block:targets"));
         }
     }
-    let is_declared = m
-        .active
-        .as_ref()
-        .is_some_and(|active| active.player == attacker && active.action == Some(Action::MultipleBlock));
+    let is_declared = m.active.as_ref().is_some_and(|active| {
+        active.player == attacker && active.action == Some(Action::MultipleBlock)
+    });
     Ok((!is_declared).then_some("multiple-block-not-declared"))
 }
 
-fn multiple_block_state(m: &Match, attacker: PlayerId, defenders: [PlayerId; 2]) -> Flow<MultipleBlockState> {
+fn multiple_block_state(
+    m: &Match,
+    attacker: PlayerId,
+    defenders: [PlayerId; 2],
+) -> Flow<MultipleBlockState> {
     let mut analyses = Table::default();
     for defender in defenders {
         analyses.set(defender, analyze_now(m, attacker, defender)?);
@@ -141,27 +172,44 @@ pub fn start_multiple_block(m: &mut Match, attacker: PlayerId, defenders: [Playe
         return fault(refusal);
     }
     let original_strength = m.player(attacker)?.stats.st;
-    m.player_mut(attacker)?.stats.st = original_strength.saturating_sub(MULTIPLE_BLOCK_PENALTY).max(1);
+    m.player_mut(attacker)?.stats.st = original_strength
+        .saturating_sub(MULTIPLE_BLOCK_PENALTY)
+        .max(1);
     let state = multiple_block_state(m, attacker, defenders)?;
-    m.blocks.multiple_block = Some(MultipleBlockState { original_strength, ..state });
+    m.blocks.multiple_block = Some(MultipleBlockState {
+        original_strength,
+        ..state
+    });
     let effect = "Multiple Block: two Blocks at -2 Strength with no Follow-up";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(attacker, Skill::MultipleBlock, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        attacker,
+        Skill::MultipleBlock,
+        effect,
+    )))?;
     let [first, _] = defenders;
     start_block(m, attacker, first)
 }
 
 pub(crate) fn queue_multiple_block_continuation(m: &mut Match, attacker: PlayerId) -> Flow {
     let state = m.blocks.multiple_block.as_mut();
-    let Some(state) = state.filter(|state| state.attacker == attacker && !state.continuation_queued) else {
+    let Some(state) =
+        state.filter(|state| state.attacker == attacker && !state.continuation_queued)
+    else {
         return Ok(());
     };
     state.continuation_queued = true;
     m.add(move |m| continue_multiple_block(m, attacker))
 }
 
-pub(crate) fn continue_multiple_block_after(m: &mut Match, attacker: PlayerId, first: Task) -> Task {
+pub(crate) fn continue_multiple_block_after(
+    m: &mut Match,
+    attacker: PlayerId,
+    first: Task,
+) -> Task {
     let state = m.blocks.multiple_block.as_mut();
-    let Some(state) = state.filter(|state| state.attacker == attacker && !state.continuation_queued) else {
+    let Some(state) =
+        state.filter(|state| state.attacker == attacker && !state.continuation_queued)
+    else {
         return first;
     };
     state.continuation_queued = true;
@@ -172,7 +220,9 @@ pub(crate) fn continue_multiple_block_after(m: &mut Match, attacker: PlayerId, f
 }
 
 fn next_defender(m: &Match, attacker: PlayerId) -> Option<PlayerId> {
-    let is_placed = |player: PlayerId| is_active(m, player) && m.find(player).is_some_and(|player| player.at.is_some());
+    let is_placed = |player: PlayerId| {
+        is_active(m, player) && m.find(player).is_some_and(|player| player.at.is_some())
+    };
     let state = m.blocks.multiple_block.as_ref()?;
     let next = state.defenders.get(state.next_index).copied()?;
     let can_block = !drive_over(m.phase) && is_placed(attacker) && is_placed(next);
@@ -181,7 +231,12 @@ fn next_defender(m: &Match, attacker: PlayerId) -> Option<PlayerId> {
 
 fn continue_multiple_block(m: &mut Match, attacker: PlayerId) -> Flow {
     let knocked_down = m.blocks.pile_driver_targets.get(attacker).copied();
-    let Some(state) = m.blocks.multiple_block.as_mut().filter(|state| state.attacker == attacker) else {
+    let Some(state) = m
+        .blocks
+        .multiple_block
+        .as_mut()
+        .filter(|state| state.attacker == attacker)
+    else {
         return Ok(());
     };
     state.continuation_queued = false;
@@ -208,7 +263,9 @@ fn offer_next_pile_driver(m: &mut Match, attacker: PlayerId, targets: Vec<Player
     if let Some(target) = targets.next() {
         m.blocks.pile_driver_targets.set(attacker, target);
         let later: Vec<PlayerId> = targets.collect();
-        if offer_pile_driver(m, attacker, move |m| offer_next_pile_driver(m, attacker, later))? {
+        if offer_pile_driver(m, attacker, move |m| {
+            offer_next_pile_driver(m, attacker, later)
+        })? {
             return Ok(());
         }
     }
@@ -245,7 +302,9 @@ pub(crate) fn frenzy(m: &mut Match, op: Frenzy, vacated: Option<Vacated>) -> Flo
 }
 
 fn second_block(m: &mut Match, op: Frenzy) -> Flow {
-    let is_distracted = m.player(op.attacker)?.has_condition(ConditionKind::Distracted);
+    let is_distracted = m
+        .player(op.attacker)?
+        .has_condition(ConditionKind::Distracted);
     if drive_over(m.phase) || m.turns.turnover || is_distracted {
         return Ok(());
     }
@@ -253,7 +312,11 @@ fn second_block(m: &mut Match, op: Frenzy) -> Flow {
 }
 
 fn frenzy_second_block(m: &mut Match, op: Frenzy) -> Flow {
-    let Frenzy { attacker, defender, target } = op;
+    let Frenzy {
+        attacker,
+        defender,
+        target,
+    } = op;
     if target == FrenzyTarget::Down || !are_standing_neighbours(m, attacker, defender) {
         return m.finish_block_activation(attacker);
     }
@@ -265,7 +328,11 @@ fn frenzy_second_block(m: &mut Match, op: Frenzy) -> Flow {
     }
     m.blocks.frenzy_extra_for = Some(attacker);
     let effect = format!("Frenzy: blocks {} again", m.player(defender)?.name());
-    m.emit(Event::SkillTriggered(SkillTriggered::of(attacker, Skill::Frenzy, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        attacker,
+        Skill::Frenzy,
+        effect,
+    )))?;
     start_block(m, attacker, defender)
 }
 
@@ -281,26 +348,61 @@ pub(crate) fn crowd_surf_step(m: &Match, chain: &PushChain) -> FollowUpStep {
 
 pub(crate) fn follow_up_crowd_surf(m: &mut Match, chain: &PushChain, vacated: Vacated) -> Flow {
     let attacker = chain.attacker;
-    let Vacated { square: target, settle } = vacated;
+    let Vacated {
+        square: target,
+        settle,
+    } = vacated;
     match crowd_surf_step(m, chain) {
         FollowUpStep::None => queue_multiple_block_continuation(m, attacker),
         FollowUpStep::Forced => {
             m.add(move |m| forced_follow_up(m, &FollowUp { attacker, target }, settle))?;
             finish_block(m, attacker)
         }
-        FollowUpStep::Asked => m.add(move |m| crowd_surf_follow_up(m, &FollowUp { attacker, target })),
+        FollowUpStep::Asked => {
+            m.add(move |m| crowd_surf_follow_up(m, &FollowUp { attacker, target }))
+        }
     }
 }
 
-pub(crate) fn end_pushed_block(m: &mut Match, chain: &PushChain, (first, settle): (PushLink, Task)) -> Flow {
+pub(crate) fn end_pushed_block(
+    m: &mut Match,
+    chain: &PushChain,
+    (first, settle): (PushLink, Task),
+) -> Flow {
     let attacker = chain.attacker;
     if chain.frenzy {
-        let target = if chain.knock_down_defender { FrenzyTarget::Down } else { FrenzyTarget::Standing };
-        let op = Frenzy { attacker, defender: first.player, target };
-        return m.add(move |m| frenzy(m, op, Some(Vacated { square: first.from, settle })));
+        let target = if chain.knock_down_defender {
+            FrenzyTarget::Down
+        } else {
+            FrenzyTarget::Standing
+        };
+        let op = Frenzy {
+            attacker,
+            defender: first.player,
+            target,
+        };
+        return m.add(move |m| {
+            frenzy(
+                m,
+                op,
+                Some(Vacated {
+                    square: first.from,
+                    settle,
+                }),
+            )
+        });
     }
     if chain.force_follow_up {
-        m.add(move |m| forced_follow_up(m, &FollowUp { attacker, target: first.from }, settle))?;
+        m.add(move |m| {
+            forced_follow_up(
+                m,
+                &FollowUp {
+                    attacker,
+                    target: first.from,
+                },
+                settle,
+            )
+        })?;
         return finish_block(m, attacker);
     }
     if !chain.prevent_follow_up {
@@ -315,16 +417,26 @@ pub(crate) fn end_pushed_block(m: &mut Match, chain: &PushChain, (first, settle)
 
 pub fn resolve_hit_and_run(m: &mut Match, attacker: PlayerId) -> Flow {
     let runner = m.player(attacker)?;
-    let prompt = format!("{} may Hit and Run one free square — use it?", runner.name());
+    let prompt = format!(
+        "{} may Hit and Run one free square — use it?",
+        runner.name()
+    );
     let question = ReactionQuestion::of(runner, Skill::HitAndRun, prompt);
-    let square = free_squares_of(m, attacker)?.first().copied().filter(|_| is_active(m, attacker));
+    let square = free_squares_of(m, attacker)?
+        .first()
+        .copied()
+        .filter(|_| is_active(m, attacker));
     let Some(square) = square else {
         return m.finish_activation(attacker);
     };
     if m.accepts(question)? {
         free_move(m, attacker, square)?;
         let effect = "Hit and Run: one free square";
-        m.emit(Event::SkillTriggered(SkillTriggered::of(attacker, Skill::HitAndRun, effect)))?;
+        m.emit(Event::SkillTriggered(SkillTriggered::of(
+            attacker,
+            Skill::HitAndRun,
+            effect,
+        )))?;
     }
     m.finish_activation(attacker)
 }
@@ -341,7 +453,11 @@ pub(crate) fn walk_with_ball(m: &mut Match, player: PlayerId, to: Square) -> Flo
     };
     place_ball(m, ball, Some(to))?;
     m.emit(ball_placed(to))?;
-    m.emit(Event::PlayerMoved(PlayerMoved { ball_from: Some(from), ball_path: Some(path), ..moved }))?;
+    m.emit(Event::PlayerMoved(PlayerMoved {
+        ball_from: Some(from),
+        ball_path: Some(path),
+        ..moved
+    }))?;
     Ok(true)
 }
 

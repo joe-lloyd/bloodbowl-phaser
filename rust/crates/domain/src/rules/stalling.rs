@@ -32,13 +32,20 @@ pub struct CanScoreWithoutDiceArgs<'a> {
 
 fn can_run_with_ball(m: &Match, player: &Player, players: &[&Player]) -> bool {
     let is_carrying = player.at.is_some() && m.ball_square(0) == player.at;
-    if !is_carrying || !player.is(Status::Active) || ACTIVATION_ROLLS.iter().any(|&skill| player.has(skill)) {
+    if !is_carrying
+        || !player.is(Status::Active)
+        || ACTIVATION_ROLLS.iter().any(|&skill| player.has(skill))
+    {
         return false;
     }
     if !player.has(Skill::SquigRage) {
         return true;
     }
-    let mates: Vec<&Player> = players.iter().copied().filter(|mate| mate.team == player.team).collect();
+    let mates: Vec<&Player> = players
+        .iter()
+        .copied()
+        .filter(|mate| mate.team == player.team)
+        .collect();
     restrained_by_herder(player, &mates)
 }
 
@@ -77,22 +84,44 @@ impl Run<'_> {
 }
 
 fn trapdoors(m: &Match) -> &'static [Square] {
-    if prayer_in_play(m, Prayer::TreacherousTrapdoor) { m.format.layout.trapdoors } else { &[] }
+    if prayer_in_play(m, Prayer::TreacherousTrapdoor) {
+        m.format.layout.trapdoors
+    } else {
+        &[]
+    }
 }
 
 #[must_use]
 pub fn can_score_without_dice(m: &Match, args: CanScoreWithoutDiceArgs) -> bool {
-    let CanScoreWithoutDiceArgs { player, players, frame } = args;
+    let CanScoreWithoutDiceArgs {
+        player,
+        players,
+        frame,
+    } = args;
     let Some(start) = player.at.filter(|_| can_run_with_ball(m, player, players)) else {
         return false;
     };
-    let rivals = players.iter().filter(|other| other.team != player.team && other.has_tackle_zone());
-    let marked = rivals.filter_map(|rival| rival.at).collect::<SquareSet>().beside();
+    let rivals = players
+        .iter()
+        .filter(|other| other.team != player.team && other.has_tackle_zone());
+    let marked = rivals
+        .filter_map(|rival| rival.at)
+        .collect::<SquareSet>()
+        .beside();
     if marked.has(start) {
         return false;
     }
-    let closed = players.iter().filter_map(|other| other.at).chain(trapdoors(m).iter().copied()).chain([start]);
-    let mut run = Run { m, frame, closed: closed.collect(), marked };
+    let closed = players
+        .iter()
+        .filter_map(|other| other.at)
+        .chain(trapdoors(m).iter().copied())
+        .chain([start]);
+    let mut run = Run {
+        m,
+        frame,
+        closed: closed.collect(),
+        marked,
+    };
     run.does_reach_end_zone(start, effective_ma(m, player))
 }
 

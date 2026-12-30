@@ -22,7 +22,11 @@ pub fn kickoff_choice_of(m: &Match) -> Option<&KickoffChoice> {
 pub(crate) fn close_with(m: &mut Match, resolved: KickoffEventStepResolved) -> Flow {
     if let Some(kick) = &mut m.kick {
         kick.step = None;
-        kick.stage = if kick.stage == KickStage::Coach { KickStage::HighKick } else { KickStage::Scatter };
+        kick.stage = if kick.stage == KickStage::Coach {
+            KickStage::HighKick
+        } else {
+            KickStage::Scatter
+        };
     }
     if matches!(m.pending, Some(Pending::KickoffEvent(_))) {
         m.pending = None;
@@ -31,5 +35,12 @@ pub(crate) fn close_with(m: &mut Match, resolved: KickoffEventStepResolved) -> F
 }
 
 pub fn finish_turn(m: &mut Match, event: KickoffEvent, team: TeamId) -> Flow {
-    close_with(m, KickoffEventStepResolved { event, team, skipped: false })
+    close_with(
+        m,
+        KickoffEventStepResolved {
+            event,
+            team,
+            skipped: false,
+        },
+    )
 }

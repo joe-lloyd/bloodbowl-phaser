@@ -5,7 +5,9 @@ use crate::{
     game::{Flow, Match},
     ids::{PlayerId, TeamId},
     inducements::{
-        match_inducements::{ask_choice, choice_question, holds_sports_wizard, spend_sports_wizard, turn_into_frog},
+        match_inducements::{
+            ask_choice, choice_question, holds_sports_wizard, spend_sports_wizard, turn_into_frog,
+        },
         novice_wizard::{ball_under, bounce_next, drop_prone},
     },
     operations::armour_operation::{Armour, armour},
@@ -25,8 +27,11 @@ pub fn cast_sports_wizard(m: &mut Match, team: TeamId) -> Flow {
     if !holds_sports_wizard(m, team) {
         return Ok(());
     }
-    let on_pitch: Vec<PlayerId> =
-        m.everyone().filter(|player| player.at.is_some()).map(|player| player.id).collect();
+    let on_pitch: Vec<PlayerId> = m
+        .everyone()
+        .filter(|player| player.at.is_some())
+        .map(|player| player.id)
+        .collect();
     let question = InducementQuestion {
         spells: Some(SPELLS.to_vec()),
         optional: true,
@@ -49,8 +54,11 @@ pub fn cast_sports_wizard(m: &mut Match, team: TeamId) -> Flow {
 
 fn blast_hits(m: &mut Match, team: TeamId, square: Square) -> Flow<Vec<PlayerId>> {
     let is_near = |at: Square| at.distance(square) <= 1;
-    let blast: Vec<PlayerId> =
-        m.everyone().filter(|player| player.at.is_some_and(is_near)).map(|player| player.id).collect();
+    let blast: Vec<PlayerId> = m
+        .everyone()
+        .filter(|player| player.at.is_some_and(is_near))
+        .map(|player| player.id)
+        .collect();
     let mut hits = Vec::new();
     for player in blast {
         let reason = format!("Fireball ({})", m.player(player)?.name());
@@ -63,7 +71,10 @@ fn blast_hits(m: &mut Match, team: TeamId, square: Square) -> Flow<Vec<PlayerId>
 
 fn fireball(m: &mut Match, team: TeamId, square: Square) -> Flow {
     let (x, y) = (square.column(), square.row());
-    let text = format!("Sports-Wizard ({}): Fireball at ({x},{y})", m.team(team)?.name());
+    let text = format!(
+        "Sports-Wizard ({}): Fireball at ({x},{y})",
+        m.team(team)?.name()
+    );
     m.emit(Event::GameLog(text))?;
     m.emit(Event::BombExploded(BombExploded { x, y }))?;
     let hits = blast_hits(m, team, square)?;
@@ -89,7 +100,10 @@ fn fireball(m: &mut Match, team: TeamId, square: Square) -> Flow {
 
 fn zap(m: &mut Match, team: TeamId, target: PlayerId) -> Flow {
     let victim = m.player(target)?;
-    let (reason, strength) = (format!("Zap! ({})", victim.name()), i32::from(victim.stats.st));
+    let (reason, strength) = (
+        format!("Zap! ({})", victim.name()),
+        i32::from(victim.stats.st),
+    );
     let roll = m.roll_d6(&reason, Some(team))?;
     let is_turned = roll != 1 && (roll == 6 || roll >= strength);
     let (wizard, name) = (m.team(team)?.name(), m.player(target)?.name());

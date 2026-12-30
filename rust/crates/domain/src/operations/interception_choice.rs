@@ -28,8 +28,13 @@ pub fn choose_interceptor<'a>(
         name: Some(candidate.name.clone()),
         modifier: candidate.modifier,
     });
-    let question =
-        InterceptionQuestion { chooser: m.player(first.player)?.team, passer, candidates: offered.collect() };
+    let question = InterceptionQuestion {
+        chooser: m.player(first.player)?.team,
+        passer,
+        candidates: offered.collect(),
+    };
     let answer = m.ask(Question::Interception(question))?;
-    Ok(candidates.iter().find(|candidate| answer == Answer::Interceptor(Some(candidate.player))))
+    Ok(candidates
+        .iter()
+        .find(|candidate| answer == Answer::Interceptor(Some(candidate.player))))
 }

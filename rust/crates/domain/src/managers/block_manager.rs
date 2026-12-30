@@ -12,7 +12,9 @@ use crate::{
             drop_carrier_ball, is_blitz_block, is_multiple_blocker, is_on_ball, knock_down_target,
         },
         block_push_chain::{Push, begin_push},
-        block_roll::{RollBlockDiceArgs, analyze_now, apply_owed_assist, roll_block_dice, start_block},
+        block_roll::{
+            RollBlockDiceArgs, analyze_now, apply_owed_assist, roll_block_dice, start_block,
+        },
         block_steps::both_down_rolls,
         push_chain::is_pow,
     },
@@ -34,7 +36,8 @@ use crate::{
 
 pub use crate::managers::{
     block_rerolls::{
-        brawler_reroll_block_die, keep_block_dice, pro_reroll_block_die, team_reroll_block, veteran_reroll_block,
+        brawler_reroll_block_die, keep_block_dice, pro_reroll_block_die, team_reroll_block,
+        veteran_reroll_block,
     },
     dump_off::dump_off_target,
 };
@@ -47,7 +50,10 @@ pub fn preview_block(m: &mut Match, attacker: PlayerId, defender: PlayerId) -> F
 }
 
 fn shown_players(m: &Match, assists: Vec<PlayerId>) -> Vec<Player> {
-    assists.into_iter().filter_map(|assister| m.find(assister).cloned()).collect()
+    assists
+        .into_iter()
+        .filter_map(|assister| m.find(assister).cloned())
+        .collect()
 }
 
 fn show_block_dialog(m: &mut Match, pair: BlockPair, analysis: BlockAnalysis) -> Flow {
@@ -61,7 +67,11 @@ fn show_block_dialog(m: &mut Match, pair: BlockPair, analysis: BlockAnalysis) ->
         attacker_assists: shown_players(m, analysis.attacker_assists),
         defender_assists: shown_players(m, analysis.defender_assists),
     };
-    m.emit(Event::BlockDialog(BlockDialog { attacker, defender, analysis }))
+    m.emit(Event::BlockDialog(BlockDialog {
+        attacker,
+        defender,
+        analysis,
+    }))
 }
 
 fn block_result_context(m: &Match, pair: BlockPair, result: BlockFace) -> BlockResultContext {
@@ -96,7 +106,10 @@ pub fn resolve_block(m: &mut Match, pair: BlockPair, result: BlockFace) -> Flow 
 fn settle_result(m: &mut Match, pair: BlockPair, result: BlockFace) -> Flow {
     let BlockPair { attacker, defender } = pair;
     m.blocks.pending_roll = None;
-    m.emit(Event::BlockResultChosen(BlockResultChosen { attacker, defender }))?;
+    m.emit(Event::BlockResultChosen(BlockResultChosen {
+        attacker,
+        defender,
+    }))?;
     let is_frenzy_extra = m.blocks.frenzy_extra_for == Some(attacker);
     match result {
         BlockFace::Skull => handle_skull(m, attacker)?,
@@ -119,7 +132,15 @@ fn handle_push(m: &mut Match, pair: BlockPair, result: BlockFace) -> Flow {
     if ctx.saboteur_exploded {
         return explode_saboteur(m, pair);
     }
-    begin_push(m, Push { attacker, defender, result, knock_down: ctx.defender_knocked_down })
+    begin_push(
+        m,
+        Push {
+            attacker,
+            defender,
+            result,
+            knock_down: ctx.defender_knocked_down,
+        },
+    )
 }
 
 pub fn start_ball_and_chain_block(m: &mut Match, attacker: PlayerId, defender: PlayerId) -> Flow {
@@ -140,7 +161,15 @@ pub fn start_ball_and_chain_block(m: &mut Match, attacker: PlayerId, defender: P
         defender_assists: Vec::new(),
     };
     show_block_dialog(m, BlockPair { attacker, defender }, analysis)?;
-    roll_block_dice(m, RollBlockDiceArgs { attacker, defender, num_dice: dice_count, is_attacker_choice: true })
+    roll_block_dice(
+        m,
+        RollBlockDiceArgs {
+            attacker,
+            defender,
+            num_dice: dice_count,
+            is_attacker_choice: true,
+        },
+    )
 }
 
 fn explode_saboteur(m: &mut Match, pair: BlockPair) -> Flow {
@@ -180,7 +209,9 @@ fn queue_falls(m: &mut Match, attacker: PlayerId, operations: Vec<Task>) -> Flow
         return queue_in_order(m, operations);
     }
     let mut operations = operations.into_iter();
-    let first = operations.next().map(|first| continue_multiple_block_after(m, attacker, first));
+    let first = operations
+        .next()
+        .map(|first| continue_multiple_block_after(m, attacker, first));
     queue_in_order(m, first.into_iter().chain(operations).collect())
 }
 
@@ -192,7 +223,15 @@ fn handle_both_down(m: &mut Match, pair: BlockPair) -> Flow {
     let BlockPair { attacker, defender } = pair;
     let mut ctx = folded_result(m, pair, BlockFace::BothDown)?;
     if ctx.treat_as_push && !ctx.placed_prone {
-        return begin_push(m, Push { attacker, defender, result: BlockFace::Push, knock_down: false });
+        return begin_push(
+            m,
+            Push {
+                attacker,
+                defender,
+                result: BlockFace::Push,
+                knock_down: false,
+            },
+        );
     }
     if !ctx.placed_prone && ctx.attacker_knocked_down && steady_footing_saves(m, attacker)? {
         ctx.attacker_knocked_down = false;
@@ -201,7 +240,9 @@ fn handle_both_down(m: &mut Match, pair: BlockPair) -> Flow {
 }
 
 fn fall_together(m: &mut Match, ctx: &BlockResultContext) -> Flow {
-    let BlockResultContext { attacker, defender, .. } = *ctx;
+    let BlockResultContext {
+        attacker, defender, ..
+    } = *ctx;
     if ctx.placed_prone {
         for player in [attacker, defender] {
             m.player_mut(player)?.status = Status::Prone;
@@ -225,11 +266,18 @@ fn resolve_both_down(m: &mut Match, ctx: &BlockResultContext) -> Flow {
     let attacker_had_ball = is_on_ball(m, ctx.attacker);
     fall_together(m, ctx)?;
     queue_both_down(m, ctx)?;
-    end_both_down(m, ctx, attacker_had_ball.then_some("Ball carrier placed prone"))
+    end_both_down(
+        m,
+        ctx,
+        attacker_had_ball.then_some("Ball carrier placed prone"),
+    )
 }
 
 fn queue_both_down(m: &mut Match, ctx: &BlockResultContext) -> Flow {
-    let falls = [(ctx.defender, ctx.defender_knocked_down), (ctx.attacker, ctx.attacker_knocked_down)];
+    let falls = [
+        (ctx.defender, ctx.defender_knocked_down),
+        (ctx.attacker, ctx.attacker_knocked_down),
+    ];
     let mut drops: Vec<Task> = Vec::new();
     for (player, is_down) in falls {
         if is_down && is_on_ball(m, player) {
@@ -238,7 +286,11 @@ fn queue_both_down(m: &mut Match, ctx: &BlockResultContext) -> Flow {
     }
     let mut operations = both_down_rolls(m, ctx)?;
     operations.append(&mut drops);
-    if operations.is_empty() { Ok(()) } else { queue_falls(m, ctx.attacker, operations) }
+    if operations.is_empty() {
+        Ok(())
+    } else {
+        queue_falls(m, ctx.attacker, operations)
+    }
 }
 
 fn end_both_down(m: &mut Match, ctx: &BlockResultContext, lost_ball: Option<&str>) -> Flow {

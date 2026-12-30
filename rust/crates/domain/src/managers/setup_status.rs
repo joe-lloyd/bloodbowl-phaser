@@ -10,7 +10,9 @@ use crate::{
         setup::{Restriction, SetupTeam, SwarmStatus, SwarmTeam},
         words::{Concession, KeyWord, RestrictionId},
     },
-    validators::setup_validator::{SetupPlayerLimits, ValidateFrameFormationArgs, validate_frame_formation},
+    validators::setup_validator::{
+        SetupPlayerLimits, ValidateFrameFormationArgs, validate_frame_formation,
+    },
     variants::Frame,
 };
 
@@ -31,11 +33,18 @@ fn swarm_reserve_count(swarm: &SwarmTeam, eligible: &[&Player]) -> i32 {
     whole(eligible.iter().filter(is_reserve).count())
 }
 
-pub(crate) fn swarm_player_limits(m: &Match, team: TeamId, eligible: &[&Player]) -> Option<SetupPlayerLimits> {
+pub(crate) fn swarm_player_limits(
+    m: &Match,
+    team: TeamId,
+    eligible: &[&Player],
+) -> Option<SetupPlayerLimits> {
     let swarm = swarm_of(m, team)?;
     let minimum = whole(swarm.base_players.len());
     let extra = swarm.roll.min(swarm_reserve_count(swarm, eligible));
-    Some(SetupPlayerLimits { minimum, maximum: minimum.saturating_add(extra) })
+    Some(SetupPlayerLimits {
+        minimum,
+        maximum: minimum.saturating_add(extra),
+    })
 }
 
 #[must_use]
@@ -53,7 +62,10 @@ pub(crate) const fn empty_setup_status(team: TeamId) -> SetupTeam {
 }
 
 pub(crate) fn squares_of(positions: &[FormationPosition]) -> Vec<Square> {
-    positions.iter().map(|position| Square::of(position.x, position.y)).collect()
+    positions
+        .iter()
+        .map(|position| Square::of(position.x, position.y))
+        .collect()
 }
 
 pub(crate) struct TeamSetup<'a> {
@@ -66,7 +78,9 @@ pub(crate) struct TeamSetup<'a> {
 
 impl TeamSetup<'_> {
     fn has_placed(&self, player: PlayerId) -> bool {
-        self.positions.iter().any(|position| position.player == player)
+        self.positions
+            .iter()
+            .any(|position| position.player == player)
     }
 
     fn captain_restriction(&self) -> Option<Restriction> {
@@ -81,7 +95,8 @@ impl TeamSetup<'_> {
     }
 
     fn swarm_status(&self, swarm: &SwarmTeam) -> SwarmStatus {
-        let is_extra = |position: &&FormationPosition| !swarm.base_players.contains(&position.player);
+        let is_extra =
+            |position: &&FormationPosition| !swarm.base_players.contains(&position.player);
         SwarmStatus {
             roll: swarm.roll,
             maximum: swarm.roll.min(swarm_reserve_count(swarm, self.eligible)),
@@ -91,8 +106,16 @@ impl TeamSetup<'_> {
 }
 
 fn concession_of(m: &Match, team: TeamId, available: i32) -> Concession {
-    let told = m.setup.as_ref().and_then(|setup| setup.teams.get(team)).map(|status| status.concession);
-    told.unwrap_or(if available <= MAY_CONCEDE_AT { Concession::Pending } else { Concession::NotOffered })
+    let told = m
+        .setup
+        .as_ref()
+        .and_then(|setup| setup.teams.get(team))
+        .map(|status| status.concession);
+    told.unwrap_or(if available <= MAY_CONCEDE_AT {
+        Concession::Pending
+    } else {
+        Concession::NotOffered
+    })
 }
 
 fn concession_restriction() -> Restriction {
@@ -107,7 +130,13 @@ fn concession_restriction() -> Restriction {
 }
 
 pub(crate) fn team_setup_status(m: &Match, input: &TeamSetup) -> SetupTeam {
-    let TeamSetup { team, frame, positions, eligible, .. } = *input;
+    let TeamSetup {
+        team,
+        frame,
+        positions,
+        eligible,
+        ..
+    } = *input;
     let available = whole(eligible.len());
     let validation = validate_frame_formation(
         &m.format,
@@ -132,7 +161,10 @@ pub(crate) fn team_setup_status(m: &Match, input: &TeamSetup) -> SetupTeam {
             |swarm| whole(swarm.base_players.len()),
         ),
         available,
-        can_confirm: !is_pending && restrictions.iter().all(|rule| !rule.satisfiable || rule.satisfied),
+        can_confirm: !is_pending
+            && restrictions
+                .iter()
+                .all(|rule| !rule.satisfiable || rule.satisfied),
         restrictions,
         concession,
         swarming: swarm.map(|swarm| input.swarm_status(swarm)),

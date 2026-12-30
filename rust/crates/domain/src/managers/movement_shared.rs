@@ -113,7 +113,11 @@ fn roll_to_stand(m: &mut Match, player: PlayerId, ma: i32) -> Flow<bool> {
     if ma >= EASY_RISER_MA {
         return Ok(true);
     }
-    let mut ctx = StandUpRollContext { player, modifiers: 0, triggers: Vec::new() };
+    let mut ctx = StandUpRollContext {
+        player,
+        modifiers: 0,
+        triggers: Vec::new(),
+    };
     fold_stand_up_roll(m, &[player], &mut ctx)?;
     m.announce(ctx.triggers)?;
     let card = Arc::clone(&m.player(player)?.card);
@@ -128,7 +132,7 @@ fn roll_to_stand(m: &mut Match, player: PlayerId, ma: i32) -> Flow<bool> {
 }
 
 fn action_continues(m: &Match, player: &Player) -> bool {
-    let active = m.active.as_ref().filter(|active| active.player == player.id);
+    let active = m.active_as(player.id);
     let Some(action) = active.and_then(|active| active.action) else {
         return false;
     };
@@ -136,11 +140,19 @@ fn action_continues(m: &Match, player: &Player) -> bool {
         return false;
     }
     let opponents: Vec<&Player> = m.opponents_of(player.team).collect();
-    let teammates: Vec<&Player> = m.squad(player.team).filter(|mate| mate.id != player.id).collect();
+    let teammates: Vec<&Player> = m
+        .squad(player.team)
+        .filter(|mate| mate.id != player.id)
+        .collect();
     acts_from_here(
         &m.format,
         action,
-        ActsFromHereArgs { player, ball_position: ground_ball(m), opponents: &opponents, teammates: &teammates },
+        ActsFromHereArgs {
+            player,
+            ball_position: ground_ball(m),
+            opponents: &opponents,
+            teammates: &teammates,
+        },
     )
 }
 
@@ -176,15 +188,28 @@ pub fn rise(m: &mut Match, player: PlayerId, cost: i32) -> Flow {
 pub fn roll_rush(m: &mut Match, player: PlayerId, rush: i32) -> Flow<Checked> {
     let runner = m.player(player)?;
     let card = Arc::clone(&runner.card);
-    let mut ctx =
-        RushDeclaredContext { player, rush, modifiers: rush_modifier(m, runner), triggers: Vec::new() };
+    let mut ctx = RushDeclaredContext {
+        player,
+        rush,
+        modifiers: rush_modifier(m, runner),
+        triggers: Vec::new(),
+    };
     fold_rush_declared(m, &[player], &mut ctx)?;
     m.announce(ctx.triggers)?;
     let (target, modifier) = (m.format.rules.rush_target, ctx.modifiers);
     let mut roll = |m: &mut Match| {
-        m.roll_skill_check(Check { reason: "Rush", target, modifier, player: Some(&card.name), team: None })
+        m.roll_skill_check(Check {
+            reason: "Rush",
+            target,
+            modifier,
+            player: Some(&card.name),
+            team: None,
+        })
     };
-    with_reroll_offer(m, WithRerollOfferArgs::of(player, RollKind::Rush, &mut roll))
+    with_reroll_offer(
+        m,
+        WithRerollOfferArgs::of(player, RollKind::Rush, &mut roll),
+    )
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -197,19 +222,40 @@ pub struct FallOverArgs {
 }
 
 pub fn fall_over(m: &mut Match, fall: FallOverArgs) -> Flow {
-    let FallOverArgs { player, square, carried, slip, reason } = fall;
-    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown { player, spill: Some(true) }))?;
+    let FallOverArgs {
+        player,
+        square,
+        carried,
+        slip,
+        reason,
+    } = fall;
+    m.emit(Event::PlayerKnockedDown(PlayerKnockedDown {
+        player,
+        spill: Some(true),
+    }))?;
     m.emit_status(player)?;
     let lying = ball_at(m, square);
     let ball = carried.or(lying);
-    let mut after: Vec<Task> = vec![Box::new(move |m| armour(m, Armour { fall: slip, ..Armour::of(player) }))];
+    let mut after: Vec<Task> = vec![Box::new(move |m| {
+        armour(
+            m,
+            Armour {
+                fall: slip,
+                ..Armour::of(player)
+            },
+        )
+    })];
     if let Some(ball) = ball {
         m.place_ball(ball, square)?;
         let drop = drop_from(&m.format, square, ball);
         after.push(Box::new(move |m| bounce(m, drop)));
     }
     if let Some(other) = lying.filter(|_| lying != ball) {
-        let aside = Bounce { ball: Some(other), bounces: Some(1), ..Bounce::at(square) };
+        let aside = Bounce {
+            ball: Some(other),
+            bounces: Some(1),
+            ..Bounce::at(square)
+        };
         after.push(Box::new(move |m| bounce(m, aside)));
     }
     hold(m, |m| m.add_next(move |m| in_order(m, after)))?;
@@ -225,7 +271,12 @@ pub struct DiveIntoVacatedArgs {
 }
 
 pub fn dive_into_vacated(m: &mut Match, dive: DiveIntoVacatedArgs) -> Flow {
-    let DiveIntoVacatedArgs { diver, mover, vacated, landing } = dive;
+    let DiveIntoVacatedArgs {
+        diver,
+        mover,
+        vacated,
+        landing,
+    } = dive;
     let Some(diver) = diver else {
         return Ok(());
     };
@@ -236,7 +287,11 @@ pub fn dive_into_vacated(m: &mut Match, dive: DiveIntoVacatedArgs) -> Flow {
     let diving = m.player_mut(diver)?;
     diving.at = Some(vacated);
     diving.status = Status::Prone;
-    m.emit(Event::PlayerMoved(PlayerMoved::along(diver, (from, vacated), vec![from, vacated])))?;
+    m.emit(Event::PlayerMoved(PlayerMoved::along(
+        diver,
+        (from, vacated),
+        vec![from, vacated],
+    )))?;
     m.emit_status(diver)
 }
 
@@ -248,11 +303,20 @@ pub fn drop_through_trapdoor(m: &mut Match, player: PlayerId, carried: Option<Ba
         m.place_ball(ball, exit_square)?;
     }
     m.player_mut(player)?.at = None;
-    let trapdoor = Some(Trapdoor { carried_ball: carried.is_some() });
-    let fall = CrowdFall { trapdoor, ..CrowdFall::default() };
+    let trapdoor = Some(Trapdoor {
+        carried_ball: carried.is_some(),
+    });
+    let fall = CrowdFall {
+        trapdoor,
+        ..CrowdFall::default()
+    };
     hold(m, |m| {
         m.work.is_from_rest = true;
-        let op = CrowdInjury { player, exit_square, fall };
+        let op = CrowdInjury {
+            player,
+            exit_square,
+            fall,
+        };
         let begun = fall_while_walking(m, op, Some("Fell through a Trapdoor"));
         m.work.is_from_rest = false;
         begun

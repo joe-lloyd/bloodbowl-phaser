@@ -38,12 +38,18 @@ pub fn ready_for_weather(m: &mut Match, team: TeamId) -> Flow<bool> {
 
 #[must_use]
 pub fn weather_rolled(m: &Match) -> bool {
-    m.weather_ready.as_ref().is_some_and(|ready| ready.len() >= TEAMS_BEFORE_WEATHER)
+    m.weather_ready
+        .as_ref()
+        .is_some_and(|ready| ready.len() >= TEAMS_BEFORE_WEATHER)
 }
 
 pub fn begin_coin_flip(m: &mut Match) -> Flow {
     m.sub_phase = Some(SubPhase::CoinFlip);
-    m.emit(Event::PhaseChanged(PhaseChanged { phase: Phase::Setup, sub_phase: m.sub_phase, active_team: None }))
+    m.emit(Event::PhaseChanged(PhaseChanged {
+        phase: Phase::Setup,
+        sub_phase: m.sub_phase,
+        active_team: None,
+    }))
 }
 
 #[must_use]
@@ -60,6 +66,9 @@ pub fn start_setup(m: &mut Match, kicking_team: Option<TeamId>) -> Flow {
 pub fn start_game(m: &mut Match, kicking_team: TeamId) -> Flow {
     master_chef::roll_master_chefs(m)?;
     reroll_arbiter::begin_half(m)?;
-    let kicking_team = m.kick.as_ref().map_or(kicking_team, |kick| kick.kicking_team);
+    let kicking_team = m
+        .kick
+        .as_ref()
+        .map_or(kicking_team, |kick| kick.kicking_team);
     turn_manager::start_game(m, kicking_team)
 }

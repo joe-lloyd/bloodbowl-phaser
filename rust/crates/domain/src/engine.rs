@@ -3,7 +3,7 @@ use alloc::{boxed::Box, format, string::String, vec::Vec};
 use crate::{
     commands::Command,
     events::Event,
-    game::{Answers, Flow, Halt, Match},
+    game::{Answers, Flow, FreshDice, Halt, Match, Voice},
     ids::TeamId,
     managers::ball_manager::{RehearsedKick, kick_to, resume_kick},
     progression::match_stats,
@@ -17,7 +17,7 @@ use crate::{
     state::{
         inducements::Held,
         questions::{Answer, Pending},
-        words::KickStage,
+        words::{KickStage, Phase},
     },
 };
 
@@ -51,6 +51,7 @@ struct Suspended {
     start: Box<Match>,
     step: Step,
     answers: Vec<Answer>,
+    fresh_dice: Vec<FreshDice>,
 }
 
 #[derive(Clone)]
@@ -90,11 +91,15 @@ fn gate(pending: Option<&Pending>, command: &Command) -> Option<String> {
         return reply_for.map(|_| "no-decision-pending".into());
     };
     let word = pending.word();
-    (reply_for != Some(word)).then(|| format!("decision-pending:{word} — resolve it before other commands"))
+    (reply_for != Some(word))
+        .then(|| format!("decision-pending:{word} — resolve it before other commands"))
 }
 
 const fn is_query(command: &Command) -> bool {
-    matches!(command, Command::State(_) | Command::LegalActions(_) | Command::OfferInducements(_))
+    matches!(
+        command,
+        Command::State(_) | Command::LegalActions(_) | Command::OfferInducements(_)
+    )
 }
 
 fn come_to_rest(game: &mut Match) -> Flow {
@@ -111,7 +116,10 @@ fn fault_of(flow: &Flow) -> Option<&String> {
 }
 
 fn refused(reason: String) -> Reply {
-    Reply { refusal: Some(reason), events: Vec::new() }
+    Reply {
+        refusal: Some(reason),
+        events: Vec::new(),
+    }
 }
 
 impl Engine {
@@ -126,7 +134,10 @@ impl Engine {
     }
 
     fn after(game: Match, step: Step) -> Self {
-        let mut engine = Self { game, suspended: None };
+        let mut engine = Self {
+            game,
+            suspended: None,
+        };
         engine.start(step);
         engine
     }
@@ -149,18 +160,57 @@ impl Engine {
 
     #[must_use]
     pub fn is_suspended(&self) -> bool {
-        self.suspended.is_some() || self.game.kick.as_ref().is_some_and(|kick| kick.stage != KickStage::Landed)
+        let is_asked = self.game.pending.as_ref().is_some_and(asks_first);
+        let is_flying = self
+            .game
+            .kick
+            .as_ref()
+            .is_some_and(|kick| kick.stage != KickStage::Landed);
+        self.suspended.is_some() || is_asked || is_flying
     }
 
     #[must_use]
     pub const fn is_at_rest(&self) -> bool {
-        let is_restorable = matches!(self.game.pending, None | Some(Pending::KickoffEvent(_) | Pending::Touchback(_)));
+        let is_restorable = matches!(
+            self.game.pending,
+            None | Some(Pending::KickoffEvent(_) | Pending::Touchback(_))
+        );
         self.suspended.is_none() && is_restorable && !self.game.turns.turnover
     }
 
     fn start(&mut self, step: Step) -> Reply {
         let start = Box::new(self.game.clone());
-        self.run(Suspended { start, step, answers: Vec::new() })
+        self.run(Suspended {
+            start,
+            step,
+            answers: Vec::new(),
+            fresh_dice: Vec::new(),
+        })
+    }
+
+    #[must_use]
+    pub fn began_in(&self) -> Phase {
+        self.suspended
+            .as_ref()
+            .map_or(self.game.phase, |suspended| suspended.start.phase)
+    }
+
+    pub fn hush(&mut self) {
+        self.game.voice = Voice::Silent;
+        if let Some(suspended) = &mut self.suspended {
+            suspended.start.voice = Voice::Silent;
+        }
+    }
+
+    pub fn reseed(&mut self, seed: i64) {
+        self.game.dice.reseed(seed);
+        if let Some(suspended) = &mut self.suspended {
+            let after_answer = suspended.answers.len();
+            suspended
+                .fresh_dice
+                .retain(|fresh| fresh.after_answer != after_answer);
+            suspended.fresh_dice.push(FreshDice { after_answer, seed });
+        }
     }
 
     pub fn execute(&mut self, command: &Command) -> Reply {
@@ -194,13 +244,19 @@ impl Engine {
 
     fn run(&mut self, asked: Suspended) -> Reply {
         let mut game = (*asked.start).clone();
-        game.answers = Answers::new(asked.answers.iter().cloned());
+        game.answers = Answers::new(asked.answers.iter().cloned(), &asked.fresh_dice);
         game.log.clear();
         game.resumed_at = 0;
         let outcome = asked.step.take(&mut game);
-        let settled = if outcome == Err(Halt::Unanswered) { outcome.clone() } else { come_to_rest(&mut game) };
+        let settled = if outcome == Err(Halt::Unanswered) {
+            outcome.clone()
+        } else {
+            come_to_rest(&mut game)
+        };
         let is_waiting = settled == Err(Halt::Unanswered);
-        let reason = fault_of(&outcome).or(fault_of(&settled)).filter(|_| asked.answers.is_empty());
+        let reason = fault_of(&outcome)
+            .or(fault_of(&settled))
+            .filter(|_| asked.answers.is_empty());
         let refusal = reason.map(|reason| format!("command-failed: {reason}"));
         if !is_waiting && refusal.is_none() {
             game.pending = game.pending.take().or_else(|| game.held_follow_up.take());

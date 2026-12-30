@@ -6,6 +6,7 @@ use domain::{
     inducements::potion_tables::Potion,
     rules::team_value::player_value,
     skill::Skill,
+    square::Square,
     state::{
         inducements::Souvenir,
         player::Player,
@@ -52,7 +53,7 @@ impl<'p> From<Gift<'p>> for Pick<'p> {
 impl From<Cast> for Pick<'_> {
     fn from(cast: Cast) -> Self {
         let Cast { player, spell, skill, at, .. } = cast;
-        Self { player, skill, stat: None, spell, x: at.map(|at| at.column()), y: at.map(|at| at.row()) }
+        Self { player, skill, stat: None, spell, x: at.map(Square::column), y: at.map(Square::row) }
     }
 }
 
@@ -69,16 +70,19 @@ fn does_handle_ball(player: &Player) -> bool {
     player.has(Skill::SureHands) || player.has(Skill::Catch)
 }
 
+fn throwing_fit(player: &Player) -> f64 {
+    if player.stats.pa > 0 { 10.0 - f64::from(player.stats.pa) } else { -10.0 }
+}
+
 fn souvenir_fit(souvenir: Souvenir, player: &Player) -> f64 {
     let stat = |stat| f64::from(player.stats.get(stat));
     let agility = 7.0 - stat(Stat::Ag);
-    let handles = if does_handle_ball(player) { 1.0 } else { 0.0 };
+    let handles = f64::from(u8::from(does_handle_ball(player)));
     match souvenir {
         Souvenir::SportsSandals => stat(Stat::Ma),
         Souvenir::SuntanLotion => stat(Stat::Ma) + 2.0 * agility,
         Souvenir::Thong => stat(Stat::St) + stat(Stat::Av),
-        Souvenir::Sunglasses if player.stats.pa <= 0 => -10.0,
-        Souvenir::Sunglasses => 10.0 - stat(Stat::Pa),
+        Souvenir::Sunglasses => throwing_fit(player),
         Souvenir::Bottle => 10.0 - stat(Stat::St),
         Souvenir::PukaShellNecklace => most_valuable(player),
         Souvenir::StickyBun => 3.0 * handles + agility + stat(Stat::Ma) / 2.0,
@@ -108,7 +112,8 @@ impl<'b, 'a> Chooser<'b, 'a> {
         self.pending.players.iter().filter_map(|player| self.board.game.find(*player)).collect()
     }
 
-    fn drinker(&self, potion: Potion) -> Option<&'a Player> {
+    fn drinker(&self) -> Option<&'a Player> {
+        let potion = Potion::ALL.into_iter().find(|potion| potion.choice() == self.pending.kind)?;
         potion_patient(self.valuer(), &self.players(), potion)
     }
 
@@ -128,9 +133,9 @@ impl<'b, 'a> Chooser<'b, 'a> {
         let (v, pending) = (self.valuer(), self.pending);
         let stats = || pending.stats.as_deref().unwrap_or_default();
         match pending.kind {
-            ChoiceKind::MagicPotion => self.drinker(Potion::Magic).map(Pick::from),
-            ChoiceKind::LesserMagicPotion => self.drinker(Potion::Lesser).map(Pick::from),
-            ChoiceKind::SuperiorMagicPotion => self.drinker(Potion::Superior).map(Pick::from),
+            ChoiceKind::MagicPotion | ChoiceKind::LesserMagicPotion | ChoiceKind::SuperiorMagicPotion => {
+                self.drinker().map(Pick::from)
+            }
             ChoiceKind::Souvenir => souvenir(&self.players(), pending.item.as_deref()).map(Pick::from),
             ChoiceKind::YouDope => you_dope(v, &self.players(), stats()).map(Pick::from),
             ChoiceKind::Hangover | ChoiceKind::TeamCaptain => worthiest(v, &self.players()).map(Pick::from),
@@ -143,7 +148,7 @@ impl<'b, 'a> Chooser<'b, 'a> {
     }
 }
 
-fn is_same<T: PartialEq>(wanted: Option<T>, offered: Option<T>) -> bool {
+fn is_same<T: Copy + PartialEq>(wanted: Option<T>, offered: Option<T>) -> bool {
     wanted.is_none() || wanted == offered
 }
 
@@ -160,8 +165,8 @@ fn does_match(command: &ChooseInducement, wanted: Option<Pick>) -> bool {
 }
 
 #[must_use]
-pub fn inducement_choice<'a>(
-    (board, w): (&Rc<Board<'a>>, &Rc<Weights>),
+pub fn inducement_choice(
+    (board, w): (&Rc<Board<'_>>, &Rc<Weights>),
     pending: &InducementQuestion,
     candidates: &[Candidate],
 ) -> Option<usize> {

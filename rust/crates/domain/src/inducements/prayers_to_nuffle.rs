@@ -24,7 +24,12 @@ pub fn roll_prayers_to_nuffle(m: &mut Match, team: TeamId, count: i32) -> Flow<V
             rejected.push(taken.result);
             result = m.roll_d8(&again, Some(team))?;
         }
-        records.push(PrayerRoll { team, rejected, result, prayer: prayer_for_roll(result)? });
+        records.push(PrayerRoll {
+            team,
+            rejected,
+            result,
+            prayer: prayer_for_roll(result)?,
+        });
     }
     Ok(records)
 }

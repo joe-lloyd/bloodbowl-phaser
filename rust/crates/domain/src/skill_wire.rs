@@ -10,7 +10,11 @@ wire_words!(Skill);
 
 impl Wire for Known {
     fn to_json(&self, names: &Names) -> Json {
-        let mut record = names.book.entry(self.skill).cloned().unwrap_or_else(Record::new);
+        let mut record = names
+            .book
+            .entry(self.skill)
+            .cloned()
+            .unwrap_or_else(Record::new);
         record.insert("type".into(), self.skill.to_json(names));
         if let Some(parameter) = &self.parameter {
             record.insert("parameter".into(), parameter.clone());

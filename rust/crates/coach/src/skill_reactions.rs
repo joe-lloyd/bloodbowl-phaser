@@ -28,13 +28,13 @@ fn answers(accept: bool) -> impl Fn(&Command) -> bool {
 }
 
 fn priced_with_set_piece(c: &Context, pending: &ReactionQuestion, planned: Option<&Activation>) -> bool {
-    let Some(passer) = c.board.ours().iter().find(|player| player.id == pending.player) else {
+    let Some(thrower) = c.board.ours().iter().find(|player| player.id == pending.player) else {
         return false;
     };
     let plans = continuation_plans(&ContinuationPlansArgs {
         board: c.board.clone(),
         w: c.w.clone(),
-        player: passer.clone(),
+        player: thrower.clone(),
         action: Action::Pass,
         blitz_block: BlitzBlock::Ahead,
         available: c.available.clone(),

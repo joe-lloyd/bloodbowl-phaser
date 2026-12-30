@@ -42,8 +42,15 @@ fn is_down(player: &Player) -> bool {
 }
 
 #[must_use]
-pub fn jump_targets(args: JumpTargetsArgs, is_in_bounds: impl Fn(Square) -> bool) -> Vec<JumpTarget> {
-    let JumpTargetsArgs { from, others, can_jump_anything } = args;
+pub fn jump_targets(
+    args: JumpTargetsArgs,
+    is_in_bounds: impl Fn(Square) -> bool,
+) -> Vec<JumpTarget> {
+    let JumpTargetsArgs {
+        from,
+        others,
+        can_jump_anything,
+    } = args;
     let occupied: SquareSet = others.iter().filter_map(|other| other.at).collect();
     let jumped = others
         .iter()
@@ -55,7 +62,9 @@ pub fn jump_targets(args: JumpTargetsArgs, is_in_bounds: impl Fn(Square) -> bool
     jumped
         .chain(empty)
         .flat_map(|over| push_back_squares(from, over).map(|dest| JumpTarget { over, dest }))
-        .filter(|target| target.dest != from && is_in_bounds(target.dest) && !occupied.has(target.dest))
+        .filter(|target| {
+            target.dest != from && is_in_bounds(target.dest) && !occupied.has(target.dest)
+        })
         .collect()
 }
 
@@ -73,9 +82,21 @@ pub struct LegalJumpTargetsArgs<'a> {
 
 #[must_use]
 pub fn legal_jump_targets(format: &Format, args: LegalJumpTargetsArgs) -> Vec<JumpTarget> {
-    let LegalJumpTargetsArgs { player, from, players } = args;
-    let others: Vec<&Player> = players.iter().copied().filter(|other| other.id != player.id).collect();
-    let args = JumpTargetsArgs { from, others: &others, can_jump_anything: may_jump_anything(player) };
+    let LegalJumpTargetsArgs {
+        player,
+        from,
+        players,
+    } = args;
+    let others: Vec<&Player> = players
+        .iter()
+        .copied()
+        .filter(|other| other.id != player.id)
+        .collect();
+    let args = JumpTargetsArgs {
+        from,
+        others: &others,
+        can_jump_anything: may_jump_anything(player),
+    };
     jump_targets(args, |square| is_standable_square(format, square))
 }
 

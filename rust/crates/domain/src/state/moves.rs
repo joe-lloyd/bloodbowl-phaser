@@ -23,7 +23,7 @@ pub struct BlockPair {
     pub defender: PlayerId,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChainSquare {
     pub fanatic: PlayerId,
     pub rush_failed: bool,

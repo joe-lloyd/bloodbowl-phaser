@@ -4,7 +4,9 @@ use crate::{
     game::{Flow, Match, fault},
     ids::TeamId,
     rules::{
-        pitch_squares::{PitchEdge, edge_crossed, is_on_pitch, is_standable_square, obstacle_kind_at},
+        pitch_squares::{
+            PitchEdge, edge_crossed, is_on_pitch, is_standable_square, obstacle_kind_at,
+        },
         scatter::{step_toward, stepped},
     },
     square::Square,
@@ -40,7 +42,11 @@ const fn wall_beside(format: &Format, from: Square) -> Option<Square> {
     if from.y <= 0 {
         return Some(Square::new(from.x, -1));
     }
-    if from.y >= layout.rows.saturating_sub(1) { Some(Square::new(from.x, layout.rows)) } else { None }
+    if from.y >= layout.rows.saturating_sub(1) {
+        Some(Square::new(from.x, layout.rows))
+    } else {
+        None
+    }
 }
 
 #[must_use]
@@ -89,10 +95,25 @@ pub fn ricochet_flight(m: &mut Match, from: Square, wall: Square) -> Flow<Ricoch
         let distance = m.roll_d6("Wall Ricochet Distance", None)?;
         let steps = distance.saturating_sub(1);
         let target = stepped(at, dir, steps);
-        let last_in = last_square_in(&m.format, LastSquareInArgs { from: at, dir, steps });
-        hits.push(WallHit { from: at, wall: hit_wall, to: last_in, distance });
+        let last_in = last_square_in(
+            &m.format,
+            LastSquareInArgs {
+                from: at,
+                dir,
+                steps,
+            },
+        );
+        hits.push(WallHit {
+            from: at,
+            wall: hit_wall,
+            to: last_in,
+            distance,
+        });
         if is_on_pitch(&m.format, target) {
-            return Ok(RicochetFlight::Landed { landing: target, hits });
+            return Ok(RicochetFlight::Landed {
+                landing: target,
+                hits,
+            });
         }
         let exit = last_in.plus(dir);
         if edge_crossed(&m.format, exit) == PitchEdge::Crowd {
@@ -144,14 +165,26 @@ fn off_the_walls(m: &mut Match, args: SettleKickArgs) -> Flow<KickLanding> {
     let is_out = !is_on_pitch(&m.format, to);
     let wall = last_in.plus(to.minus(last_in).direction());
     if is_out && edge_crossed(&m.format, wall) == PitchEdge::Crowd {
-        return Ok(KickLanding { landing: None, wall_hits: Vec::new() });
+        return Ok(KickLanding {
+            landing: None,
+            wall_hits: Vec::new(),
+        });
     }
     if !is_out {
-        return Ok(KickLanding { landing: Some(to), wall_hits: Vec::new() });
+        return Ok(KickLanding {
+            landing: Some(to),
+            wall_hits: Vec::new(),
+        });
     }
     Ok(match ricochet_flight(m, last_in, wall)? {
-        RicochetFlight::Landed { landing, hits } => KickLanding { landing: Some(landing), wall_hits: hits },
-        RicochetFlight::Crowd { hits, .. } => KickLanding { landing: None, wall_hits: hits },
+        RicochetFlight::Landed { landing, hits } => KickLanding {
+            landing: Some(landing),
+            wall_hits: hits,
+        },
+        RicochetFlight::Crowd { hits, .. } => KickLanding {
+            landing: None,
+            wall_hits: hits,
+        },
     })
 }
 
@@ -162,10 +195,20 @@ pub fn settle_kick(m: &mut Match, args: SettleKickArgs) -> Flow<KickLanding> {
     };
     let landing = settle_off_obstacle(m, landing)?;
     let is_touchback = m.frame(args.kicking_team)?.in_own_half(landing);
-    Ok(KickLanding { landing: (!is_touchback).then_some(landing), wall_hits })
+    Ok(KickLanding {
+        landing: (!is_touchback).then_some(landing),
+        wall_hits,
+    })
 }
 
 #[must_use]
 pub fn last_square_on_line(format: &Format, from: Square, to: Square) -> Square {
-    last_square_in(format, LastSquareInArgs { from, dir: to.minus(from).direction(), steps: from.distance(to) })
+    last_square_in(
+        format,
+        LastSquareInArgs {
+            from,
+            dir: to.minus(from).direction(),
+            steps: from.distance(to),
+        },
+    )
 }

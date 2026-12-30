@@ -48,7 +48,11 @@ fn is_sawbones_accepted(m: &mut Match, player: PlayerId, first: &CasualtyRecord)
         square: None,
         scatter: None,
     };
-    if ask_plain_reaction(m, question)? { spend_inducement(m, team, Inducement::Sawbones) } else { Ok(false) }
+    if ask_plain_reaction(m, question)? {
+        spend_inducement(m, team, Inducement::Sawbones)
+    } else {
+        Ok(false)
+    }
 }
 
 fn sawbones(m: &mut Match, player: PlayerId, first: CasualtyRecord) -> Flow<VariantCasualty> {
@@ -58,14 +62,25 @@ fn sawbones(m: &mut Match, player: PlayerId, first: CasualtyRecord) -> Flow<Vari
     let (name, team) = (m.player(player)?.card.name.clone(), m.player(player)?.team);
     let roll = m.roll_d6(&format!("Sawbones ({name})"), Some(team))?;
     if roll == 1 {
-        m.emit(Event::GameLog(format!("Sawbones ({roll}): {name} does not survive")))?;
-        return Ok(VariantCasualty::Casualty(casualty_record_for(InjuryResult::Dead, None)));
+        m.emit(Event::GameLog(format!(
+            "Sawbones ({roll}): {name} does not survive"
+        )))?;
+        return Ok(VariantCasualty::Casualty(casualty_record_for(
+            InjuryResult::Dead,
+            None,
+        )));
     }
     let table = player_injury_table(m, m.player(player)?);
     let second = roll_casualty(m, player, table)?;
-    let (rolled, is_first_milder) = (second.grade, milder_grade(first.grade, second.grade) == first.grade);
+    let (rolled, is_first_milder) = (
+        second.grade,
+        milder_grade(first.grade, second.grade) == first.grade,
+    );
     let kept = if is_first_milder { first } else { second };
-    m.emit(Event::GameLog(format!("Sawbones: {name} rolls {rolled} and keeps {}", kept.grade)))?;
+    m.emit(Event::GameLog(format!(
+        "Sawbones: {name} rolls {rolled} and keeps {}",
+        kept.grade
+    )))?;
     if kept.grade == CasualtyGrade::BadlyHurt {
         Ok(VariantCasualty::Reserves)
     } else {
@@ -73,9 +88,16 @@ fn sawbones(m: &mut Match, player: PlayerId, first: CasualtyRecord) -> Flow<Vari
     }
 }
 
-pub fn variant_casualty(m: &mut Match, player: PlayerId, first: CasualtyRecord) -> Flow<VariantCasualty> {
+pub fn variant_casualty(
+    m: &mut Match,
+    player: PlayerId,
+    first: CasualtyRecord,
+) -> Flow<VariantCasualty> {
     if remove_potion_effect(m, player, PotionEffect::Endurance)? {
-        let text = format!("Potion of Endurance: {} is only Knocked Out", m.player(player)?.name());
+        let text = format!(
+            "Potion of Endurance: {} is only Knocked Out",
+            m.player(player)?.name()
+        );
         m.emit(Event::GameLog(text))?;
         return Ok(VariantCasualty::Ko);
     }

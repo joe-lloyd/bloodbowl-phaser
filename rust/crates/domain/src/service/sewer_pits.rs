@@ -28,11 +28,23 @@ struct Sunk {
 
 fn climb_out(m: &mut Match, sunk: Sunk) -> Flow {
     let Sunk { player, pit } = sunk;
-    let Some(to) = nearest_free_square(&m.format, pit, |square| m.player_at(square).is_some()) else {
+    let Some(to) = nearest_free_square(&m.format, pit, |square| m.player_at(square).is_some())
+    else {
         return Ok(());
     };
-    move_player_to_box(m, player, PlayerDestination::Pitch { position: to, status: Status::Active })?;
-    m.emit(Event::PlayerClimbedOutOfPit(PlayerClimbedOutOfPit { player, pit, to }))
+    move_player_to_box(
+        m,
+        player,
+        PlayerDestination::Pitch {
+            position: to,
+            status: Status::Active,
+        },
+    )?;
+    m.emit(Event::PlayerClimbedOutOfPit(PlayerClimbedOutOfPit {
+        player,
+        pit,
+        to,
+    }))
 }
 
 fn pit_casualty(m: &mut Match, player: PlayerId) -> Flow {
@@ -45,7 +57,15 @@ fn pit_casualty(m: &mut Match, player: PlayerId) -> Flow {
     }))?;
     let table = injury_table_for(m, m.find_team(m.player(player)?.team));
     let outcome = CasualtyOutcome::Rolled(roll_casualty(m, player, table)?);
-    add_casualty(m, Casualty { player, outcome, caused_by: None, cause: None })
+    add_casualty(
+        m,
+        Casualty {
+            player,
+            outcome,
+            caused_by: None,
+            cause: None,
+        },
+    )
 }
 
 pub fn roll_sewer_pits(m: &mut Match) -> Flow<bool> {

@@ -19,7 +19,11 @@ pub struct BlockDiceCount {
 #[must_use]
 pub const fn block_dice_for_strength(attacker_st: i32, defender_st: i32) -> BlockDiceCount {
     let is_uphill = attacker_st < defender_st;
-    let (weaker, stronger) = if is_uphill { (attacker_st, defender_st) } else { (defender_st, attacker_st) };
+    let (weaker, stronger) = if is_uphill {
+        (attacker_st, defender_st)
+    } else {
+        (defender_st, attacker_st)
+    };
     let dice_count = if weaker == stronger {
         1
     } else if stronger > weaker.saturating_mul(2) {
@@ -27,7 +31,10 @@ pub const fn block_dice_for_strength(attacker_st: i32, defender_st: i32) -> Bloc
     } else {
         2
     };
-    BlockDiceCount { dice_count, is_uphill }
+    BlockDiceCount {
+        dice_count,
+        is_uphill,
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -43,11 +50,25 @@ pub(crate) fn count(players: &[PlayerId]) -> i32 {
 }
 
 #[must_use]
-pub fn analyze_block<P: Borrow<Player>>(format: &Format, args: &AnalyzeBlockArgs<P>) -> BlockAnalysis {
-    let &AnalyzeBlockArgs { attacker, defender, all_players, active_team } = args;
+pub fn analyze_block<P: Borrow<Player>>(
+    format: &Format,
+    args: &AnalyzeBlockArgs<P>,
+) -> BlockAnalysis {
+    let &AnalyzeBlockArgs {
+        attacker,
+        defender,
+        all_players,
+        active_team,
+    } = args;
     let assists = |subject, opponent| -> Vec<PlayerId> {
         let action = AssistAction::Block;
-        let side = GetValidAssistsArgs { subject, opponent, all_players, action, active_team };
+        let side = GetValidAssistsArgs {
+            subject,
+            opponent,
+            all_players,
+            action,
+            active_team,
+        };
         get_valid_assists(side).map(|mate| mate.id).collect()
     };
     let attacker_assists = assists(attacker, defender);
@@ -55,8 +76,12 @@ pub fn analyze_block<P: Borrow<Player>>(format: &Format, args: &AnalyzeBlockArgs
     let squares = attacker.at.zip(defender.at);
     let barricade_cover = squares.is_some_and(|(from, to)| barricade_between(format, from, to));
     let attacker_st = attacker.stats.get(Stat::St) + count(&attacker_assists);
-    let defender_st = defender.stats.get(Stat::St) + i32::from(barricade_cover) + count(&defender_assists);
-    let BlockDiceCount { dice_count, is_uphill } = block_dice_for_strength(attacker_st, defender_st);
+    let defender_st =
+        defender.stats.get(Stat::St) + i32::from(barricade_cover) + count(&defender_assists);
+    let BlockDiceCount {
+        dice_count,
+        is_uphill,
+    } = block_dice_for_strength(attacker_st, defender_st);
     BlockAnalysis {
         dice_count,
         is_uphill,

@@ -23,12 +23,15 @@ use crate::{
 };
 
 fn declared_action(m: &Match, player: PlayerId) -> Action {
-    let active = m.active.as_ref().filter(|active| active.player == player);
-    active.and_then(|active| active.action).unwrap_or(Action::Move)
+    let active = m.active_as(player);
+    active
+        .and_then(|active| active.action)
+        .unwrap_or(Action::Move)
 }
 
 fn refuse_outside_kickoff_turn(m: &Match, player: PlayerId, action: Action) -> Flow {
-    if kickoff_turn_of(m).is_some() && (!can_activate(m, player) || !kickoff_turn_allows(m, action)) {
+    if kickoff_turn_of(m).is_some() && (!can_activate(m, player) || !kickoff_turn_allows(m, action))
+    {
         return fault("player-not-in-kickoff-turn");
     }
     Ok(())
@@ -51,7 +54,8 @@ fn may_use_base_move(m: &Match, player: PlayerId, kind: BaseMove) -> Flow<bool> 
     refuse_outside_kickoff_turn(m, player, action)?;
     let stands_to_block = kind == BaseMove::Stand
         && action == Action::Block
-        && m.find(player).is_some_and(|player| player.has(Skill::JumpUp));
+        && m.find(player)
+            .is_some_and(|player| player.has(Skill::JumpUp));
     if !uses_base_move(action) && !stands_to_block {
         return fault(format!("A player may not move during a {action} action"));
     }
@@ -85,7 +89,11 @@ pub fn drop_ball_with_fumblerooski(m: &mut Match, player: PlayerId, square: Squa
         active.dropped_ball = Some(ball);
     }
     let effect = "Fumblerooski: left the ball behind without causing a Turnover";
-    m.emit(Event::SkillTriggered(SkillTriggered::of(player, Skill::Fumblerooski, effect)))?;
+    m.emit(Event::SkillTriggered(SkillTriggered::of(
+        player,
+        Skill::Fumblerooski,
+        effect,
+    )))?;
     Ok(true)
 }
 
@@ -98,7 +106,11 @@ fn declare_move(m: &mut Match, player: PlayerId) -> Flow {
         against: None,
         team_mate_mode: None,
     };
-    if declare_action(m, &command)? { Ok(()) } else { fault("This player cannot be activated") }
+    if declare_action(m, &command)? {
+        Ok(())
+    } else {
+        fault("This player cannot be activated")
+    }
 }
 
 fn declare_move_to_stand(m: &mut Match, player: PlayerId) -> Flow<bool> {
@@ -109,15 +121,20 @@ fn declare_move_to_stand(m: &mut Match, player: PlayerId) -> Flow<bool> {
     if !may_use_base_move(m, player, BaseMove::Stand)? {
         return Ok(false);
     }
-    if m.active.as_ref().is_none_or(|active| active.player != player) {
+    if m.active
+        .as_ref()
+        .is_none_or(|active| active.player != player)
+    {
         declare_move(m, player)?;
     }
     Ok(true)
 }
 
 fn may_stand(m: &Match, player: PlayerId) -> bool {
-    let active = m.active.as_ref().filter(|active| active.player == player);
-    active.is_some_and(|active| active.forced_block != Some(true)) && !must_redeclare(m, player) && !m.turns.turnover
+    let active = m.active_as(player);
+    active.is_some_and(|active| active.forced_block != Some(true))
+        && !must_redeclare(m, player)
+        && !m.turns.turnover
 }
 
 pub fn stand_up(m: &mut Match, player: PlayerId) -> Flow {

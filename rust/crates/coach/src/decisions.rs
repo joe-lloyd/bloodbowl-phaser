@@ -123,22 +123,32 @@ fn bite_choice(asked: Asked) -> Option<usize> {
         .or_else(|| first(candidates, |command| bitten(command).is_some()))
 }
 
-fn involved(pending: &Pending) -> [Option<PlayerId>; 2] {
+fn fighters(pending: &Pending) -> Option<[PlayerId; 2]> {
+    if let Pending::BlockDice(asked) = pending {
+        return Some([asked.attacker, asked.defender]);
+    }
+    if let Pending::PushDirection(asked) = pending {
+        return Some([asked.attacker, asked.defender]);
+    }
+    if let Pending::CrossAssist(asked) = pending { Some([asked.attacker, asked.defender]) } else { None }
+}
+
+const fn subject(pending: &Pending) -> Option<PlayerId> {
     match pending {
-        Pending::BlockDice(asked) => [Some(asked.attacker), Some(asked.defender)],
-        Pending::PushDirection(asked) => [Some(asked.attacker), Some(asked.defender)],
-        Pending::CrossAssist(asked) => [Some(asked.attacker), Some(asked.defender)],
-        Pending::FollowUp(asked) => [Some(asked.attacker), None],
-        Pending::Reroll(asked) => [Some(asked.player), None],
-        Pending::Reaction(asked) => [Some(asked.player), None],
-        Pending::Bite(asked) => [Some(asked.player), None],
-        Pending::Apothecary(asked) => [Some(asked.player), None],
-        Pending::FoulAssists(asked) => [Some(asked.player), None],
-        Pending::Interception(_)
+        Pending::FollowUp(asked) => Some(asked.attacker),
+        Pending::Reroll(asked) => Some(asked.player),
+        Pending::Reaction(asked) => Some(asked.player),
+        Pending::Bite(asked) => Some(asked.player),
+        Pending::Apothecary(asked) => Some(asked.player),
+        Pending::FoulAssists(asked) => Some(asked.player),
+        Pending::BlockDice(_)
+        | Pending::PushDirection(_)
+        | Pending::CrossAssist(_)
+        | Pending::Interception(_)
         | Pending::Inducement(_)
         | Pending::ReserveMove(_)
         | Pending::KickoffEvent(_)
-        | Pending::Touchback(_) => [None, None],
+        | Pending::Touchback(_) => None,
     }
 }
 
@@ -147,10 +157,11 @@ fn decision_board<'a>(board: &Rc<Board<'a>>, pending: &Pending) -> Rc<Board<'a>>
         return Rc::clone(board);
     }
     let active = board.game.active.as_ref().map(|active| active.player);
-    let [one, other] = involved(pending);
-    let players = [one, other, active];
-    let is_held = |player: PlayerId| players.contains(&Some(player));
-    let held = board.balls.iter().find(|ball| ball.carrier().is_some_and(|carrier| is_held(carrier.id)));
+    let (fighters, subject) = (fighters(pending), subject(pending));
+    let is_involved = |player: PlayerId| {
+        [active, subject].contains(&Some(player)) || fighters.is_some_and(|fighters| fighters.contains(&player))
+    };
+    let held = board.balls.iter().find(|ball| ball.carrier().is_some_and(|carrier| is_involved(carrier.id)));
     held.map_or_else(|| Rc::clone(board), |held| focus_ball(board, held.id()))
 }
 
@@ -164,13 +175,33 @@ pub struct DecideArgs<'b, 'a> {
     pub planned: Option<&'b Activation>,
 }
 
+fn other_decision(args: DecideArgs) -> Option<usize> {
+    let DecideArgs { board, w, pending, candidates, .. } = args;
+    let valuer = Valuer { board, w };
+    match pending {
+        Pending::Interception(pending) => interception_choice(valuer, pending, candidates),
+        Pending::FoulAssists(pending) => foul_assist_choice(&turn_pricing(board, w), pending, candidates),
+        Pending::Apothecary(pending) => apothecary_choice(valuer, pending, candidates),
+        Pending::Inducement(pending) => inducement_choice((board, w), pending, candidates),
+        Pending::ReserveMove(pending) => reserve_choice(board, pending, candidates),
+        Pending::CrossAssist(pending) => cross_assist_choice(board, pending, candidates),
+        Pending::KickoffEvent(_)
+        | Pending::BlockDice(_)
+        | Pending::Reroll(_)
+        | Pending::PushDirection(_)
+        | Pending::FollowUp(_)
+        | Pending::Touchback(_)
+        | Pending::Bite(_)
+        | Pending::Reaction(_) => None,
+    }
+}
+
 #[must_use]
 pub fn decide(args: DecideArgs) -> Option<usize> {
     let DecideArgs { w, pending, candidates, planned, .. } = args;
     let board = &decision_board(args.board, pending);
     let pricing = Pricing::of(board, w);
     let asked = Asked { board, candidates, price: args.skill_plans.then_some(&pricing) };
-    let valuer = Valuer { board, w };
     match pending {
         Pending::BlockDice(pending) => block_dice_choice(asked, pending),
         Pending::Reroll(pending) => reroll_choice(asked, pending),
@@ -179,12 +210,12 @@ pub fn decide(args: DecideArgs) -> Option<usize> {
         Pending::Touchback(_) => touchback_choice(asked),
         Pending::Bite(_) => bite_choice(asked),
         Pending::Reaction(pending) => skill_reaction_choice(asked, pending, planned),
-        Pending::Interception(pending) => interception_choice(valuer, pending, candidates),
-        Pending::FoulAssists(pending) => foul_assist_choice(&turn_pricing(board, w), pending, candidates),
-        Pending::Apothecary(pending) => apothecary_choice(valuer, pending, candidates),
-        Pending::Inducement(pending) => inducement_choice((board, w), pending, candidates),
-        Pending::ReserveMove(pending) => reserve_choice(board, pending, candidates),
-        Pending::CrossAssist(pending) => cross_assist_choice(board, pending, candidates),
-        Pending::KickoffEvent(_) => None,
+        Pending::Interception(_)
+        | Pending::FoulAssists(_)
+        | Pending::Apothecary(_)
+        | Pending::Inducement(_)
+        | Pending::ReserveMove(_)
+        | Pending::CrossAssist(_)
+        | Pending::KickoffEvent(_) => other_decision(DecideArgs { board, ..args }),
     }
 }

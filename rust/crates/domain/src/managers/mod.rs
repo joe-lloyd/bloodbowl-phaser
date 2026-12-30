@@ -16,6 +16,7 @@ pub mod movement_manager;
 pub mod movement_shared;
 pub mod player_action_manager;
 pub mod push_chain;
+pub mod push_landing;
 pub mod setup_manager;
 pub mod setup_status;
 pub mod turn_manager;

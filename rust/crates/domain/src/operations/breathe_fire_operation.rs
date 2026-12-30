@@ -7,22 +7,17 @@ use crate::{
     operations::{
         armour_operation::{Armour, armour},
         knock_down::{bounce_if_ball_under, knock_down_player},
-        special_action_target::{AdjacentTarget, Duel, Opening, adjacent_target},
+        special_action_target::{AdjacentTarget, Duel, PLAIN_TARGET, adjacent_target},
     },
     rolls::Check,
     skill::Skill,
     state::{
-        player::Player,
         words::{Stat, Status},
     },
 };
 
 const BURNS_ON: i32 = 4;
 const STRONG_FROM: i32 = 5;
-
-fn opening(_: &Player, target: &Player) -> Opening {
-    Opening::of(Skill::BreatheFire, format!("Breathe Fire: a gout of flame at {}", target.name()))
-}
 
 fn knocked_down(m: &mut Match, player: PlayerId, hit: Armour) -> Flow {
     knock_down_player(m, player)?;
@@ -36,7 +31,13 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
     let (name, team) = (breather.card.name.clone(), Some(breather.team));
     let is_strong = m.player(target)?.stats.get(Stat::St) >= STRONG_FROM;
     let modifier = if is_strong { -1 } else { 0 };
-    let check = Check { reason: "Breathe Fire", target: BURNS_ON, modifier, player: Some(&name), team };
+    let check = Check {
+        reason: "Breathe Fire",
+        target: BURNS_ON,
+        modifier,
+        player: Some(&name),
+        team,
+    };
     let checked = m.roll_skill_check(check)?;
     match checked.roll {
         1 => {
@@ -46,7 +47,10 @@ fn resolve(m: &mut Match, duel: Duel) -> Flow {
         }
         6 => {
             m.emit(Event::Notification("ENGULFED!".into()))?;
-            let hit = Armour { cause: CasualtyCause::Special, ..Armour::by(target, attacker) };
+            let hit = Armour {
+                cause: CasualtyCause::Special,
+                ..Armour::by(target, attacker)
+            };
             knocked_down(m, target, hit)
         }
         _ if checked.success => place_prone(m, target),
@@ -62,6 +66,14 @@ fn place_prone(m: &mut Match, target: PlayerId) -> Flow {
     bounce_if_ball_under(m, target).map(|_| ())
 }
 
+const RULES: AdjacentTarget = AdjacentTarget {
+    not_adjacent: "Target must be Marked by the breather!",
+    skill: Skill::BreatheFire,
+    effect: "Breathe Fire: a gout of flame at {target}",
+    resolve,
+    ..PLAIN_TARGET
+};
+
 pub fn breathe_fire(m: &mut Match, op: Duel) -> Flow {
-    adjacent_target(m, op, AdjacentTarget { not_adjacent: "Target must be Marked by the breather!", ..AdjacentTarget::of(opening, resolve) })
+    adjacent_target(m, op, &RULES)
 }

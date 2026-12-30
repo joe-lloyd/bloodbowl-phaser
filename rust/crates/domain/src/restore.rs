@@ -6,8 +6,8 @@ use crate::{
     game::{Library, Match, with_optional_state},
     ids::{PlayerId, TeamId},
     json::{Json, Record},
-    square::Square,
     squads::{Squads, list_at, squads},
+    square::Square,
     state::{
         player::Condition,
         questions::Pending,
@@ -25,7 +25,10 @@ struct Source<'a> {
 
 impl Source<'_> {
     const fn field(&self, key: &'static str) -> Field<'_> {
-        Field { key, names: self.names }
+        Field {
+            key,
+            names: self.names,
+        }
     }
 
     fn need<T: Wire>(&self, key: &'static str) -> Read<T> {
@@ -46,11 +49,16 @@ impl Source<'_> {
 }
 
 fn record_at<'a>(json: &'a Json, key: &str) -> Read<&'a Record> {
-    json.get(key).and_then(Json::record).ok_or_else(|| format!("the save has no {key}"))
+    json.get(key)
+        .and_then(Json::record)
+        .ok_or_else(|| format!("the save has no {key}"))
 }
 
 fn apply_seen(squads: &mut Squads, seen: &Json) -> Read<()> {
-    let from = Source { record: seen.record().ok_or("a player is not a record")?, names: &squads.names };
+    let from = Source {
+        record: seen.record().ok_or("a player is not a record")?,
+        names: &squads.names,
+    };
     let id: PlayerId = from.need("id")?;
     let status: Status = from.need("status")?;
     let at: Option<Square> = from.maybe("position")?;
@@ -67,7 +75,13 @@ fn saved_spend(from: &Source, rivals: &[TeamId]) -> Read<Spend> {
     if let Some(spend) = from.maybe("spend")? {
         return Ok(spend);
     }
-    let against = |has_spent: bool| if has_spent { rivals.to_vec() } else { Vec::new() };
+    let against = |has_spent: bool| {
+        if has_spent {
+            rivals.to_vec()
+        } else {
+            Vec::new()
+        }
+    };
     Ok(Spend {
         blitzed: against(from.flag("hasBlitzed")?),
         fouled: against(from.flag("hasFouled")?),
@@ -79,7 +93,9 @@ fn saved_spend(from: &Source, rivals: &[TeamId]) -> Read<Spend> {
 
 fn saved_turn(record: &Record, names: &Names) -> Read<Turn> {
     let from = Source { record, names };
-    let team = record.get("teamId").and_then(|json| TeamId::from_json(json, names).ok());
+    let team = record
+        .get("teamId")
+        .and_then(|json| TeamId::from_json(json, names).ok());
     let seats = (0..names.teams.len()).filter_map(TeamId::at);
     let rivals: Vec<TeamId> = seats.filter(|seat| Some(*seat) != team).collect();
     Ok(Turn {
@@ -103,7 +119,11 @@ fn saved_turn(record: &Record, names: &Names) -> Read<Turn> {
 fn saved_balls(from: &Source) -> Read<Vec<BallSlot>> {
     let stray: Option<BallId> = from.maybe("strayBall")?;
     let mut squares: Vec<Option<Square>> = Vec::from([from.maybe("ballPosition")?]);
-    squares.extend(from.filled::<Vec<Option<Square>>>("extraBalls")?.into_iter().take(1));
+    squares.extend(
+        from.filled::<Vec<Option<Square>>>("extraBalls")?
+            .into_iter()
+            .take(1),
+    );
     let slot = |(ball, at): (BallId, Option<Square>)| BallSlot {
         at,
         is_stray: at.is_some() && stray == Some(ball),
@@ -113,13 +133,21 @@ fn saved_balls(from: &Source) -> Read<Vec<BallSlot>> {
 
 fn saved_dice(save: &Json) -> Read<Dice> {
     let names = Names::default();
-    let from = Source { record: record_at(save, "rng")?, names: &names };
-    Ok(Dice::resumed(from.need("initialSeed")?, from.need("currentSeed")?))
+    let from = Source {
+        record: record_at(save, "rng")?,
+        names: &names,
+    };
+    Ok(Dice::resumed(
+        from.need("initialSeed")?,
+        from.need("currentSeed")?,
+    ))
 }
 
 fn saved_kicking_team(save: &Json, names: &Names) -> Read<Option<TeamId>> {
     let drive = save.get("drive").and_then(Json::record);
-    drive.map_or(Ok(None), |record| Source { record, names }.maybe("kickingTeamId"))
+    drive.map_or(Ok(None), |record| {
+        Source { record, names }.maybe("kickingTeamId")
+    })
 }
 
 fn read_frame(game: &mut Match, from: &Source) -> Read<()> {
@@ -160,9 +188,19 @@ fn saved_squads(save: &Json, snapshot: &Json, library: &Library) -> Read<Squads>
 
 pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
     let snapshot = save.get("snapshot").ok_or("the save has no snapshot")?;
-    let Squads { names, teams, players } = saved_squads(save, snapshot, &rulebook.library)?;
-    let from = Source { record: snapshot.record().ok_or("the snapshot is not a record")?, names: &names };
-    let whole = Source { record: save.record().ok_or("the save is not a record")?, names: &names };
+    let Squads {
+        names,
+        teams,
+        players,
+    } = saved_squads(save, snapshot, &rulebook.library)?;
+    let from = Source {
+        record: snapshot.record().ok_or("the snapshot is not a record")?,
+        names: &names,
+    };
+    let whole = Source {
+        record: save.record().ok_or("the save is not a record")?,
+        names: &names,
+    };
     let game_type: Option<MatchType> = from.maybe("gameType")?;
     let venue: Option<Venue> = from.maybe("venue")?;
     let mut game = Match::blank(rulebook, Format::of(game_type, venue), (teams, players));
@@ -170,7 +208,10 @@ pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
     game.turn = saved_turn(record_at(snapshot, "turn")?, &names)?;
     read_frame(&mut game, &from)?;
     read_optional(&mut game, &from)?;
-    game.turns = whole.maybe("turnManager")?.or(from.maybe("turnManager")?).unwrap_or_default();
+    game.turns = whole
+        .maybe("turnManager")?
+        .or(from.maybe("turnManager")?)
+        .unwrap_or_default();
     game.stats = whole.need("matchStats")?;
     game.dice = saved_dice(save)?;
     game.first_kicking_team = saved_kicking_team(save, &names)?;
@@ -179,6 +220,9 @@ pub fn restore(save: &Json, rulebook: Rulebook) -> Read<Match> {
 
 pub fn restore_pending(save: &Json, game: &Match) -> Read<Option<Pending>> {
     let names = game.names();
-    let from = Source { record: save.record().ok_or("the state is not a record")?, names: &names };
+    let from = Source {
+        record: save.record().ok_or("the state is not a record")?,
+        names: &names,
+    };
     from.maybe("pending")
 }
