@@ -15,7 +15,7 @@ use domain::{
 };
 
 use super::{
-    boxes::{Boxes, TakeOff},
+    boxes::{Boxes, Leaving, TakeOff},
     cast::Cast,
     sprite::{PlayerSprite, Stance},
 };
@@ -175,25 +175,30 @@ impl Players {
             sprite.update_status();
             return;
         }
+        if sprite.is_visible() {
+            let leaving = self.leave_after(sprite, settled);
+            self.tell_boxes(|boxes| boxes.arrive_from(id, leaving));
+        } else {
+            sprite.take_off();
+            sprite.set_carrying_ball(false);
+        }
+        self.tell_boxes(|boxes| boxes.refresh());
+    }
+
+    fn leave_after(&self, sprite: Rc<PlayerSprite>, settled: Task) -> Leaving {
         let gone: Rc<Cell<Option<TakeOff>>> = Rc::default();
-        let (left, was_seen) = (Rc::clone(&gone), sprite.is_visible());
+        let left = Rc::clone(&gone);
         let departure = self.show.stage().spawn(async move {
-            if was_seen {
-                settled.await;
-            }
+            settled.await;
             let lying = sprite.take_off();
             sprite.set_carrying_ball(false);
             let at = sprite.position();
             left.set(Some(TakeOff { at, lying }));
         });
-        if was_seen {
-            let leaving = Box::pin(async move {
-                departure.await;
-                gone.get()
-            });
-            self.tell_boxes(|boxes| boxes.arrive_from(id, leaving));
-        }
-        self.tell_boxes(|boxes| boxes.refresh());
+        Box::pin(async move {
+            departure.await;
+            gone.get()
+        })
     }
 
     pub fn raise_player_at(&self, at: Point) {

@@ -19,6 +19,7 @@ import type { EventBus } from "../../src/services/EventBus";
 import { GameEventNames } from "../../src/types/events";
 import type { Player } from "../../src/types/Player";
 import { getSkill, SkillType } from "../../src/types/Skills";
+import { activationRolling } from "../../src/game/rules/awaitingDeclaration";
 import { loaded } from "./recorder";
 
 interface Square {
@@ -213,11 +214,11 @@ function some<T>(items: readonly T[], count: number, draw: Draw): T[] {
   return picked;
 }
 
-function replyTo(pending: PendingDecision, place: number): HeadlessCommand {
+function replyTo(pending: PendingDecision, place: number): HeadlessCommand | null {
   switch (pending.type) {
     case "reroll": return { type: "use-reroll", accept: place % 2 === 0 };
     case "reaction": return { type: "use-reaction", accept: place % 2 === 0 };
-    case "bite-target": return { type: "choose-bite-target", ...(pending.targetIds[0] !== undefined && { playerId: pending.targetIds[0] }) };
+    case "bite-target": return null;
     case "interception": return { type: "choose-interception", ...(pending.candidates[0] && { playerId: pending.candidates[0].playerId }) };
     case "apothecary": return { type: "use-apothecary", accept: false };
     case "inducement-choice": return { type: "choose-inducement" };
@@ -238,6 +239,8 @@ class Board {
   readonly inputs: Input[] = [];
   readonly logs: string[][] = [];
   readonly asks: boolean[] = [];
+  readonly races: boolean[] = [];
+  private isRacing = false;
   private readonly sketch: Sketch;
   private readonly draw: Draw;
   private readonly bus: EventBus;
@@ -257,13 +260,32 @@ class Board {
       pitch: sketchPitch(this.sketch),
       movementValidator: new MovementValidator(),
     });
+    this.watchForRaces();
     this.bus.on(GameEventNames.TurnStarted, () => { this.controller.deselectPlayer(); });
+    for (const name of [GameEventNames.ActionMustBeRedeclared, GameEventNames.RazzleDazzleSecondAction])
+      this.bus.on(name as never, () => { this.seen[name] = true; });
     for (const [name, shorten] of TOLD)
       this.bus.on(name as never, (data: unknown) => {
         this.seen[name] = data;
         const told = data === undefined || data === null ? data : shorten(data);
         this.sketch.lines.push(`tell ${name} ${canonical(plain(told))}`);
       });
+  }
+
+  private watchForRaces(): void {
+    const service = this.game.ctx.gameService;
+    const isEarly = (playerId: string) =>
+      service.isTurnoverInProgress() || activationRolling(service.getState(), playerId);
+    const walk = service.movePlayer.bind(service);
+    const rise = service.standUp.bind(service);
+    service.movePlayer = (playerId, path) => {
+      this.isRacing ||= isEarly(playerId);
+      return walk(playerId, path);
+    };
+    service.standUp = (playerId) => {
+      this.isRacing ||= isEarly(playerId);
+      return rise(playerId);
+    };
   }
 
   private perform(input: Input): void | Promise<unknown> {
@@ -282,6 +304,8 @@ class Board {
 
   private async settle(ticks: number): Promise<void> {
     for (let i = 0; i < ticks; i++) await tick();
+    if (GameEventNames.ActionMustBeRedeclared in this.seen || GameEventNames.RazzleDazzleSecondAction in this.seen)
+      await new Promise((resolve) => setTimeout(resolve, 60));
     for (let i = 0; i < 60 && this.controller.isBusy && !this.game.pendingDecision(); i++)
       await new Promise((resolve) => setTimeout(resolve, 1));
   }
@@ -290,12 +314,14 @@ class Board {
     const lines: string[] = [];
     this.sketch.lines = lines;
     this.seen = {};
+    this.isRacing = false;
     const done = this.perform(input);
     const quick = input[0] === "hover" || input[0] === "leave" || input[0] === "drag";
     if (done) await done;
     if (!quick) await this.settle(6);
     if (!quick) lines.push(`state ${stateChecksum(this.game)}`);
     this.asks.push(this.game.pendingDecision() !== null);
+    this.races.push(this.isRacing);
     this.inputs.push(input);
     this.logs.push(lines);
     const asked = this.seen[GameEventNames.UI_RequestConfirmation];
@@ -304,7 +330,8 @@ class Board {
       await this.put("send", GameEventNames.UI_ConfirmationResult, { actionId: asked.actionId, confirmed });
     }
     const pending = this.game.pendingDecision();
-    if (pending && this.replies < 60) await this.put("command", replyTo(pending, this.replies++));
+    const reply = pending && this.replies < 60 ? replyTo(pending, this.replies++) : null;
+    if (reply) await this.put("command", reply);
   }
 
   asked(name: string): any {
@@ -524,6 +551,7 @@ async function probeMatch(file: string, { out, every, full }: Asked): Promise<[n
         save,
         inputs: board.inputs,
         asks: board.asks,
+        races: board.races,
         states: board.logs.map((log) => log.findLast((line) => line.startsWith("state")) ?? ""),
         sums: sums(board.logs),
         settled: sums(pictures),

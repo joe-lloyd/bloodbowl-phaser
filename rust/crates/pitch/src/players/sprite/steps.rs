@@ -55,26 +55,30 @@ impl PlayerSprite {
         if path.is_empty() {
             return Ok(());
         }
-        let mut from = self.position();
-        let mut duration = match self.act.leaned_from.get() {
-            Some(_) => STEP_MS * (1.0 - LEAN),
-            None => STEP_MS,
-        };
-        let mut steps = Vec::new();
-        for to in path {
-            let (this, start) = (Rc::clone(&self), from);
-            let step = Tween::of(self.node).to(Prop::X, to.x).to(Prop::Y, to.y);
-            let step = step.duration(duration);
-            steps.push(step.on_start(move || this.face(start, to)));
-            from = to;
-            duration = STEP_MS;
-        }
+        let steps = self.steps_along(path);
         self.play(Clip::Run, Start::Kept);
         self.stage().chain(steps).await?;
         if !self.is_down() && self.queued_moves.get() <= 1 {
             self.play(Clip::Idle, Start::Fresh);
         }
         Ok(())
+    }
+
+    fn steps_along(self: &Rc<Self>, path: Vec<Point>) -> Vec<Tween> {
+        let mut from = self.position();
+        let mut duration = match self.act.leaned_from.get() {
+            Some(_) => STEP_MS * (1.0 - LEAN),
+            None => STEP_MS,
+        };
+        let steps = path.into_iter().map(|to| {
+            let (this, start) = (Rc::clone(self), from);
+            let step = Tween::of(self.node).to(Prop::X, to.x).to(Prop::Y, to.y);
+            let step = step.duration(duration);
+            from = to;
+            duration = STEP_MS;
+            step.on_start(move || this.face(start, to))
+        });
+        steps.collect()
     }
 
     pub async fn lean_toward(self: Rc<Self>, to: Point) -> Moved {

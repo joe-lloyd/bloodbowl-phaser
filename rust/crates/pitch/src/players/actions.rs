@@ -23,7 +23,7 @@ use crate::{
     ground::Leave,
     show::{Show, on},
     stage::{Point, Prop, Tween},
-    tasks::{Moment, Task},
+    tasks::{Moment, Stopped, Task},
 };
 
 const HELD_PUSH_COLOR: u32 = 0x00ff_ff00;
@@ -52,6 +52,15 @@ struct Walk {
     path: Vec<Point>,
     played: Option<Moment>,
     shoved: Option<Task>,
+    start: Start,
+    rolled_before: Option<Task>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Start {
+    Free,
+    Pushed,
+    Barged,
 }
 
 async fn once_played(played: Option<Moment>) {
@@ -130,7 +139,8 @@ impl Actions {
     fn change_status(self: &Rc<Self>, player: &Player) {
         let (id, is_placed) = (player.id, player.at.is_some());
         match self.show.seen().phase {
-            Phase::Play => self.settle(id, is_placed),
+            Phase::Play if is_placed => self.settle_later(id),
+            Phase::Play => self.settle(id),
             Phase::Kickoff => {
                 let (this, landed) = (Rc::clone(self), self.dice_landed());
                 self.show.stage().spawn(async move {
@@ -153,15 +163,18 @@ impl Actions {
         }
     }
 
-    fn settle(&self, id: PlayerId, is_placed: bool) {
+    fn settle(&self, id: PlayerId) {
+        if let Some(sprite) = self.sprite(id) {
+            let settled = self.after_step(&sprite);
+            self.players.settle_player(id, settled);
+        }
+    }
+
+    fn settle_later(&self, id: PlayerId) {
         let Some(sprite) = self.sprite(id) else {
             return;
         };
         let settled = self.after_step(&sprite);
-        if !is_placed {
-            self.players.settle_player(id, settled);
-            return;
-        }
         let players = Rc::clone(&self.players);
         self.show.stage().spawn(async move {
             settled.clone().await;
@@ -255,10 +268,14 @@ impl Actions {
         })
     }
 
-    fn pixel_path(&self, moved: &PlayerMoved, has_barged: bool) -> Vec<Point> {
+    fn pixel_path(&self, moved: &PlayerMoved, start: Start) -> Vec<Point> {
         let path = moved.path.as_deref().unwrap_or_default();
         let steps = match path {
-            [first, rest @ ..] if has_barged && *first == moved.from && !rest.is_empty() => rest,
+            [first, rest @ ..]
+                if *first == moved.from && !rest.is_empty() && start == Start::Barged =>
+            {
+                rest
+            }
             [..] => path,
         };
         let pitch = &self.players.pitch;
@@ -279,8 +296,8 @@ impl Actions {
             self.acknowledge(moved);
             return;
         };
-        let (this, moved) = (Rc::clone(self), moved.clone());
         if moved.path.as_ref().is_none_or(Vec::is_empty) {
+            let (this, moved) = (Rc::clone(self), moved.clone());
             sprite.move_next(async move {
                 this.players.refresh_dugouts();
                 this.acknowledge(&moved);
@@ -288,29 +305,9 @@ impl Actions {
             });
             return;
         }
-        let has_barged = self.barged.borrow_mut().remove(&moved.player);
-        let is_shoved = !self.show.device().has_reduced_motion && sprite.can_stagger();
-        let pushed = moved.pushed.as_ref().filter(|_| is_shoved);
-        let shoved = pushed.map(|pushed| {
-            sprite.await_shove();
-            self.shove((&moved, pushed), played.clone())
-        });
-        let dice = self.show.playback().dice();
-        let rolled_before = moved.pushed.is_none().then(|| self.dice_landed());
-        let queued = sprite.queue_move();
-        let walk = Walk {
-            path: self.pixel_path(&moved, has_barged),
-            moved,
-            sprite: Rc::clone(&sprite),
-            played,
-            shoved,
-        };
+        let walk = self.plan_walk((moved, &sprite), played);
+        let (this, queued) = (Rc::clone(self), sprite.queue_move());
         sprite.move_next(async move {
-            match rolled_before {
-                Some(_) if has_barged => {}
-                Some(landed) => landed.await,
-                None => dice.landed().await,
-            }
             let moved = this.walk(walk).await?;
             drop(queued);
             this.arrive(&moved);
@@ -318,39 +315,80 @@ impl Actions {
         });
     }
 
-    async fn walk(&self, walk: Walk) -> Result<PlayerMoved, crate::tasks::Stopped> {
-        let Walk {
-            moved,
-            sprite,
-            path,
+    fn plan_walk(
+        self: &Rc<Self>,
+        (moved, sprite): (&PlayerMoved, &Sprite),
+        played: Option<Moment>,
+    ) -> Walk {
+        let has_barged = self.barged.borrow_mut().remove(&moved.player);
+        let is_shoved = !self.show.device().has_reduced_motion && sprite.can_stagger();
+        let pushed = moved.pushed.as_ref().filter(|_| is_shoved);
+        let shoved = pushed.map(|pushed| {
+            sprite.await_shove();
+            self.shove((moved, pushed), played.clone())
+        });
+        let start = if has_barged {
+            Start::Barged
+        } else if moved.pushed.is_some() {
+            Start::Pushed
+        } else {
+            Start::Free
+        };
+        Walk {
+            path: self.pixel_path(moved, start),
+            rolled_before: (start == Start::Free).then(|| self.dice_landed()),
+            start,
+            moved: moved.clone(),
+            sprite: Rc::clone(sprite),
             played,
             shoved,
-        } = walk;
-        once_played(played).await;
-        let is_shoved = shoved.is_some();
-        if let Some(shoved) = shoved {
+        }
+    }
+
+    async fn wait_for_turn(&self, walk: &mut Walk) {
+        if let Some(landed) = walk.rolled_before.take() {
+            landed.await;
+        } else if walk.start == Start::Pushed {
+            let dice = self.show.playback().dice();
+            dice.landed().await;
+        }
+        once_played(walk.played.take()).await;
+        if let Some(shoved) = walk.shoved.clone() {
             shoved.await;
         }
-        if moved.pushed.as_ref().is_some_and(|pushed| pushed.blocked) {
-            self.show.tell(&Event::PitchCue(PitchCue::Contact));
-        }
-        let dodge = self.start_dodge(&moved, &sprite);
+    }
+
+    fn manner_of(&self, walk: &Walk) -> Manner {
+        let Walk { moved, sprite, .. } = walk;
+        let dodge = self.start_dodge(moved, sprite);
         let game = self.show.seen();
         let jumper = game
             .find(moved.player)
             .filter(|_| moved.jumped == Some(true));
-        let manner = if is_shoved {
-            Manner::Staggers
-        } else if moved.thrown == Some(true) {
+        let is_thrown = moved.thrown == Some(true);
+        if is_thrown {
             self.players.pitch.mark_ball_landing(moved.to);
+        }
+        if walk.shoved.is_some() {
+            Manner::Staggers
+        } else if is_thrown {
             Manner::Flies
         } else if let Some(jumper) = jumper {
             Manner::Jumps(jump_style_of(jumper))
         } else {
             Manner::Runs(dodge)
-        };
-        move_sprite(sprite, path, manner).await?;
-        Ok(moved)
+        }
+    }
+
+    async fn walk(&self, mut walk: Walk) -> Result<PlayerMoved, Stopped> {
+        self.wait_for_turn(&mut walk).await;
+        let pushed = walk.moved.pushed.as_ref();
+        if pushed.is_some_and(|pushed| pushed.blocked) {
+            self.show.tell(&Event::PitchCue(PitchCue::Contact));
+        }
+        let manner = self.manner_of(&walk);
+        move_sprite(walk.sprite, walk.path, manner).await?;
+        Ok(walk.moved)
     }
 
     fn arrive(&self, moved: &PlayerMoved) {

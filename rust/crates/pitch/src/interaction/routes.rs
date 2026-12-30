@@ -373,7 +373,7 @@ impl Interaction {
     }
 
     pub(super) fn refresh_player_visualization(&self, player: PlayerId) {
-        let game = self.show.live();
+        let game = self.board();
         let Some(player) = game.find(player) else {
             return;
         };

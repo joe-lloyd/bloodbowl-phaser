@@ -165,13 +165,13 @@ fn game(spots: &[Spot]) -> Match {
     game
 }
 
-fn load(_model: &str) -> Option<Figure> {
+fn load(model: &str) -> Option<Figure> {
     let build = |name: &str| Build {
         name: name.into(),
         layers: vec!["base".into()],
         landings: [].into(),
     };
-    Some(Figure {
+    (model == "human_lineman").then(|| Figure {
         builds: vec![build("m")],
         options: vec![LookOption {
             name: "body".into(),
@@ -223,10 +223,12 @@ impl Rig {
         let told = Rc::<RefCell<Vec<String>>>::default();
         let diary = Rc::clone(&told);
         show.set_page(move |event| {
-            let words = match event {
-                Event::PresentationAcknowledged(shown) => format!("shown {}", shown.id),
-                Event::PitchCue(cue) => format!("cue {cue}"),
-                other => String::from(other.name()),
+            let words = if let Event::PresentationAcknowledged(shown) = event {
+                format!("shown {}", shown.id)
+            } else if let Event::PitchCue(cue) = event {
+                format!("cue {cue}")
+            } else {
+                String::from(event.name())
             };
             diary.borrow_mut().push(words);
         });

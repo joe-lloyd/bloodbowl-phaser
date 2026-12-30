@@ -1,21 +1,16 @@
 use alloc::string::ToString as _;
 
-use super::{super::motion::turf_offset, PlayerSprite};
+use super::{super::motion::turf_offset, PlayerSprite, body::Body};
 use crate::{
     art::Sheet,
     figures::{Clip, Pose},
-    stage::{Font, Node, Point, Stage, Stroke, TextStyle, TextureId, Weight},
+    stage::{Font, Point, Stage, Stroke, TextStyle, TextureId, Weight},
 };
 
 const TOKEN_RADIUS: f64 = 16.0;
 const TOKEN_Y: f64 = -18.0;
 const TOKEN_HEAD_Y: f64 = -36.0;
 const WHITE: u32 = 0x00ff_ffff;
-
-pub(super) enum Body {
-    Token(Node),
-    Picture(Node, TextureId),
-}
 
 fn number_style() -> TextStyle {
     TextStyle {

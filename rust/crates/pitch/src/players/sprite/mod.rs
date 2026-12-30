@@ -1,4 +1,5 @@
 mod air;
+mod body;
 mod deeds;
 mod dress;
 mod pushes;
@@ -15,7 +16,7 @@ use domain::{
     state::{player::Player, words::Status},
 };
 
-use self::dress::Body;
+use self::body::Body;
 use super::{
     looks::{Look, Wardrobe},
     markers::{Markers, Rings},

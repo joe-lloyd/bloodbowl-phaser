@@ -23,6 +23,7 @@ use super::{
     action_steps::{STAND_UP_STEP, action_steps_for, kick_team_mate_steps},
     confirmations::{Reply, gate_request},
     controller::Interaction,
+    ownership::is_same_turn,
     plan::plans_before_declaring,
     state::{Entry, PlanStep, PlannedDeclaration, SELECTED},
 };
@@ -43,12 +44,6 @@ fn replacement_of(chosen: &ActionSelected) -> Option<BlockReplacement> {
     chosen
         .block_replacement
         .or_else(|| BlockReplacement::from_word(chosen.action.word()))
-}
-
-fn is_same_turn(before: &Match, now: &Match) -> bool {
-    now.active_team == before.active_team
-        && now.turn.number == before.turn.number
-        && now.turn.is_half2 == before.turn.is_half2
 }
 
 impl Interaction {
