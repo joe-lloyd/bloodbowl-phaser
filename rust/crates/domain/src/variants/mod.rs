@@ -3,6 +3,7 @@ mod layouts;
 mod rules;
 
 pub use frames::{Arm, Frame, Heading, Span};
+pub(crate) use layouts::Area;
 pub use layouts::{Barricade, Layout, Obstacle, ObstacleKind, Surface};
 pub use rules::{
     ArmourRules, FormatRules, FoulRetribution, InjuryTable, KickDeviation, Rules, SecretWeapons,

@@ -1,6 +1,6 @@
 use crate::{
     square::Square,
-    variants::{Format, Span},
+    variants::{Area, Format, Span},
 };
 
 #[derive(Clone, Copy)]
@@ -32,9 +32,9 @@ fn axis_window(start: i8, end: i8, span: Span) -> Option<Window> {
     })
 }
 
-fn path_enters(from: Square, to: Square, (columns, rows): (Span, Span)) -> bool {
-    let across = axis_window(from.x, to.x, columns);
-    let along = axis_window(from.y, to.y, rows);
+fn path_enters(from: Square, to: Square, area: Area) -> bool {
+    let across = axis_window(from.x, to.x, area.columns);
+    let along = axis_window(from.y, to.y, area.rows);
     across.zip(along).is_some_and(|(across, along)| {
         across.enter.max(along.enter).max(0.0) < across.leave.min(along.leave).min(1.0)
     })
@@ -46,29 +46,44 @@ pub fn path_crosses_off_pitch(format: &Format, from: Square, to: Square) -> bool
         .layout
         .off_pitch
         .iter()
-        .any(|area| path_enters(from, to, (area.columns, area.rows)))
+        .any(|&area| path_enters(from, to, area))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Span, Square, axis_window, path_enters};
+    use super::{Area, Span, Square, axis_window, path_enters};
 
-    fn by_square(from: Square, to: Square, (xs, ys): (Span, Span)) -> bool {
-        (xs.min..=xs.max).any(|x| {
-            (ys.min..=ys.max).any(|y| path_enters(from, to, (Span::new(x, x), Span::new(y, y))))
+    fn by_square(from: Square, to: Square, area: Area) -> bool {
+        (area.columns.min..=area.columns.max).any(|x| {
+            (area.rows.min..=area.rows.max).any(|y| {
+                path_enters(
+                    from,
+                    to,
+                    Area {
+                        columns: Span::new(x, x),
+                        rows: Span::new(y, y),
+                    },
+                )
+            })
         })
     }
 
     #[test]
     fn rectangles_agree_with_their_individual_squares_in_both_directions() {
-        let area = (Span::new(-1, 2), Span::new(1, 3));
+        let area = Area {
+            columns: Span::new(-1, 2),
+            rows: Span::new(1, 3),
+        };
         let points = || (-4..=4).flat_map(|x| (-4..=4).map(move |y| Square::new(x, y)));
         for from in points() {
             for to in points() {
                 assert_eq!(path_enters(from, to, area), by_square(from, to, area));
             }
         }
-        let corner = (Span::new(0, 0), Span::new(1, 1));
+        let corner = Area {
+            columns: Span::new(0, 0),
+            rows: Span::new(1, 1),
+        };
         assert!(!path_enters(Square::new(0, 0), Square::new(1, 1), corner));
         assert!(path_enters(Square::new(0, -1), Square::new(0, 2), corner));
     }
