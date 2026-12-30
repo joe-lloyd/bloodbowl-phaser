@@ -13,7 +13,7 @@ pub(crate) const MUTANTS: Tool = Tool("cargo-mutants@27.1.0");
 pub(crate) const PACKAGES: Tool = Tool("cargo-deny@0.22.3");
 pub(crate) const PROOFS: Tool = Tool("kani-verifier@0.69.0");
 pub(crate) const TESTS: Tool = Tool("cargo-nextest@0.9.154");
-pub(crate) const WEB: Tool = Tool("trunk@0.22.3");
+pub(crate) const BINDGEN: Tool = Tool("wasm-bindgen-cli@0.2.130");
 
 #[derive(Clone, Copy)]
 pub(crate) struct Tool(&'static str);
