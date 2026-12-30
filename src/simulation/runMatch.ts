@@ -201,6 +201,7 @@ export interface MatchSpec {
 
   game?: HeadlessGame;
   opening?: SimulatorOpening;
+  onNativeStudy?: (report: SimulationReport) => void;
   onNativeRolls?: (report: SimulationReport) => void;
 
   gameType?: GameType;
@@ -483,6 +484,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   const inventory = openingInventory(game, inducements);
   const native = nativeMatch(game, spec, { coachSeed, maxCommands, inventory });
   if (native?.report) {
+    spec.onNativeStudy?.(native.report);
     spec.onNativeRolls?.(native.report);
     return complete(spec, format, nativePlayed(game, native.report, native.choices));
   }

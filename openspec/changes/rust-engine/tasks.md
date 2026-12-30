@@ -35,7 +35,8 @@
 - [x] 3.2b Run Career drives, league fixtures and the closing cup on the bridge. Check their results and save slots on resume.
 - [x] 3.2c Play and resume online matches over the existing protocol. The mixed browser check uses an in-memory transport, checks a stale client and compares a full replay.
 - [x] 3.2d Verify a complete online game through the Firebase emulator, including reconnects during a decision.
-- [ ] 3.3 Retire the TypeScript rules and coach. The HUD still uses a GameService for queries on the mirrored state, and custom observers in detailed catalogue studies still use TypeScript command replay. Replace those uses before removing the reference engine and ending the freeze.
+- [x] 3.3a Use native reports for detailed catalogue studies. Two complete traces matched, including player losses, skill use, luck and all 1,462 commands.
+- [ ] 3.3b Retire the TypeScript rules and coach. The HUD still uses a GameService for queries on the mirrored state. Arbitrary JavaScript observers that require a live headless game still use command replay. Replace those uses before removing the reference engine and ending the freeze.
 
 ## 4. The pitch in Rust
 

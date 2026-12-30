@@ -32,6 +32,7 @@ pub(crate) mod play;
 mod report;
 mod scene;
 pub(crate) mod simulate;
+mod study;
 
 struct Follower {
     engine: Engine,

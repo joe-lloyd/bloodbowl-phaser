@@ -17,6 +17,8 @@ import { createLuckLedger } from "./luck";
 import { createTelemetry } from "./telemetry";
 import { addUsage, emptyUsage } from "../../../src/simulation/telemetry";
 import type { StudyGame, StudyJob } from "./model";
+import type { SimulationReport } from "../../../src/boundary/nativeSimulator";
+import type { Player } from "../../../src/types/Player";
 import type { Team } from "../../../src/types/Team";
 import type { Coach } from "../../../src/simulation/coach";
 import { InjuryType } from "../../../src/types/Player";
@@ -201,7 +203,15 @@ export async function playStudyGame(
 ): Promise<StudyGame> {
   const started = Date.now();
   const { initial, telemetry, spec, bought, team1, participants } = await prepareStudy(job, sides, createTelemetry);
-  const played = await runMatch(spec);
+  let injuries: SimulationReport["injuries"];
+  const played = await runMatch({
+    ...spec,
+    onNativeStudy(report) {
+      telemetry.onNativeStudy(report);
+      injuries = report.injuries;
+    },
+  });
+  const losses = (p: Player): readonly string[] => injuries?.[p.id] ?? p.injuries;
   const recording = withLeadingSteps(played, bought);
   if (!recording.stats) throw new Error("Missing match statistics");
   const observed = { ...telemetry.snapshot(), ...choices(played) };
@@ -233,10 +243,10 @@ export async function playStudyGame(
     observationVersion: 2,
     ...openingReceiver(recording, team1.id),
     playerLosses: participants.map((players) => ({
-      deaths: players.filter((p) => p.injuries.includes(InjuryType.DEAD))
+      deaths: players.filter((p) => losses(p).includes(InjuryType.DEAD))
         .length,
       missNextGame: players.filter((p) =>
-        p.injuries.includes(InjuryType.MISS_NEXT_GAME)
+        losses(p).includes(InjuryType.MISS_NEXT_GAME)
       ).length,
     })),
   };

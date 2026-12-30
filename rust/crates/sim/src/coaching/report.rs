@@ -14,13 +14,14 @@ use domain::{
     wire::Wire as _,
 };
 
-use super::{audit::Audit, scene};
+use super::{audit::Audit, scene, study};
 
 #[derive(Clone, Copy, Default)]
 enum Mode {
     #[default]
     Match,
     Training,
+    Study,
 }
 
 #[derive(Default)]
@@ -112,7 +113,7 @@ fn event_row(game: &Match, event: &Event, mode: Mode) -> Json {
             row.insert("active".into(), id.to_json(&names));
         }
     }
-    if matches!(mode, Mode::Training)
+    if !matches!(mode, Mode::Match)
         && let Some(positions) = scene::positions(game, event)
     {
         row.insert("positions".into(), positions);
@@ -128,7 +129,8 @@ fn events(engine: &mut Engine, mode: Mode) -> Json {
             let Said::Event(event) = shot.said else {
                 return None;
             };
-            visible(&event).then(|| event_row(&shot.game, &event, mode))
+            (visible(&event) || matches!(mode, Mode::Study) && study::measured(&event))
+                .then(|| event_row(&shot.game, &event, mode))
         })
         .collect();
     Json::List(list)
@@ -152,12 +154,12 @@ fn when(game: &Match) -> Record {
 }
 
 impl Report {
-    pub(super) fn new(training: bool) -> Self {
+    pub(super) fn new(mode: &str) -> Self {
         Self {
-            mode: if training {
-                Mode::Training
-            } else {
-                Mode::Match
+            mode: match mode {
+                "training" => Mode::Training,
+                "study" => Mode::Study,
+                _ => Mode::Match,
             },
             ..Self::default()
         }
@@ -200,6 +202,21 @@ impl Report {
         }
     }
 
+    fn add_context(&self, row: &mut Record, (before, sent, list): (&Match, Json, Json)) {
+        if matches!(self.mode, Mode::Study) {
+            row.insert("study".into(), study::context(before, &sent, &list));
+        }
+        row.insert("command".into(), sent);
+        if !matches!(self.mode, Mode::Match)
+            && list
+                .list()
+                .is_some_and(|items| items.iter().any(|e| e.get("positions").is_some()))
+        {
+            row.insert("scene".into(), scene::read(before));
+        }
+        row.insert("events".into(), list);
+    }
+
     pub(super) fn command(
         &mut self,
         (before, engine): (&Match, &mut Engine),
@@ -211,7 +228,6 @@ impl Report {
             &engine.game
         });
         let names = before.names();
-        row.insert("command".into(), command.to_json(&names));
         if let Some(pending) = &before.pending {
             row.insert("pending".into(), pending.to_json(&names));
         }
@@ -228,14 +244,7 @@ impl Report {
         }
         row.insert("issues".into(), Json::List(issues));
         let list = events(engine, self.mode);
-        if matches!(self.mode, Mode::Training)
-            && list
-                .list()
-                .is_some_and(|items| items.iter().any(|e| e.get("positions").is_some()))
-        {
-            row.insert("scene".into(), scene::read(before));
-        }
-        row.insert("events".into(), list);
+        self.add_context(&mut row, (before, command.to_json(&names), list));
         self.steps.push(Json::Record(row));
     }
 
@@ -253,6 +262,9 @@ impl Report {
             ("stats".into(), game.stats.to_json(&names)),
             ("decisions".into(), Json::List(self.decisions)),
         ]);
+        if matches!(self.mode, Mode::Study) {
+            row.insert("injuries".into(), study::injuries(game));
+        }
         if let Some(n) = self.empty {
             row.insert(
                 "empty".into(),

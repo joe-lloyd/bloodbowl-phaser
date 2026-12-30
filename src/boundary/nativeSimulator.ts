@@ -50,7 +50,18 @@ const event = z.object({
   held: z.array(z.string()).optional(),
 });
 const issue = z.object({ rule: z.string(), message: z.string() });
+const studiedPlayer = z.tuple([z.string(), z.string(), z.string(), square.nullable(), z.boolean(), z.boolean(), z.boolean()]);
+const study = z.object({
+  action: z.string(),
+  actor: z.string().nullable(),
+  phase: z.string(),
+  turn: z.int(),
+  half: z.int(),
+  score: z.record(z.string(), z.int()),
+  players: z.array(studiedPlayer),
+});
 const step = z.object({
+  study: study.optional(),
   scene: scene.optional(),
   command: z.custom<HeadlessCommand>(record),
   pending: z.custom<PendingDecision>(record).optional(),
@@ -67,7 +78,9 @@ const decision = z.object({
   chosen: z.string(),
   steps: z.array(step).min(1),
 });
+const injuryList = z.array(z.string());
 const report = z.object({
+  injuries: z.record(z.string(), injuryList).optional(),
   thinkingMs: z.tuple([z.number(), z.number()]),
   final: z.custom<GameSnapshot>(record),
   stats: z.custom<MatchStatsSnapshot>(record),
@@ -98,7 +111,7 @@ export interface SimulatorOpening {
 }
 
 interface Request extends SimulatorOpening {
-  report?: "match" | "training";
+  report?: "match" | "training" | "study";
   inventory?: InducementInventoryEntry[];
   seed: number;
   kicker?: string;

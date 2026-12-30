@@ -299,7 +299,7 @@ fn simulate(json: &Json) -> Result<Json, String> {
         .map(|key| TeamId::from_json(key, &game.game().names()))
         .transpose()?;
     if let Some(mode) = json.get("report").and_then(Json::text) {
-        game.report = Some(Report::new(mode == "training"));
+        game.report = Some(Report::new(mode));
     }
     game.record(limit)
 }

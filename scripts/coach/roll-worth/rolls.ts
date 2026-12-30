@@ -108,7 +108,7 @@ function readNative(report: SimulationReport, start: (scene: Scene) => void, hea
   }
 }
 
-export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) => void) {
+export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) => void, onFaces?: (data: DiceRollData) => void) {
   let current: SimulationEvent | undefined;
   let scene = readScene(game);
   let armour: Thrown[] = [];
@@ -135,6 +135,7 @@ export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) 
     if (side === null) return;
     const chance = skillCheck(data);
     const roll = rollName(data.rollType);
+    if (roll === "Block Roll") onFaces?.(data);
     if (chance !== null)
       add({ side, roll, chance, success: data.resultState === "success", player: playerOf(game, data.rollType) });
     else if (roll === "Block Roll") block ??= { scene, faces: [data.value].flat().map(String) };
@@ -167,10 +168,9 @@ export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) 
     current = undefined;
   };
 
-  const start = (next: Scene) => {
-    scene = next;
-  };
   return (report: SimulationReport) => {
-    readNative(report, start, hear);
+    readNative(report, (next) => {
+      scene = next;
+    }, hear);
   };
 }

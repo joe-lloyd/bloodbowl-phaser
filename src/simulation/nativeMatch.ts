@@ -27,6 +27,7 @@ interface Plan {
   kickingTeamId?: string;
   opening?: SimulatorOpening;
   game?: HeadlessGame;
+  onNativeStudy?: (report: SimulationReport) => void;
   onNativeRolls?: (report: SimulationReport) => void;
 }
 
@@ -36,7 +37,8 @@ interface Budget {
   inventory: InducementInventoryEntry[] | undefined;
 }
 
-function includeReport(plan: Plan): { report?: "match" | "training" } {
+function includeReport(plan: Plan): { report?: "match" | "training" | "study" } {
+  if (plan.onNativeStudy) return { report: "study" };
   if (plan.onNativeRolls) return { report: "training" };
   return plan.game ? {} : { report: "match" };
 }

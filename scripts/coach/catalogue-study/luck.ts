@@ -1,6 +1,6 @@
+import type { DiceRollData } from "../../../src/boundary/diceRoll";
 import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
-import { GameEventNames } from "../../../src/types/events";
-import { rollName, sideOf, watchRolls } from "../roll-worth/rolls";
+import { sideOf, watchRolls } from "../roll-worth/rolls";
 import { type Side, viewOf } from "../roll-worth/scene";
 import { worthOf } from "../roll-worth/worth";
 
@@ -29,17 +29,10 @@ export function createLuckLedger(game: HeadlessGame) {
     tallies.set(key, tally);
   };
 
-  const onNativeRolls = watchRolls(game, (scene, roll) => {
-    const { side, chance, success } = roll;
-    const worth = worthOf(viewOf(scene, roll));
-    add({ side, roll: roll.roll, rolls: 1, chance, successes: Number(success) });
-    add({ side, roll: "Worth", rolls: 1, chance: chance * worth, successes: Number(success) * worth });
-  });
-
-  game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
+  const blockFaces = (data: DiceRollData) => {
     const side = sideOf(game, data);
     const faces = data.value;
-    if (side === null || rollName(data.rollType) !== "Block Roll" || !Array.isArray(faces)) return;
+    if (side === null || !Array.isArray(faces)) return;
     for (const [roll, kinds] of Object.entries(BLOCK_FACES))
       add({
         side,
@@ -48,7 +41,14 @@ export function createLuckLedger(game: HeadlessGame) {
         chance: (faces.length * kinds.length) / 6,
         successes: faces.filter((face) => kinds.some((kind) => kind === face)).length,
       });
-  });
+  };
+
+  const onNativeRolls = watchRolls(game, (scene, roll) => {
+    const { side, chance, success } = roll;
+    const worth = worthOf(viewOf(scene, roll));
+    add({ side, roll: roll.roll, rolls: 1, chance, successes: Number(success) });
+    add({ side, roll: "Worth", rolls: 1, chance: chance * worth, successes: Number(success) * worth });
+  }, blockFaces);
 
   return { onNativeRolls, snapshot: () => [...tallies.values()] };
 }
