@@ -1,6 +1,6 @@
 use crate::{
+    rules::square_set::SquareSet,
     skill::Skill,
-    square::Square,
     state::{
         player::Player,
         words::{Action, BlockReplacement, Status},
@@ -63,7 +63,7 @@ pub fn legal_block_replacement_targets<'a>(
 pub struct HasReachableBlockReplacementTargetArgs<'a> {
     pub attacker: &'a Player,
     pub opponents: &'a [&'a Player],
-    pub reachable: &'a [Square],
+    pub near: &'a SquareSet,
     pub replacement: BlockReplacement,
 }
 
@@ -74,20 +74,14 @@ pub fn has_reachable_block_replacement_target(
     let HasReachableBlockReplacementTargetArgs {
         attacker,
         opponents,
-        reachable,
+        near,
         replacement,
     } = args;
-    let Some(here) = attacker
-        .at
-        .filter(|_| attacker.has(block_replacement_skill(replacement)))
-    else {
-        return false;
-    };
-    let can_end_beside =
-        |at: Square| at.is_beside(here) || reachable.iter().any(|square| square.is_beside(at));
-    opponents
-        .iter()
-        .any(|target| is_open_target(attacker, target) && target.at.is_some_and(can_end_beside))
+    let is_able = attacker.at.is_some() && attacker.has(block_replacement_skill(replacement));
+    is_able
+        && opponents.iter().any(|target| {
+            is_open_target(attacker, target) && target.at.is_some_and(|at| near.has(at))
+        })
 }
 
 #[must_use]

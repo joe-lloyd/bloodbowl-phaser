@@ -359,7 +359,7 @@ fn check_outcome(engine: &Engine, step: &Step, reply: &Reply) -> Result<(), Stri
     }
     let legal = legal_actions(&engine.game).to_json(&names);
     if sum_of(&legal) != step.legal_sum {
-        return Err(format!("legal actions differ: {}", canonical(&legal)));
+        return Err(differences("legal actions", step.legal.as_ref(), &legal));
     }
     check_rest(engine, step)
 }

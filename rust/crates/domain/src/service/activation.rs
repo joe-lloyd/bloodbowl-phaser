@@ -52,10 +52,9 @@ fn has_ball(m: &Match, player: PlayerId) -> bool {
 #[must_use]
 pub fn can_activate(m: &Match, player: PlayerId) -> bool {
     m.find(player).is_some_and(|player| {
-        let squad: Vec<&Player> = m.squad(player.team).collect();
         activation_validator::can_activate(player, &m.turn)
             && !misses_this_turn(m, player, m.turn.number)
-            && !act_first_blocks(m, player, &squad)
+            && !act_first_blocks(m, player)
     })
 }
 

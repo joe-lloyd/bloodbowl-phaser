@@ -1,6 +1,11 @@
-use crate::square::Square;
+use core::ops::{BitAnd, BitOr};
 
-const ROWS: usize = 32;
+use crate::{
+    square::Square,
+    variants::{Format, Span},
+};
+
+const ROWS: usize = 24;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SquareSet {
@@ -13,11 +18,55 @@ fn bit_of(square: Square) -> Option<(usize, u32)> {
     Some((row, bit))
 }
 
+fn bits_before(column: i8) -> u32 {
+    let first = u32::try_from(column).unwrap_or(0);
+    1_u32.checked_shl(first).unwrap_or(0).wrapping_sub(1)
+}
+
+fn bits_of(columns: Span) -> u32 {
+    bits_before(columns.max.saturating_add(1)) & !bits_before(columns.min)
+}
+
+struct Columns(u32);
+
+impl Iterator for Columns {
+    type Item = i8;
+
+    fn next(&mut self) -> Option<i8> {
+        let column = i8::try_from(self.0.trailing_zeros())
+            .ok()
+            .filter(|_| self.0 != 0);
+        self.0 &= self.0.wrapping_sub(1);
+        column
+    }
+}
+
 impl SquareSet {
+    #[must_use]
+    pub fn standable(format: &Format) -> Self {
+        let layout = format.layout;
+        let mut open = Self::default();
+        let across = bits_of(Span::new(0, layout.cols.saturating_sub(1)));
+        for (row, held) in (0..layout.rows).zip(&mut open.rows) {
+            let closed = layout
+                .off_pitch
+                .iter()
+                .chain(layout.obstacles.iter().map(|obstacle| &obstacle.area))
+                .filter(|area| area.rows.holds(row));
+            *held = closed.fold(across, |open, area| open & !bits_of(area.columns));
+        }
+        open
+    }
+
     #[must_use]
     pub fn has(&self, square: Square) -> bool {
         bit_of(square)
             .is_some_and(|(row, bit)| self.rows.get(row).is_some_and(|held| held & bit != 0))
+    }
+
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.rows.iter().all(|row| *row == 0)
     }
 
     #[must_use]
@@ -34,6 +83,14 @@ impl SquareSet {
         near
     }
 
+    #[must_use]
+    pub fn without(mut self, other: &Self) -> Self {
+        for (own, other) in self.rows.iter_mut().zip(other.rows) {
+            *own &= !other;
+        }
+        self
+    }
+
     pub fn insert(&mut self, square: Square) {
         let Some((row, bit)) = bit_of(square) else {
             return;
@@ -41,6 +98,34 @@ impl SquareSet {
         if let Some(held) = self.rows.get_mut(row) {
             *held |= bit;
         }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = Square> {
+        (0..)
+            .zip(self.rows)
+            .flat_map(|(y, row)| Columns(row).map(move |x| Square { x, y }))
+    }
+}
+
+impl BitOr for SquareSet {
+    type Output = Self;
+
+    fn bitor(mut self, other: Self) -> Self {
+        for (own, other) in self.rows.iter_mut().zip(other.rows) {
+            *own |= other;
+        }
+        self
+    }
+}
+
+impl BitAnd for SquareSet {
+    type Output = Self;
+
+    fn bitand(mut self, other: Self) -> Self {
+        for (own, other) in self.rows.iter_mut().zip(other.rows) {
+            *own &= other;
+        }
+        self
     }
 }
 

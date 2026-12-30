@@ -50,17 +50,17 @@ function showOn(box: HTMLElement, match: RustMatch): () => void {
   const press = (event: KeyboardEvent) => {
     pressPitchKey(match, event);
   };
-  window.addEventListener("keydown", press);
+  globalThis.addEventListener("keydown", press);
   const awake = keepScreenAwake();
   return () => {
-    window.removeEventListener("keydown", press);
+    globalThis.removeEventListener("keydown", press);
     awake.dispose();
     canvas.remove();
   };
 }
 
 function run(match: RustMatch, eventBus: HostEventBus, resumed: boolean): () => void {
-  globalThis.__rustMatch = match;
+  Object.assign(globalThis, { __rustMatch: match });
   const stopLogs = startLogs(match, eventBus, resumed);
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
@@ -69,7 +69,7 @@ function run(match: RustMatch, eventBus: HostEventBus, resumed: boolean): () => 
     stopLogs();
     leave?.();
     match.close();
-    globalThis.__rustMatch = undefined;
+    Object.assign(globalThis, { __rustMatch: undefined });
   };
 }
 

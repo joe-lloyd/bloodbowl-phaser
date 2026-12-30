@@ -1,16 +1,10 @@
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 
-use super::movement_squares::{Grid, ReachableSquare, movement_neighbors};
 use crate::{
     rules::{
-        jump::{
-            JUMP_COST, LegalJumpTargetsArgs, legal_jump_targets, may_jump_anything,
-            push_back_squares,
-        },
-        pitch_squares::is_standable_square,
+        jump::{may_jump_anything, push_back_squares},
         square_set::SquareSet,
     },
-    skills::movement::move_allowance,
     square::Square,
     state::{player::Player, words::Status},
     variants::Format,
@@ -19,135 +13,104 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MoveReach {
     Walk,
-    Jump,
     Step,
 }
 
-#[derive(Clone, Copy)]
-pub struct JumpSearch<'a> {
-    pub player: &'a Player,
-    pub start: Square,
-    pub others: &'a [&'a Player],
-}
-
-const UNSEEN: i32 = i32::MAX;
-
-struct Flood<'a> {
-    format: &'a Format,
-    search: JumpSearch<'a>,
-    allowance: i32,
-    can_jump_anything: bool,
-    blocked: SquareSet,
+#[derive(Clone)]
+pub struct Ground {
+    open: SquareSet,
     downed: Vec<Square>,
     takeoff: SquareSet,
-    costs: Grid<i32>,
-    order: Vec<Square>,
-    buckets: Vec<Vec<Square>>,
 }
 
-fn downed_squares(others: &[&Player]) -> Vec<Square> {
-    let is_down = |player: &&&Player| player.is(Status::Prone) || player.is(Status::Stunned);
-    others
-        .iter()
-        .filter(is_down)
-        .filter_map(|player| player.at)
-        .collect()
-}
-
-impl<'a> Flood<'a> {
-    fn new(format: &'a Format, search: JumpSearch<'a>) -> Self {
-        let downed = downed_squares(search.others);
-        let allowance = move_allowance(search.player);
+impl Ground {
+    #[must_use]
+    pub fn of<'a>(format: &Format, players: impl Iterator<Item = &'a Player>) -> Self {
+        let mut taken = SquareSet::default();
+        let mut downed = Vec::new();
+        for player in players {
+            let Some(at) = player.at else {
+                continue;
+            };
+            taken.insert(at);
+            if player.is(Status::Prone) || player.is(Status::Stunned) {
+                downed.push(at);
+            }
+        }
         Self {
-            format,
-            search,
-            allowance,
-            can_jump_anything: may_jump_anything(search.player),
-            blocked: search.others.iter().filter_map(|other| other.at).collect(),
+            open: SquareSet::standable(format).without(&taken),
             takeoff: downed.iter().copied().collect::<SquareSet>().beside(),
             downed,
-            costs: Grid::new(format, UNSEEN),
-            order: Vec::new(),
-            buckets: vec![Vec::new(); usize::try_from(allowance + 1).unwrap_or(0)],
         }
     }
 
-    fn landings(&self, from: Square) -> Vec<Square> {
-        let JumpSearch { player, others, .. } = self.search;
-        if self.can_jump_anything {
-            let targets = legal_jump_targets(
-                self.format,
-                LegalJumpTargetsArgs {
-                    player,
-                    from,
-                    players: others,
-                },
-            );
-            return targets.into_iter().map(|target| target.dest).collect();
-        }
+    fn jumps_over(&self, from: Square, start: Square) -> impl Iterator<Item = Square> {
         self.downed
             .iter()
-            .filter(|over| over.is_beside(from))
-            .flat_map(|&over| push_back_squares(from, over))
-            .filter(|&to| is_standable_square(self.format, to) && !self.blocked.has(to))
-            .collect()
+            .copied()
+            .filter(move |over| *over != start && over.is_beside(from))
     }
 
-    fn settle(&mut self, square: Square, cost: i32) {
-        let known = self.costs.get(square).unwrap_or(UNSEEN);
-        if cost > self.allowance || known <= cost {
-            return;
-        }
-        if known == UNSEEN {
-            self.order.push(square);
-        }
-        self.costs.set(square, cost);
-        if let Some(bucket) = usize::try_from(cost)
-            .ok()
-            .and_then(|place| self.buckets.get_mut(place))
-        {
-            bucket.push(square);
-        }
+    fn landings(&self, front: SquareSet, start: Square) -> SquareSet {
+        let takeoffs = front & self.takeoff;
+        let landings = takeoffs.iter().flat_map(|from| {
+            self.jumps_over(from, start)
+                .flat_map(move |over| push_back_squares(from, over))
+        });
+        landings.collect()
     }
+}
 
-    fn expand(&mut self, from: Square, cost: i32) {
-        for next in movement_neighbors(self.format, from) {
-            if !self.blocked.has(next) {
-                self.settle(next, cost + 1);
-            }
-        }
-        if self.can_jump_anything || self.takeoff.has(from) {
-            for to in self.landings(from) {
-                self.settle(to, cost + JUMP_COST);
-            }
-        }
-    }
+fn leaps(standable: SquareSet, front: SquareSet) -> SquareSet {
+    let landings = front.iter().flat_map(|from| {
+        from.around()
+            .filter(|&over| standable.has(over))
+            .flat_map(move |over| push_back_squares(from, over))
+    });
+    landings.collect()
+}
 
-    fn frontier(&mut self, cost: i32) -> Vec<Square> {
-        let bucket = usize::try_from(cost)
-            .ok()
-            .and_then(|place| self.buckets.get_mut(place));
-        bucket.map_or_else(Vec::new, core::mem::take)
-    }
+#[derive(Clone, Copy)]
+pub struct Runner<'a> {
+    pub player: &'a Player,
+    pub start: Square,
+    pub squares: i32,
 }
 
 #[must_use]
-pub fn reach_with_jumps(format: &Format, search: JumpSearch) -> Vec<ReachableSquare> {
-    let mut flood = Flood::new(format, search);
-    flood.settle(search.start, 0);
-    for cost in 0..flood.allowance {
-        for square in flood.frontier(cost) {
-            if flood.costs.get(square) == Some(cost) {
-                flood.expand(square, cost);
-            }
+pub fn reach_with_jumps(format: &Format, ground: &Ground, runner: Runner) -> SquareSet {
+    let Runner {
+        player,
+        start,
+        squares,
+    } = runner;
+    let standable = may_jump_anything(player).then(|| SquareSet::standable(format));
+    let start_set: SquareSet = [start].into_iter().collect();
+    let (mut seen, mut front) = (start_set, start_set);
+    let mut landed = SquareSet::default();
+    for _ in 0..squares {
+        let jumped = standable.map_or_else(
+            || ground.landings(front, start),
+            |standable| leaps(standable, front),
+        );
+        front = (front.beside() & ground.open | landed).without(&seen);
+        seen = seen | front;
+        landed = jumped & ground.open;
+        if front.is_empty() && landed.is_empty() {
+            break;
         }
     }
-    let costs = &flood.costs;
-    let reached = flood.order.iter().skip(1);
-    reached
-        .map(|&square| ReachableSquare {
-            square,
-            cost: costs.get(square).unwrap_or(UNSEEN),
-        })
-        .collect()
+    seen.without(&start_set)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{rules::square_set::SquareSet, square::Square, variants::Format};
+
+    #[test]
+    fn a_set_counts_every_square_of_the_pitch_once() {
+        let open = SquareSet::standable(&Format::of(None, None));
+        assert_eq!(open.iter().count(), 20 * 11);
+        assert!(open.has(Square::new(19, 10)) && !open.has(Square::new(20, 0)));
+    }
 }

@@ -5,10 +5,10 @@ use super::movement_shared::{
     finish_if_spent, held_in_square, hold, movement_used, park, roll_rush, run_first,
 };
 use crate::operations::{
-        armour_operation::ArmourFall,
-        bounce_operation::{Bounce, ball_placed, bounce},
-        pickup_operation::{Pickup, pickup},
-    };
+    armour_operation::ArmourFall,
+    bounce_operation::{Bounce, ball_placed, bounce},
+    pickup_operation::{Pickup, pickup},
+};
 use crate::{
     controllers::dodge_controller::calculate_dodge_modifiers,
     events::{Event, PlayerMoved},

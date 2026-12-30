@@ -80,7 +80,7 @@ const RUST_MODULE = "/rust/web.js";
 const loading: { hosts: Promise<RustHosts> | null } = { hosts: null };
 
 async function load(): Promise<RustHosts> {
-  const loaded: unknown = await import(/* @vite-ignore */ RUST_MODULE);
+  const loaded: unknown = await import(new URL(RUST_MODULE, location.href).href);
   const module = moduleSchema.parse(loaded);
   await module.default();
   return module.Host;

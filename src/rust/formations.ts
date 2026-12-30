@@ -36,10 +36,21 @@ export class Formations {
   }
 
   private readonly act = ({ action, name }: Asked): void => {
-    if (action === "list") this.list();
-    if (action === "save") this.save(name?.trim());
-    if (action === "delete") this.remove(name);
-    if (action === "default" || action === "load") this.load(name ?? "Balanced");
+    switch (action) {
+      case "list":
+        this.list();
+        break;
+      case "save":
+        this.save(name?.trim());
+        break;
+      case "delete":
+        this.remove(name);
+        break;
+      case "default":
+      case "load":
+        this.load(name ?? "Balanced");
+        break;
+    }
   };
 
   private seat(): Seat {

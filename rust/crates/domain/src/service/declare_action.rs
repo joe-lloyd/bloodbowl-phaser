@@ -8,7 +8,7 @@ use crate::{
     inducements::match_inducements::holds_measure,
     kickoff::{kick_record::kickoff_turn_of, kickoff_turn::kickoff_turn_allows},
     managers::{
-        movement_manager::get_available_movements,
+        movement_manager::squares_in_reach,
         player_action_manager::{
             self, CommitReason, DeclarationChoices, Declaring, can_declare_action, cancel_action,
             describe_commit_reason, is_action_committed,
@@ -25,6 +25,7 @@ use crate::{
             legal_block_replacement_targets,
         },
         secure_ball::can_secure_ball,
+        square_set::SquareSet,
     },
     service::activation::{can_activate, could_score_without_dice},
     skill::Skill,
@@ -32,14 +33,13 @@ use crate::{
         contexts::ActionDeclaredContext,
         folds::{does_roll_to_act, fold_action_declared},
     },
-    square::Square,
     state::{
         inducements::Measure,
         player::Player,
         turn::{Active, Razzle},
         words::{Action, BlockReplacement, ConditionKind, Status},
     },
-    validators::jump_reach::MoveReach,
+    validators::jump_reach::Ground,
 };
 
 const STANDING_ACTION_SKILLS: [(Action, Skill); 7] = [
@@ -225,11 +225,11 @@ fn declaring(command: &DeclareAction) -> Declaring {
     }
 }
 
-fn reach_of(m: &Match, player: &Player) -> Vec<Square> {
-    get_available_movements(m, player, MoveReach::Jump)
-        .into_iter()
-        .map(|reached| reached.square)
-        .collect()
+fn squares_beside_reach(m: &Match, player: &Player) -> SquareSet {
+    let ground = Ground::of(&m.format, m.everyone());
+    let mut ends = squares_in_reach(m, &ground, player);
+    player.at.into_iter().for_each(|at| ends.insert(at));
+    ends.beside()
 }
 
 fn is_replacement_allowed(m: &Match, declaration: &Declaration) -> Flow<bool> {
@@ -261,12 +261,12 @@ fn is_replacement_allowed(m: &Match, declaration: &Declaration) -> Flow<bool> {
         team_mate_mode: None,
         ..command.clone()
     });
-    let reachable = reach_of(m, attacker);
+    let near = squares_beside_reach(m, attacker);
     Ok(can_declare_action(m, intent)
         && has_reachable_block_replacement_target(HasReachableBlockReplacementTargetArgs {
             attacker,
             opponents: &opponents,
-            reachable: &reachable,
+            near: &near,
             replacement,
         }))
 }
@@ -372,16 +372,13 @@ fn declaration_rules_refuse(m: &mut Match, player: PlayerId, action: Action) -> 
 
 fn is_blitz_out_of_reach(m: &Match, command: &DeclareAction) -> Flow<bool> {
     let blitzer = m.player(command.player)?;
-    let Some(here) = blitzer
-        .at
-        .filter(|_| m.teams.len() > 2 && command.action == Action::Blitz)
-    else {
+    let is_checked = blitzer.at.is_some() && m.teams.len() > 2 && command.action == Action::Blitz;
+    if !is_checked {
         return Ok(false);
-    };
-    let mut ends = reach_of(m, blitzer);
-    ends.push(here);
+    }
+    let near = squares_beside_reach(m, blitzer);
     let mut rivals = command.against.into_iter().flat_map(|team| m.squad(team));
-    Ok(!rivals.any(|rival| can_blitz_to(rival, &ends)))
+    Ok(!rivals.any(|rival| can_blitz_to(rival, &near)))
 }
 
 fn record_declaration(m: &mut Match, declaration: &Declaration) -> Flow<bool> {

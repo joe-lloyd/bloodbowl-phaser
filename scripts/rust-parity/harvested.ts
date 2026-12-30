@@ -5,6 +5,9 @@ import type { MatchSave } from "../../src/headless/serialization";
 import { getMatchInducements } from "../../src/game/inducements/matchInducements";
 import { getDriveEffects } from "../../src/game/kickoff/driveEffects";
 import type { HarvestedStep } from "./harvestSetup";
+import { validateShape } from "../../src/headless/commandShape";
+import { isOnPitch } from "../../src/game/rules/pitchSquares";
+import { SKILL_DEFINITIONS, type Skill } from "../../src/types/Skills";
 import { loadDice, type Roll } from "./loadedDice";
 import { loaded, matchSaveOf, Recorder } from "./recorder";
 
@@ -29,7 +32,7 @@ function readable(command: unknown, teams: unknown): boolean {
     if (key === "id") known.add(value);
     return value;
   });
-  let isReadable = true;
+  let isReadable = validateShape(command) === null;
   JSON.stringify(command, (key, value: unknown) => {
     const isStranger = typeof value === "string" && /^(playerId|targetId|against|teamId)$/.test(key) && !known.has(value);
     if (isStranger || value === LEGACY_ACTION || (typeof value === "number" && !Number.isInteger(value))) isReadable = false;
@@ -38,10 +41,24 @@ function readable(command: unknown, teams: unknown): boolean {
   return isReadable;
 }
 
+type Placed = MatchSave["snapshot"]["teams"][number]["players"][number];
+
+function isRealMatch({ snapshot, teams }: MatchSave): boolean {
+  const rules = snapshot.turnUsage?.turn;
+  const isOnBoard = ({ position }: Placed) => !position || isOnPitch(position);
+  const isBookSkill = ({ type, description }: Skill) => description === SKILL_DEFINITIONS[type].description;
+  return (
+    (rules === undefined || rules.includes(":")) &&
+    snapshot.teams.every(({ players }) => players.every(isOnBoard)) &&
+    teams.every(({ players }) => players.every(({ skills }) => skills.every(isBookSkill)))
+  );
+}
+
 async function playStep(recorder: Recorder, steps: readonly HarvestedStep[], [index, dice]: [number, Dice]): Promise<void> {
   const step = steps[index];
   if (!step) return;
   const save = step.save === undefined ? undefined : reseeded(step.save as MatchSave, dice);
+  if (save !== undefined && !isRealMatch(save)) return;
   if (save !== undefined && boardOf(save) !== boardOf(matchSaveOf(recorder.game)))
     await recorder.record({ do: "load", c: save });
   if (dice === "as played" && !recorder.game.isSuspended()) {
@@ -68,7 +85,9 @@ export interface Harvested {
 export async function recordHarvested({ name, steps }: Harvested, out: string, dice: Dice): Promise<number> {
   const save = steps[0]?.save as MatchSave | undefined;
   if (!save) return 0;
-  const game = new HeadlessGame({ matchSave: reseeded(save, dice), lazySnapshots: true });
+  const first = reseeded(save, dice);
+  if (!isRealMatch(first)) return 0;
+  const game = new HeadlessGame({ matchSave: first, lazySnapshots: true });
   const recorder = new Recorder(game, undefined, false);
   for (const index of steps.keys()) await playStep(recorder, steps, [index, dice]);
   const variant = dice === "as played" ? "played" : String(dice);

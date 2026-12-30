@@ -124,14 +124,14 @@ struct Played {
     refusal: Option<String>,
 }
 
-fn settled(game: &mut Match, outcome: Flow) -> Played {
-    let rest = if outcome == Err(Halt::Unanswered) {
+fn settled(game: &mut Match, outcome: &Flow) -> Played {
+    let rest = if *outcome == Err(Halt::Unanswered) {
         Err(Halt::Unanswered)
     } else {
         come_to_rest(game)
     };
     let is_waiting = rest == Err(Halt::Unanswered);
-    let reason = fault_of(&outcome)
+    let reason = fault_of(outcome)
         .or(fault_of(&rest))
         .filter(|_| game.answers.are_untouched());
     let refusal = reason.map(|reason| format!("command-failed: {reason}"));
@@ -298,7 +298,7 @@ impl Engine {
         let Played {
             is_waiting,
             refusal,
-        } = settled(&mut self.game, outcome);
+        } = settled(&mut self.game, &outcome);
         let game = &mut self.game;
         let resumed_at = game.resumed_at.min(game.log.len());
         let events = game.log.split_off(resumed_at);
@@ -336,6 +336,8 @@ impl Engine {
             Some(step) => step.take(&mut self.game),
             None => dispatch(&mut self.game, command),
         };
-        settled(&mut self.game, outcome).refusal.map_or(Ok(()), Err)
+        settled(&mut self.game, &outcome)
+            .refusal
+            .map_or(Ok(()), Err)
     }
 }
