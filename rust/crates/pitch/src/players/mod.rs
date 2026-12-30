@@ -1,8 +1,7 @@
 mod actions;
-mod bench;
 mod board_events;
+mod boxes;
 mod cast;
-mod dugouts;
 mod effects;
 mod follow_up;
 mod hit_area;
@@ -15,10 +14,11 @@ mod sprite;
 mod squad;
 mod trail;
 
+pub use boxes::{Boxes, Leaving, TakeOff};
 pub use cast::Cast;
-pub use dugouts::{Dugouts, Leaving, TakeOff};
-pub use hit_area::{PLAYER_HIT_AREA, SQUARE_HIT_AREA};
+pub use hit_area::{NO_HIT_AREA, PLAYER_HIT_AREA, SQUARE_HIT_AREA};
 pub use markers::tile_outline;
+pub use placement::placing_team;
 pub use sprite::{DugoutPose, PLAYER_DEPTH, PlayerSprite, Stance, Start};
 pub use squad::Players;
 pub use trail::BallTrail;

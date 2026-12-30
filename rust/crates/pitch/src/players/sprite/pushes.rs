@@ -5,11 +5,9 @@ use super::{Moved, PlayerSprite, Start};
 use crate::{
     figures::Clip,
     maths::lerp,
-    players::{
-        motion::{
-            BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, PushBody, STAGGER_MS, barge_frame,
-            barge_reach, knock_frame, stagger_frame, stagger_progress,
-        },
+    players::motion::{
+        BARGE_CONTACT_MS, BARGE_MS, KNOCK_LAND_MS, KNOCK_MS, PushBody, STAGGER_MS, barge_frame,
+        barge_reach, knock_frame, stagger_frame, stagger_progress,
     },
     stage::{Point, Tween},
     tasks::Moment,

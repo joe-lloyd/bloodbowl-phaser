@@ -15,7 +15,7 @@ use crate::{
     candidates::{Candidate, DecisionPoint, enumerate_decision},
     difficulty::{Table, Thinking},
     planner::{Manner, Planner, default_weight_file},
-    playouts::{Cut, Deadline, Job, Opening, Playouts, Position},
+    playouts::{Cut, Deadline, Job, Opening, Playouts, Position, Time},
     search::{Declaring, Round, SearchOption, declare_options, openings_of},
 };
 
@@ -157,7 +157,7 @@ impl Crew {
             return jobs.iter().map(|_| None).collect();
         };
         let playouts = &mut self.playouts;
-        let score = |job: &Job| if deadline.is_past() { None } else { playouts.score(position, *job, deadline) };
+        let score = |job: &Job| if deadline.time() == Time::Up { None } else { playouts.score(position, *job, deadline) };
         jobs.iter().map(score).collect()
     }
 }

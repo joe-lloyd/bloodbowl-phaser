@@ -9,6 +9,8 @@ import type { SeatedTeams } from "../game/seating";
 import type { GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
 import type { MatchSave } from "../headless/serialization";
+import { getActiveOnlineMatch } from "../network/OnlineMatch";
+import { DIFFICULTIES, type Difficulty } from "../simulation/ai/difficulty";
 import type { Team } from "../types/Team";
 import { GameHUD } from "../ui/components/hud/GameHUD";
 import { LoadingScreen } from "../ui/components/hud/LoadingScreen";
@@ -28,6 +30,8 @@ interface RouteState {
   resumeSave?: MatchSave;
   gameType?: GameType;
   venue?: Venue;
+  computerTeamId?: string;
+  difficulty?: Difficulty;
 }
 
 interface RustGamePageProps {
@@ -52,9 +56,29 @@ function seatedIn(props: RustGamePageProps, route: RouteState): SeatedTeams | un
   return route.team1 && route.team2 ? [route.team1, route.team2] : undefined;
 }
 
+function computerStart(route: RouteState): Partial<RustMatchStart> | null {
+  if (getActiveOnlineMatch()?.kind !== "computer") return null;
+  const save = readMatchSave();
+  const saved = save?.computer && "computerTeamId" in save.computer ? save.computer : undefined;
+  const teamId = saved?.computerTeamId ?? route.computerTeamId;
+  if (teamId === undefined) return null;
+  const teams = saved && save ? save.teams : seatedIn({}, route);
+  const human = teams?.find(({ id }) => id !== teamId);
+  if (!teams || !human) return null;
+  const difficulty = DIFFICULTIES.find(({ id }) => id === (saved?.difficulty ?? route.difficulty));
+  return {
+    teams: structuredClone(teams),
+    save: saved && save ? save : undefined,
+    viewer: { company: "computer", teamId: human.id },
+    computer: { teamId, difficulty: difficulty?.id ?? "standard" },
+  };
+}
+
 function startOf(props: RustGamePageProps, route: RouteState): RustMatchStart | null {
+  const computer = computerStart(route);
+  if (computer) getActiveOnlineMatch()?.close();
   const save = props.teams ? undefined : (route.resumeSave ?? savedLocalMatch());
-  const teams = save?.teams ?? seatedIn(props, route);
+  const teams = computer?.teams ?? save?.teams ?? seatedIn(props, route);
   if (!teams) return null;
   return {
     teams,
@@ -63,6 +87,8 @@ function startOf(props: RustGamePageProps, route: RouteState): RustMatchStart | 
     competitionContext: props.competitionContext ?? route.competitionContext,
     gameType: route.gameType,
     venue: route.venue,
+    ...computer,
+    teams,
   };
 }
 

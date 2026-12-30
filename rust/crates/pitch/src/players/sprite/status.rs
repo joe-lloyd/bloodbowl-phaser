@@ -28,6 +28,11 @@ impl PlayerSprite {
         self.change_status(start);
     }
 
+    #[must_use]
+    pub fn is_benched(&self) -> bool {
+        self.standing.dugout_pose.get().is_some()
+    }
+
     pub fn take_off(&self) -> Option<Facing> {
         let is_lying = self.act.clip.get() == Clip::Fall;
         self.standing.is_shoved.set(false);

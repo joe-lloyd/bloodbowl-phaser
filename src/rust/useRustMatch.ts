@@ -3,9 +3,10 @@ import { keepScreenAwake } from "../boundary/screenWake";
 import { startMatchDiceLog } from "../game/persistence/diceLogStore";
 import { MatchAutosave } from "../game/persistence/MatchAutosave";
 import { clearMatchSave } from "../game/persistence/MatchSaveRepository";
-import { getActiveOnlineMatch } from "../network/OnlineMatch";
+import { getActiveOnlineMatch, setActiveOnlineMatch } from "../network/OnlineMatch";
 import { GameEventNames } from "../types/events";
 import { GamePhase } from "../types/GameState";
+import { startComputerSession } from "./computerSession";
 import type { HostEventBus } from "./HostEventBus";
 import { openRustMatch, type RustMatch, type RustMatchStart } from "./RustMatch";
 
@@ -45,13 +46,28 @@ function showOn(box: HTMLElement, match: RustMatch): () => void {
   };
 }
 
-function run(match: RustMatch, eventBus: HostEventBus, resumed: boolean): () => void {
+function seatComputer(match: RustMatch, eventBus: HostEventBus, start: RustMatchStart) {
+  const { computer, viewer } = start;
+  if (!computer || viewer?.teamId === undefined) return;
+  const humanTeamId = viewer.teamId;
+  const session = startComputerSession({ match, eventBus, humanTeamId, computer });
+  setActiveOnlineMatch(session);
+  return () => {
+    session.close();
+    setActiveOnlineMatch(null);
+  };
+}
+
+function run(match: RustMatch, eventBus: HostEventBus, start: RustMatchStart): () => void {
+  const resumed = start.save !== undefined;
   Object.assign(globalThis, { __rustMatch: match });
+  const leaveComputer = seatComputer(match, eventBus, start);
   const stopLogs = startLogs(match, eventBus, resumed);
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
   if (resumed) eventBus.tell(GameEventNames.GameStateRestored, match.mirror.state);
   return () => {
+    leaveComputer?.();
     stopLogs();
     leave?.();
     match.close();
@@ -75,7 +91,7 @@ export function useRustMatch(
           return;
         }
         opened.current = match;
-        stop = run(match, eventBus, start.save !== undefined);
+        stop = run(match, eventBus, start);
       })
       .catch((error: unknown) => {
         console.error("[Rust] the match could not start:", error);

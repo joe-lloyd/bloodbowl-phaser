@@ -36,7 +36,7 @@ const RAISED_DEPTH: f64 = 10_000.0;
 const BEATS_PER_SECOND: f64 = 30.0;
 const LONG_AGO_MS: f64 = 10_000.0;
 
-pub type Moved = Result<(), Stopped>;
+pub(crate) type Moved = Result<(), Stopped>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DugoutPose {
@@ -74,6 +74,7 @@ struct Act {
     lying: Cell<Option<Pose>>,
     shown: Cell<Option<Pose>>,
     leaned_from: Cell<Option<Point>>,
+    holds_next: Cell<bool>,
     phase: f64,
 }
 
@@ -203,6 +204,16 @@ impl PlayerSprite {
     }
 
     #[must_use]
+    pub fn depth(&self) -> f64 {
+        self.stage().depth(self.node)
+    }
+
+    #[must_use]
+    pub fn is_active(&self) -> bool {
+        self.stage().is_alive(self.node)
+    }
+
+    #[must_use]
     pub const fn head_offset(&self) -> f64 {
         self.head_y.get()
     }
@@ -243,7 +254,6 @@ impl PlayerSprite {
         self.player(player_box_of) == Some(PlayerBox::Pitch)
     }
 
-    #[must_use]
     pub fn motion(&self) -> Drawing {
         let motion = self.motion.borrow().clone();
         Box::pin(async move {
@@ -358,17 +368,27 @@ impl PlayerSprite {
         if !self.is_visible() {
             return landing;
         }
+        if let Some(trail) = self.trail.get() {
+            trail.tick();
+        }
         self.take_new_picture();
         let clip = act.clip.get();
         let (index, motion) = self.beat(clip);
         let own = Pose::new(clip, self.facing(), index);
         let pose = act.held.get().or_else(|| act.lying.get());
-        self.show_pose(pose.unwrap_or(own));
+        let pose = pose.unwrap_or(own);
+        self.show_pose(pose);
+        if act.holds_next.take() {
+            act.held.set(Some(pose));
+        }
         self.stage().set_depth(self.node, self.depth_now());
         if self.has_picture() { motion } else { landing }
     }
 
     pub fn destroy(&self) {
+        if let Some(trail) = self.trail.get() {
+            trail.destroy();
+        }
         self.stage().destroy(self.node);
     }
 }
@@ -385,7 +405,11 @@ impl Act {
             lying: Cell::new(None),
             shown: Cell::new(None),
             leaned_from: Cell::new(None),
+            holds_next: Cell::new(false),
             phase,
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

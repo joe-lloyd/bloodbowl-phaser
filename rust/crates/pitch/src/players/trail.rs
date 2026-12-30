@@ -1,4 +1,4 @@
-use alloc::{rc::Rc, vec::Vec};
+use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
 
 use crate::{
@@ -40,19 +40,20 @@ fn touches_ball((from, to): (Point, Point), ball: Point) -> bool {
 
 impl BallTrail {
     #[must_use]
-    pub fn new(show: &Show) -> Rc<Self> {
+    pub fn new(show: &Show) -> Self {
         let stage = show.stage();
         let graphics = stage.graphics(stage.world());
         stage.set_depth(graphics, TRAIL_DEPTH);
-        let trail = Rc::new(Self {
+        Self {
             show: show.clone(),
             graphics,
             flights: RefCell::default(),
             ball_at: Cell::default(),
-        });
-        let this = Rc::clone(&trail);
-        show.each_frame(move |_| this.update());
-        trail
+        }
+    }
+
+    pub fn destroy(&self) {
+        self.show.stage().destroy(self.graphics);
     }
 
     fn point(&self, at: Point) -> TrailPoint {
@@ -87,7 +88,7 @@ impl BallTrail {
         self.draw();
     }
 
-    fn update(&self) -> Motion {
+    pub fn tick(&self) -> Motion {
         if self.flights.borrow().is_empty() {
             return Motion::Still;
         }

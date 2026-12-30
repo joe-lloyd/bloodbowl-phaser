@@ -1,4 +1,4 @@
-use crate::{ground::iso::grid_point_to_pixel, stage::Point};
+use crate::{iso::grid_point_to_pixel, stage::Point};
 
 const ALONG: Point = grid_point_to_pixel(1.0, 0.0);
 const NOWHERE: f64 = 1e-6;
@@ -78,5 +78,35 @@ pub fn facing_for_step(from: Point, to: Point) -> Option<Facing> {
         (-1, 0) => Some(Facing::W),
         (-1, 1) => Some(Facing::Sw),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Facing, facing_for_step};
+    use crate::iso::grid_point_to_pixel;
+
+    #[test]
+    fn a_step_turns_the_player_towards_one_of_eight_sides() {
+        let steps = [
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (0.0, 1.0),
+            (-1.0, 1.0),
+            (-1.0, 0.0),
+            (-1.0, -1.0),
+            (0.0, -1.0),
+            (1.0, -1.0),
+            (3.0, 1.0),
+            (2.0, 1.0),
+            (0.0, 0.0),
+        ];
+        let turned = steps.map(|(x, y)| {
+            let from = grid_point_to_pixel(5.5, 5.5);
+            facing_for_step(from, grid_point_to_pixel(5.5 + x, 5.5 + y)).map(Facing::word)
+        });
+        let words = ["e", "se", "s", "sw", "w", "nw", "n", "ne", "e", "se"];
+        assert_eq!(turned[..10], words.map(Some));
+        assert_eq!(turned[10], None);
     }
 }

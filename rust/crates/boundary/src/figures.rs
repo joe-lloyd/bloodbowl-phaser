@@ -148,3 +148,35 @@ fn positions() -> Positions {
 pub fn figures() -> Figures {
     Figures::new(positions(), load)
 }
+
+#[cfg(test)]
+mod tests {
+    use pitch::{
+        figures::{Clip, Facing, Pose},
+        stage::Point,
+    };
+
+    use super::figures;
+
+    #[test]
+    fn a_figure_keeps_the_numbers_of_its_model() {
+        let figures = figures();
+        assert_eq!(figures.model_for("Human", "Human Blitzer"), "human_blitzer");
+        assert_eq!(figures.model_for("Nobody", "Lineman"), "human_lineman");
+        let lineman = figures.figure("human_lineman");
+        assert_eq!(lineman.match_frame_names().len(), 1352);
+        let grip = |model: &str, pose, body| figures.figure(model).ball_grip(pose, Some(body));
+        let idle = Pose::new(Clip::Idle, Facing::S, 3);
+        let pass = Pose::new(Clip::Pass, Facing::E, 8);
+        assert_eq!(grip("career_ash", idle, "m"), Some(Point::new(-8.5, -18.0)));
+        assert_eq!(
+            grip("hung_lineman", pass, "f"),
+            Some(Point::new(13.9, -37.2))
+        );
+        assert_eq!(
+            grip("hung_lineman", pass, "m"),
+            Some(Point::new(15.4, -38.1))
+        );
+        assert_eq!(grip("human_lineman", idle, "m"), None);
+    }
+}

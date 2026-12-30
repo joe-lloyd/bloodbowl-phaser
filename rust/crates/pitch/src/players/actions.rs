@@ -20,14 +20,13 @@ use super::{
     squad::Players,
 };
 use crate::{
-    ground::iso::square_corners,
+    ground::Leave,
     show::{Show, on},
-    stage::{Node, Point, Prop, Tween},
+    stage::{Point, Prop, Tween},
     tasks::{Moment, Task},
 };
 
 const HELD_PUSH_COLOR: u32 = 0x00ff_ff00;
-const HELD_PUSH_DEPTH: f64 = 8.0;
 const INTO_THE_CROWD_MS: f64 = 350.0;
 
 type Sprite = Rc<PlayerSprite>;
@@ -217,6 +216,7 @@ impl Actions {
         if dodge.failed {
             self.spilled.borrow_mut().insert(moved.player);
         }
+        self.players.pitch.set_path_behind_players(true);
         let marker = self.sprite(dodge.marker);
         if let Some(marker) = &marker {
             marker.swing(self.players.pitch.get_pixel_position(moved.from));
@@ -342,6 +342,7 @@ impl Actions {
         let manner = if is_shoved {
             Manner::Staggers
         } else if moved.thrown == Some(true) {
+            self.players.pitch.mark_ball_landing(moved.to);
             Manner::Flies
         } else if let Some(jumper) = jumper {
             Manner::Jumps(jump_style_of(jumper))
@@ -353,14 +354,22 @@ impl Actions {
     }
 
     fn arrive(&self, moved: &PlayerMoved) {
+        if moved.dodge.is_some() {
+            self.players.pitch.set_path_behind_players(false);
+        }
+        if moved.thrown == Some(true) {
+            self.players.pitch.clear_ball_landing(Leave::Landed);
+        }
         self.players.refresh_dugouts();
         self.acknowledge(moved);
     }
 
     fn hold_push(&self, moved: &PlayerMoved) -> Option<Moment> {
         let played = self.follow_up.plays_after(moved.awaits_follow_up);
-        if let Some(played) = played.clone() {
-            let (stage, chosen) = (self.show.stage().clone(), self.held_square(moved));
+        let pitch = &self.players.pitch;
+        let held = |_: &Moment| pitch.highlight_square(moved.to, HELD_PUSH_COLOR);
+        if let (Some(chosen), Some(played)) = (played.as_ref().and_then(held), played.clone()) {
+            let stage = self.show.stage().clone();
             self.show.stage().spawn(async move {
                 played.await;
                 stage.destroy(chosen);
@@ -374,17 +383,6 @@ impl Actions {
             }));
         }
         played
-    }
-
-    fn held_square(&self, moved: &PlayerMoved) -> Node {
-        let stage = self.show.stage();
-        let square = stage.graphics(stage.world());
-        stage.set_depth(square, HELD_PUSH_DEPTH);
-        stage.draw(square, |pen| {
-            pen.fill_style(HELD_PUSH_COLOR, 0.5);
-            pen.fill_points(&square_corners(moved.to, 0.04));
-        });
-        square
     }
 
     fn start_step(&self, step: &PlayerStepStarted) {

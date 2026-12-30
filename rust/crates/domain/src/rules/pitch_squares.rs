@@ -151,7 +151,12 @@ pub(crate) fn ring_around(from: Square, distance: i32) -> impl Iterator<Item = S
     (furthest..=distance)
         .flat_map(move |y| (furthest..=distance).map(move |x| (x, y)))
         .filter(move |(x, y)| x.abs().max(y.abs()) == distance)
-        .map(move |(x, y)| Square::of(from.column().saturating_add(x), from.row().saturating_add(y)))
+        .map(move |(x, y)| {
+            Square::of(
+                from.column().saturating_add(x),
+                from.row().saturating_add(y),
+            )
+        })
 }
 
 #[must_use]

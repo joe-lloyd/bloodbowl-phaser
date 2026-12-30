@@ -1,0 +1,53 @@
+# How fast the Rust coach is
+
+All times come from Joe's M2 Max, one thread, Node 22 for TypeScript and WebAssembly. Every run asks the coach for each choice of a recorded match, from the same board and with the same dice. Both sides must choose the same thing, or the run fails. Hard runs without its 1.5 second limit, so TypeScript and Rust do the same work.
+
+## TypeScript against Rust, 30 December 2026
+
+Milliseconds for one choice.
+
+| Coach and choice | Choices | | TypeScript | WebAssembly | Native | WebAssembly is faster by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hard, declare an activation, Sevens | 216 | median | 89.2 | 7.8 | 4.2 | 11 times |
+| | | 90th percentile | 1008 | 77.8 | 46.3 | 13 times |
+| | | mean | 370 | 29.9 | 18.2 | 12 times |
+| Hard, declare an activation, Gutter Bowl | 123 | median | 74.7 | 4.8 | 2.7 | 16 times |
+| | | 90th percentile | 1218 | 104 | 64.3 | 12 times |
+| | | mean | 356 | 28.6 | 17.7 | 12 times |
+| Hard, answer a question, Sevens | 203 | median | 30.9 | 1.9 | 1.1 | 16 times |
+| | | 90th percentile | 294 | 25.8 | 17.3 | 11 times |
+| | | mean | 103 | 8.5 | 5.1 | 12 times |
+| Hard, answer a question, Gutter Bowl | 124 | median | 23.3 | 1.6 | 1.0 | 15 times |
+| | | 90th percentile | 155 | 12.2 | 7.4 | 13 times |
+| | | mean | 55.8 | 4.3 | 2.6 | 13 times |
+| Planner, declare an activation, Sevens | 248 | median | 3.37 | 0.24 | 0.14 | 14 times |
+| | | 90th percentile | 19.0 | 1.15 | 0.60 | 16 times |
+| | | mean | 6.59 | 0.49 | 0.25 | 14 times |
+| Planner, declare an activation, Street Bowl | 121 | median | 1.66 | 0.17 | 0.09 | 10 times |
+| | | 90th percentile | 5.22 | 0.53 | 0.25 | 10 times |
+| | | mean | 2.51 | 0.34 | 0.11 | 7 times |
+| Planner, declare an activation, Beach Bowl | 113 | median | 2.02 | 0.16 | 0.07 | 13 times |
+| | | 90th percentile | 10.9 | 0.74 | 0.29 | 15 times |
+| | | mean | 4.24 | 0.42 | 0.15 | 10 times |
+| Planner, declare an activation, Gutter Bowl | 111 | median | 2.38 | 0.26 | 0.14 | 9 times |
+| | | 90th percentile | 11.8 | 1.20 | 0.53 | 10 times |
+| | | mean | 4.98 | 0.53 | 0.23 | 9 times |
+
+These are first passes, so WebAssembly pays for its own warm-up as TypeScript does. On a later pass the planner needs 20 to 50 percent less, for example 0.17 instead of 0.34 ms for the Street Bowl mean.
+
+## Steps
+
+Microseconds for one choice, the mean over all choices of the matches, best pass. "Hard" is one Sevens match with 562 choices and one Gutter Bowl match with 621. "Planner" is two Sevens matches with 1,620 choices and one Street Bowl match with 765. The state after step 2 replays 803 engine recordings and makes 278,021 recorded choices the same.
+
+| Step | Hard Sevens, native | WebAssembly | Hard Gutter, native | WebAssembly | Planner Sevens, native | WebAssembly | Planner Street, native | WebAssembly |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TypeScript | | 67071 | | 81182 | | 1449 | | 739 |
+| 0. The first port that made every choice the same | 4532 | 8770 | not measured | 10712 | 66.7 | 107 | not measured | not measured |
+| 1. A command in a playout changes the match in place, and the coach answers its questions at once. Before, each command copied the match twice and ran again from its start after every answer | 3769 | 5959 | 5914 | 8362 | 61.7 | 102 | 36.5 | 55.5 |
+| 2. The squares a player can reach are sets of bits, for the list of legal actions | 2889 | 4791 | 3750 | 5846 | 55.6 | 86.9 | 30.0 | 45.2 |
+
+After step 2 the search for routes takes a fifth of the time of Hard, and allocating and copying memory takes about a seventh.
+
+## Measure it again
+
+`sim bench-coach <recording>...` times the native coach. `sim coach` compares every choice with the recording, and `sim coach-crew` does the same with the search split over three workers that get the match as JSON.

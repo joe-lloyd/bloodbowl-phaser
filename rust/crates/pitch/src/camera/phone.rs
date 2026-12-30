@@ -1,7 +1,7 @@
 use alloc::vec::Vec;
 
 use super::area::best_by;
-use crate::{ground::iso::TILE_HEIGHT, show::ScreenRect, stage::Size};
+use crate::{iso::TILE_HEIGHT, show::ScreenRect, stage::Size};
 
 const ZOOMED_OUT_TILE_PX: f64 = 20.0;
 const ZOOMED_IN_TILE_PX: f64 = 28.0;

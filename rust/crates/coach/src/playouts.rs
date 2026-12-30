@@ -38,6 +38,12 @@ impl Clock for StoppedClock {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Time {
+    Left,
+    Up,
+}
+
 #[derive(Clone)]
 pub struct Deadline {
     pub clock: Rc<dyn Clock>,
@@ -46,8 +52,8 @@ pub struct Deadline {
 
 impl Deadline {
     #[must_use]
-    pub fn is_past(&self) -> bool {
-        self.at.is_some_and(|at| self.clock.now() > at)
+    pub fn time(&self) -> Time {
+        if self.at.is_some_and(|at| self.clock.now() > at) { Time::Up } else { Time::Left }
     }
 }
 
@@ -278,7 +284,7 @@ impl Mind {
         playout.steps_left = playout.steps_left.saturating_sub(1);
         let is_ours = playout.is_ours(m);
         playout.was_handed_over |= !is_ours;
-        if playout.deadline.is_past() {
+        if playout.deadline.time() == Time::Up {
             return Err(Ending::Unfinished);
         }
         if let Some(stop) = playout.stop(m) {
@@ -391,11 +397,11 @@ impl Playouts {
         let replies: Rc<dyn Replies> = Rc::<Player>::clone(&self.player);
         let mut engine = position.root.clone();
         engine.reseed(i64::from(job.seed));
-        let _is_open = engine.play(&opening.command, &replies).is_ok();
+        engine.play(&opening.command, &replies);
         while let Some(commands) = self.player.next(&engine.game) {
             let refused = commands
                 .iter()
-                .filter(|command| engine.play(command, &replies).is_err());
+                .filter(|command| engine.play(command, &replies).is_some());
             if refused.count() > 0 {
                 self.player.give_up();
             }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { GameEventMap } from "../services/EventBus";
 import type { GameSnapshot, MatchSave } from "../headless/serialization";
-import type { LegalActions, PendingDecision } from "../headless/protocol";
+import type { HeadlessCommand, LegalActions, PendingDecision } from "../headless/protocol";
 import type { MatchStatsSnapshot } from "../game/progression/MatchStats";
 import type { TurnManagerState } from "../game/managers/TurnManager";
 import type { Player } from "../types/Player";
@@ -13,6 +13,7 @@ export interface RustHost {
   attach(canvas: HTMLCanvasElement): void;
   onEvent(call: (name: string, data: string | undefined) => void): void;
   onRest(call: () => void): void;
+  onDeed(call: (deed: string) => void): void;
   onCommand(call: (command: string) => void): void;
   execute(command: string): string;
   beginMatch(): string;
@@ -45,6 +46,19 @@ export interface RustHosts {
   eventNames(): string[];
 }
 
+export interface RustRival {
+  follow(deed: string): void;
+  resync(state: string): void;
+  checksum(): string;
+  choose(): string | undefined;
+  takeAccepted(): void;
+}
+
+interface RustRivals {
+  fresh(options: string, level: string, seed: number): RustRival;
+  resume(save: string, level: string, seed: number): RustRival;
+}
+
 export type TeamChange = Omit<Team, "players"> & { playerIds: string[] };
 
 export interface HostChanges {
@@ -68,6 +82,14 @@ const isFunction = (value: unknown): boolean => typeof value === "function";
 const moduleSchema = z.object({
   default: z.custom<() => Promise<unknown>>(isFunction),
   Host: z.custom<RustHosts>(isFunction),
+  Rival: z.custom<RustRivals>(isFunction),
+});
+const commandSchema = z.custom<HeadlessCommand>(isRecord);
+const choiceSchema = z.object({
+  teamId: z.string(),
+  commands: z.array(commandSchema),
+  label: z.string(),
+  note: z.string().nullable(),
 });
 const changesSchema = z.custom<HostChanges>(isRecord);
 const firstSchema = z.custom<FirstChanges>(isRecord);
@@ -76,23 +98,28 @@ const replySchema = z.object({ ok: z.boolean(), reason: z.string().optional() })
 
 const RUST_MODULE = "/rust/web.js";
 
-const loading: { hosts: Promise<RustHosts> | null } = { hosts: null };
+export type RivalChoice = z.infer<typeof choiceSchema>;
 
-async function load(): Promise<RustHosts> {
+type RustModule = z.infer<typeof moduleSchema>;
+
+const loading: { module: Promise<RustModule> | null } = { module: null };
+
+async function load(): Promise<RustModule> {
   const loaded: unknown = await import(new URL(RUST_MODULE, location.href).href);
   const module = moduleSchema.parse(loaded);
   await module.default();
-  return module.Host;
+  return module;
 }
 
-export function loadRustHosts(): Promise<RustHosts> {
-  loading.hosts ??= load();
-  return loading.hosts;
+export function loadRustModule(): Promise<RustModule> {
+  loading.module ??= load();
+  return loading.module;
 }
 
 export const readChanges = (text: string): HostChanges => parseJson(text, changesSchema);
 export const readFirstChanges = (text: string): FirstChanges => parseJson(text, firstSchema);
 export const readReply = (text: string) => parseJson(text, replySchema);
+export const readRivalChoice = (text: string): RivalChoice => parseJson(text, choiceSchema);
 export const readLegalActions = (text: string): LegalActions => parseJson(text, legalSchema);
 export const readRustSave = (text: string): MatchSave => parseMatchSave(text);
 

@@ -14,7 +14,7 @@ use crate::{
     stage::{Playing, Point, Prop, Tween},
 };
 
-pub const STEP_MS: f64 = 200.0;
+pub(crate) const STEP_MS: f64 = 200.0;
 
 const LEAN: f64 = 0.45;
 
@@ -87,7 +87,7 @@ impl PlayerSprite {
         let there = Point::new(lerp(from.x, to.x, LEAN), lerp(from.y, to.y, LEAN));
         self.slide(there).await?;
         self.act.leaned_from.set(Some(from));
-        self.act.held.set(self.act.shown.get());
+        self.act.holds_next.set(true);
         Ok(())
     }
 

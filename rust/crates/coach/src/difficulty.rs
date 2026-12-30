@@ -8,7 +8,7 @@ use crate::{
     game_plans::STANDARD_VARIETY,
     plan_steps::note_for,
     planner::{Manner, Planner, default_weight_file},
-    playouts::{Clock, Cut, Deadline, Job, Playouts, Position},
+    playouts::{Clock, Cut, Deadline, Job, Playouts, Position, Time},
     retained_plan::RetainedPlan,
     rng::CoachRng,
     search::{Declaring, HARD, LEGEND, Round, Search, SearchBudget, TimeBank, answer_options, declare_options, openings_of},
@@ -104,7 +104,7 @@ impl Coach {
         self.playouts.open(&thinking.search.position);
         while let Some(round) = thinking.search.round() {
             let rows = self.playouts.rows(&thinking.search.position, round, &deadline);
-            thinking.search.take(&rows, deadline.is_past());
+            thinking.search.take(&rows, deadline.time());
         }
         self.finish(table, *thinking, clock)
     }
@@ -164,7 +164,7 @@ impl Playouts {
         for &seed in &round.seeds {
             let mut row = Vec::new();
             for &option in &round.options {
-                if deadline.is_past() {
+                if deadline.time() == Time::Up {
                     return rows;
                 }
                 row.extend(self.score(position, Job { option, seed }, deadline));

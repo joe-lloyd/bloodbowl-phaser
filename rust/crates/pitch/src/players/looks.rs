@@ -17,10 +17,10 @@ const BASE: &str = "base";
 const BODY: &str = "body";
 const SHADE: &str = "~shade";
 
-pub type Appearance = BTreeMap<String, String>;
+pub(crate) type Appearance = BTreeMap<String, String>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Look {
+pub(crate) struct Look {
     pub model: String,
     pub body: String,
     pub layers: Vec<String>,
@@ -30,7 +30,7 @@ pub struct Look {
 
 impl Look {
     #[must_use]
-    pub fn texture_key(&self) -> String {
+    pub(crate) fn texture_key(&self) -> String {
         let Self {
             model,
             body,
@@ -134,20 +134,20 @@ fn body_of(figure: &Figure, appearance: &Appearance) -> String {
     build.map_or_else(String::new, |build| build.name.clone())
 }
 
-pub struct Wardrobe<'a> {
+pub(crate) struct Wardrobe<'a> {
     pub figures: &'a Figures,
     pub roster: &'a str,
     pub kit: Kit,
 }
 
-pub struct Outfit {
+pub(crate) struct Outfit {
     pub look: Look,
     pub grip_body: Option<String>,
 }
 
 impl Wardrobe<'_> {
     #[must_use]
-    pub fn dress(&self, player: &Player) -> Outfit {
+    pub(crate) fn dress(&self, player: &Player) -> Outfit {
         let roster = text(player, "artRoster").unwrap_or(self.roster);
         let position = text(player, "artPosition").unwrap_or(&player.card.position);
         let model = self.figures.model_for(roster, position);
