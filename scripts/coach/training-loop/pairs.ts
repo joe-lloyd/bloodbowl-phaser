@@ -40,7 +40,6 @@ await runSeeds({
     gameType,
     plus: () => coachOf("plus"),
     minus: () => coachOf("minus"),
-    scratch: `${values.out}.parts`,
   }),
   merge: (files) =>
     `${files.map((file) => readFileSync(file, "utf8").trim()).join("\n")}\n`,

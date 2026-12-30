@@ -1,3 +1,6 @@
+import type { SimulationEvent, SimulationReport } from "../../../src/boundary/nativeSimulator";
+import { asEventData } from "../../../src/boundary/rustHost";
+import type { GameEventMap } from "../../../src/services/EventBus";
 import type { DiceRollData } from "../../../src/boundary/diceRoll";
 import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
 import type { BlockRollData } from "../../../src/services/BlockResolutionService";
@@ -88,12 +91,30 @@ interface Thrown {
   data: DiceRollData;
 }
 
-export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) => void): void {
+function locate(roll: Roll, event: SimulationEvent | undefined): Roll {
+  if (!event?.positions || !roll.player) return roll;
+  const { id } = roll.player;
+  const gridPosition = event.positions[id];
+  return { ...roll, player: gridPosition ? { id, gridPosition } : { id } };
+}
+
+function readNative(report: SimulationReport, start: (scene: Scene) => void, hear: (event: SimulationEvent) => void) {
+  const steps = report.decisions.flatMap((decision) => decision.steps);
+  for (const step of steps) {
+    if (!step.scene) continue;
+    const { carrier } = step.scene;
+    start({ ...step.scene, carrier: carrier === null ? undefined : { id: carrier } });
+    for (const event of step.events) hear(event);
+  }
+}
+
+export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) => void) {
+  let current: SimulationEvent | undefined;
   let scene = readScene(game);
   let armour: Thrown[] = [];
   let block: { scene: Scene; faces: string[] } | null = null;
   const add = (roll: Roll) => {
-    book(scene, roll);
+    book(scene, locate(roll, current));
   };
 
   const execute = game.execute.bind(game);
@@ -109,7 +130,7 @@ export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) 
       add({ side, roll: `Injury ${String(atLeast)}+`, chance: twoDiceChance(atLeast), success: data.total >= atLeast, player });
   };
 
-  game.ctx.eventBus.on(GameEventNames.DiceRoll, (data) => {
+  const dice = (data: DiceRollData) => {
     const side = sideOf(game, data);
     if (side === null) return;
     const chance = skillCheck(data);
@@ -119,18 +140,37 @@ export function watchRolls(game: HeadlessGame, book: (scene: Scene, roll: Roll) 
     else if (roll === "Block Roll") block ??= { scene, faces: [data.value].flat().map(String) };
     else if (roll.startsWith("Injury")) injury({ side, data });
     else if (/Armou?r/.test(roll)) armour.push({ side, data });
-  });
+  };
 
-  game.ctx.eventBus.on(GameEventNames.BlockDiceRolled, (data) => {
+  const blocked = (data: BlockRollData) => {
     if (block?.faces.length === data.numDice)
-      for (const roll of blockRolls(game, data, block.faces)) book(block.scene, roll);
+      for (const roll of blockRolls(game, data, block.faces)) book(block.scene, locate(roll, current));
     block = null;
-  });
+  };
 
-  game.ctx.eventBus.on(GameEventNames.ArmorRolled, ({ rollType, armor }) => {
+  const armorRoll = ({ rollType, armor }: GameEventMap[typeof GameEventNames.ArmorRolled]) => {
     const matched = armour.filter(({ data }) => data.rollType === rollType);
     armour = armour.filter(({ data }) => data.rollType !== rollType);
     for (const { side, data } of matched)
       add({ side, roll: rollName(rollType), chance: twoDiceChance(armor), success: data.total >= armor, player: playerOf(game, rollType) });
-  });
+  };
+  game.ctx.eventBus.on(GameEventNames.DiceRoll, dice);
+  game.ctx.eventBus.on(GameEventNames.BlockDiceRolled, blocked);
+  game.ctx.eventBus.on(GameEventNames.ArmorRolled, armorRoll);
+
+  const hear = (event: SimulationEvent) => {
+    const { name, data } = event;
+    current = event;
+    if (name === GameEventNames.DiceRoll) dice(asEventData(name, data));
+    if (name === GameEventNames.BlockDiceRolled) blocked(asEventData(name, data));
+    if (name === GameEventNames.ArmorRolled) armorRoll(asEventData(name, data));
+    current = undefined;
+  };
+
+  const start = (next: Scene) => {
+    scene = next;
+  };
+  return (report: SimulationReport) => {
+    readNative(report, start, hear);
+  };
 }

@@ -29,7 +29,7 @@ export function createLuckLedger(game: HeadlessGame) {
     tallies.set(key, tally);
   };
 
-  watchRolls(game, (scene, roll) => {
+  const onNativeRolls = watchRolls(game, (scene, roll) => {
     const { side, chance, success } = roll;
     const worth = worthOf(viewOf(scene, roll));
     add({ side, roll: roll.roll, rolls: 1, chance, successes: Number(success) });
@@ -50,5 +50,5 @@ export function createLuckLedger(game: HeadlessGame) {
       });
   });
 
-  return { snapshot: () => [...tallies.values()] };
+  return { onNativeRolls, snapshot: () => [...tallies.values()] };
 }

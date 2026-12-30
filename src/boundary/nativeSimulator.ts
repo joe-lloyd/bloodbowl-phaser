@@ -3,7 +3,10 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import type { InducementInventoryEntry } from "../types/Inducements";
-import type { HeadlessCommand } from "../headless/protocol";
+import type { GameEventMap } from "../services/EventBus";
+import type { MatchStatsSnapshot } from "../game/progression/MatchStats";
+import type { GameSnapshot } from "../headless/serialization";
+import type { HeadlessCommand, PendingDecision } from "../headless/protocol";
 import type { MatchSave } from "../headless/serialization";
 import { cargoEnvironment } from "./cargo";
 import { parseJson } from "./json";
@@ -24,7 +27,61 @@ export function weightSource(file: string): unknown {
 
 const index = z.int().nonnegative();
 const choice = z.union([z.tuple([index]), z.tuple([index, z.string()])]);
+const record = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
+const square = z.object({ x: z.int(), y: z.int() });
+const pair = z.tuple([z.int(), z.int()]);
+const scene = z.object({
+  turnsLeft: z.int(),
+  activeSide: z.int(),
+  acted: z.int(),
+  moveLeft: z.int(),
+  lead: pair,
+  rerolls: pair,
+  ball: square.nullable(),
+  toGoal: pair,
+  carrier: z.string().nullable(),
+  carrierSide: z.int(),
+});
+const event = z.object({
+  positions: z.record(z.string(), square).optional(),
+  name: z.custom<keyof GameEventMap>((name) => typeof name === "string"),
+  data: z.unknown().optional(),
+  active: z.string().optional(),
+  held: z.array(z.string()).optional(),
+});
+const issue = z.object({ rule: z.string(), message: z.string() });
+const step = z.object({
+  scene: scene.optional(),
+  command: z.custom<HeadlessCommand>(record),
+  pending: z.custom<PendingDecision>(record).optional(),
+  reason: z.string().optional(),
+  phase: z.string(),
+  turn: z.string(),
+  issues: z.array(issue),
+  events: z.array(event),
+});
+const decision = z.object({
+  team: z.union([z.literal(0), z.literal(1)]),
+  label: z.string(),
+  offered: z.array(z.string()),
+  chosen: z.string(),
+  steps: z.array(step).min(1),
+});
+const report = z.object({
+  thinkingMs: z.tuple([z.number(), z.number()]),
+  final: z.custom<GameSnapshot>(record),
+  stats: z.custom<MatchStatsSnapshot>(record),
+  decisions: z.array(decision),
+  empty: index.optional(),
+  stuck: z.string().optional(),
+});
+
+export type SimulationReport = z.infer<typeof report>;
+export type SimulationEvent = z.infer<typeof event>;
+export type SimulationStep = z.infer<typeof step>;
+
 const reply = z.object({
+  report: report.optional(),
   choices: z.array(choice),
   checksum: z.string().regex(/^[0-9a-f]{8}$/),
 });
@@ -32,6 +89,7 @@ const reply = z.object({
 export interface SimulationSeat {
   level: "heuristic" | "random" | "planner" | "hard" | "legend";
   weights?: object;
+  shape?: { samples: number; options?: number };
 }
 
 export interface SimulatorOpening {
@@ -40,6 +98,7 @@ export interface SimulatorOpening {
 }
 
 interface Request extends SimulatorOpening {
+  report?: "match" | "training";
   inventory?: InducementInventoryEntry[];
   seed: number;
   kicker?: string;

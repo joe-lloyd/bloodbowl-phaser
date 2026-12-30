@@ -1,5 +1,5 @@
-import { type SimulationSeat, simulate, simulatorEnvironment, weightSource } from "../../boundary/nativeSimulator";
-import { withSimulator } from "../nativeMatch";
+import { simulate, simulatorEnvironment, weightSource } from "../../boundary/nativeSimulator";
+import { type CoachSettings, withSimulator } from "../nativeMatch";
 import { type Coach } from "../coach";
 import { randomCoach } from "../coaches/random";
 import { heuristicCoach } from "../coaches/heuristic";
@@ -25,7 +25,7 @@ export function readWeights(file: string): Weights {
   return parseWeights(weightSource(file));
 }
 
-export function simulationCoach(coach: Coach, settings: SimulationSeat): Coach {
+export function simulationCoach(coach: Coach, settings: CoachSettings): Coach {
   return simulatorEnvironment().BB_SIM_ENGINE === "typescript" ? coach : withSimulator(coach, settings, simulate);
 }
 

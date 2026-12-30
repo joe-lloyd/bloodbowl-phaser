@@ -2,7 +2,7 @@ import type { GameType } from "../../../src/game/variants/gameTypes";
 import { gameTypeRules } from "../../../src/game/variants/gameTypeRules";
 import type { Coach } from "../../../src/simulation/coach";
 import type { Team } from "../../../src/types/Team";
-import { playStudyGame } from "../catalogue-study/play";
+import { playUnitGame } from "../catalogue-study/play";
 import { labInventory } from "../policy-lab/teams";
 import { luckLead } from "../policy-study/netOfLuck";
 import { type PolicyJob, pairLegs } from "../policy-study/schedule";
@@ -11,7 +11,6 @@ interface UnitPlan {
   gameType: GameType;
   plus: () => Coach;
   minus: () => Coach;
-  scratch: string;
 }
 
 interface PlayedUnit {
@@ -20,7 +19,7 @@ interface PlayedUnit {
   excluded: boolean;
 }
 
-export function createUnitPlayer({ gameType, plus, minus, scratch }: UnitPlan) {
+export function createUnitPlayer({ gameType, plus, minus }: UnitPlan) {
   const { venues } = gameTypeRules(gameType);
   const variants = labInventory(gameType);
   const teams = new Map(variants.map((v) => [v.id, v.team]));
@@ -45,13 +44,11 @@ export function createUnitPlayer({ gameType, plus, minus, scratch }: UnitPlan) {
     const coaches: [Coach, Coach] =
       job.candidateSide === 0 ? [plus(), minus()] : [minus(), plus()];
     const format = { gameType, venue: venues[unit % venues.length] ?? venues[0] };
-    const played = await playStudyGame(
+    const played = await playUnitGame(
       { ...job, inducements: true, format },
-      scratch,
       {
         teams: [teamOf(job.variantIds[0]), teamOf(job.variantIds[1])],
         coaches,
-        trace: false,
       }
     );
     const [own, other] =

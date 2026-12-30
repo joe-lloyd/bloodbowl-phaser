@@ -7,11 +7,13 @@ import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { GamePhase } from "../../../src/types/GameState";
 import { makeCoach } from "../../../src/simulation/commands/shared";
 import {
+  type MatchSpec,
   type MatchRecording,
   type RecordedStep,
   holdSimDesperateMeasures,
   runMatch,
 } from "../../../src/simulation/runMatch";
+import { createLuckLedger } from "./luck";
 import { createTelemetry } from "./telemetry";
 import { addUsage, emptyUsage } from "../../../src/simulation/telemetry";
 import type { StudyGame, StudyJob } from "./model";
@@ -153,12 +155,7 @@ function studyGame(job: StudyJob, teams: [Team, Team]): HeadlessGame {
   return game;
 }
 
-export async function playStudyGame(
-  job: StudyJob,
-  out: string,
-  sides: StudySides = {}
-): Promise<StudyGame> {
-  const started = Date.now();
+async function prepareStudy<T>(job: StudyJob, sides: StudySides, observe: (game: HeadlessGame) => T) {
   const draft = job.format ? { gameType: job.format.gameType } : {};
   const side = (i: 0 | 1) =>
     stabilizeIds(
@@ -171,17 +168,15 @@ export async function playStudyGame(
   const game = studyGame(job, [team1, team2]);
   const participants = [[...team1.players], [...team2.players]];
   const initial = game.matchSave();
-  const telemetry = createTelemetry(game);
+  const telemetry = observe(game);
   const freeAtStart =
     startingFreeInducements(job.format?.gameType ?? DEFAULT_GAME_TYPE).length >
     0;
   const shops = studyShops(job, sides);
   const bought =
     shops || freeAtStart ? await settleInducements(game, shops) : [];
-  const coaches = job.coaches.map(
-    (name, side) => sides.coaches?.[side] ?? makeCoach(name, [])
-  ) as Parameters<typeof runMatch>[0]["coaches"];
-  const played = await runMatch({
+  const coaches = sides.coaches ?? [makeCoach(job.coaches[0], []), makeCoach(job.coaches[1], [])];
+  const spec: MatchSpec = {
     seed: job.seed,
     rosters: [team1.rosterName, team2.rosterName],
     coaches,
@@ -189,8 +184,26 @@ export async function playStudyGame(
     opening: { save: initial, purchases: bought.map(({ command }) => command) },
     inducements: false,
     ...(job.receivingSide !== undefined && { kickingTeamId: job.receivingSide === 0 ? team2.id : team1.id }),
-  });
+  };
+  return { initial, telemetry, spec, bought, team1, participants };
+}
+
+export async function playUnitGame(job: StudyJob, sides: StudySides) {
+  const { telemetry, spec } = await prepareStudy(job, sides, createLuckLedger);
+  const { final, findings } = await runMatch({ ...spec, onNativeRolls: telemetry.onNativeRolls });
+  return { completed: final.phase === GamePhase.GAME_OVER, score: final.score, findings, luck: telemetry.snapshot() };
+}
+
+export async function playStudyGame(
+  job: StudyJob,
+  out: string,
+  sides: StudySides = {}
+): Promise<StudyGame> {
+  const started = Date.now();
+  const { initial, telemetry, spec, bought, team1, participants } = await prepareStudy(job, sides, createTelemetry);
+  const played = await runMatch(spec);
   const recording = withLeadingSteps(played, bought);
+  if (!recording.stats) throw new Error("Missing match statistics");
   const observed = { ...telemetry.snapshot(), ...choices(played) };
 
   if (sides.trace !== false) {
@@ -213,7 +226,7 @@ export async function playStudyGame(
     ...observed,
     completed: recording.final.phase === GamePhase.GAME_OVER,
     score: recording.final.score,
-    stats: recording.stats!,
+    stats: recording.stats,
     findings: recording.findings,
     commands: recording.steps.length,
     ms: Date.now() - started,

@@ -76,14 +76,18 @@ const stopwatch = createStopwatch();
 function playerFor(gameType: GameType) {
   const coachWith = (text: string, side: keyof typeof shapes) => {
     const weights = weightsIn(parseJson(text, z.unknown()), gameType);
-    return (): Coach =>
-      stopwatch.timed(side, candidateFor(coach, weights, shapes[side]));
+    const shape = shapes[side];
+    const settings = {
+      level: coach,
+      weights: { ...weights.weights, rosters: weights.rosters, gameTypes: weights.gameTypes },
+      ...(shape && { shape }),
+    };
+    return (): Coach => stopwatch.timed(side, candidateFor(coach, weights, shape), settings);
   };
   return createUnitPlayer({
     gameType,
     plus: coachWith(changed, "changed"),
     minus: coachWith(against, "against"),
-    scratch: `${values.out}.parts`,
   });
 }
 
