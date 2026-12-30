@@ -678,3 +678,25 @@ pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
         ExitCode::FAILURE
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Path, Tally, compare_file};
+
+    #[test]
+    fn rust_replays_the_recorded_pointer_actions() {
+        let mut tally = Tally::default();
+        for input in [
+            "tests/inputs/beach-bowl-7001.jsonl.gz",
+            "tests/inputs/clumsy-random-7000.jsonl.gz",
+            "tests/inputs/deathbowl-random-7002.jsonl.gz",
+            "tests/inputs/random-gutter-7004.jsonl.gz",
+            "tests/inputs/random-street-7000.jsonl.gz",
+            "tests/inputs/sevens-7011.jsonl.gz",
+        ] {
+            compare_file(Path::new(input), &mut tally).unwrap();
+        }
+        assert_eq!((tally.boards, tally.raced, tally.different), (6, 0, 0));
+        assert_eq!(tally.exact + tally.settled + tally.asked, 1768);
+    }
+}
