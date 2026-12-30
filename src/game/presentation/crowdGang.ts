@@ -7,7 +7,7 @@ interface Square {
   y: number;
 }
 
-export const GANG_FACINGS = ["n", "e", "s", "w"] as const satisfies readonly Facing[];
+const GANG_FACINGS = ["n", "e", "s", "w"] as const satisfies readonly Facing[];
 type GangFacing = (typeof GANG_FACINGS)[number];
 
 const RUN = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18] as const;
@@ -91,7 +91,7 @@ interface ThugPose {
   alpha: number;
 }
 
-export function gangFrame(clip: string, facing: Facing, frame: number): string {
+function gangFrame(clip: string, facing: Facing, frame: number): string {
   return `${clip}/${facing}/${String(frame)}`;
 }
 
