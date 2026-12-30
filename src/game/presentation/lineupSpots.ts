@@ -187,6 +187,7 @@ const SPOTS_BY_PREFIX = [
   ["malaldae_", KHORNED_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
   ["rasetra_", TZEENTCHD_SPOTS],
+  ["savage_", TZEENTCHD_SPOTS],
   ["slaaneshd_", KHORNED_SPOTS],
   ["slann_frog_", TZEENTCHD_SPOTS],
   ["slann_kroxigor", TZEENTCHD_SPOTS],

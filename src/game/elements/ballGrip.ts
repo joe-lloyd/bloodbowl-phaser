@@ -26,9 +26,11 @@ import lybaras from "./lybarasGrips.json";
 import malal from "./malalGrips.json";
 import nautican from "./nauticanGrips.json";
 import nippon from "./nipponGrips.json";
+import nuln from "./nulnGrips.json";
 import nurgled from "./nurgledGrips.json";
 import pogoer from "./pogoerGrips.json";
 import rasetra from "./rasetraGrips.json";
+import savageOrc from "./savageOrcGrips.json";
 import simyin from "./simyinGrips.json";
 import skullback from "./skullbackGrip.json";
 import slann from "./slannGrips.json";
@@ -45,7 +47,24 @@ import zoatJuven from "./zoatJuvenGrip.json";
 
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
-export const careerModels: readonly string[] = Object.keys(career);
+export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
+  "bhagar_bone_giant", "bhagar_bone_giant_catcher", ...Object.keys(career), "clan_mordkin_warp_runners", "dryad_oak", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
+  "elementalair_earth", "elementalair_water", "elementalair_fire", "elementalair_incarnate",
+  "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
+  "elementalfire_fire", "elementalfire_earth", "elementalfire_water", "elementalfire_air", "elementalfire_incarnate",
+  "elementalwater_water", "elementalwater_earth", "elementalwater_fire", "elementalwater_air", "elementalwater_incarnate",
+  "engineers_ballzooka", "engineers_bombardier", "engineers_engineer", "engineers_kicker", "engineers_runner",
+  "eonir_kithband", "eonir_strider", "eonir_treekin", "ethereal_banshee", "ethereal_cairn_wraith", "hung_darksoul", "hung_lineman", "hung_marauder", "hung_tong", "ind_lineman", "ind_bengal", "kalite", "basilisk", "ganasa", "isha_sister", "isha_naiad", "great_sylph", "sprite",
+  "lahmian_guard", "lahmian_retainer", "lahmian_vampire", "drop_bear", "kangor", "yowie", "malal_renegade", "pogoer",
+  "crester", "ignimbrite", "giant_crab", "snakeman", "snake_runner", "mesmer", "constrictor", "lybaras_bomber", "lybaras_scorpion", "lybaras_skeleton", "lybaras_stalker",
+  "nippon_ashigaru", "nippon_samurai", "nippon_ninja", "warrior_monk", "ape_bonobo", "ape_chimpanzee", "ape_orangutan", "ape_silverback", "simyin_gorilla",
+  "nuln_blunderbuss", "nuln_catcher", "nuln_lineman", "nuln_pigeon_bomber",
+  "nurgled_nurgling", "nurgled_plaguebearer", "nurgled_great_unclean_one",
+  "rasetra_kroq_ra", "rasetra_skeleton", "rasetra_throw_ra", "saurus_skeleton", "slann_frog_blitzer", "slann_frog_catcher", "slann_kroxigor", "slann_lineman",
+  "savage_orc_blitzer", "savage_orc_blocker", "savage_orc_lineman", "savage_river_troll", "savage_troglodyte",
+  "tzeentchd_blue_horror", "tzeentchd_lord_of_change", "tzeentchd_pink_horror",
+  "von_carstein_thrall", "von_carstein_vampire", "werewolf_lineman", "werewolf_raker",
+]);
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
   ...bhagar,
@@ -76,9 +95,11 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...malal,
   ...nautican,
   ...nippon,
+  ...nuln,
   ...nurgled,
   ...pogoer,
   ...rasetra,
+  ...savageOrc,
   ...simyin,
   skullback_spider: skullback,
   ...slann,
