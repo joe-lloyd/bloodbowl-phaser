@@ -92,6 +92,12 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
 
 #[wasm_bindgen]
 impl Host {
+    #[wasm_bindgen(js_name = throwTray)]
+    #[must_use]
+    pub fn throw_tray(sides: &[u8], seed: u32) -> Option<Vec<f64>> {
+        pitch::tray::tumble(sides, seed)
+    }
+
     pub fn fresh(options: &str, seed: u32) -> Result<Self, JsValue> {
         hosted(fresh(&read(options)?).map_err(failed)?, seed)
     }

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import type { DiceRoll, DiceThrow } from "./diceScene";
 import { bipyramid, bipyramidGeometry, bipyramidLabelling } from "./bipyramid";
 import { faceMaterial } from "./diceFaces";
-import { labelling, simulate, upFace } from "./dicePhysics";
+import { labelling, type Throw as Simulation, upFace } from "./dicePhysics";
 import { clack } from "./diceSound";
 import {
   createStage,
@@ -18,7 +18,6 @@ import { addPickOutline, easePick, pickOf } from "./pickMark";
 import type { Stage } from "./diceStage";
 
 type Control = Pick<DiceThrow, "mark" | "stop" | "hurry" | "still">;
-type Simulation = ReturnType<typeof simulate>;
 type Pose = Pick<THREE.Object3D, "position" | "quaternion">;
 
 function snapshot(mesh: THREE.Mesh): Pose {
@@ -95,13 +94,14 @@ class DiceAnimation implements Control {
   constructor(input: {
     host: HTMLElement;
     rolls: readonly DiceRoll[];
+    simulation: Simulation;
     sound: boolean;
     pick: (index: number) => void;
     resolve: (values: number[]) => void;
   }) {
     this.input = input;
     this.thrown = thrownDice(input.rolls);
-    this.sim = simulate(this.thrown.map(({ roll }) => roll.kind));
+    this.sim = input.simulation;
     this.stage = createStage(input.host);
     this.dice = createDice({
       thrown: this.thrown,
@@ -288,6 +288,7 @@ class DiceAnimation implements Control {
 export function throwDice(input: {
   host: HTMLElement;
   rolls: readonly DiceRoll[];
+  simulation: Simulation;
   sound: boolean;
   pick: (index: number) => void;
   ready: (control: Control) => void;

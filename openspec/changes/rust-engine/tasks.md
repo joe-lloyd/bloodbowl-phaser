@@ -38,6 +38,7 @@
 - [x] 4.1 Sprite batch, textures, camera and layered player art through WebGL2.
 - [ ] 4.2 Board, dugouts, venues, markers, weather, ball flight and animation timing.
 - [ ] 4.3 Mouse, touch and controller input.
+- [x] 4.3a Simulate dice tray physics in Rust and play the returned poses in Three.js using the match's recorded values.
 - [ ] 4.4 Same pictures as Phaser on the visual suite, and no slower on `pnpm perf` and on the S20.
 - [ ] 4.5 Remove Phaser.
 

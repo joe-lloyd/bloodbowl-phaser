@@ -44,6 +44,7 @@ export interface RustHost {
 }
 
 export interface RustHosts {
+  throwTray(sides: Uint8Array, seed: number): Float64Array | undefined;
   fresh(options: string, seed: number): RustHost;
   resume(save: string, seed: number): RustHost;
   eventNames(): string[];

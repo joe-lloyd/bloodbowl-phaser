@@ -25,6 +25,7 @@ pub mod players;
 pub mod show;
 pub mod stage;
 pub mod tasks;
+pub mod tray;
 pub mod walls;
 
 #[cfg(test)]

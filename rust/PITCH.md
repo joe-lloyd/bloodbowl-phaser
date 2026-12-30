@@ -200,9 +200,17 @@ This run establishes the cost of synchronous listeners on one desktop. Mobile re
 
 ## Checking online saves
 
-With the generated browser files in place and the development server running on a browser test machine, run `node scripts/rust-parity/online.mjs http://127.0.0.1:5173` from the repository root. Supply the actual port. The check opens separate Chromium tabs for the TypeScript and Rust boards, replays a saved online game over local transports and compares their protocol version, command count, checksum and final phase with each other and the recording. It uses no Firebase lobby.
+With the generated browser files in place and the development server running on a browser test machine, run `node scripts/rust-parity/online.mjs` from the repository root. It uses port 3000 by default. To specify another port, pass the local URL as the first argument. The check opens separate Chromium tabs for TypeScript and Rust and replays a saved online game over local transports. The clients must agree on protocol version and reach full time with the recorded command count and checksum. It uses no Firebase lobby.
 
 The separate browser check on 30 December played the opening between a Rust host and a TypeScript guest, switched the guest to Rust using the saved position and rejoined after a placement. A guest with the wrong score then received a full resync. The two clients agreed after both kinds of reconnect.
+
+## Dice tray
+
+On the Rust route, `pitch::tray` simulates the throw in one call to `Host.throwTray`. The match has already rolled the dice. The tray receives only the number of faces on each die and a separate visual seed. It cannot consume match randomness or choose the result. Three.js uses the existing face labels to put each recorded value on the face that came to rest on top.
+
+The solver advances at 120 Hz with gravity, angular motion, friction, restitution and contacts against the floor, tray walls and other dice. Block dice and D6s use a cube. D8s and D16s use the same bipyramid dimensions and face ordering as the meshes. It samples 60 poses per second. It retries an unsettled throw or an unclear top face using the next visual seed values.
+
+Each frame holds eight numbers per die in throw order. They are position `x y z`, quaternion `x y z w` and impact strength. The array ends with one zero-based top face per die. The page plays the poses, merges nearby sounds and handles hurrying, skipping and picking. The coin toss has its own animation. The default Phaser route loads Cannon on demand.
 
 ## Classic model colours
 

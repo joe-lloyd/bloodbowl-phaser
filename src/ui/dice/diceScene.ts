@@ -1,5 +1,6 @@
 import { throwCoin } from "./coinAnimation";
 import { throwDice } from "./diceAnimation";
+import { simulateTray } from "./traySimulation";
 import { warmStage } from "./diceWarmup";
 import { diceTakeOff } from "../../game/presentation/diceFlight";
 
@@ -95,9 +96,10 @@ function throwRoll(
   let marked: number | null = null;
   let control: Control | null = null;
   let stopped = false;
+  const isStopped = () => stopped;
   let hurried = false;
-  const landed = shared.lane.then(() => {
-    if (stopped) return toss ? [toss.side] : rolls.flatMap((roll) => roll.values);
+  const landed = shared.lane.then(async () => {
+    if (isStopped()) return toss ? [toss.side] : rolls.flatMap((roll) => roll.values);
     const hooks = {
       pick: (index: number) => {
         for (const listener of pickers) {
@@ -112,14 +114,10 @@ function throwRoll(
       },
     };
     shared.showing?.stop();
-    return toss
-      ? throwCoin({ host, toss, sound: opts.sound, ready: hooks.ready })
-      : throwDice({
-          host,
-          rolls,
-          sound: opts.sound,
-          ...hooks,
-        });
+    if (toss) return throwCoin({ host, toss, sound: opts.sound, ready: hooks.ready });
+    const simulation = await simulateTray(rolls.flatMap(roll => roll.values.map(() => roll.kind)));
+    if (stopped) return rolls.flatMap(roll => roll.values);
+    return throwDice({ host, rolls, simulation, sound: opts.sound, ...hooks });
   });
   shared.lane = landed.catch(() => undefined);
   return {
