@@ -30,12 +30,19 @@ pub(super) fn is_downed(player: &Player) -> bool {
     player.is(Status::Prone) || player.is(Status::Stunned)
 }
 
+pub(crate) fn kicking_team(game: &Match) -> Option<TeamId> {
+    game.setup
+        .as_ref()
+        .and_then(|setup| setup.kicking_team)
+        .or(game.active_team)
+}
+
 fn may_act_in(game: &Match, team: TeamId) -> bool {
     if let Some(pending) = &game.pending {
         return decision_owner(game, pending) == Some(team);
     }
     if game.phase == Phase::Kickoff && kickoff_turn_of(game).is_none() {
-        return game.kick.is_none() && game.active_team.is_some_and(|active| active != team);
+        return game.kick.is_none() && kicking_team(game) == Some(team);
     }
     game.active_team == Some(team)
 }

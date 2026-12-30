@@ -30,9 +30,17 @@ pub(super) fn install(table: &Table) {
         spot: Cell::default(),
         last: Cell::default(),
         carried: Cell::default(),
+        benched: Cell::default(),
     });
     let cursor = Rc::clone(&pad);
     on!(show, Pad, Event::Pad(command) => cursor.handle(command));
+    let cursor = Rc::clone(&pad);
+    on!(show, Pad, Event::PlayerRemoved(player) => {
+        if cursor.benched.get() == Some(*player) {
+            cursor.benched.set(None);
+            cursor.follow_to_bench(*player);
+        }
+    });
     let cursor = Rc::clone(&pad);
     on!(show, Pad, Event::SetupConfirmed(_) => {
         cursor.put_back();
@@ -99,6 +107,7 @@ impl Pad {
     }
 
     fn point(&self, next: impl FnOnce(Spot) -> Option<Spot>) {
+        self.benched.set(None);
         let Some(spot) = self.spot.get() else {
             return self.focus();
         };
@@ -120,7 +129,7 @@ impl Pad {
         }
         self.marker.show(at);
         if let Some(held) = self.carried.get()
-            && let Some(sprite) = self.table.players.sprite(held.player)
+            && let Some(sprite) = self.table.players.on_board(held.player)
         {
             sprite.set_position(at);
         }
@@ -173,7 +182,7 @@ impl Pad {
         if placing_team(&self.table.show) != Some(player.team) {
             return;
         }
-        if let Some(sprite) = self.table.players.sprite(player.id) {
+        if let Some(sprite) = self.table.players.on_board(player.id) {
             self.carried.set(Some(Held {
                 player: player.id,
                 from: sprite.position(),
@@ -187,7 +196,7 @@ impl Pad {
         let Some(held) = self.carried.take() else {
             return;
         };
-        if let Some(sprite) = self.table.players.sprite(held.player) {
+        if let Some(sprite) = self.table.players.on_board(held.player) {
             sprite.set_position(held.from);
             sprite.set_raised(false);
         }
@@ -203,6 +212,7 @@ impl Pad {
         };
         let show = &self.table.show;
         if let Some(command) = drop_command(show, held.player, square) {
+            self.benched.set(square.is_none().then_some(held.player));
             show.command(&command);
         }
     }
@@ -216,6 +226,7 @@ impl Pad {
     }
 
     fn sleep(&self) {
+        self.benched.set(None);
         self.put_back();
         self.table.camera.let_go_of_zoom();
         if self.spot.take().is_some() {

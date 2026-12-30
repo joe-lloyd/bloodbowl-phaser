@@ -23,6 +23,7 @@ mod targets;
 mod throw_needs;
 
 pub use controller::{Interaction, Ports};
+pub(crate) use ownership::kicking_team;
 pub use ports::{InteractionPitch, InteractionScene};
 
 #[cfg(test)]

@@ -92,6 +92,16 @@ impl Players {
     }
 
     #[must_use]
+    pub fn on_board(&self, player: PlayerId) -> Option<Rc<PlayerSprite>> {
+        self.sprite(player).filter(|s| s.is_visible()).or_else(|| {
+            self.cast
+                .sprites()
+                .into_iter()
+                .find(|s| s.id() == player && s.is_benched() && s.is_visible())
+        })
+    }
+
+    #[must_use]
     pub fn sprites(&self) -> Vec<Rc<PlayerSprite>> {
         self.sprites.borrow().values().cloned().collect()
     }

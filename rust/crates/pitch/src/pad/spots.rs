@@ -51,7 +51,7 @@ fn acting(game: &Match) -> Option<TeamId> {
         return decision_owner(game, pending);
     }
     if game.phase == Phase::Kickoff && game.kick.is_none() {
-        return game.team_ids().find(|&team| Some(team) != game.active_team);
+        return crate::interaction::kicking_team(game);
     }
     game.active_team
 }
@@ -153,7 +153,7 @@ impl Pad {
         let mut places = Vec::new();
         let carried = self.carried.get().map(|c| c.player);
         for player in game.squad(team).filter(|p| Some(p.id) != carried) {
-            if let Some(sprite) = self.table.players.sprite(player.id)
+            if let Some(sprite) = self.table.players.on_board(player.id)
                 && sprite.is_benched()
             {
                 places.push(Spot::Bench(team, Some(player.id), sprite.position()));
@@ -219,6 +219,17 @@ impl Pad {
             ready(&game)
         };
         cycle(&choices, spot, by)
+    }
+
+    pub(super) fn follow_to_bench(&self, player: PlayerId) {
+        let game = self.table.show.seen();
+        if let Some(spot) = self
+            .benches(&game)
+            .into_iter()
+            .find(|s| s.player(&game) == Some(player))
+        {
+            self.go(spot);
+        }
     }
 
     pub(super) fn sideline(&self, spot: Spot) -> Spot {

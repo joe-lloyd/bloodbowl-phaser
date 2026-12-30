@@ -19,6 +19,7 @@ pub(super) struct Pad {
     pub(super) spot: Cell<Option<Spot>>,
     pub(super) last: Cell<Option<Spot>>,
     pub(super) carried: Cell<Option<Held>>,
+    pub(super) benched: Cell<Option<PlayerId>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]

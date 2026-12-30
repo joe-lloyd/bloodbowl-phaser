@@ -184,7 +184,9 @@ impl Marker {
 
     pub(super) fn show(&self, at: Point) {
         self.frame.stop();
-        if self.show.device().has_reduced_motion || !self.frame.stage.is_visible(self.frame.ground)
+        if self.show.device().has_reduced_motion
+            || self.frame.stage.speed() == 0.0
+            || !self.frame.stage.is_visible(self.frame.ground)
         {
             self.frame.place(at);
         } else {
