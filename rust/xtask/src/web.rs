@@ -8,10 +8,11 @@ const STAGING: &str = "target/browser";
 const BINARYEN: &str = "--package=binaryen@123.0.0";
 
 fn optimizer() -> String {
+    let shell = if cfg!(windows) { "cmd.exe /d /c " } else { "" };
     if Path::new("../pnpm-lock.yaml").is_file() {
-        format!("pnpm {BINARYEN} dlx wasm-opt")
+        format!("{shell}pnpm {BINARYEN} dlx wasm-opt")
     } else {
-        format!("npm exec --yes --ignore-scripts {BINARYEN} -- wasm-opt")
+        format!("{shell}npm exec --yes --ignore-scripts {BINARYEN} -- wasm-opt")
     }
 }
 
