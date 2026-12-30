@@ -144,8 +144,12 @@ export class GameFlowManager {
     this.epoch++;
   }
 
+  public isIdle(): boolean {
+    return !this.isProcessing && this.queue.length === 0;
+  }
+
   public whenIdle(): Promise<void> {
-    if (!this.isProcessing && this.queue.length === 0) {
+    if (this.isIdle()) {
       return Promise.resolve();
     }
     return new Promise((resolve) => {
