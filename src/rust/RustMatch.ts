@@ -153,7 +153,7 @@ export class RustMatch {
   private setViewer(start: RustMatchStart): void {
     const { company = "local", teamId } = start.viewer ?? {};
     if (start.computer) this.host.setViewer("computer", start.computer.humanTeamId);
-    else this.host.setViewer(company, teamId);
+    else this.host.setViewer(start.lab ? "practice" : company, teamId);
   }
 
   private openContainer(start: RustMatchStart): ServiceContainer {

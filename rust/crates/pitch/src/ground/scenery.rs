@@ -67,7 +67,7 @@ impl Scenery {
     #[must_use]
     pub fn new(show: &Show) -> Rc<Self> {
         let game = show.live();
-        let art = Rc::new(VenueArt::of(&game));
+        let art = Rc::new(VenueArt::of(&game, show.viewer().company));
         let crew_room = CrewRoom::new(show);
         let sides = game.teams.iter().zip(&art.benches);
         let sidelines = sides

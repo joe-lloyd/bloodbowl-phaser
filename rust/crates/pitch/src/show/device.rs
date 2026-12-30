@@ -21,6 +21,7 @@ impl Default for Device {
 pub enum Company {
     #[default]
     Local,
+    Practice,
     Computer,
     Online,
 }

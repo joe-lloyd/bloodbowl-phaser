@@ -174,6 +174,14 @@ Local, computer, Deathbowl, Career, online, sandbox and kickoff playground match
 
 Sandbox scenarios create a fresh board with an isolated event bus and no match autosave. For the seeded pickup, open `/sand-box?scenario=pickup-success-seeded`. For the four-team pitch, use `/sand-box?scenario=deathbowl-arena`. The kickoff playground sends its event, kicking team, landing square and selection limit to the engine.
 
+Practice uses the venue's original lighting and the Fair stadium for Sevens. Changing the scenario seed changes the dice and leaves the practice ground in place. In a regular match the seed selects the stadium and its lighting.
+
+## Input and playback checks
+
+The 30 December replay covered 315,228 pointer inputs on 1,000 boards. The engine compared 314,961 inputs event by event. Another 254 matched after playback finished and 13 reached the same state with the same decision still open. No board ended differently. Run `sim hands` with the traces described in [SPEED.md](SPEED.md) to repeat the comparison.
+
+The browser suite also checks the actual positions of the ball, controller cursor and player sprites. A formation loaded while the controller holds a player takes precedence over that player's old square. After a Charge, the receiving side can act once the kick lands and its playback finishes. The HUD can already say PLAY while the kick is in flight.
+
 ## Measuring the page bridge
 
 Open `/select-team?engine=rust` on the development build. Before starting a match, run this once in the browser console.

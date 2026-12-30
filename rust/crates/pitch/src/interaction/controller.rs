@@ -147,7 +147,10 @@ impl Interaction {
     }
 
     pub(super) fn is_local(&self) -> bool {
-        self.show.viewer().company == Company::Local
+        matches!(
+            self.show.viewer().company,
+            Company::Local | Company::Practice
+        )
     }
 
     pub(super) fn declare(&self, command: DeclareAction) -> bool {

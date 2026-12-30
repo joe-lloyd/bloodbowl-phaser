@@ -6,6 +6,7 @@ use super::benches::{Bench, benches_of};
 use crate::{
     iso::grid_point_to_pixel,
     maths::floor,
+    show::Company,
     stage::{Point, Rect, Size},
 };
 
@@ -106,12 +107,12 @@ fn lighting_for(seed: i64, original: Lighting) -> Lighting {
 
 impl VenueArt {
     #[must_use]
-    pub(super) fn of(game: &Match) -> Self {
+    pub(super) fn of(game: &Match, company: Company) -> Self {
         let (venue, seed) = (game.format.venue, game.dice.initial());
-        let name = if venue == Venue::Stadium {
-            ground_for(seed)
-        } else {
-            venue.word()
+        let name = match (venue, company) {
+            (Venue::Stadium, Company::Practice) => "fair",
+            (Venue::Stadium, _) => ground_for(seed),
+            _ => venue.word(),
         };
         let root = match venue {
             Venue::Stadium => format!("/stadium/grounds/{name}"),
@@ -122,7 +123,11 @@ impl VenueArt {
             | Venue::Deathbowl => format!("/venues/{name}"),
         };
         let original = original_lighting(name);
-        let lighting = lighting_for(seed, original);
+        let lighting = if company == Company::Practice {
+            original
+        } else {
+            lighting_for(seed, original)
+        };
         let Shape { size, origin } = shape_of(venue);
         let corner = Point::new(-nearest(origin.x), -nearest(origin.y));
         Self {

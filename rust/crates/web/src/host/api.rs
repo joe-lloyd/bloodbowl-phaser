@@ -242,6 +242,7 @@ impl Host {
     pub fn set_viewer(&self, company: &str, team: Option<String>) -> Result<(), JsValue> {
         let company = match company {
             "local" => Company::Local,
+            "practice" => Company::Practice,
             "computer" => Company::Computer,
             "online" => Company::Online,
             other => return Err(failed(format!("Unknown company {other}"))),
