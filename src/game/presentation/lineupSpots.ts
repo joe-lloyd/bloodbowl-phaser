@@ -189,6 +189,7 @@ const SPOTS_BY_PREFIX = [
   ["rasetra_", TZEENTCHD_SPOTS],
   ["savage_", TZEENTCHD_SPOTS],
   ["slaaneshd_", KHORNED_SPOTS],
+  ["red_crested_skink", TZEENTCHD_SPOTS],
   ["slann_frog_", TZEENTCHD_SPOTS],
   ["slann_kroxigor", TZEENTCHD_SPOTS],
   ["slann_lineman", TZEENTCHD_SPOTS],
