@@ -122,7 +122,7 @@ pub(crate) fn mark_blitz_block_used(m: &mut Match) {
     }
 }
 
-pub fn charge_blitz_block_square(m: &mut Match, attacker: PlayerId) -> Flow<bool> {
+fn charge_blitz_block_square(m: &mut Match, attacker: PlayerId) -> Flow<bool> {
     let used = m.turn.movement_used.count(attacker).saturating_add(1);
     let effective = with_drive_modifiers(m, m.player(attacker)?);
     let (allowance, ma) = (move_allowance(&effective), i32::from(effective.stats.ma));

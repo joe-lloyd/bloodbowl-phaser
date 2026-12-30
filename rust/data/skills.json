@@ -193,7 +193,7 @@
   "kind": "skill",
   "usage": "active",
   "compulsory": true,
-  "description": "Follows up every push unless Fend stops it, then blocks once more if the opponent is still standing next to them. Not in a Multiple Block."
+  "description": "Follows up every push unless Fend stops it, then blocks once more if the opponent is still standing next to them. The second block costs no movement. Not in a Multiple Block."
  },
  "Kick": {
   "category": "General",

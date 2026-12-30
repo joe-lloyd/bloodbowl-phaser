@@ -4,32 +4,13 @@ use crate::{
     block_strength::{BlockStage, projected_block},
     board::is_blitzing,
     board::{Board, BoardMove, FieldPlayer, carried_by, project_board, to_goal_of},
-    chance::d6,
-    route_rules::rush_target,
-    routes::{MovesLeft, moves_left},
     weights::Weights,
     wrestle::Matchup,
 };
 
-fn second_hit_chance(board: &Board, attacker: &FieldPlayer) -> f64 {
-    if !is_blitzing(board) {
-        return 1.0;
-    }
-    let MovesLeft { normal, rushes } = moves_left(board, attacker, 0);
-    if normal > 0 {
-        return 1.0;
-    }
-    if rushes > 0 {
-        d6(rush_target(board, attacker))
-    } else {
-        0.0
-    }
-}
-
 struct SecondHit<'b> {
     attacker: &'b FieldPlayer,
     defender: &'b FieldPlayer,
-    reach: f64,
     gain: f64,
     loss: f64,
     sign: f64,
@@ -66,7 +47,6 @@ fn second_hit<'b>(
     Some(SecondHit {
         attacker,
         defender,
-        reach: second_hit_chance(board, attacker),
         gain: if is_carrier {
             w.carrier_knockdown
         } else {
@@ -83,7 +63,7 @@ impl FrenzyPrice<'_, '_> {
         let Some(hit) = self
             .hit
             .as_ref()
-            .filter(|hit| hit.reach > 0.0 && self.board.occupant(at).is_none())
+            .filter(|_| self.board.occupant(at).is_none())
         else {
             return 0.0;
         };
@@ -106,6 +86,6 @@ impl FrenzyPrice<'_, '_> {
         };
         let odds = projected_block(&moved, &matchup, BlockStage::Declared);
         let reward = odds.knockdown * hit.gain + odds.strip * self.w.ball_loss;
-        hit.sign * hit.reach * (reward - odds.attacker_down * hit.loss)
+        hit.sign * (reward - odds.attacker_down * hit.loss)
     }
 }

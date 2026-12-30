@@ -63,7 +63,6 @@ pub static CALLS: Calls = Calls {
     reset_drive_state: drive_lifecycle::reset_drive_state,
     roll_ko_recovery: drive_lifecycle::roll_ko_recovery,
     follow_up_push: block_actions::follow_up_push,
-    charge_blitz_block_square: block_actions::charge_blitz_block_square,
     force_block: block_actions::force_block,
     ball_and_chain_collision: special_actions::ball_and_chain_collision,
     resolve_block: block_actions::resolve_block,

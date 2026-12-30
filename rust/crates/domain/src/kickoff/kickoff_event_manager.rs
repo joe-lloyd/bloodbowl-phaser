@@ -203,31 +203,42 @@ fn step_size(m: &mut Match, event: KickoffEvent, owner: TeamId) -> Flow<i32> {
 
 fn no_high_kick(m: &mut Match, reason: &str) -> Flow<Option<KickoffChoice>> {
     m.emit(Event::GameLog(format!("High Kick: {reason}")))?;
+    announce_result(m, KickoffEvent::HighKick, reason)?;
+    m.wait_for_moments();
     Ok(None)
 }
 
 fn high_kick_choice(m: &mut Match) -> Flow<Option<KickoffChoice>> {
-    let is_high_kick = resolved_event(m) == Some(KickoffEvent::HighKick);
-    let Some(landing) = m.ball_square(0).filter(|_| is_high_kick) else {
+    if resolved_event(m) != Some(KickoffEvent::HighKick) {
         return Ok(None);
+    }
+    let Some(landing) = m.ball_square(0) else {
+        return no_high_kick(
+            m,
+            "The kick is a touchback, so nobody is placed under the ball.",
+        );
     };
     let team = sides(m)?.receiving;
     if !is_in_setup_zone(&m.format, landing, m.frame(team)?) {
         return no_high_kick(
             m,
-            "the ball lands in No Man's Land, so no player may be placed under it.",
+            "The ball lands in No Man's Land, so nobody may be placed under it.",
         );
     }
     if let Some(holder) = m.player_at(landing) {
         let reason = format!(
-            "{} already stands where the ball will land, so no one else may be placed there.",
+            "{} already stands where the ball will land, so nobody else may be placed there.",
             holder.name()
         );
         return no_high_kick(m, &reason);
     }
     let event = KickoffEvent::HighKick;
     if eligible_player_ids(m, event, team).is_empty() {
-        return no_high_kick(m, "no player is open to be placed under the ball.");
+        let reason = format!(
+            "{} has no Open player to place under the ball.",
+            m.team(team)?.name()
+        );
+        return no_high_kick(m, &reason);
     }
     Ok(Some(KickoffChoice {
         event,

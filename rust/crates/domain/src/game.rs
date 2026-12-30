@@ -168,7 +168,6 @@ calls! {
     reset_drive_state();
     roll_ko_recovery();
     follow_up_push(attacker: PlayerId, target: Square);
-    charge_blitz_block_square(attacker: PlayerId) -> Flow<bool>;
     force_block(blocker: PlayerId, target: PlayerId);
     ball_and_chain_collision(square: ChainSquare, target: PlayerId);
     resolve_block(pair: BlockPair, face: BlockFace);

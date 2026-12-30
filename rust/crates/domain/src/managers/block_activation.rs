@@ -5,7 +5,7 @@ use crate::{
     game::{Flow, Match, Task, fault},
     ids::PlayerId,
     managers::{
-        block_manager_base::{is_ball_and_chain, is_blitz_block, is_multiple_blocker},
+        block_manager_base::{is_ball_and_chain, is_multiple_blocker},
         block_operations::{FollowUp, crowd_surf_follow_up, finish_block, forced_follow_up},
         block_roll::{analyze_now, start_block},
         push_chain::FollowUpStep,
@@ -323,12 +323,6 @@ fn frenzy_second_block(m: &mut Match, op: Frenzy) -> Flow {
     } = op;
     if target == FrenzyTarget::Down || !are_standing_neighbours(m, attacker, defender) {
         return m.finish_block_activation(attacker);
-    }
-    if is_blitz_block(m, attacker) && !m.charge_blitz_block_square(attacker)? {
-        if is_active(m, attacker) {
-            return m.finish_activation(attacker);
-        }
-        return Ok(());
     }
     m.blocks.frenzy_extra_for = Some(attacker);
     let effect = format!("Frenzy: blocks {} again", m.player(defender)?.name());
