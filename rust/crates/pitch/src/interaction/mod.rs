@@ -23,3 +23,6 @@ mod throw_needs;
 
 pub use controller::{Interaction, Ports};
 pub use ports::{InteractionPitch, InteractionScene};
+
+#[cfg(test)]
+mod tests;

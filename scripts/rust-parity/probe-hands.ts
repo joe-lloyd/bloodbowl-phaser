@@ -18,6 +18,7 @@ import type { HeadlessCommand, PendingDecision } from "../../src/headless/protoc
 import type { EventBus } from "../../src/services/EventBus";
 import { GameEventNames } from "../../src/types/events";
 import type { Player } from "../../src/types/Player";
+import { getSkill, SkillType } from "../../src/types/Skills";
 import { loaded } from "./recorder";
 
 interface Square {
@@ -130,7 +131,68 @@ const TOLD: readonly [string, Told][] = [
 ];
 
 const plain = (value: unknown): unknown =>
-  value === undefined ? null : JSON.parse(JSON.stringify(value));
+  value === undefined
+    ? null
+    : JSON.parse(
+        JSON.stringify(value, (key: string, inner: unknown) => {
+          const square = inner as Square | undefined;
+          return key === "square" && square ? { x: square.x, y: square.y } : inner;
+        })
+      );
+
+const CLEARED: Readonly<Record<string, readonly string[]>> = {
+  highlights: ["mark", "zones", "range", "sprints"],
+  path: ["path", "jump"],
+  passes: ["reach", "throw", "band", "cuts", "gifts"],
+  highlight: ["mark"],
+  range_overlay: ["range"],
+  sprint_risk: ["sprints"],
+  assist_ring: ["rings"],
+  pass_intercept: ["band"],
+  intercept_roll_label: ["cuts"],
+  hover: ["hover"],
+};
+
+const PASSING: ReadonlySet<string> = new Set([
+  GameEventNames.PlayerMovedInAction,
+  GameEventNames.Camera_ChooseNextPlayer,
+]);
+
+const LASTING: ReadonlySet<string> = new Set([
+  GameEventNames.PlayerSelected,
+  GameEventNames.UI_TargetRollPreview,
+  GameEventNames.UI_RoutePreview,
+  GameEventNames.UI_PassAimed,
+  GameEventNames.UI_ActionPlan,
+  GameEventNames.UI_UpdateActionSteps,
+]);
+
+class Picture {
+  private readonly shown = new Map<string, string>();
+  private readonly lit = new Set<string>();
+
+  private draw(line: string): string | null {
+    const [word = "", second = ""] = line.split(" ");
+    if (word === "clear") for (const gone of CLEARED[second] ?? []) this.shown.delete(gone);
+    else if (word === "light") this.lit.add(second);
+    else if (word === "unlight") this.lit.delete(second);
+    else if (word === "mark") this.shown.set("mark", `${this.shown.get("mark") ?? ""};${line}`);
+    else if (word !== "tell") {
+      if (word === "path") this.shown.delete("jump");
+      this.shown.set(word, line);
+    } else if (LASTING.has(second)) this.shown.set(second, line);
+    else if (!PASSING.has(second)) return line;
+    return null;
+  }
+
+  after(lines: readonly string[]): string[] {
+    const once = lines.flatMap((line) => this.draw(line) ?? []);
+    if (this.shown.get(GameEventNames.PlayerSelected)?.endsWith(" null"))
+      this.shown.delete(GameEventNames.UI_UpdateActionSteps);
+    const shown = [...this.shown.values()].sort();
+    return [...once.sort(), ...shown, `lit ${[...this.lit].sort().join(" ")}`];
+  }
+}
 
 type Draw = (count: number) => number;
 
@@ -175,6 +237,7 @@ class Board {
   readonly controller: GameplayInteractionController;
   readonly inputs: Input[] = [];
   readonly logs: string[][] = [];
+  readonly asks: boolean[] = [];
   private readonly sketch: Sketch;
   private readonly draw: Draw;
   private readonly bus: EventBus;
@@ -232,6 +295,7 @@ class Board {
     if (done) await done;
     if (!quick) await this.settle(6);
     if (!quick) lines.push(`state ${stateChecksum(this.game)}`);
+    this.asks.push(this.game.pendingDecision() !== null);
     this.inputs.push(input);
     this.logs.push(lines);
     const asked = this.seen[GameEventNames.UI_RequestConfirmation];
@@ -248,7 +312,32 @@ class Board {
   }
 
   close(): void {
+    this.sketch.lines = [];
     this.controller.destroy();
+  }
+}
+
+const HANDY: readonly SkillType[] = [
+  SkillType.BONE_HEAD, SkillType.ANIMAL_SAVAGERY, SkillType.REALLY_STUPID, SkillType.HYPNOTIC_GAZE, SkillType.THROW_TEAM_MATE,
+  SkillType.RIGHT_STUFF, SkillType.RIGHT_STUFF, SkillType.SWOOP, SkillType.KICK_TEAM_MATE, SkillType.BOMBARDIER,
+  SkillType.HAIL_MARY_PASS, SkillType.LEAP, SkillType.POGO, SkillType.STAB, SkillType.CHAINSAW, SkillType.BREATHE_FIRE,
+  SkillType.PROJECTILE_VOMIT, SkillType.MONSTROUS_MOUTH, SkillType.MULTIPLE_BLOCK, SkillType.PUNT,
+  SkillType.FUMBLEROOSKI, SkillType.JUMP_UP, SkillType.SPRINT, SkillType.DODGE, SkillType.TACKLE, SkillType.TITCHY,
+  SkillType.STUNTY, SkillType.PREHENSILE_TAIL, SkillType.CLOUD_BURSTER, SkillType.VERY_LONG_LEGS,
+  SkillType.EXTRA_ARMS, SkillType.PRO, SkillType.LEADER, SkillType.TIMMM_BER, SkillType.DISTURBING_PRESENCE,
+  SkillType.SURE_FEET, SkillType.SURE_HANDS, SkillType.PASS, SkillType.CATCH, SkillType.ACCURATE, SkillType.CANNONEER,
+  SkillType.STRONG_ARM, SkillType.NERVES_OF_STEEL, SkillType.DIRTY_PLAYER, SkillType.LONE_FOULER,
+  SkillType.IRON_HARD_SKIN, SkillType.STAND_FIRM, SkillType.WRESTLE, SkillType.BLOCK, SkillType.BIG_HAND,
+  SkillType.BALL_AND_CHAIN, SkillType.DIVING_CATCH, SkillType.GUARD, SkillType.DRUNKARD, SkillType.NO_BALL,
+  SkillType.TWO_HEADS, SkillType.SQUIG_RAGE, SkillType.BLOODLUST, SkillType.TAKE_ROOT, SkillType.UNCHANNELLED_FURY,
+];
+
+function teachAll(game: HeadlessGame, draw: Draw): void {
+  for (const player of game.ctx.teams.flatMap((team) => team.players)) {
+    for (const type of some(HANDY, 1 + draw(3), draw))
+      if (player.skills.every((known) => known.type !== type)) player.skills.push(getSkill(type));
+    if (draw(5) === 0) player.stats = { ...player.stats, MA: 1 + draw(4) };
+    if (draw(12) === 0) player.veteran = true;
   }
 }
 
@@ -392,6 +481,14 @@ interface Asked {
   full: boolean;
 }
 
+function boardOf(game: HeadlessGame, seed: string, wild: boolean): unknown {
+  const save = plain(game.matchSave());
+  if (!wild) return save;
+  const taught = loaded(save);
+  teachAll(taught, dice(`${seed} skills`));
+  return plain(taught.matchSave());
+}
+
 async function probe(save: unknown, seed: string) {
   const draw = dice(seed);
   const board = new Board(save, draw);
@@ -415,10 +512,23 @@ async function probeMatch(file: string, { out, every, full }: Asked): Promise<[n
     const state = game.ctx.gameService.getState();
     const open = isTurnRunning(state) && !game.pendingDecision() && game.isAtRest();
     if (open && seen++ % every === every - 1) {
-      const save = plain(game.matchSave());
-      const board = await probe(save, `${path.basename(file)}-${String(place)}`);
+      const seed = `${path.basename(file)}-${String(place)}`;
+      const save = boardOf(game, seed, lines.length % 2 === 1);
+      const board = await probe(save, seed);
       inputs += board.inputs.length;
-      lines.push(JSON.stringify({ at: place, save, inputs: board.inputs, sums: board.logs.map((log) => fnv1a(log.join("\n"))), ...(full && { logs: board.logs }) }));
+      const picture = new Picture();
+      const pictures = board.logs.map((log) => picture.after(log));
+      const sums = (texts: string[][]) => texts.map((lines) => fnv1a(lines.join("\n")));
+      lines.push(JSON.stringify({
+        at: place,
+        save,
+        inputs: board.inputs,
+        asks: board.asks,
+        states: board.logs.map((log) => log.findLast((line) => line.startsWith("state")) ?? ""),
+        sums: sums(board.logs),
+        settled: sums(pictures),
+        ...(full && { logs: board.logs, pictures }),
+      }));
     }
     await game.execute(line.c);
     for (let i = 0; i < 4; i++) await tick();
@@ -435,6 +545,7 @@ if (!out || files.length === 0) {
 } else {
   fs.mkdirSync(out, { recursive: true });
   for (const name of ["log", "warn", "error"] as const) console[name] = () => undefined;
+  process.on("unhandledRejection", () => undefined);
   for (const file of files) {
     const [boards, inputs] = await probeMatch(file, { out, every: Number(every), full });
     process.stdout.write(`${path.basename(file)}: ${String(boards)} boards, ${String(inputs)} inputs\n`);

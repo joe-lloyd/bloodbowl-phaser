@@ -131,36 +131,39 @@ pub(super) fn walking_steps(route: &[Point]) -> Vec<Point> {
 mod tests {
     use alloc::{format, string::String, vec::Vec};
 
-    use domain::{state::words::Venue, variants::Format};
+    use domain::variants::Format;
 
-    use super::{SidelineExit, pitch_exit_route, walking_steps, world_to_board};
-    use crate::{iso::grid_point_to_pixel, stage::Point};
+    use super::{SidelineExit, pitch_exit_route, walking_steps};
+    use crate::iso::grid_point_to_pixel;
 
-    fn route(venue: Option<Venue>, ends: [(f64, f64); 2], gate_x: Option<f64>) -> Vec<Point> {
-        let terrain = Format::of(None, venue).layout;
-        let [from, to] = ends.map(|(x, y)| grid_point_to_pixel(x, y));
-        pitch_exit_route(from, to, &SidelineExit { terrain, gate_x })
-    }
-
-    fn told(route: &[Point]) -> Vec<String> {
-        let squares = route.iter().map(|at| world_to_board(*at));
-        squares
-            .map(|at| format!("{:.2} {:.2}", at.x, at.y))
-            .collect()
+    fn route(gate_x: Option<f64>) -> (Vec<String>, usize) {
+        let terrain = Format::of(None, None).layout;
+        let [from, to] = [(9.5, 4.5), (6.0, -1.5)].map(|(x, y)| grid_point_to_pixel(x, y));
+        let route = pitch_exit_route(from, to, &SidelineExit { terrain, gate_x });
+        let told = route.iter().map(|at| format!("{:.2} {:.2}", at.x, at.y));
+        (told.collect(), walking_steps(&route).len())
     }
 
     #[test]
     fn a_player_walks_to_the_sideline_and_then_along_it() {
-        let home = route(None, [(9.5, 4.5), (6.0, -1.5)], None);
+        let (points, steps) = route(None);
+        let ends = [
+            "247.49 346.48",
+            "494.97 222.74",
+            "321.73 136.12",
+            "371.23 111.37",
+        ];
         assert_eq!(
-            told(&home),
-            ["9.50 4.50", "9.50 -0.50", "6.00 -0.50", "6.00 -1.50"]
+            (points.as_slice(), steps),
+            (ends.map(String::from).as_slice(), 12)
         );
-        assert_eq!(walking_steps(&home).len(), 9);
-        let through_the_gate = route(None, [(9.5, 4.5), (6.0, -1.5)], Some(8.0));
-        assert_eq!(
-            told(&through_the_gate)[1..5],
-            ["9.50 0.20", "8.00 0.20", "8.00 -0.50", "6.00 -0.50"]
-        );
+    }
+
+    #[test]
+    fn a_walled_sideline_is_left_through_its_gate() {
+        let (points, steps) = route(Some(8.0));
+        let through_the_gate = ["460.33 240.06", "386.08 202.94", "420.73 185.62"];
+        assert_eq!(points[1..4], through_the_gate);
+        assert_eq!((points.len(), steps), (6, 13));
     }
 }

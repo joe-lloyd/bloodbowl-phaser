@@ -12,7 +12,7 @@ use crate::show::Outcome;
 
 const FAILED: &str = "command-failed: ";
 
-fn spoken(reason: &str) -> String {
+pub(super) fn spoken(reason: &str) -> String {
     reason.strip_prefix(FAILED).unwrap_or(reason).into()
 }
 

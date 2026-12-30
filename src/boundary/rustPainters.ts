@@ -1,12 +1,12 @@
-import { type LookJob, lookReplySchema, type PaintedLook } from "./painterJobs";
+import { type LookJob, lookReplySchema, type PaintedLook } from "./rustPainterJobs";
 
 const MOST_WORKERS = 3;
 const MOST_MEMORY = 64 * 1024 * 1024;
 
 interface Waiting {
   readonly job: LookJob;
-  resolve(painted: PaintedLook): void;
-  reject(error: Error): void;
+  readonly resolve: (painted: PaintedLook) => void;
+  readonly reject: (error: Error) => void;
 }
 
 const pool: { idle: Worker[]; started: number; queue: Waiting[] } = { idle: [], started: 0, queue: [] };
@@ -19,7 +19,7 @@ function freeWorker(): Worker | undefined {
   const idle = pool.idle.pop();
   if (idle || pool.started >= workerLimit()) return idle;
   pool.started += 1;
-  return new Worker(new URL("painterWorker.ts", import.meta.url), { type: "module" });
+  return new Worker(new URL("rustPainterWorker.ts", import.meta.url), { type: "module" });
 }
 
 function retire(worker: Worker): void {

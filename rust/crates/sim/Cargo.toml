@@ -11,3 +11,4 @@ workspace = true
 boundary.workspace = true
 coach.workspace = true
 domain.workspace = true
+pitch.workspace = true

@@ -155,7 +155,7 @@ let texture = stage.texture(&key);
 - `model`, `body`, `layers`, `shades` and `kit` come from `Look`. `frame` and `density` come from `Figure`, and `names` is `Figure::match_frame_names()`.
 - Ask for everybody in one call. The size of the art depends on all of them together, as `scaleFor` does today.
 - The future ends when every player can be drawn. The texture then holds `stand.layer`: every name shows him standing, or lying from halfway through his fall. The full art replaces it under the same key when it is ready, and adds `dodge`, `swing`, `spill`, `barge` and `stagger`. So a frame that is missing now can be there later. A classic model has no stand, so the future waits for his full art.
-- Pages are premultiplied, `Filter::Linear`. A frame's `size` is `frame` times the chosen scale, so scale a sprite by `Figure::frame / FrameInfo::size.width`.
+- Pages are premultiplied, `Filter::Linear`. A frame's `size` is `Figure::frame` times the chosen scale, so a sprite's scale is `frame / (size.width * density)`, as `put_on_look` in `players/sprite/dress.rs` does.
 - A failed paint is tried three times, four seconds apart. After that the stand stays.
 
 The host paints in workers when `Files::paint` returns an arrival. The default returns `None`, and then `Art` paints on the page's own thread.
@@ -164,10 +164,10 @@ The host paints in workers when `Files::paint` returns an arrival. The default r
 fn paint(&self, job: &PaintJob) -> Option<Arrival<Painted>>
 ```
 
-1. Call `paintInRust(job.look, job.files, job.extras)` from `src/rust/painters.ts`. It gives `{ width, heights, pages, names, rects }`.
+1. Call `paintInRust(job.look, job.files, job.extras)` from `src/boundary/rustPainters.ts`. It gives `{ width, heights, pages, names, rects }`.
 2. For each page, take `stage.new_page((width, height), Filter::Linear)` and give its `Uint8Array` to `screen.stream_pixels(page, pixels)`.
 3. Return `Painted { pages, shown, names, rects }`, where `shown` holds the moments of step 2.
 
-`painters.ts` starts at most three workers and ends them when no look waits, because WebAssembly memory never shrinks. Call `stopPainting()` when the match ends.
+`rustPainters.ts` starts at most three workers and ends them when no look waits, because WebAssembly memory never shrinks. Call `stopPainting()` when the match ends.
 
 `painter` is built like `web`, into `public/rust/painter.js` and `public/rust/painter_bg.wasm`. `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.

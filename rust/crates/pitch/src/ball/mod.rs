@@ -5,3 +5,6 @@ mod keeper;
 mod sprite;
 
 pub use keeper::Ball;
+
+#[cfg(test)]
+mod tests;

@@ -209,7 +209,7 @@ impl<'a> Search<'a> {
     }
 
     fn leave_wave(&mut self, source: Source) {
-        if self.zones.marked.has(source.cell) || self.by_the_ball.has(source.cell) || self.ground.fenced.has(source.cell)
+        if self.zones.marks.marked().has(source.cell) || self.by_the_ball.has(source.cell) || self.ground.fenced.has(source.cell)
         {
             self.leave(source);
         } else {
@@ -233,7 +233,7 @@ impl<'a> Search<'a> {
     }
 
     fn squares_beside(&self, wave: &Rows) -> Rows {
-        let sources = wave.without(&self.zones.marked);
+        let sources = wave.without(self.zones.marks.marked());
         let mut beside = sources.without(&self.ground.fenced).spread();
         for from in sources.and(&self.ground.fenced).iter() {
             let near = self.open.near(from);
@@ -298,7 +298,7 @@ impl<'a> Search<'a> {
     }
 
     fn special(&self, wave: &Rows) -> Rows {
-        let mut special = self.zones.marked.or(&self.by_the_ball).or(&self.ground.fenced);
+        let mut special = self.zones.marks.marked().or(&self.by_the_ball).or(&self.ground.fenced);
         if let Some(jumps) = &self.rules.jumps {
             special = special.or(&jumps.takeoff);
         }

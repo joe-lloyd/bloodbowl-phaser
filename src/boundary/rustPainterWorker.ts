@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type LookJob, lookJobSchema, type LookReply, type PaintedLook } from "./painterJobs";
+import { type LookJob, lookJobSchema, type LookReply, type PaintedLook } from "./rustPainterJobs";
 
 const PAINTER = "/rust/painter.js";
 
@@ -11,7 +11,7 @@ const painterSchema = z.object({
 });
 
 async function load() {
-  const loaded: unknown = await import(/* @vite-ignore */ PAINTER);
+  const loaded: unknown = await import(new URL(PAINTER, location.href).href);
   const { default: start, paint } = painterSchema.parse(loaded);
   const { memory } = await start();
   return { paint, memory };
@@ -40,7 +40,8 @@ async function paintLook({ look, files, extras }: LookJob): Promise<PaintedLook>
 async function answer(data: unknown): Promise<LookReply> {
   try {
     const painted = await paintLook(lookJobSchema.parse(data));
-    return { painted, memory: (await painter).memory.buffer.byteLength };
+    const { memory } = await painter;
+    return { painted, memory: memory.buffer.byteLength };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error), memory: Infinity };
   }
