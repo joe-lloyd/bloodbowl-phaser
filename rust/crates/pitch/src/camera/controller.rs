@@ -111,6 +111,11 @@ pub(super) fn project(squares: &[Square]) -> Vec<Point> {
 
 impl CameraController {
     #[must_use]
+    pub fn dugout(&self, seat: usize) -> &[Point] {
+        self.grounds.dugouts.get(seat).map_or(&[], Vec::as_slice)
+    }
+
+    #[must_use]
     pub fn new(show: &Show, grounds: Grounds) -> Rc<Self> {
         let lens = Lens::new(show);
         lens.eye().set_background(BACKGROUND);

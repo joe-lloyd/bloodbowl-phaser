@@ -72,6 +72,7 @@ export function RustGamePage(props: RustGamePageProps) {
       <LoadingScreen eventBus={eventBus} teams={start.teams} />
       <PitchWeather eventBus={eventBus} />
       <GameHUD
+        mode={start.lab ? "sandbox" : "normal"}
         eventBus={eventBus}
         {...(props.onlineMenu && { onlineMenu: props.onlineMenu })}
         driveTask={props.driveTask}

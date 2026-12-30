@@ -17,6 +17,10 @@ export interface RustHost {
   onDeed(call: (deed: string) => void): void;
   onCommand(call: (command: string) => void): void;
   execute(command: string): string;
+  rehearseKickoff(rehearsal: string): string;
+  cameraState(): Float64Array;
+  pitchLayers(): string[];
+  dugoutToCanvas(seat: number): Float64Array;
   beginMatch(): string;
   tossCoin(): string | undefined;
   send(name: string, data?: string): boolean;
@@ -99,6 +103,13 @@ const positionSchema = z.custom<GamePosition>(isRecord);
 const changesSchema = z.custom<HostChanges>(isRecord);
 const firstSchema = z.custom<FirstChanges>(isRecord);
 const legalSchema = z.custom<LegalActions>(isRecord);
+const shownSchema = z.object({
+  snapshot: z.custom<GameSnapshot>(isRecord),
+  pending: z.custom<PendingDecision>(isRecord).nullish(),
+});
+
+export const readShown = (text: string) => parseJson(text, shownSchema);
+
 const replySchema = z.object({ ok: z.boolean(), reason: z.string().optional() });
 
 const RUST_MODULE = "/rust/web.js";

@@ -7,6 +7,7 @@ import { clearMatchSave, type MatchSaveRepository } from "../game/persistence/Ma
 import { getActiveOnlineMatch, setActiveOnlineMatch } from "../network/OnlineMatch";
 import { GameEventNames } from "../types/events";
 import { GamePhase } from "../types/GameState";
+import { startLab } from "./startLab";
 import { startComputerSession } from "./computerSession";
 import type { HostEventBus } from "./HostEventBus";
 import { RustMatch, type RustMatchStart } from "./RustMatch";
@@ -69,8 +70,7 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
   const box = document.querySelector<HTMLElement>("#game-container");
   const leave = box ? showOn(box, match) : undefined;
   const leaveComputer = seatComputer(match, eventBus, start);
-  const stopLogs = startLogs(match, eventBus, start);
-  if (resumed) {
+  if (resumed || start.lab) {
     const { state } = match.mirror;
     eventBus.tell(GameEventNames.PhaseChanged, {
       phase: state.phase,
@@ -78,9 +78,10 @@ function run(match: RustMatch, eventBus: HostEventBus, start: Start): () => void
     });
     eventBus.tell(GameEventNames.GameStateRestored, state);
   }
+  const stop = start.lab ? startLab(match) : startLogs(match, eventBus, start);
   return () => {
     leaveComputer?.();
-    stopLogs();
+    stop();
     leave?.();
     if (start.viewer?.company !== "online") match.close();
     Object.assign(globalThis, { __rustMatch: undefined });

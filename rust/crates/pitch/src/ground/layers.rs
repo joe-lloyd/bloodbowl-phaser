@@ -45,6 +45,14 @@ impl Layers {
         }
     }
 
+    pub(super) fn names(&self) -> Vec<&'static str> {
+        self.0
+            .borrow()
+            .iter()
+            .map(|(layer, _)| layer.word())
+            .collect()
+    }
+
     pub(super) fn nodes(&self, layer: Layer) -> Vec<Node> {
         let layers = self.0.borrow();
         let same = layers.iter().filter(|(known, _)| *known == layer);

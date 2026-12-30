@@ -14,6 +14,7 @@ use domain::{
     game::{Flow, Match, Voice},
     ids::{PlayerId, TeamId},
     json::Json,
+    managers::ball_manager::RehearsedKick,
     wire::Wire as _,
 };
 
@@ -247,6 +248,11 @@ impl Show {
     pub fn begin_match(&self) -> Outcome {
         self.witness(&Deed::BeginMatch);
         outcome_of(self.change_engine(Engine::begin_match))
+    }
+
+    #[must_use]
+    pub fn rehearse_kickoff(&self, kick: RehearsedKick) -> Outcome {
+        outcome_of(self.change_engine(|engine| engine.rehearse_kickoff_event(kick)))
     }
 
     pub fn toss_coin(&self) -> Option<TeamId> {

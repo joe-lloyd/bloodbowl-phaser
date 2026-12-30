@@ -9,7 +9,6 @@ use js_sys::Promise;
 use wasm_bindgen::{JsValue, closure::Closure};
 
 type Answer = Result<JsValue, JsValue>;
-type Settle = Closure<dyn FnMut(JsValue)>;
 
 #[derive(Default)]
 struct Letter {
@@ -19,15 +18,17 @@ struct Letter {
 
 pub(super) struct Answered {
     letter: Rc<RefCell<Letter>>,
-    _settle: [Settle; 2],
 }
 
 impl Answered {
     pub(super) fn new(promise: &Promise, wake: &Rc<dyn Fn()>) -> Self {
         let letter = Rc::<RefCell<Letter>>::default();
         let settle = |keep: fn(JsValue) -> Answer| {
-            let (letter, wake) = (Rc::clone(&letter), Rc::clone(wake));
+            let (letter, wake) = (Rc::downgrade(&letter), Rc::clone(wake));
             Closure::<dyn FnMut(JsValue)>::new(move |value| {
+                let Some(letter) = letter.upgrade() else {
+                    return;
+                };
                 let mut letter = letter.borrow_mut();
                 letter.answer = Some(keep(value));
                 if let Some(reader) = letter.reader.take() {
@@ -41,10 +42,9 @@ impl Answered {
         let [arrived, failed] = &settles;
         let chained = promise.then2(arrived, failed);
         drop(chained);
-        Self {
-            letter,
-            _settle: settles,
-        }
+        let callbacks = settles.map(Closure::into_js_value);
+        drop(callbacks);
+        Self { letter }
     }
 }
 

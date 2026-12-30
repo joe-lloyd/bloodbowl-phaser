@@ -18,5 +18,5 @@ pub use recording::{
     text_of,
 };
 pub use replay::rulebook;
-pub use replay::{Difference, events_json, replay};
+pub use replay::{Difference, events_json, fault_text, opening_match, rehearsed, replay};
 pub use text::{canonical, fnv1a, parse};

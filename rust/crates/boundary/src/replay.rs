@@ -54,7 +54,7 @@ fn saved_at(save: &Json) -> Result<i64, String> {
     field(save, "savedAt", &Names::default())
 }
 
-fn started(start: &Json) -> Result<Engine, String> {
+pub fn opening_match(start: &Json) -> Result<Match, String> {
     let names = Names::default();
     let mut game = new_match(&NewMatch::from_json(start, &names)?, rulebook())?;
     if start.get("scenario").is_some() {
@@ -65,7 +65,7 @@ fn started(start: &Json) -> Result<Engine, String> {
         game.weather = weather;
     }
     game.forecast = field(start, "forecast", &names)?;
-    Ok(Engine::new(game))
+    Ok(game)
 }
 
 fn reloaded(save: &Json) -> Result<Engine, String> {
@@ -108,7 +108,7 @@ fn opened(recording: &Recording) -> Result<Engine, String> {
         same_save(&as_loaded(&recording.save), &as_loaded(&written))?;
         return Ok(engine);
     };
-    let engine = started(start)?;
+    let engine = Engine::new(opening_match(start)?);
     check_first_state(&engine, recording)?;
     check_save(&engine, &recording.save)?;
     Ok(engine)
@@ -151,7 +151,7 @@ pub fn events_json(events: &[Event], names: &Names) -> Json {
     Json::List(events.iter().map(one).collect())
 }
 
-fn rehearsed(json: &Json, names: &Names) -> Result<RehearsedKick, String> {
+pub fn rehearsed(json: &Json, names: &Names) -> Result<RehearsedKick, String> {
     let landing: Square = field(json, "landing", names)?;
     let kicking_team: TeamId = field(json, "kickingTeamId", names)?;
     Ok(RehearsedKick {
@@ -169,7 +169,8 @@ fn same(what: &str, wanted: Option<&Json>, found: &Json) -> Result<(), String> {
     }
 }
 
-fn fault_text(halt: Halt) -> String {
+#[must_use]
+pub fn fault_text(halt: Halt) -> String {
     match halt {
         Halt::Fault(reason) => reason,
         Halt::Unanswered => "the engine waits for an answer".to_owned(),

@@ -183,6 +183,14 @@ impl Host {
         Ok(answer(outcome))
     }
 
+    #[wasm_bindgen(js_name = rehearseKickoff)]
+    pub fn rehearse_kickoff(&self, text: &str) -> Result<String, JsValue> {
+        let kick = boundary::rehearsed(&read(text)?, &self.show.live().names()).map_err(failed)?;
+        let outcome = self.show.rehearse_kickoff(kick);
+        self.frames.wake();
+        Ok(answer(outcome))
+    }
+
     #[wasm_bindgen(js_name = beginMatch)]
     #[must_use]
     pub fn begin_match(&self) -> String {
@@ -215,6 +223,46 @@ impl Host {
             .into_iter()
             .flat_map(|window| window.board.pitch.visible_highlights())
             .flat_map(|square| [square.column(), square.row()])
+            .collect()
+    }
+
+    #[wasm_bindgen(js_name = cameraState)]
+    #[must_use]
+    pub fn camera_state(&self) -> Vec<f64> {
+        let camera = self.show.stage().camera();
+        let centre = camera.midpoint();
+        Vec::from([
+            camera.zoom(),
+            centre.x,
+            centre.y,
+            f64::from(u8::from(camera.is_panning())),
+            f64::from(u8::from(camera.is_zooming())),
+        ])
+    }
+
+    #[wasm_bindgen(js_name = pitchLayers)]
+    #[must_use]
+    pub fn pitch_layers(&self) -> Vec<String> {
+        self.window
+            .get()
+            .into_iter()
+            .flat_map(|window| window.board.pitch.layer_names())
+            .map(str::to_owned)
+            .collect()
+    }
+
+    #[wasm_bindgen(js_name = dugoutToCanvas)]
+    #[must_use]
+    pub fn dugout_to_canvas(&self, seat: usize) -> Vec<f64> {
+        let camera = self.show.stage().camera();
+        self.window
+            .get()
+            .into_iter()
+            .flat_map(|window| window.board.camera.dugout(seat))
+            .flat_map(|world| {
+                let point = camera.screen_point(*world);
+                [point.x, point.y]
+            })
             .collect()
     }
 

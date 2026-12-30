@@ -32,7 +32,15 @@ import { Mirror } from "./Mirror";
 import { revive } from "./revive";
 import { RustGameService, type RunCommand } from "./RustGameService";
 
+import type { Scenario } from "../types/Scenario";
+
 export interface RustMatchStart {
+  lab?: {
+    scenario?: Scenario | undefined;
+    expectedOutcome?: string | undefined;
+    rehearsal?: string;
+    competition?: boolean;
+  };
   teams: SeatedTeams;
   save?: MatchSave | undefined;
   onlineSave?: GamePosition | undefined;
@@ -54,6 +62,12 @@ const EVENT_NAMES = new Set<string>(Object.values(GameEventNames));
 const isEventName = (name: string): name is keyof GameEventMap => EVENT_NAMES.has(name);
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
+function openingPhase({ lab }: RustMatchStart) {
+  return lab
+    ? { startingPhase: GamePhase.SANDBOX_IDLE, scenario: lab.scenario }
+    : { startingPhase: GamePhase.SETUP, startingSubPhase: SubPhase.INTRO };
+}
+
 function newMatch(start: RustMatchStart, seed: number): string {
   const { competitionContext: fixture, teams } = start;
   const { format } = startingFormat(
@@ -66,12 +80,11 @@ function newMatch(start: RustMatchStart, seed: number): string {
     ...(teams.length === 4 ? DEATHBOWL_FORMAT : format),
     startingScore: start.startingScore,
     forecast: start.forecast,
-    startingPhase: GamePhase.SETUP,
-    startingSubPhase: SubPhase.INTRO,
+    ...openingPhase(start),
     paysWinnings: fixturePaysWinnings(fixture),
-    competition: fixture !== undefined,
+    competition: fixture !== undefined || start.lab?.competition === true,
     knockout: fixture?.knockout === true,
-    pregameInducements: teams.length === 2,
+    pregameInducements: !start.lab && teams.length === 2,
     progressionEnabled: start.progressionEnabled === true,
   });
 }

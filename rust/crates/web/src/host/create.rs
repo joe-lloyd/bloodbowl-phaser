@@ -1,14 +1,15 @@
-use boundary::rulebook;
+use boundary::{fault_text, opening_match, rulebook};
 use domain::{
     engine::Engine,
     game::{Match, Voice},
     ids::TeamId,
     json::Json,
-    new_match::{NewMatch, new_match},
     restore::{restore, restore_pending},
-    state::words::Weather,
+    setup::deployment::seat_formation,
+    square::Square,
+    state::words::{Phase, Status},
     table::Table,
-    wire::{Names, Wire as _},
+    wire::Wire as _,
 };
 
 fn showing(game: Match) -> Match {
@@ -18,11 +19,29 @@ fn showing(game: Match) -> Match {
     }
 }
 
+fn arena(game: &mut Match) -> Result<(), String> {
+    for team in game.team_ids() {
+        let players: Vec<_> = game.squad(team).collect();
+        let formation = seat_formation(game, team, &players).map_err(fault_text)?;
+        for position in formation {
+            let player = game.player_mut(position.player).map_err(fault_text)?;
+            player.at = Some(Square::of(position.x, position.y));
+            player.status = Status::Active;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn fresh(options: &Json) -> Result<Engine, String> {
-    let names = Names::default();
-    let mut game = new_match(&NewMatch::from_json(options, &names)?, rulebook())?;
-    if let Some(forecast) = options.get("forecast") {
-        game.forecast = Some(Weather::from_json(forecast, &names)?);
+    let mut game = opening_match(options)?;
+    if options.get("scenario").is_some() {
+        game.turns.counts = game
+            .team_ids()
+            .map(|team| (team, game.turn.number))
+            .collect();
+    }
+    if game.phase == Phase::SandboxIdle && game.teams.len() == 4 {
+        arena(&mut game)?;
     }
     if let Some(score) = options.get("startingScore") {
         let goals = Table::<TeamId, i32>::from_json(score, &game.names())?;

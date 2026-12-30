@@ -1,3 +1,4 @@
+import { readShown } from "../boundary/rustHost";
 import { HeadlessGame } from "../headless/HeadlessGame";
 import { type HeadlessGameContext } from "../headless/createHeadlessGame";
 import { type GameSnapshot } from "../headless/serialization";
@@ -120,6 +121,28 @@ function drawnScenes(): BridgeScene[] {
   return (phaserGame()?.scene?.getScenes?.(false) ?? []).filter(isDrawn);
 }
 
+function canvasPoints(values: Float64Array | Int32Array) {
+  const result: { x: number; y: number }[] = [];
+  for (let i = 0; i < values.length; i += 2) {
+    const x = values[i];
+    const y = values[i + 1];
+    if (x !== undefined && y !== undefined) result.push({ x, y });
+  }
+  return result;
+}
+
+function rustCamera() {
+  const match = globalThis.__rustMatch;
+  if (!match) return null;
+  const [zoom = 1, x = 0, y = 0, pan, scale] = match.host.cameraState();
+  return { zoom, centre: { x, y }, panning: pan === 1, zooming: scale === 1 };
+}
+
+function shown() {
+  const match = globalThis.__rustMatch;
+  return match && readShown(match.host.shown());
+}
+
 let observer: HeadlessGame | null = null;
 
 export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
@@ -130,21 +153,28 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
 
   const bridge: BrowserTestBridge = {
     version: TEST_BRIDGE_VERSION,
-    snapshot: () => structuredClone(game.snapshot()),
+    snapshot: () => shown()?.snapshot ?? structuredClone(game.snapshot()),
     events: (sinceIndex = 0) =>
       structuredClone(game.events().slice(sinceIndex)),
-    pendingDecision: () => structuredClone(game.pendingDecision()),
+    pendingDecision: () => globalThis.__rustMatch ? shown()?.pending ?? null : structuredClone(game.pendingDecision()),
     phase: () => {
-      const snapshot = game.snapshot();
+      const snapshot = bridge.snapshot();
       return {
         phase: snapshot.phase,
         subPhase: snapshot.subPhase,
         activeTeamId: snapshot.activeTeamId,
       };
     },
-    scenes: () => drawnScenes().map((scene) => scene.scene.key),
+    scenes: () => {
+      const match = globalThis.__rustMatch;
+      if (!match) return drawnScenes().map((scene) => scene.scene.key);
+      if (match.start.lab?.rehearsal) return ["KickoffPlaygroundScene"];
+      return [match.start.lab ? "SandboxScene" : "GameScene"];
+    },
     teams: () => [cloneTeam(ctx.teams[0]), cloneTeam(ctx.teams[1])],
     squareToCanvas: (gridX, gridY) => {
+      const match = globalThis.__rustMatch;
+      if (match) return canvasPoints(match.host.squareToCanvas(gridX, gridY))[0] ?? null;
       for (const scene of drawnScenes()) {
         const pitch = scene.getPitch?.();
         if (!pitch) continue;
@@ -162,6 +192,11 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
       return null;
     },
     dugoutToCanvas: (teamId) => {
+      const match = globalThis.__rustMatch;
+      if (match) {
+        const seat = match.teams.findIndex((team) => team.id === teamId);
+        return seat === -1 ? [] : canvasPoints(match.host.dugoutToCanvas(seat));
+      }
       const scene = drawnScenes().find((candidate) => candidate.dugouts);
       const cam = scene?.cameras?.main;
       const points = scene?.dugouts?.get(teamId)?.getBounds() ?? [];
@@ -171,13 +206,17 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
         y: ((world.y - cam.worldView.y) * cam.zoom) / ratioOf(scene),
       }));
     },
-    cameraMoving: () =>
-      drawnScenes().some((scene) => {
+    cameraMoving: () => {
+      const current = rustCamera();
+      if (current) return current.panning || current.zooming;
+      return drawnScenes().some((scene) => {
         if (scene.sys.isPaused()) return false;
         const cam = scene.cameras?.main;
         return !!cam && (cam.panEffect.isRunning || cam.zoomEffect.isRunning);
-      }),
+      });
+    },
     cameraState: () => {
+      if (globalThis.__rustMatch) return rustCamera();
       const scene = drawnScenes().find((candidate) => candidate.getPitch?.());
       const cam = scene?.cameras?.main;
       return cam
@@ -192,13 +231,18 @@ export function installBrowserTestBridge(ctx: HeadlessGameContext): void {
           }
         : null;
     },
-    pitchLayers: () =>
+    pitchLayers: () => globalThis.__rustMatch?.host.pitchLayers() ??
       drawnScenes().flatMap((scene) => scene.getPitch?.()?.layerNames() ?? []),
-    pitchHighlights: () =>
-      drawnScenes().flatMap(
+    pitchHighlights: () => globalThis.__rustMatch
+      ? canvasPoints(globalThis.__rustMatch.host.visibleHighlights())
+      : drawnScenes().flatMap(
         (scene) => scene.getPitch?.()?.visibleHighlights() ?? []
       ),
     canvasSize: () => {
+      if (globalThis.__rustMatch) {
+        const canvas = document.querySelector<HTMLCanvasElement>("#game-container canvas");
+        if (canvas) return { width: canvas.width, height: canvas.height };
+      }
       const scale = phaserGame()?.scale;
       return {
         width: scale?.width ?? GameConfig.CANVAS_WIDTH,

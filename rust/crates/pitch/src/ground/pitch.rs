@@ -378,6 +378,11 @@ impl Pitch {
     }
 
     #[must_use]
+    pub fn layer_names(&self) -> Vec<&'static str> {
+        self.layers().names()
+    }
+
+    #[must_use]
     pub fn visible_highlights(&self) -> Vec<Square> {
         let shown = [Layer::Highlight, Layer::BiteTarget].map(|layer| self.layers.nodes(layer));
         let shown = shown.into_iter().flatten();
