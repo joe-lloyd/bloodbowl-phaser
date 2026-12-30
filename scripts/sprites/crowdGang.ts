@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename } from "node:path";
+import path from "node:path";
 import { parseLayeredModels } from "../../src/boundary/layeredArt";
 import { gangFrames, type ThugName, THUGS } from "../../src/game/presentation/crowdGang";
 import { buildSmoothAtlas } from "../../src/game/presentation/layered/smoothAtlas";
@@ -59,7 +59,7 @@ function bake({ file, fan, names, moves }: Job): void {
   writeFileSync(`${file}.png`, encodePng({ width: page.width, height: page.height, pixels }));
   writeFileSync(
     `${file}.json`,
-    JSON.stringify({ frames: Object.fromEntries(cells), meta: { image: basename(`${file}.png`), scale: "1", size: { w: page.width, h: page.height } } })
+    JSON.stringify({ frames: Object.fromEntries(cells), meta: { image: path.basename(`${file}.png`), scale: "1", size: { w: page.width, h: page.height } } })
   );
 }
 

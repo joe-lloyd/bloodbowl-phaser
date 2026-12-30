@@ -38,25 +38,41 @@ impl Fan {
     }
 }
 
+const fn comes(steps: &'static [Step], ends: f64) -> Act {
+    Act {
+        from: AWAY,
+        steps,
+        ends,
+        fades: Fades::In,
+    }
+}
+
+const fn goes(from: Spot, steps: &'static [Step], ends: f64) -> Act {
+    Act {
+        from,
+        steps,
+        ends,
+        fades: Fades::Out,
+    }
+}
+
 const DWARF: Fan = Fan {
     name: "dwarf",
     atlas: "crowd-throwers",
     scale: 0.58,
     grabs: Some(420.0),
-    fetch: Act {
-        from: AWAY,
-        steps: &[
+    fetch: comes(
+        &[
             Step::run((0.0, Way::In), AT_BALL, 84.0),
             Step::hold((420.0, Way::In), READY),
             Step::run((600.0, Way::Out), RUN_UP, 84.0),
             Step::hold((960.0, Way::In), READY),
         ],
-        ends: 1040.0,
-        fades: Fades::In,
-    },
-    throws: Act {
-        from: RUN_UP,
-        steps: &[
+        1040.0,
+    ),
+    throws: goes(
+        RUN_UP,
+        &[
             Step::run((0.0, Way::In), Spot::new(0.0, -0.25), 60.0),
             Step::new(
                 (330.0, Way::Target),
@@ -66,9 +82,8 @@ const DWARF: Fan = Fan {
             Step::new((760.0, Way::Front), "cheer", (CHEER, 90.0)).looping(),
             Step::run((1900.0, Way::Out), AWAY, 84.0),
         ],
-        ends: 2400.0,
-        fades: Fades::Out,
-    },
+        2400.0,
+    ),
     releases: 456.0,
     lands: None,
     style: Style {
@@ -82,20 +97,18 @@ const DARK_ELF: Fan = Fan {
     atlas: "crowd-throwers",
     scale: 0.54,
     grabs: Some(440.0),
-    fetch: Act {
-        from: AWAY,
-        steps: &[
+    fetch: comes(
+        &[
             Step::run((0.0, Way::In), AT_BALL, 88.0),
             Step::hold((440.0, Way::In), READY),
             Step::hold((600.0, Way::Spin), &[2]),
             Step::hold((1080.0, Way::In), READY),
         ],
-        ends: 1140.0,
-        fades: Fades::In,
-    },
-    throws: Act {
-        from: AT_BALL,
-        steps: &[
+        1140.0,
+    ),
+    throws: goes(
+        AT_BALL,
+        &[
             Step::new(
                 (0.0, Way::Target),
                 "pass",
@@ -104,9 +117,8 @@ const DARK_ELF: Fan = Fan {
             Step::hold((620.0, Way::Out), READY),
             Step::run((1000.0, Way::Out), AWAY, 150.0),
         ],
-        ends: 2300.0,
-        fades: Fades::Out,
-    },
+        2300.0,
+    ),
     releases: 312.0,
     lands: None,
     style: Style {
@@ -120,9 +132,8 @@ const TROLL: Fan = Fan {
     atlas: "crowd-throwers",
     scale: 0.52,
     grabs: Some(640.0),
-    fetch: Act {
-        from: AWAY,
-        steps: &[
+    fetch: comes(
+        &[
             Step::run((0.0, Way::In), AT_BALL, 128.0),
             Step::new(
                 (640.0, Way::Front),
@@ -131,12 +142,11 @@ const TROLL: Fan = Fan {
             ),
             Step::hold((1360.0, Way::In), READY),
         ],
-        ends: 1440.0,
-        fades: Fades::In,
-    },
-    throws: Act {
-        from: AT_BALL,
-        steps: &[
+        1440.0,
+    ),
+    throws: goes(
+        AT_BALL,
+        &[
             Step::new(
                 (0.0, Way::In),
                 "pass",
@@ -145,9 +155,8 @@ const TROLL: Fan = Fan {
             Step::new((720.0, Way::Front), "fall", (FALL, 48.0)),
             Step::new((2000.0, Way::Front), "fall", (LYING, 1.0)).going(Spot::new(0.0, 1.8)),
         ],
-        ends: 2800.0,
-        fades: Fades::Out,
-    },
+        2800.0,
+    ),
     releases: 490.0,
     lands: Some(960.0),
     style: Style {
@@ -161,9 +170,8 @@ const HALFLING: Fan = Fan {
     atlas: "crowd-throwers",
     scale: 0.6,
     grabs: Some(420.0),
-    fetch: Act {
-        from: AWAY,
-        steps: &[
+    fetch: comes(
+        &[
             Step::run((0.0, Way::In), AT_BALL, 70.0),
             Step::hold((420.0, Way::In), READY),
             Step::run((580.0, Way::Along), Spot::new(0.45, 0.1), 48.0),
@@ -171,12 +179,11 @@ const HALFLING: Fan = Fan {
             Step::run((1100.0, Way::Along), AT_BALL, 48.0),
             Step::hold((1260.0, Way::In), READY),
         ],
-        ends: 1320.0,
-        fades: Fades::In,
-    },
-    throws: Act {
-        from: AT_BALL,
-        steps: &[
+        1320.0,
+    ),
+    throws: goes(
+        AT_BALL,
+        &[
             Step::new((0.0, Way::Target), "pass", (&[0, 2, 3, 5, 5, 7, 8], 50.0)),
             Step::new((340.0, Way::Target), "pass", (&[8, 10, 12], 150.0))
                 .going(Spot::new(0.0, -0.6))
@@ -185,9 +192,8 @@ const HALFLING: Fan = Fan {
             Step::new((1700.0, Way::In), "fall", (GET_UP, 45.0)),
             Step::run((2060.0, Way::Out), AWAY, 70.0),
         ],
-        ends: 2700.0,
-        fades: Fades::Out,
-    },
+        2700.0,
+    ),
     releases: 300.0,
     lands: Some(790.0),
     style: Style::PLAIN,
@@ -198,19 +204,17 @@ pub(super) const GOBLIN: Fan = Fan {
     atlas: "crowd-gang",
     scale: 0.6,
     grabs: None,
-    fetch: Act {
-        from: AWAY,
-        steps: &[
+    fetch: comes(
+        &[
             Step::run((0.0, Way::In), BEHIND_BALL, 90.0),
             Step::new((450.0, Way::In), "cheer", (CHEER, 70.0)).looping(),
             Step::new((940.0, Way::In), "kick", (READY, 1.0)),
         ],
-        ends: 1000.0,
-        fades: Fades::In,
-    },
-    throws: Act {
-        from: BEHIND_BALL,
-        steps: &[
+        1000.0,
+    ),
+    throws: goes(
+        BEHIND_BALL,
+        &[
             Step::new(
                 (0.0, Way::In),
                 "kick",
@@ -219,9 +223,8 @@ pub(super) const GOBLIN: Fan = Fan {
             Step::new((600.0, Way::Front), "cheer", (CHEER, 80.0)).looping(),
             Step::run((1700.0, Way::Out), AWAY, 90.0),
         ],
-        ends: 2200.0,
-        fades: Fades::Out,
-    },
+        2200.0,
+    ),
     releases: 240.0,
     lands: None,
     style: Style {
