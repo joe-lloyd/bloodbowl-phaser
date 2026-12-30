@@ -21,4 +21,4 @@ The study of plans over several turns let the planner play the later turns, so i
 - `match.ts --pair a,b` plays full matches between two shapes. `sum.mjs` pools runs, also from the `.parts` folder of a run that was cut off.
 - The wait in headless Chromium on jellybingus, mean a computer turn after the board went still: 2 cores 10.6 s against 3.6 s, 8 cores 5.4 and 5.1 s against 3.4 s. On 8 cores no search hit the 4 second limit.
 
-Not shipped. The rule set before the last run was a pooled gain over Legend clearly above zero. The game code on this branch is not for `main`: Legend's budget here is the experiment's. Open question: Legend against Hard in this same bench. The two results together put Legend about 5 points above Hard, but 480 matches on 28 December said +0.4 ± 2.7.
+Not shipped. The rule set before the last run was a pooled gain over Legend clearly above zero. The game code on this branch is not for `main`: Legend's budget here is the experiment's. Legend against Hard in this bench (`legend,hard`, 640 matches, 30 December): +3.7 ± 2.3 at 2 times the thinking. With the 480 matches of 28 December (+0.4 ± 2.7) that makes about +2.3 ± 1.8.
