@@ -14,7 +14,6 @@ pub use fit::Fit;
 pub use fonts::CanvasFonts;
 pub use frames::{Frames, Pulse};
 pub use keys::{KeyPress, Keys};
-pub use pages::Picture;
 pub use pointers::Pointers;
 pub use screen::Screen;
 pub use surround::Hud;

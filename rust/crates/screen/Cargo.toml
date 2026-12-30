@@ -42,6 +42,7 @@ features = [
   "WebGl2RenderingContext",
   "WebGlBuffer",
   "WebGlContextAttributes",
+  "WebGlFramebuffer",
   "WebGlPowerPreference",
   "WebGlProgram",
   "WebGlShader",

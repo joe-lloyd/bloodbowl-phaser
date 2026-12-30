@@ -8,12 +8,13 @@ use std::{
     rc::Rc,
 };
 
-use pitch::stage::{Flip, HitArea, Node, Point, Rect, Size, Stage, Stroke, Visibility};
-use screen::{CanvasFonts, Fit, Frames, Picture, Pointers, Pulse, Screen};
+use js_sys::Uint8Array;
+use pitch::stage::{Flip, HitArea, Node, Page, Point, Rect, Size, Stage, Stroke, Visibility};
+use screen::{CanvasFonts, Fit, Frames, Pointers, Pulse, Screen};
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::HtmlCanvasElement;
 
-use art::{Art, checkers, frame_name, players};
+use art::{checkers, frame_name, players};
 use board::{COLUMNS, ROWS, WHITE, diamond, pitch, shapes, square, style, tag_style};
 use hands::{Hands, open_on};
 use motion::{Player, start, start_walking};
@@ -182,24 +183,23 @@ fn count_on_screen(stage: &Stage, counts: &Rc<Counts>) {
     });
 }
 
-async fn stream(stage: Stage, screen: Rc<Screen>, art: Art) -> ! {
-    let Art { page, pixels, info } = art;
-    screen.stream_pixels(page, pixels.clone()).await;
-    stage.add_texture("checkers", info);
-    tile(&stage);
-    silhouette(&stage);
+async fn hold(stage: Stage, screen: Rc<Screen>, (page, pixels): (Page, Uint8Array)) -> ! {
     loop {
-        screen.restored().await;
+        let restored = screen.restored();
         screen.stream_pixels(page, pixels.clone()).await;
         stage.redraw();
+        restored.await;
     }
 }
 
 fn build(stage: &Stage, screen: &Rc<Screen>) -> Result<Vec<Rc<Player>>, JsValue> {
-    let art = players(stage);
-    screen.show_picture(art.page, Picture::Pixels(art.pixels))?;
-    stage.add_texture("players", art.info);
-    stage.spawn(stream(stage.clone(), Rc::clone(screen), checkers(stage)));
+    for (key, art) in [("players", players(stage)), ("checkers", checkers(stage))] {
+        stage.add_texture(key, art.info);
+        let picture = (art.page, art.pixels);
+        stage.spawn(hold(stage.clone(), Rc::clone(screen), picture));
+    }
+    tile(stage);
+    silhouette(stage);
     let grass = pitch(stage);
     stage.set_visible(grass, Visibility::Shown);
     shapes(stage);

@@ -1,4 +1,5 @@
-use alloc::{boxed::Box, format, rc::Rc};
+use alloc::{boxed::Box, format, rc::Rc, string::String, vec::Vec};
+use core::{cell::Cell, iter};
 
 use domain::{ids::TeamId, state::words::Venue, variants::Layout};
 
@@ -7,7 +8,7 @@ use crate::{
     iso::grid_point_to_pixel,
     show::{Arrival, Show},
     stage::{Filter, Node, Page, Pen, Point, Rect, Stage, TextureInfo},
-    tasks::Task,
+    tasks::{Moment, Task},
 };
 
 const PICTURE_DEPTH: f64 = 0.0;
@@ -17,13 +18,25 @@ const SEATS: f64 = 1.0;
 const SHADOW: f64 = 2.0;
 const SHADE: u32 = 0x0013_171f;
 const SHADE_ALPHA: f64 = 0.12;
+const BASE: &str = "base";
 const PAIR: [&str; 2] = ["home", "away"];
 const ARENA: [&str; 4] = ["north", "east", "south", "west"];
+
+fn key_of(name: &str) -> String {
+    format!("venue:{name}")
+}
 
 struct Backdrop {
     show: Show,
     art: Rc<VenueArt>,
     holder: Node,
+    seats: Vec<(&'static str, TeamId)>,
+    flat: Cell<Option<Node>>,
+}
+
+struct Layers {
+    holder: Node,
+    work: Vec<Task>,
 }
 
 fn shade_outside(pen: &mut Pen, (picture, pitch): (Rect, [Point; 4])) {
@@ -80,29 +93,70 @@ impl Backdrop {
         })
     }
 
-    fn put(&self, key: &str, page: Page) -> Node {
+    fn put(&self, holder: Node, (key, page): (&str, Page)) -> Node {
         let stage = self.show.stage();
         let texture = stage.add_texture(key, TextureInfo::image(page));
-        let image = stage.image(self.holder, texture);
+        let image = stage.image(holder, texture);
         stage.set_origin(image, 0.0, 0.0);
         stage.set_position(image, self.art.picture.x, self.art.picture.y);
         image
     }
 
-    async fn paint_base(self: Rc<Self>) {
-        if let Ok(base) = self.fetch("base").await {
-            self.put("venue:base", base);
+    async fn paint_base(self: Rc<Self>, holder: Node) {
+        if let Ok(base) = self.fetch(BASE).await {
+            self.put(holder, (&key_of(BASE), base));
             let layout = self.show.live().format.layout;
-            shade_off_pitch(self.show.stage(), self.holder, (&self.art, layout));
+            shade_off_pitch(self.show.stage(), holder, (&self.art, layout));
         }
     }
 
-    async fn paint_seats(self: Rc<Self>, (name, team): (&'static str, TeamId)) {
+    async fn paint_seats(self: Rc<Self>, holder: Node, (name, team): (&'static str, TeamId)) {
         if let Ok(page) = self.fetch(name).await {
-            let seats = self.put(&format!("venue:{name}"), page);
+            let seats = self.put(holder, (&key_of(name), page));
             let stage = self.show.stage();
             stage.set_depth(seats, SEATS);
             stage.set_tint(seats, self.show.kit_of(team).primary);
+        }
+    }
+
+    fn layers(self: &Rc<Self>) -> Layers {
+        let stage = self.show.stage();
+        let holder = stage.container(self.holder);
+        let base = stage.spawn(Rc::clone(self).paint_base(holder));
+        let seats = self.seats.iter().copied();
+        let seats = seats.map(|part| stage.spawn(Rc::clone(self).paint_seats(holder, part)));
+        let work = iter::once(base).chain(seats).collect();
+        Layers { holder, work }
+    }
+
+    async fn flatten(&self, layers: Layers) {
+        for work in layers.work {
+            work.await;
+        }
+        let stage = self.show.stage();
+        if stage.texture(&key_of(BASE)).is_none() {
+            return;
+        }
+        let (page, drawn) = stage.flatten(layers.holder, self.art.picture);
+        drawn.await;
+        let flat = self.put(self.holder, (&key_of("flat"), page));
+        for old in self.flat.replace(Some(flat)).into_iter().chain([layers.holder]) {
+            stage.destroy(old);
+        }
+        let parts = self.seats.iter().map(|(name, _)| *name);
+        for name in parts.chain([BASE]) {
+            if let Some(texture) = stage.texture(&key_of(name)) {
+                stage.remove_texture(texture);
+            }
+        }
+    }
+
+    async fn keep_flat(self: Rc<Self>, (first, mut restored): (Layers, Moment)) -> ! {
+        self.flatten(first).await;
+        loop {
+            restored.await;
+            restored = self.show.files().restored();
+            self.flatten(self.layers()).await;
         }
     }
 
@@ -129,19 +183,25 @@ pub(super) fn show_backdrop(show: &Show, art: &Rc<VenueArt>) -> Task {
     let stage = show.stage();
     let holder = stage.container(stage.world());
     stage.set_depth(holder, PICTURE_DEPTH);
+    let game = show.live();
+    let names: &[&str] = if game.teams.len() > PAIR.len() {
+        &ARENA
+    } else {
+        &PAIR
+    };
     let backdrop = Rc::new(Backdrop {
         show: show.clone(),
         art: Rc::clone(art),
         holder,
+        seats: names.iter().copied().zip(game.team_ids()).collect(),
+        flat: Cell::new(None),
     });
-    let base = stage.spawn(Rc::clone(&backdrop).paint_base());
-    let game = show.live();
-    let layers: &[&str] = if game.teams.len() > PAIR.len() { &ARENA } else { &PAIR };
-    for part in layers.iter().copied().zip(game.team_ids()) {
-        stage.spawn(Rc::clone(&backdrop).paint_seats(part));
-    }
-    if matches!(show.live().format.venue, Venue::Stadium | Venue::Deathbowl) {
+    if matches!(game.format.venue, Venue::Stadium | Venue::Deathbowl) {
         stage.spawn(Backdrop::paint_distance(show.clone(), Rc::clone(art)));
     }
-    base
+    let restored = show.files().restored();
+    let layers = backdrop.layers();
+    let base = layers.work.first().cloned();
+    let flat = stage.spawn(backdrop.keep_flat((layers, restored)));
+    base.unwrap_or(flat)
 }

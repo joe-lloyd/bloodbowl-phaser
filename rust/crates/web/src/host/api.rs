@@ -29,6 +29,7 @@ use web_sys::HtmlCanvasElement;
 use super::{
     create::{fresh, resumed, resynced},
     files::{Depot, Shelf},
+    painters::Painters,
     promise::promise,
     text::{deed_text, failed, read},
     told::Told,
@@ -64,6 +65,8 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
         stage: stage.clone(),
         screen: OnceCell::new(),
         wake: RefCell::new(Rc::new(|| {})),
+        painters: Painters::default(),
+        pictures: RefCell::default(),
     });
     let show = Show::new(Setting {
         stage,
@@ -336,6 +339,7 @@ impl Host {
     pub fn destroy(&self) {
         if !self.is_closed.replace(true) {
             self.frames.stop();
+            self.depot.painters.stop();
             self.show.close();
         }
     }

@@ -1,6 +1,13 @@
 use alloc::vec::Vec;
 
-use super::{geometry::Rect, textures::PageId};
+use super::{geometry::Rect, textures::{Page, PageId}};
+use crate::tasks::Moment;
+
+pub struct Flattening {
+    pub page: Page,
+    pub frame: Frame,
+    pub done: Moment,
+}
 
 pub const FLOATS_PER_VERTEX: usize = 9;
 

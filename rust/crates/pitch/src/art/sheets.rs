@@ -1,8 +1,13 @@
 use alloc::{boxed::Box, format, rc::Rc, string::String, vec, vec::Vec};
-use core::{future::poll_fn, mem, pin::Pin, task::Poll};
+use core::{
+    cell::{Cell, RefCell},
+    future::poll_fn,
+    mem,
+    pin::Pin,
+    task::Poll,
+};
 
 use super::{
-    Art,
     paint::{Atlas, Colours, Depth, Edges, Flaw, Job, Layer, Piece, Scale, SmoothLook},
     palettes::classic_palette,
     scale::{Load, texture_scale},
@@ -32,10 +37,11 @@ pub struct Sheet {
     pub names: Vec<String>,
 }
 
-struct Easel {
+pub(super) struct Easel {
     stage: Stage,
     files: Rc<dyn Files>,
-    device: Device,
+    device: Cell<Device>,
+    worn: RefCell<Vec<(Rc<Sheet>, Scale)>>,
 }
 
 type Work<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
@@ -155,39 +161,62 @@ fn pixels_of(atlas: &mut Atlas, page: usize, height: usize) -> Vec<u8> {
     pixels
 }
 
-impl Art {
-    pub async fn sheets(&self, wanted: Vec<Sheet>) {
-        let easel = Easel {
-            stage: self.show.stage().clone(),
-            files: self.show.shared_files(),
-            device: self.show.device(),
-        };
-        Rc::new(easel).sheets(wanted).await;
-    }
-}
-
 impl Easel {
-    async fn sheets(self: &Rc<Self>, wanted: Vec<Sheet>) {
-        let mut sheets: Vec<Sheet> = Vec::new();
+    pub(super) fn new(stage: &Stage, files: Rc<dyn Files>) -> Rc<Self> {
+        let easel = Rc::new(Self {
+            stage: stage.clone(),
+            files,
+            device: Cell::default(),
+            worn: RefCell::default(),
+        });
+        stage.spawn(Rc::clone(&easel).paint_what_was_lost());
+        easel
+    }
+
+    pub(super) async fn sheets(self: &Rc<Self>, wanted: Vec<Sheet>, device: Device) {
+        self.device.set(device);
+        let mut sheets: Vec<Rc<Sheet>> = Vec::new();
         for sheet in wanted {
             let is_known = sheets.iter().any(|known| known.key == sheet.key);
             if !is_known && self.stage.texture(&sheet.key).is_none() {
-                sheets.push(sheet);
+                sheets.push(Rc::new(sheet));
             }
         }
-        let stands = together(sheets.iter().map(|sheet| self.stand_of(sheet))).await;
+        let stands = self.stands_of(&sheets).await;
         let scale = self.scale_for(&sheets, &stands);
-        let work = sheets.into_iter().zip(stands);
-        together(work.map(|(sheet, stand)| self.open(sheet, stand, scale))).await;
+        let worn = sheets.iter().map(|sheet| (Rc::clone(sheet), scale));
+        self.worn.borrow_mut().extend(worn);
+        let pairs = sheets.into_iter().zip(stands);
+        together(pairs.map(|(sheet, stand)| self.open(sheet, stand, scale))).await;
     }
 
-    async fn open(self: &Rc<Self>, sheet: Sheet, stand: Option<Layer>, scale: Scale) {
+    async fn paint_what_was_lost(self: Rc<Self>) -> ! {
+        let mut restored = self.files.restored();
+        loop {
+            restored.await;
+            restored = self.files.restored();
+            let worn = self.worn.borrow().clone();
+            let again = worn.into_iter();
+            together(again.map(|(sheet, scale)| self.open_again(sheet, scale))).await;
+        }
+    }
+
+    async fn open_again(self: &Rc<Self>, sheet: Rc<Sheet>, scale: Scale) {
+        let stand = self.stand_of(&sheet).await;
+        self.open(sheet, stand, scale).await;
+    }
+
+    async fn stands_of(&self, sheets: &[Rc<Sheet>]) -> Vec<Option<Layer>> {
+        together(sheets.iter().map(|sheet| self.stand_of(sheet))).await
+    }
+
+    async fn open(self: &Rc<Self>, sheet: Rc<Sheet>, stand: Option<Layer>, scale: Scale) {
         let is_standing = match stand {
             Some(stand) => self.show_stand(&sheet, &stand, scale).await.is_ok(),
             None => false,
         };
-        let art = Rc::clone(self);
-        let filling = async move { art.fill_with_retries(&sheet, scale).await };
+        let easel = Rc::clone(self);
+        let filling = async move { easel.fill_with_retries(&sheet, scale).await };
         if is_standing {
             self.stage.spawn(filling);
         } else {
@@ -203,14 +232,14 @@ impl Easel {
         Layer::open(&packed, Depth::Left).ok()
     }
 
-    fn scale_for(&self, sheets: &[Sheet], stands: &[Option<Layer>]) -> Scale {
+    fn scale_for(&self, sheets: &[Rc<Sheet>], stands: &[Option<Layer>]) -> Scale {
         let densities = sheets.iter().map(|sheet| sheet.density);
         let pixels = stands.iter().flatten().filter_map(Layer::match_pixels);
         let load = Load {
             density: densities.fold(1.0, f64::max),
             pixels: pixels.map(f64::from).sum(),
         };
-        texture_scale(self.device, load)
+        texture_scale(self.device.get(), load)
     }
 
     fn upload(&self, atlas: &mut Atlas) -> Painted {
@@ -280,7 +309,7 @@ impl Easel {
     }
 
     async fn fill(&self, sheet: &Sheet, scale: Scale) -> Result<(), Missing> {
-        let moves = !self.device.has_reduced_motion;
+        let moves = !self.device.get().has_reduced_motion;
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
             None => (sheet.smooth_job(scale, moves.then_some("dodge")), scale),

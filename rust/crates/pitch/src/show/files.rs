@@ -39,4 +39,8 @@ pub trait Files {
     fn paint(&self, _job: &PaintJob) -> Option<Arrival<Painted>> {
         None
     }
+
+    fn restored(&self) -> Moment {
+        Moment::new()
+    }
 }

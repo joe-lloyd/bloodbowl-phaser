@@ -11,12 +11,12 @@ in vec2 at;
 in vec2 texel;
 in vec4 tint;
 in float effect;
-uniform vec2 size;
+uniform vec4 view;
 out vec2 spot;
 out vec4 paint;
 flat out float mode;
 void main() {
-  gl_Position = vec4(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(at * view.xy + view.zw, 0.0, 1.0);
   spot = texel;
   paint = tint;
   mode = effect;
@@ -37,9 +37,22 @@ void main() {
 const FLOAT_BYTES: i32 = 4;
 const PARTS: [(&str, i32); 4] = [("at", 2), ("texel", 2), ("tint", 4), ("effect", 1)];
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Surface {
+    Canvas,
+    Texture,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Target {
+    pub(crate) surface: Surface,
+    pub(crate) width: i32,
+    pub(crate) height: i32,
+}
+
 pub(crate) struct Brush {
     program: WebGlProgram,
-    size: Option<WebGlUniformLocation>,
+    view: Option<WebGlUniformLocation>,
     shape: WebGlVertexArrayObject,
     buffer: WebGlBuffer,
     vertices: Float32Array,
@@ -105,7 +118,7 @@ impl Brush {
         gl.enable(Gl::SCISSOR_TEST);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         Ok(Self {
-            size: gl.get_uniform_location(&program, "size"),
+            view: gl.get_uniform_location(&program, "view"),
             program,
             shape,
             buffer,
@@ -113,14 +126,24 @@ impl Brush {
         })
     }
 
-    pub(crate) fn begin(&mut self, gl: &Gl, frame: &Frame, (width, height): (i32, i32)) {
+    pub(crate) fn begin(&mut self, gl: &Gl, frame: &Frame, target: Target) {
+        let Target {
+            surface,
+            width,
+            height,
+        } = target;
         let [red, green, blue, alpha] = frame.background;
         gl.viewport(0, 0, width, height);
         gl.scissor(0, 0, width, height);
         gl.clear_color(red, green, blue, alpha);
         gl.clear(Gl::COLOR_BUFFER_BIT);
         gl.use_program(Some(&self.program));
-        gl.uniform2f(self.size.as_ref(), short(width), short(height));
+        let (across, down) = (2.0 / short(width), 2.0 / short(height));
+        let (down, top) = match surface {
+            Surface::Canvas => (-down, 1.0),
+            Surface::Texture => (down, -1.0),
+        };
+        gl.uniform4f(self.view.as_ref(), across, down, -1.0, top);
         gl.bind_vertex_array(Some(&self.shape));
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
         let length = u32::try_from(frame.vertices.len()).unwrap_or(0);
@@ -132,12 +155,16 @@ impl Brush {
         gl.buffer_data_with_array_buffer_view(Gl::ARRAY_BUFFER, &used, Gl::STREAM_DRAW);
     }
 
-    pub(crate) fn draw(gl: &Gl, call: &DrawCall, height: i32) {
+    pub(crate) fn draw(gl: &Gl, call: &DrawCall, target: Target) {
         let edge = |value: f64| pitch::maths::whole(value.round());
         let clip = call.clip;
         let (left, top) = (edge(clip.x), edge(clip.y));
         let (right, bottom) = (edge(clip.right()), edge(clip.bottom()));
-        gl.scissor(left, height - bottom, right - left, bottom - top);
+        let low = match target.surface {
+            Surface::Canvas => target.height - bottom,
+            Surface::Texture => top,
+        };
+        gl.scissor(left, low, right - left, bottom - top);
         let count = |vertices: usize| i32::try_from(vertices).unwrap_or(0);
         gl.draw_arrays(Gl::TRIANGLES, count(call.first), count(call.count));
     }
