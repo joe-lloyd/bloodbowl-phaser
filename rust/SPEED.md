@@ -61,8 +61,29 @@ cargo build --locked --release -p sim
 target/release/sim play recordings/beach-bowl-7000.jsonl.gz planner
 ```
 
-`play` uses the chosen coach for every team and prints the final score and decision count. It accepts `random`, `standard`, `planner`, `hard` and `legend`. The last four also accept a weights JSON file after the coach name. Use `sim weight-bounds <name>` to check a weight's range. The simulator plays without a wall-clock deadline and never starts training.
+`play` uses the chosen coach for every team and prints the final score and decision count. It accepts `random`, `heuristic`, `standard`, `planner`, `hard` and `legend`. The last four also accept a weights JSON file after the coach name. Use `sim weight-bounds <name>` to check a weight's range. The simulator plays without a wall-clock deadline and never starts training.
 
 ## Replaying a change
 
 `sim replay recordings/*.jsonl.gz` checks the rules against the committed matches. `sim coverage` takes the same files and reports which rules they exercise. A coach comparison needs recordings from `scripts/rust-parity/record-coach.sh`. A pointer comparison needs the output of `scripts/rust-parity/probe-hands.ts`. Use `--full` when generating input traces to include the event and drawing logs in a failure report. Run `sim hands <trace.jsonl.gz>...` on those traces. It reports exact inputs, equivalent pictures after playback, and matching game states while a decision is open separately. A difference or a race in the reference controller fails the run.
+
+## Native match and training comparisons, 30 December 2026
+
+Run `node --import tsx scripts/rust-parity/simulation.mjs` from the project root on a test worker. This runs fixed fixtures only. It never updates weights, publishes results or starts a training loop.
+
+The local simulation commands build a locked release of `sim`. A process runs one complete match from the opening save, including its initial purchases. It returns decision indexes, notes and the final checksum. The existing TypeScript recorder replays those decisions to retain the same telemetry, rule violations, match dumps and analysis. A different decision count or final checksum fails the run. `BB_SIM_ENGINE=typescript` selects the original for comparisons. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path.
+
+One pass on the M2 Max, in milliseconds. Each pair uses the same inputs. The release build and initial warm-up are excluded, launching the simulator and recording its match are included. These small samples are useful for estimating iteration time. They do not measure a complete training round or playing strength.
+
+| Work | TypeScript | Native path | Ratio |
+| --- | ---: | ---: | ---: |
+| Hard vs planner, Sevens, seeds 7000 and 7001 | 17,584 | 1,270 | 13.85× |
+| Four mirrored planner games, Sevens | 2,485 | 730 | 3.40× |
+| Four mirrored planner games, Gutter Bowl | 2,105 | 723 | 2.91× |
+| Four mirrored planner games, Street Bowl | 1,755 | 617 | 2.84× |
+| Four mirrored planner games, Beach Bowl | 1,943 | 653 | 2.98× |
+| All 16 mirrored games | 8,288 | 2,723 | 3.04× |
+| Random, one Sevens game | 61 | 68 | 0.90× |
+| Heuristic, one Sevens game | 88 | 91 | 0.97× |
+
+Hard played Human against Orc with no deadline. The two full recordings matched across 760 and 620 commands. The training fixtures used the same weight parser and four-leg unit as the training workers, with pickup weights 47 and 43 and unit 17. All scores and exclusion flags matched. The training loop tunes the planner. Hard search uses the planner, and a Hard benchmark measures the additional search work directly.

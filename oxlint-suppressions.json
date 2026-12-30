@@ -3824,11 +3824,6 @@
       "count": 1
     }
   },
-  "src/simulation/commands/shared.ts": {
-    "no-restricted-properties": {
-      "count": 3
-    }
-  },
   "src/simulation/commands/tune.ts": {
     "complexity": {
       "count": 1

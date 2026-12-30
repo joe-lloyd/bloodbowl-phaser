@@ -2,6 +2,7 @@ import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { simulatorWorkerArgs } from "../../boundary/nativeSimulator";
 import { NODE_BUILD, forkWorkers, type AttachWorker } from "./workers";
 
 export async function batchProcesses(
@@ -22,7 +23,7 @@ export async function batchProcesses(
       path.join(directory, "viewer.html")
     );
     await forkWorkers(
-      { entry, args: [], execArgv: ["--single-threaded-gc"], count },
+      { entry, args: simulatorWorkerArgs(), execArgv: ["--single-threaded-gc"], count },
       attach
     );
   } finally {

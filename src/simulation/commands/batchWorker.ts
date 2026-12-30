@@ -1,7 +1,9 @@
+import { adoptParentSimulator } from "../../boundary/nativeSimulator";
 import { quietEngine } from "../../boundary/simulationLog";
 import { type PlannedMatch, type RunOptions, runner } from "./matchRunner";
 
 quietEngine();
+adoptParentSimulator();
 if (!process.send) throw new Error("A batch worker needs a parent process");
 await new Promise<void>((finish, fail) => {
   process.once("disconnect", finish);

@@ -1,4 +1,5 @@
-import * as fs from "node:fs";
+import { type SimulationSeat, simulate, simulatorEnvironment, weightSource } from "../../boundary/nativeSimulator";
+import { withSimulator } from "../nativeMatch";
 import { type Coach } from "../coach";
 import { randomCoach } from "../coaches/random";
 import { heuristicCoach } from "../coaches/heuristic";
@@ -21,7 +22,11 @@ export function fail(message: string): never {
 }
 
 export function readWeights(file: string): Weights {
-  return parseWeights(JSON.parse(fs.readFileSync(file, "utf8")));
+  return parseWeights(weightSource(file));
+}
+
+export function simulationCoach(coach: Coach, settings: SimulationSeat): Coach {
+  return simulatorEnvironment().BB_SIM_ENGINE === "typescript" ? coach : withSimulator(coach, settings, simulate);
 }
 
 export function makeCoach(
@@ -29,20 +34,20 @@ export function makeCoach(
   jevStats: JevStats[],
   weightsFile?: string
 ): Coach {
-  if (name === "random") return randomCoach;
-  if (name === "heuristic") return heuristicCoach;
-  if (name === "hard" || name === "legend")
-    return createSearchCoach({
-      budget: withoutDeadline(BUDGETS[name]),
-      ...(weightsFile && { weights: readWeights(weightsFile) }),
-    });
-  if (name === "planner")
-    return weightsFile
-      ? createPlannerCoach({ weights: readWeights(weightsFile) })
-      : plannerCoach;
-  const apiKey = process.env["TYPESAFE_API_KEY"];
+  if (name === "random") return simulationCoach(randomCoach, { level: name });
+  if (name === "heuristic") return simulationCoach(heuristicCoach, { level: name });
+  if (name !== "jev") {
+    const tuning = weightsFile ? { weights: readWeights(weightsFile) } : {};
+    if (name === "planner") {
+      const planner = weightsFile ? createPlannerCoach(tuning) : plannerCoach;
+      return simulationCoach(planner, { level: name, ...tuning });
+    }
+    const coach = createSearchCoach({ budget: withoutDeadline(BUDGETS[name]), ...tuning });
+    return simulationCoach(coach, { level: name, ...tuning });
+  }
+  const apiKey = simulatorEnvironment().TYPESAFE_API_KEY;
   if (!apiKey) fail("the jev coach needs TYPESAFE_API_KEY in the environment");
-  const model = process.env["TYPESAFE_MODEL"];
+  const model = simulatorEnvironment().TYPESAFE_MODEL;
   const coach = createJevCoach({
     apiKey,
     ...(model !== undefined && { model }),

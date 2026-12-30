@@ -186,6 +186,7 @@ export async function playStudyGame(
     rosters: [team1.rosterName, team2.rosterName],
     coaches,
     game,
+    opening: { save: initial, purchases: bought.map(({ command }) => command) },
     inducements: false,
     ...(job.receivingSide !== undefined && { kickingTeamId: job.receivingSide === 0 ? team2.id : team1.id }),
   });

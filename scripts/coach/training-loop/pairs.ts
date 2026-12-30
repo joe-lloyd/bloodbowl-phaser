@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { parseJson } from "../../../src/boundary/json";
 import { readGameType } from "../../../src/game/variants/gameTypes";
+import { simulationCoach } from "../../../src/simulation/commands/shared";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { parseWeightFile } from "../../../src/simulation/ai/weights";
 import type { Coach } from "../../../src/simulation/coach";
@@ -28,7 +29,8 @@ function coachOf(name: "plus" | "minus"): Coach {
   const { weights, rosters, gameTypes } = parseWeightFile(
     parseJson(text, z.unknown())
   );
-  return createPlannerCoach({ name, weights, rosters, gameTypes });
+  const coach = createPlannerCoach({ name, weights, rosters, gameTypes });
+  return simulationCoach(coach, { level: "planner", weights: { ...weights, rosters, gameTypes } });
 }
 
 await runSeeds({

@@ -28,6 +28,8 @@ import {
   enumerateDecision,
 } from "./candidates";
 import { type Coach } from "./coach";
+import type { SimulatorOpening } from "../boundary/nativeSimulator";
+import { nativeMatch } from "./nativeMatch";
 import { createRuleMonitor } from "./invariants";
 import { decisionOrderViolations } from "./decisionOrder";
 import {
@@ -195,6 +197,7 @@ export interface MatchSpec {
   kickingTeamId?: string;
 
   game?: HeadlessGame;
+  opening?: SimulatorOpening;
 
   gameType?: GameType;
 }
@@ -265,10 +268,14 @@ export async function prepareSimInducements(
   game: HeadlessGame,
   sold: boolean
 ): Promise<void> {
-  if (game.ctx.gameService.getState().inducements) return;
-  if (sold) return grantSimInducements(game);
-  if (startingFreeInducements(simGameType(game)).length === 0) return;
-  await commitSimInducements(game, []);
+  const inventory = openingInventory(game, sold);
+  if (inventory) await commitSimInducements(game, inventory);
+}
+
+function openingInventory(game: HeadlessGame, sold: boolean): InducementInventoryEntry[] | undefined {
+  if (game.ctx.gameService.getState().inducements) return undefined;
+  if (sold) return simInventory(game);
+  return startingFreeInducements(simGameType(game)).length > 0 ? [] : undefined;
 }
 
 export function holdSimDesperateMeasures(game: HeadlessGame): void {
@@ -288,9 +295,11 @@ export function holdSimDesperateMeasures(game: HeadlessGame): void {
 }
 
 export async function grantSimInducements(game: HeadlessGame): Promise<void> {
-  await commitSimInducements(
-    game,
-    game.ctx.teams.map((team) => team.id).flatMap((ownerTeamId) =>
+  await commitSimInducements(game, simInventory(game));
+}
+
+function simInventory(game: HeadlessGame): InducementInventoryEntry[] {
+  return game.ctx.teams.map((team) => team.id).flatMap((ownerTeamId) =>
       SIM_INDUCEMENTS[simGameType(game)].map(([inducement, quantity]) => ({
         inducement,
         ownerTeamId,
@@ -300,8 +309,7 @@ export async function grantSimInducements(game: HeadlessGame): Promise<void> {
         provenance: "free" as const,
         duration: "match" as const,
       }))
-    )
-  );
+    );
 }
 
 async function commitSimInducements(
@@ -419,7 +427,9 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
       spec.gameType
     );
   const format = formatOf(game.ctx.gameService.getState());
-  await prepareSimInducements(game, inducements);
+  const inventory = openingInventory(game, inducements);
+  const native = nativeMatch(game, spec, { coachSeed, maxCommands, inventory });
+  if (inventory) await commitSimInducements(game, inventory);
   const rng = createCoachRng(coachSeed);
   const steps: RecordedStep[] = [];
   const findings: Finding[] = [];
@@ -466,7 +476,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
 
     const team = teamIndex(point.teamId);
     const narrowed = { ...point, candidates };
-    const choice = forced
+    const choice = native?.choose(candidates.length) ?? (forced
       ? { index: 0 }
       : await spec.coaches[team].choose({
           game,
@@ -475,7 +485,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
           },
           point: narrowed,
           rng,
-        });
+        }));
     const candidate = candidates[choice.index] ?? candidates[0];
     if (!candidate) break;
     telemetry.decided(narrowed, candidate);
@@ -516,6 +526,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     }
   }
 
+  native?.verify();
   const final = game.snapshot();
   if (ranOutOfBudget(final, findings)) {
     report(

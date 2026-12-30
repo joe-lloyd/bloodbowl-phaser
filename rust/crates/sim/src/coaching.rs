@@ -19,6 +19,7 @@ use domain::{
     engine::{Engine, Reply},
     game::Match,
     ids::TeamId,
+    json::Json,
     restore::restore,
     state::words::{Phase, SubPhase},
     wire::Wire as _,
@@ -27,6 +28,7 @@ use domain::{
 use crate::{command_settle::Selection, replay::say};
 
 pub(crate) mod play;
+pub(crate) mod simulate;
 
 struct Follower {
     engine: Engine,
@@ -41,7 +43,11 @@ fn does_the_same(one: &Candidate, other: &Candidate) -> bool {
 
 impl Follower {
     fn new(recording: &Recording) -> Result<Self, String> {
-        let game = restore(&recording.save, rulebook())?;
+        Self::from_save(&recording.save)
+    }
+
+    fn from_save(save: &Json) -> Result<Self, String> {
+        let game = restore(save, rulebook())?;
         Ok(Self {
             engine: Engine::new(game),
             journal: Journal::default(),

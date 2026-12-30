@@ -50,7 +50,7 @@ fn roster_overrides(raw: &Json, rosters: &Record) -> Result<Vec<(String, Vec<Ove
 
 fn game_type_overrides(raw: &Json) -> Result<Vec<(MatchType, Vec<Override>)>, String> {
     let read = |(name, value): (&String, &Json)| {
-        let known = MatchType::from_word(name).filter(|known| *known != MatchType::Deathbowl);
+        let known = MatchType::from_word(name);
         let game_type = known.ok_or_else(|| format!("unknown game type \"{name}\""))?;
         Ok((game_type, overrides(value, name)?))
     };

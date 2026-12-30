@@ -8,7 +8,7 @@ mod replay;
 
 use std::{path::PathBuf, process::ExitCode};
 
-const USAGE: &str = "usage: sim replay <recording.jsonl>...\n       sim coverage <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim coach <recording.jsonl>...\n       sim coach-crew <recording.jsonl>...\n       sim bench-coach <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...\n       sim hands <probe.jsonl>...\n       sim play <recording.jsonl> <random|planner|standard|hard|legend> [weights.json]\n       sim weight-bounds <name>...";
+const USAGE: &str = "usage: sim simulate < request.json\n       sim replay <recording.jsonl>...\n       sim coverage <recording.jsonl>...\n       sim candidates <recording.jsonl>...\n       sim coach <recording.jsonl>...\n       sim coach-crew <recording.jsonl>...\n       sim bench-coach <recording.jsonl>...\n       sim probe <probe folder> <recording.jsonl>...\n       sim hands <probe.jsonl>...\n       sim play <recording.jsonl> <random|heuristic|planner|standard|hard|legend> [weights.json]\n       sim weight-bounds <name>...";
 
 const WORKERS: usize = 3;
 
@@ -18,6 +18,7 @@ fn main() -> ExitCode {
         return usage();
     };
     match (command.as_str(), args) {
+        ("simulate", []) => coaching::simulate::run(),
         ("play", [file, level, weights @ ..]) if weights.len() <= 1 => {
             coaching::play::run(file.as_ref(), level, weights.first().map(AsRef::as_ref))
         }
