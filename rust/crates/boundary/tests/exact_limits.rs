@@ -7,11 +7,13 @@ use domain::{
     engine::Engine,
     events::RouteRollKind,
     game::{Match, Voice},
+    managers::dump_off::dump_off_target,
     reel::{Beat, Said},
     restore::restore,
     rules::{
         jump::RouteStep,
         move_legs::{LegContext, MoveLeg, Stride, plan_move_legs},
+        pass_path::path_crosses_off_pitch,
         ricochet_pass::{RicochetPathArgs, ricochet_path},
         roll_preview::{
             CatchTargetArgs, PickupTargetArgs, StepBetween, catch_target, dodge_target,
@@ -327,4 +329,38 @@ fn deathbowl_defaults_to_the_arena_with_an_apothecary_but_no_sideline_staff() {
     assert!(format.rules.staff.has_apothecary);
     assert!(!format.rules.staff.has_assistant_coaches);
     assert!(!format.rules.staff.has_cheerleaders);
+}
+
+#[test]
+fn the_arms_of_the_arena_allow_a_pass_that_only_grazes_the_corner() {
+    let arena = Format::of(Some(MatchType::Deathbowl), None);
+    let crosses = |a, b| path_crosses_off_pitch(&arena, a, b);
+    assert!(crosses(Square::new(5, 0), Square::new(0, 5)));
+    assert!(crosses(Square::new(0, 5), Square::new(5, 0)));
+    assert!(!crosses(Square::new(9, 0), Square::new(0, 9)));
+    assert!(!crosses(Square::new(10, 0), Square::new(0, 10)));
+    assert!(crosses(Square::new(20, 15), Square::new(15, 20)));
+}
+
+#[test]
+fn dump_off_picks_the_closest_active_teammate_then_the_first_row_and_column() {
+    let game = start("street-bowl-7000.jsonl.gz").unwrap();
+    let mut roster = game.players.iter().take(6).map(|p| athlete(p, &[]));
+    let passer = roster.next().unwrap();
+    let mut place = |x, y| {
+        let mut player = roster.next().unwrap();
+        player.team = passer.team;
+        player.at = Some(Square::new(x, y));
+        player
+    };
+    let further = place(2, 2);
+    let below = place(3, 5);
+    let right = place(5, 3);
+    let first = place(4, 3);
+    let mut down = place(3, 3);
+    down.status = Status::Prone;
+    let players = [&passer, &further, &below, &right, &down, &first];
+    let choice = dump_off_target(&game.format, &passer, &players).unwrap();
+    assert_eq!(choice.receiver, Some(first.id));
+    assert_eq!(choice.square, Square::new(4, 3));
 }
