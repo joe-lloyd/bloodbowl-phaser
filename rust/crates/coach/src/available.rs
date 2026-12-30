@@ -19,7 +19,10 @@ impl ListedActions {
 
     #[must_use]
     pub fn get(&self, player: PlayerId) -> Option<&[Action]> {
-        self.0.iter().find(|(listed, _)| *listed == player).map(|(_, actions)| actions.as_slice())
+        self.0
+            .iter()
+            .find(|(listed, _)| *listed == player)
+            .map(|(_, actions)| actions.as_slice())
     }
 
     #[must_use]
@@ -43,9 +46,19 @@ type Make<'a> = Box<dyn Fn() -> Available<'a> + 'a>;
 
 enum List<'a> {
     Listed(ListedActions),
-    Later { made: OnceCell<Available<'a>>, make: Make<'a> },
-    With { others: Available<'a>, own: PlayerId, actions: Vec<Action> },
-    Without { others: Available<'a>, left: PlayerId },
+    Later {
+        made: OnceCell<Available<'a>>,
+        make: Make<'a>,
+    },
+    With {
+        others: Available<'a>,
+        own: PlayerId,
+        actions: Vec<Action>,
+    },
+    Without {
+        others: Available<'a>,
+        left: PlayerId,
+    },
 }
 
 struct Held<'a> {
@@ -64,22 +77,35 @@ impl From<ListedActions> for Available<'_> {
 
 impl<'a> Available<'a> {
     fn holding(list: List<'a>) -> Self {
-        Self(Rc::new(Held { list, serial: Cell::new(0) }))
+        Self(Rc::new(Held {
+            list,
+            serial: Cell::new(0),
+        }))
     }
 
     #[must_use]
     pub fn later(make: impl Fn() -> Self + 'a) -> Self {
-        Self::holding(List::Later { made: OnceCell::new(), make: Box::new(make) })
+        Self::holding(List::Later {
+            made: OnceCell::new(),
+            make: Box::new(make),
+        })
     }
 
     #[must_use]
     pub fn with(&self, own: PlayerId, actions: Vec<Action>) -> Self {
-        Self::holding(List::With { others: self.clone(), own, actions })
+        Self::holding(List::With {
+            others: self.clone(),
+            own,
+            actions,
+        })
     }
 
     #[must_use]
     pub fn without(&self, left: PlayerId) -> Self {
-        Self::holding(List::Without { others: self.clone(), left })
+        Self::holding(List::Without {
+            others: self.clone(),
+            left,
+        })
     }
 
     #[must_use]
@@ -100,7 +126,8 @@ impl<'a> Available<'a> {
 
     #[must_use]
     pub fn allows(&self, player: PlayerId, action: Action) -> bool {
-        self.get(player).is_some_and(|actions| actions.contains(&action))
+        self.get(player)
+            .is_some_and(|actions| actions.contains(&action))
     }
 
     #[must_use]

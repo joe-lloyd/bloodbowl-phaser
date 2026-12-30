@@ -66,7 +66,13 @@ impl Throw<'_> {
     fn catch_need(&self) -> Option<i32> {
         let receiver = self.receiver?;
         let rivals = self.game.opponents_of(receiver.team);
-        let moved = |rival| if self.is_passer(rival) { self.passer } else { rival };
+        let moved = |rival| {
+            if self.is_passer(rival) {
+                self.passer
+            } else {
+                rival
+            }
+        };
         let opponents: Vec<&Player> = rivals.map(moved).collect();
         let origin = if self.throwing == Throwing::Handoff {
             CatchOrigin::Handoff
@@ -101,8 +107,8 @@ impl Throw<'_> {
     }
 
     pub(super) fn needs(&self) -> ThrowNeeds {
-        let is_hail_mary = self.throwing == Throwing::Pass
-            && hail_mary_throw(self.passer, self.square, self.pick);
+        let is_hail_mary =
+            self.throwing == Throwing::Pass && hail_mary_throw(self.passer, self.square, self.pick);
         let args = MeasureRangeArgs {
             from: self.passer.at.unwrap_or(self.square),
             to: self.square,
@@ -138,7 +144,10 @@ impl Throw<'_> {
             is_accurate: true,
         });
         let mut found = Interceptions::default();
-        for interceptor in attempts.iter().filter_map(|attempt| game.find(attempt.player)) {
+        for interceptor in attempts
+            .iter()
+            .filter_map(|attempt| game.find(attempt.player))
+        {
             if self.is_out_of_the_clouds(interceptor) {
                 continue;
             }
@@ -148,7 +157,9 @@ impl Throw<'_> {
                 intercept_preview_line(game, interceptor, &passing_team)
             };
             found.lines.push(line.text(interceptor));
-            found.rolls.extend(interceptor.at.map(|at| (at, line.accurate)));
+            found
+                .rolls
+                .extend(interceptor.at.map(|at| (at, line.accurate)));
         }
         found
     }

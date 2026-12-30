@@ -3,7 +3,11 @@ use core::cell::Cell;
 
 use domain::{
     events::{ConfirmationResult, Event, RequestConfirmation},
-    rules::{move_legs::{ClimbChoice, StepRoll}, roll_preview::route_roll_name, roll_targets::roll_label},
+    rules::{
+        move_legs::{ClimbChoice, StepRoll},
+        roll_preview::route_roll_name,
+        roll_targets::roll_label,
+    },
     skills::contexts::{ActivationGate, GateFailure},
     state::player::Player,
 };

@@ -48,13 +48,24 @@ pub fn match_turns_left(board: &Board) -> i32 {
     if board.half2 { left } else { left + half }
 }
 
-fn squad<'a>(board: &Board<'a>, team: TeamId) -> impl Iterator<Item = &'a Player> + Clone + use<'a> {
-    let players: Vec<&'a Player> = board.game.squad(team).filter(|player| is_playing(player.status)).collect();
+fn squad<'a>(
+    board: &Board<'a>,
+    team: TeamId,
+) -> impl Iterator<Item = &'a Player> + Clone + use<'a> {
+    let players: Vec<&'a Player> = board
+        .game
+        .squad(team)
+        .filter(|player| is_playing(player.status))
+        .collect();
     players.into_iter()
 }
 
 fn squad_size(board: &Board, team: TeamId) -> i32 {
-    board.game.squad(team).map(|player| i32::from(is_playing(player.status))).sum()
+    board
+        .game
+        .squad(team)
+        .map(|player| i32::from(is_playing(player.status)))
+        .sum()
 }
 
 #[must_use]
@@ -63,9 +74,15 @@ pub fn price_scale(w: &Weights, player: &Player) -> f64 {
 }
 
 fn spare_bodies(board: &Board, team: TeamId) -> i32 {
-    let teams = [board.us].into_iter().chain(board.rivals.iter().map(|seat| seat.team));
+    let teams = [board.us]
+        .into_iter()
+        .chain(board.rivals.iter().map(|seat| seat.team));
     let own = squad_size(board, team);
-    let most = teams.filter(|other| *other != team).map(|other| squad_size(board, other)).max().unwrap_or(0);
+    let most = teams
+        .filter(|other| *other != team)
+        .map(|other| squad_size(board, other))
+        .max()
+        .unwrap_or(0);
     let short = (own - board.game.format.rules.setup.max_on_pitch).min(0);
     own - most.max(0) + short
 }
@@ -88,7 +105,8 @@ impl Family for LossScales {
 pub fn loss_scale(Valuer { board, w }: Valuer, team: TeamId) -> f64 {
     let key = (team, w.loss_clock.to_bits(), w.spare_loss.to_bits());
     board.memo.get_or::<LossScales>(key, || {
-        clock_factor(board, w.loss_clock) * exp(-w.spare_loss * f64::from(spare_bodies(board, team)))
+        clock_factor(board, w.loss_clock)
+            * exp(-w.spare_loss * f64::from(spare_bodies(board, team)))
     })
 }
 
@@ -105,7 +123,11 @@ pub fn turns_worth(valuer: Valuer, player: &Player, turns: f64) -> f64 {
 
 #[must_use]
 pub fn lasting_worth(Valuer { board, w }: Valuer, player: &Player) -> f64 {
-    if carries_for(board, player.team) { price_scale(w, player) * (w.season_injury - 1.0) } else { 0.0 }
+    if carries_for(board, player.team) {
+        price_scale(w, player) * (w.season_injury - 1.0)
+    } else {
+        0.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -124,7 +146,12 @@ pub struct Hold<'a> {
 
 #[must_use]
 pub fn hold_worth(hold: Hold) -> f64 {
-    let Hold { now, later, turns, held } = hold;
+    let Hold {
+        now,
+        later,
+        turns,
+        held,
+    } = hold;
     let better = || later.iter().filter(|later| later.worth > now);
     let rate = better().fold(0.0, |sum, later| sum + later.rate);
     if rate == 0.0 {
@@ -143,5 +170,8 @@ pub fn hold_worth(hold: Hold) -> f64 {
 
 #[must_use]
 pub fn later_uses(valuer: Valuer, patient: &Player, later: impl FnMut(&Player) -> Use) -> Vec<Use> {
-    squad(valuer.board, valuer.board.us).filter(|mate| mate.id != patient.id).map(later).collect()
+    squad(valuer.board, valuer.board.us)
+        .filter(|mate| mate.id != patient.id)
+        .map(later)
+        .collect()
 }

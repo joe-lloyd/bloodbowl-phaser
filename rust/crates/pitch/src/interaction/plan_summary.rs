@@ -11,8 +11,7 @@ use domain::{
     rules::{
         balls::ground_ball,
         roll_preview::{
-            BlockPreview, foul_preview, route_roll_name, rush_roll_modifier,
-            team_mate_throw_target,
+            BlockPreview, foul_preview, route_roll_name, rush_roll_modifier, team_mate_throw_target,
         },
         throw_teammate::{fails_landing_outright, is_throw_teammate_in_range},
         weather::weather_effects,
@@ -135,10 +134,9 @@ const fn throwing_of(kind: FinishKind) -> Throwing {
     match kind {
         FinishKind::Handoff => Throwing::Handoff,
         FinishKind::Bomb => Throwing::Bomb,
-        FinishKind::Pass
-        | FinishKind::Block
-        | FinishKind::Foul
-        | FinishKind::ThrowTeamMate => Throwing::Pass,
+        FinishKind::Pass | FinishKind::Block | FinishKind::Foul | FinishKind::ThrowTeamMate => {
+            Throwing::Pass
+        }
     }
 }
 
@@ -220,7 +218,10 @@ impl Ending<'_> {
             viewer: actor.team,
         };
         let needs_rush = movement + 1 > actor.stats.get(Stat::Ma);
-        let rush = required_roll(game.format.rules.rush_target, rush_roll_modifier(game, actor));
+        let rush = required_roll(
+            game.format.rules.rush_target,
+            rush_roll_modifier(game, actor),
+        );
         let rush = needs_rush.then(|| PlanRoll {
             reroll: skill_reroll_for(game, actor, PlanRollKind::Rush),
             ..roll((PlanRollKind::Rush, "Rush"), rush)
@@ -410,12 +411,14 @@ impl Interaction {
     fn mate_throw_refusal(&self, ending: &Ending) -> Option<String> {
         let (game, from) = (ending.game, ending.actor.at);
         let mate = self.picked_mate(game).and_then(|mate| mate.at);
-        if from.zip(mate).is_none_or(|(from, at)| from.distance(at) > 1) {
+        if from
+            .zip(mate)
+            .is_none_or(|(from, at)| from.distance(at) > 1)
+        {
             return Some("The route has to end next to the team-mate.".into());
         }
         let aim = ending.finish.at;
-        let is_near =
-            from.is_some_and(|from| is_throw_teammate_in_range(&game.format, from, aim));
+        let is_near = from.is_some_and(|from| is_throw_teammate_in_range(&game.format, from, aim));
         let refusal = "The aim is out of Quick or Short range from the end of the route.";
         (!is_near).then(|| refusal.into())
     }
@@ -498,8 +501,12 @@ impl Interaction {
             squares,
             stages,
             rerolls,
-            blocked: ending.as_ref().and_then(|ending| self.blocked_reason(ending)),
-            choice: ending.as_ref().and_then(|ending| self.finish_choice(ending)),
+            blocked: ending
+                .as_ref()
+                .and_then(|ending| self.blocked_reason(ending)),
+            choice: ending
+                .as_ref()
+                .and_then(|ending| self.finish_choice(ending)),
         })
     }
 

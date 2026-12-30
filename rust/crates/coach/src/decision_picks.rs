@@ -4,7 +4,9 @@ use crate::candidates::Candidate;
 
 #[must_use]
 pub fn first(candidates: &[Candidate], test: impl Fn(&Command) -> bool) -> Option<usize> {
-    candidates.iter().position(|candidate| test(&candidate.command))
+    candidates
+        .iter()
+        .position(|candidate| test(&candidate.command))
 }
 
 #[must_use]

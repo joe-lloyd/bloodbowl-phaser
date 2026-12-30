@@ -44,12 +44,20 @@ const HARD_TO_BURN: i32 = 5;
 
 fn aimed_odds(format: &Format, target: &Player, strength: i32) -> Odds {
     let struck = armour_hit(format, target, strength);
-    Odds { down: AIMED * struck.breaks, casualty: AIMED * struck.casualty, self_down: ROLLS_ONE }
+    Odds {
+        down: AIMED * struck.breaks,
+        casualty: AIMED * struck.casualty,
+        self_down: ROLLS_ONE,
+    }
 }
 
 fn fire_odds(format: &Format, target: &Player) -> Odds {
     let engulfed = d6(6);
-    let prone = d6(if target.stats.get(Stat::St) >= HARD_TO_BURN { 5 } else { 4 }) - engulfed;
+    let prone = d6(if target.stats.get(Stat::St) >= HARD_TO_BURN {
+        5
+    } else {
+        4
+    }) - engulfed;
     Odds {
         down: prone + engulfed,
         casualty: engulfed * armour_hit(format, target, 0).casualty,
@@ -57,15 +65,26 @@ fn fire_odds(format: &Format, target: &Player) -> Odds {
     }
 }
 
-fn odds_of(format: &Format, replacement: BlockReplacement, (attacker, target): (&Player, &Player)) -> Option<Odds> {
+fn odds_of(
+    format: &Format,
+    replacement: BlockReplacement,
+    (attacker, target): (&Player, &Player),
+) -> Option<Odds> {
     match replacement {
         BlockReplacement::Vomit => {
             let self_down = ROLLS_ONE * armour_hit(format, attacker, 0).breaks;
-            Some(Odds { self_down, ..aimed_odds(format, target, 0) })
+            Some(Odds {
+                self_down,
+                ..aimed_odds(format, target, 0)
+            })
         }
         BlockReplacement::Stab => {
             let struck = armour_hit(format, target, 0);
-            Some(Odds { down: struck.breaks, casualty: struck.casualty, self_down: 0.0 })
+            Some(Odds {
+                down: struck.breaks,
+                casualty: struck.casualty,
+                self_down: 0.0,
+            })
         }
         BlockReplacement::Chainsaw => Some(aimed_odds(format, target, CHAINSAW_STRENGTH)),
         BlockReplacement::BreatheFire => Some(fire_odds(format, target)),
@@ -91,13 +110,27 @@ struct Strike<'b> {
 
 impl Strike<'_> {
     fn worth_from(&self, c: &Context, from: Square) -> Worth {
-        let Self { player, target, replacement } = *self;
+        let Self {
+            player,
+            target,
+            replacement,
+        } = *self;
         let Some(odds) = odds_of(&c.board.game.format, replacement, (player, target)) else {
-            let chomper = if from == player.at { player.clone() } else { moved_to(&c.board, player, from) };
-            return Worth { gain: pin_worth(c, &chomper, target), self_down: 0.0 };
+            let chomper = if from == player.at {
+                player.clone()
+            } else {
+                moved_to(&c.board, player, from)
+            };
+            return Worth {
+                gain: pin_worth(c, &chomper, target),
+                self_down: 0.0,
+            };
         };
         let down = target_value_with(c, 0.0, (player, target));
-        Worth { gain: odds.down * down + odds.casualty * c.casualty, self_down: odds.self_down }
+        Worth {
+            gain: odds.down * down + odds.casualty * c.casualty,
+            self_down: odds.self_down,
+        }
     }
 
     fn strike(&self, c: &Context) -> Option<Activation> {
@@ -115,7 +148,11 @@ impl Strike<'_> {
     }
 
     fn intent(&self, route: Option<Route>) -> Intent {
-        Intent::Replacement { replacement: self.replacement, target: self.target.clone(), route }
+        Intent::Replacement {
+            replacement: self.replacement,
+            target: self.target.clone(),
+            route,
+        }
     }
 
     fn blitz_from(&self, c: &Context, route: Option<&Route>) -> Priced {
@@ -124,17 +161,25 @@ impl Strike<'_> {
         let reach = blitz_reach(&c.board, self.player, route);
         let keeps = reach * (1.0 - self_down);
         let stopped = route.map_or(0.0, Route::stopped);
-        Priced { value: reach * gain - (1.0 - keeps - stopped) * (c.turnover + c.w.own_down), keeps }
+        Priced {
+            value: reach * gain - (1.0 - keeps - stopped) * (c.turnover + c.w.own_down),
+            keeps,
+        }
     }
 
     fn best_blitz(&self, c: &Context, declared: Option<BlockReplacement>) -> Option<Activation> {
         let routes = c.routes(self.player);
         let is_here = declared.is_some() && self.player.at.is_beside(self.target.at);
-        let beside = neighbours(&c.board.game.format, self.target.at).filter_map(|at| routes.get(at)).map(Some);
+        let beside = neighbours(&c.board.game.format, self.target.at)
+            .filter_map(|at| routes.get(at))
+            .map(Some);
         let mut best: Option<(Priced, Option<&Route>)> = None;
         for route in is_here.then_some(None).into_iter().chain(beside) {
             let priced = self.blitz_from(c, route);
-            if best.as_ref().is_none_or(|(best, _)| priced.value > best.value) {
+            if best
+                .as_ref()
+                .is_none_or(|(best, _)| priced.value > best.value)
+            {
                 best = Some((priced, route));
             }
         }
@@ -143,7 +188,11 @@ impl Strike<'_> {
             player: self.player.clone(),
             action: Action::Blitz,
             intent: self.intent(route.cloned()),
-            tier: if keeps >= c.w.sure_block { Tier::Blitz } else { Tier::Risky },
+            tier: if keeps >= c.w.sure_block {
+                Tier::Blitz
+            } else {
+                Tier::Risky
+            },
             value,
             own: None,
             rolls: route.map_or_default(Route::rolls),
@@ -168,7 +217,10 @@ const fn direct_action(replacement: BlockReplacement) -> Action {
 
 #[must_use]
 pub fn direct_replacement(action: Action) -> Option<BlockReplacement> {
-    BlockReplacement::ALL.iter().copied().find(|replacement| direct_action(*replacement) == action)
+    BlockReplacement::ALL
+        .iter()
+        .copied()
+        .find(|replacement| direct_action(*replacement) == action)
 }
 
 fn does_hold(player: &Player, replacement: BlockReplacement) -> bool {
@@ -176,15 +228,32 @@ fn does_hold(player: &Player, replacement: BlockReplacement) -> bool {
 }
 
 #[must_use]
-pub fn direct_activations(c: &Context, player: &FieldPlayer, replacement: BlockReplacement) -> Vec<Activation> {
+pub fn direct_activations(
+    c: &Context,
+    player: &FieldPlayer,
+    replacement: BlockReplacement,
+) -> Vec<Activation> {
     if !standing(player) || !does_hold(player, replacement) {
         return Vec::new();
     }
-    beside(c.board.theirs(), player).filter_map(|target| Strike { player, target, replacement }.strike(c)).collect()
+    beside(c.board.theirs(), player)
+        .filter_map(|target| {
+            Strike {
+                player,
+                target,
+                replacement,
+            }
+            .strike(c)
+        })
+        .collect()
 }
 
 #[must_use]
-pub fn replacement_blitzes(c: &Context, player: &FieldPlayer, only: Option<BlockReplacement>) -> Vec<Activation> {
+pub fn replacement_blitzes(
+    c: &Context,
+    player: &FieldPlayer,
+    only: Option<BlockReplacement>,
+) -> Vec<Activation> {
     if !c.skill_plans {
         return Vec::new();
     }
@@ -196,15 +265,30 @@ pub fn replacement_blitzes(c: &Context, player: &FieldPlayer, only: Option<Block
         return Vec::new();
     }
     let targets = c.board.theirs().iter().filter(|target| standing(target));
-    let strikes = targets
-        .flat_map(|target| held.iter().map(move |replacement| Strike { player, target, replacement: **replacement }));
-    strikes.filter_map(|strike| strike.best_blitz(c, only)).collect()
+    let strikes = targets.flat_map(|target| {
+        held.iter().map(move |replacement| Strike {
+            player,
+            target,
+            replacement: **replacement,
+        })
+    });
+    strikes
+        .filter_map(|strike| strike.best_blitz(c, only))
+        .collect()
 }
 
 #[must_use]
 pub fn pending_replacement(board: &Board, player: PlayerId) -> Option<BlockReplacement> {
-    let active = board.game.active.as_ref().filter(|active| active.player == player)?;
-    if active.block_replacement_used == Some(true) { None } else { active.block_replacement }
+    let active = board
+        .game
+        .active
+        .as_ref()
+        .filter(|active| active.player == player)?;
+    if active.block_replacement_used == Some(true) {
+        None
+    } else {
+        active.block_replacement
+    }
 }
 
 #[must_use]
@@ -221,7 +305,11 @@ pub fn replacement_note(plan: &Activation) -> String {
         return String::new();
     };
     let label = block_replacement_label(replacement);
-    if plan.action == Action::Blitz { format!("blitzes with {label}") } else { format!("uses {label}") }
+    if plan.action == Action::Blitz {
+        format!("blitzes with {label}")
+    } else {
+        format!("uses {label}")
+    }
 }
 
 const fn special_replacement(action: SpecialAction) -> Option<BlockReplacement> {
@@ -236,7 +324,12 @@ const fn special_replacement(action: SpecialAction) -> Option<BlockReplacement> 
 
 #[must_use]
 pub fn is_replacement_step(command: &Command, player: PlayerId, intent: &Intent) -> bool {
-    let Intent::Replacement { replacement, target, .. } = intent else {
+    let Intent::Replacement {
+        replacement,
+        target,
+        ..
+    } = intent
+    else {
         return false;
     };
     let wanted = (Some(*replacement), player, target.id);
@@ -244,7 +337,11 @@ pub fn is_replacement_step(command: &Command, player: PlayerId, intent: &Intent)
         return (Some(BlockReplacement::Stab), stab.attacker, stab.defender) == wanted;
     }
     if let Command::SpecialAction(special) = command {
-        return (special_replacement(special.action), special.attacker, special.defender) == wanted;
+        return (
+            special_replacement(special.action),
+            special.attacker,
+            special.defender,
+        ) == wanted;
     }
     false
 }

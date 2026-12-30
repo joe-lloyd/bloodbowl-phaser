@@ -43,7 +43,10 @@ impl Pools {
 
 impl From<&BlockAnalysis> for Strength {
     fn from(analysis: &BlockAnalysis) -> Self {
-        Self { attacker_st: analysis.attacker_st, defender_st: analysis.defender_st }
+        Self {
+            attacker_st: analysis.attacker_st,
+            defender_st: analysis.defender_st,
+        }
     }
 }
 
@@ -57,29 +60,60 @@ fn matched_strength(matchup: &Matchup) -> f64 {
 }
 
 fn pool_of(strength: Strength, chance: f64) -> Pool {
-    let BlockDiceCount { dice_count, is_uphill } = block_dice_for_strength(strength.attacker_st, strength.defender_st);
+    let BlockDiceCount {
+        dice_count,
+        is_uphill,
+    } = block_dice_for_strength(strength.attacker_st, strength.defender_st);
     Pool {
         chance,
         dice: usize::try_from(dice_count).unwrap_or(1),
-        chooser: if is_uphill { Chooser::Defender } else { Chooser::Attacker },
+        chooser: if is_uphill {
+            Chooser::Defender
+        } else {
+            Chooser::Attacker
+        },
     }
 }
 
 #[must_use]
 pub fn block_pools(matchup: &Matchup, strength: Strength, stage: BlockStage) -> Pools {
-    let Matchup { attacker, defender, is_blitz, .. } = matchup;
+    let Matchup {
+        attacker,
+        defender,
+        is_blitz,
+        ..
+    } = matchup;
     let is_declared = stage == BlockStage::Declared;
     let horns = i32::from(is_declared && *is_blitz && attacker.has(Skill::Horns));
     let base = strength.attacker_st + horns;
-    let matched = if is_declared { matched_strength(matchup) } else { 0.0 };
-    let is_repulsed = has_skill_in_effect(defender, Skill::FoulAppearance) && !attacker.has(Skill::BallAndChain);
+    let matched = if is_declared {
+        matched_strength(matchup)
+    } else {
+        0.0
+    };
+    let is_repulsed =
+        has_skill_in_effect(defender, Skill::FoulAppearance) && !attacker.has(Skill::BallAndChain);
     let proceeds = if is_repulsed { d6(2) } else { 1.0 };
-    let roll = |attacker_st, chance| pool_of(Strength { attacker_st, ..strength }, proceeds * chance);
+    let roll = |attacker_st, chance| {
+        pool_of(
+            Strength {
+                attacker_st,
+                ..strength
+            },
+            proceeds * chance,
+        )
+    };
     if matched <= 0.0 {
-        return Pools { first: roll(base, 1.0), second: None };
+        return Pools {
+            first: roll(base, 1.0),
+            second: None,
+        };
     }
     let raised = base + defender.stats.get(Stat::St) - attacker.stats.get(Stat::St);
-    Pools { first: roll(base, 1.0 - matched), second: Some(roll(raised, matched)) }
+    Pools {
+        first: roll(base, 1.0 - matched),
+        second: Some(roll(raised, matched)),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -91,10 +125,24 @@ pub struct BlockRoll {
 
 #[must_use]
 pub fn expected_block_with(roll: &BlockRoll, odds: impl Fn(&BlockDice) -> BlockOdds) -> BlockOdds {
-    let BlockRoll { pools, faces, reroll } = *roll;
+    let BlockRoll {
+        pools,
+        faces,
+        reroll,
+    } = *roll;
     let mut expected = BlockOdds::default();
-    for &Pool { chance, dice, chooser } in pools.iter() {
-        let result = odds(&BlockDice { dice, chooser, reroll, faces });
+    for &Pool {
+        chance,
+        dice,
+        chooser,
+    } in pools.iter()
+    {
+        let result = odds(&BlockDice {
+            dice,
+            chooser,
+            reroll,
+            faces,
+        });
         expected.strip += chance * result.strip;
         expected.knockdown += chance * result.knockdown;
         expected.attacker_down += chance * result.attacker_down;
@@ -109,20 +157,32 @@ pub fn expected_block(roll: &BlockRoll) -> BlockOdds {
 
 #[must_use]
 pub fn projected_block(board: &Board, matchup: &Matchup, stage: BlockStage) -> BlockOdds {
-    let Matchup { attacker, defender, .. } = *matchup;
+    let Matchup {
+        attacker, defender, ..
+    } = *matchup;
     let home = |player: &Player| player.at.unwrap_or(NOWHERE);
     let strength = block_strengths(
         board,
         Contact {
-            attacker: Placed { player: attacker, at: home(attacker) },
-            defender: Placed { player: defender, at: home(defender) },
+            attacker: Placed {
+                player: attacker,
+                at: home(attacker),
+            },
+            defender: Placed {
+                player: defender,
+                at: home(defender),
+            },
             active_team: attacker.team,
         },
     );
     let can_reroll = team_reroll_available(board.game, attacker.team);
     expected_block(&BlockRoll {
         pools: block_pools(matchup, strength, stage),
-        reroll: if can_reroll { team_reroll_works(attacker) } else { 0.0 },
+        reroll: if can_reroll {
+            team_reroll_works(attacker)
+        } else {
+            0.0
+        },
         faces: block_faces(board, matchup),
     })
 }

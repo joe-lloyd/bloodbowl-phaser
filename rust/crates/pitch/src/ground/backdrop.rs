@@ -43,8 +43,7 @@ fn shade_outside(pen: &mut Pen, (picture, pitch): (Rect, [Point; 4])) {
     let (left, top) = (picture.x, picture.y);
     let (right, bottom) = (picture.right(), picture.bottom());
     let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
-    let [north_west, north_east, south_east, south_west] =
-        corners.map(|(x, y)| Point::new(x, y));
+    let [north_west, north_east, south_east, south_west] = corners.map(|(x, y)| Point::new(x, y));
     let [up, east, down, west] = pitch;
     for triangle in [
         [north_west, north_east, up],
@@ -68,7 +67,10 @@ fn shade_off_pitch(stage: &Stage, holder: Node, (art, layout): (&VenueArt, &Layo
         pen.fill_style(SHADE, SHADE_ALPHA);
         shade_outside(pen, (art.picture, pitch));
         for area in layout.off_pitch {
-            let (left, right) = (f64::from(area.columns.min), f64::from(area.columns.max) + 1.0);
+            let (left, right) = (
+                f64::from(area.columns.min),
+                f64::from(area.columns.max) + 1.0,
+            );
             let (top, bottom) = (f64::from(area.rows.min), f64::from(area.rows.max) + 1.0);
             pen.fill_points(
                 &[(left, top), (right, top), (right, bottom), (left, bottom)]
@@ -140,7 +142,12 @@ impl Backdrop {
         let (page, drawn) = stage.flatten(layers.holder, self.art.picture);
         drawn.await;
         let flat = self.put(self.holder, (&key_of("flat"), page));
-        for old in self.flat.replace(Some(flat)).into_iter().chain([layers.holder]) {
+        for old in self
+            .flat
+            .replace(Some(flat))
+            .into_iter()
+            .chain([layers.holder])
+        {
             stage.destroy(old);
         }
         let parts = self.seats.iter().map(|(name, _)| *name);

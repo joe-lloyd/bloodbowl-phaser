@@ -57,7 +57,14 @@ fn launch_note(launch: &Throw) -> String {
         TeamMateMode::Kick => "kicks",
         TeamMateMode::Throw => "throws",
     };
-    format!("{verb} {}", if launch.carrying { "the ball carrier" } else { "a team-mate" })
+    format!(
+        "{verb} {}",
+        if launch.carrying {
+            "the ball carrier"
+        } else {
+            "a team-mate"
+        }
+    )
 }
 
 fn deed_note(plan: &Activation) -> String {
@@ -69,7 +76,9 @@ fn deed_note(plan: &Activation) -> String {
         Intent::Gaze { .. } => "uses Hypnotic Gaze",
         Intent::MultipleBlock { .. } => "blocks two opponents",
         Intent::Handoff { .. } => "hands off",
-        Intent::Pass { hail_mary: true, .. } => "throws a Hail Mary Pass",
+        Intent::Pass {
+            hail_mary: true, ..
+        } => "throws a Hail Mary Pass",
         Intent::Pass { .. } => "throws a pass",
         Intent::ThrowTeammate(launch) => return launch_note(launch),
         Intent::Block { .. } => "blocks",
@@ -98,7 +107,11 @@ pub fn note_for(plan: &Activation) -> String {
 }
 
 const fn declared(candidate: &Candidate) -> Option<&DeclareAction> {
-    if let Command::DeclareAction(declared) = &candidate.command { Some(declared) } else { None }
+    if let Command::DeclareAction(declared) = &candidate.command {
+        Some(declared)
+    } else {
+        None
+    }
 }
 
 #[must_use]
@@ -125,11 +138,15 @@ pub fn declaration_index(candidates: &[Candidate], plan: &Activation) -> Option<
 
 #[must_use]
 pub fn place_of_kind(candidates: &[Candidate], kind: CandidateKind) -> Option<usize> {
-    candidates.iter().position(|candidate| candidate.kind == kind)
+    candidates
+        .iter()
+        .position(|candidate| candidate.kind == kind)
 }
 
 fn place_of(candidates: &[Candidate], test: impl Fn(&Command) -> bool) -> Option<usize> {
-    candidates.iter().position(|candidate| test(&candidate.command))
+    candidates
+        .iter()
+        .position(|candidate| test(&candidate.command))
 }
 
 fn movement_step(candidates: &[Candidate], player: PlayerId, next: Square) -> Option<usize> {
@@ -143,12 +160,23 @@ fn movement_step(candidates: &[Candidate], player: PlayerId, next: Square) -> Op
 }
 
 fn stand_up_step(candidates: &[Candidate], player: PlayerId) -> Option<usize> {
-    place_of(candidates, |command| matches!(command, Command::StandUp(rising) if rising.player == player))
+    place_of(
+        candidates,
+        |command| matches!(command, Command::StandUp(rising) if rising.player == player),
+    )
 }
 
-fn targeted_step(candidates: &[Candidate], plan: &Activation, target: &FieldPlayer) -> Option<usize> {
+fn targeted_step(
+    candidates: &[Candidate],
+    plan: &Activation,
+    target: &FieldPlayer,
+) -> Option<usize> {
     let player = plan.player.id;
-    let rising = if plan.player.is(Status::Prone) { stand_up_step(candidates, player) } else { None };
+    let rising = if plan.player.is(Status::Prone) {
+        stand_up_step(candidates, player)
+    } else {
+        None
+    };
     if rising.is_some() {
         return rising;
     }
@@ -169,9 +197,10 @@ fn targeted_step(candidates: &[Candidate], plan: &Activation, target: &FieldPlay
 }
 
 fn handoff_step(candidates: &[Candidate], player: PlayerId, to: PlayerId) -> Option<usize> {
-    place_of(candidates, |command| {
-        matches!(command, Command::Handoff(given) if given.player == player && given.target == to)
-    })
+    place_of(
+        candidates,
+        |command| matches!(command, Command::Handoff(given) if given.player == player && given.target == to),
+    )
 }
 
 fn pass_step(candidates: &[Candidate], wanted: &Pass) -> Option<usize> {
@@ -180,10 +209,17 @@ fn pass_step(candidates: &[Candidate], wanted: &Pass) -> Option<usize> {
             && (pass.x, pass.y) == (wanted.x, wanted.y)
             && pass.hail_mary.unwrap_or(false) == wanted.hail_mary.unwrap_or(false)
     };
-    place_of(candidates, |command| matches!(command, Command::Pass(pass) if is_wanted(pass)))
+    place_of(
+        candidates,
+        |command| matches!(command, Command::Pass(pass) if is_wanted(pass)),
+    )
 }
 
-fn multiple_block_step(candidates: &[Candidate], player: PlayerId, targets: [PlayerId; 2]) -> Option<usize> {
+fn multiple_block_step(
+    candidates: &[Candidate],
+    player: PlayerId,
+    targets: [PlayerId; 2],
+) -> Option<usize> {
     let [first, second] = targets;
     place_of(candidates, |command| {
         let Command::MultipleBlock(block) = command else {
@@ -203,25 +239,31 @@ fn thrown_step(candidates: &[Candidate], thrower: PlayerId, launch: &Throw) -> O
         mode: Some(launch.mode),
         swoop_facing: launch.swoop,
     };
-    place_of(candidates, |command| matches!(command, Command::ThrowTeammate(thrown) if *thrown == wanted))
+    place_of(
+        candidates,
+        |command| matches!(command, Command::ThrowTeammate(thrown) if *thrown == wanted),
+    )
 }
 
 fn punt_step(candidates: &[Candidate], player: PlayerId, aim: Square) -> Option<usize> {
-    place_of(candidates, |command| {
-        matches!(command, Command::Punt(punt) if punt.player == player && Square::of(punt.x, punt.y) == aim)
-    })
+    place_of(
+        candidates,
+        |command| matches!(command, Command::Punt(punt) if punt.player == player && Square::of(punt.x, punt.y) == aim),
+    )
 }
 
 fn swing_step(candidates: &[Candidate], player: PlayerId, aim: Square) -> Option<usize> {
-    place_of(candidates, |command| {
-        matches!(command, Command::BallAndChain(swing) if swing.player == player && Square::of(swing.x, swing.y) == aim)
-    })
+    place_of(
+        candidates,
+        |command| matches!(command, Command::BallAndChain(swing) if swing.player == player && Square::of(swing.x, swing.y) == aim),
+    )
 }
 
 fn drop_step(candidates: &[Candidate], player: PlayerId, aim: Square) -> Option<usize> {
-    place_of(candidates, |command| {
-        matches!(command, Command::Fumblerooski(drop) if drop.player == player && Square::of(drop.x, drop.y) == aim)
-    })
+    place_of(
+        candidates,
+        |command| matches!(command, Command::Fumblerooski(drop) if drop.player == player && Square::of(drop.x, drop.y) == aim),
+    )
 }
 
 #[must_use]
@@ -236,10 +278,17 @@ pub fn next_step(candidates: &[Candidate], plan: &Activation) -> Option<usize> {
     match &plan.intent {
         Intent::Handoff { to, .. } => handoff_step(candidates, player, to.id),
         Intent::Pass { to, hail_mary, .. } => {
-            let wanted = Pass { player, x: to.at.column(), y: to.at.row(), hail_mary: Some(*hail_mary) };
+            let wanted = Pass {
+                player,
+                x: to.at.column(),
+                y: to.at.row(),
+                hail_mary: Some(*hail_mary),
+            };
             pass_step(candidates, &wanted)
         }
-        Intent::MultipleBlock { targets: [one, other] } => multiple_block_step(candidates, player, [one.id, other.id]),
+        Intent::MultipleBlock {
+            targets: [one, other],
+        } => multiple_block_step(candidates, player, [one.id, other.id]),
         Intent::ThrowTeammate(launch) => thrown_step(candidates, player, launch),
         Intent::Punt { aim, .. } => punt_step(candidates, player, *aim),
         Intent::BallAndChain { aim } => swing_step(candidates, player, *aim),

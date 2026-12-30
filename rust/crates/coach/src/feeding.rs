@@ -18,7 +18,10 @@ const USUAL_THIRST: i32 = 3;
 pub fn has_bite_support(board: &Board, player: &Player, at: Square) -> bool {
     let carrier = carrier_of(board).map(|carrier| carrier.id);
     board.ours().iter().any(|mate| {
-        mate.at.is_beside(at) && mate.id != player.id && Some(mate.id) != carrier && is_thrall_lineman(mate)
+        mate.at.is_beside(at)
+            && mate.id != player.id
+            && Some(mate.id) != carrier
+            && is_thrall_lineman(mate)
     })
 }
 
@@ -32,7 +35,13 @@ fn bloodlust_failure(c: &Context, player: &Player, action: Action) -> f64 {
     if !c.skill_plans || !player.has(Skill::Bloodlust) {
         return 0.0;
     }
-    if let Some(active) = c.board.game.active.as_ref().filter(|active| active.player == player.id) {
+    if let Some(active) = c
+        .board
+        .game
+        .active
+        .as_ref()
+        .filter(|active| active.player == player.id)
+    {
         if active.bloodlust_unsated == Some(true) {
             return 1.0;
         }
@@ -54,7 +63,11 @@ pub struct UnfedChanceArgs<'b> {
 pub fn unfed_chance(c: &Context, args: UnfedChanceArgs) -> f64 {
     let UnfedChanceArgs { player, action, at } = args;
     let failure = bloodlust_failure(c, player, action);
-    if failure == 0.0 || has_bite_support(&c.board, player, at) { 0.0 } else { failure }
+    if failure == 0.0 || has_bite_support(&c.board, player, at) {
+        0.0
+    } else {
+        failure
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -67,7 +80,12 @@ pub struct FeedingCostArgs<'b> {
 
 #[must_use]
 pub fn feeding_cost(c: &Context, args: FeedingCostArgs) -> f64 {
-    let FeedingCostArgs { player, action, at, carrying } = args;
+    let FeedingCostArgs {
+        player,
+        action,
+        at,
+        carrying,
+    } = args;
     let failure = bloodlust_failure(c, player, action);
     if failure == 0.0 {
         return 0.0;
@@ -76,7 +94,11 @@ pub fn feeding_cost(c: &Context, args: FeedingCostArgs) -> f64 {
         return failure * c.w.own_down;
     }
     let is_holding = || carrier_of(&c.board).is_some_and(|carrier| carrier.id == player.id);
-    let ball = if carrying.unwrap_or_else(is_holding) { c.w.ball_loss } else { 0.0 };
+    let ball = if carrying.unwrap_or_else(is_holding) {
+        c.w.ball_loss
+    } else {
+        0.0
+    };
     failure * (c.turnover + c.w.own_down + ball)
 }
 
@@ -85,8 +107,23 @@ pub fn move_feeding_cost(c: &Context, player: &FieldPlayer, at: Square) -> f64 {
     if !c.skill_plans || !player.has(Skill::Bloodlust) {
         return 0.0;
     }
-    let cost = |at| feeding_cost(c, FeedingCostArgs { player, action: Action::Move, at, carrying: None });
-    let active = c.board.game.active.as_ref().filter(|active| active.player == player.id);
+    let cost = |at| {
+        feeding_cost(
+            c,
+            FeedingCostArgs {
+                player,
+                action: Action::Move,
+                at,
+                carrying: None,
+            },
+        )
+    };
+    let active = c
+        .board
+        .game
+        .active
+        .as_ref()
+        .filter(|active| active.player == player.id);
     let is_committed = active.is_some_and(|active| active.committed == Some(true));
     cost(at) - if is_committed { cost(player.at) } else { 0.0 }
 }

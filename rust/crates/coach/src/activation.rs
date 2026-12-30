@@ -43,24 +43,72 @@ pub enum Role {
 
 #[derive(Clone)]
 pub enum Intent {
-    Score { route: Route },
-    Carrier { route: Route },
-    Pickup { route: Route },
-    SecureBall { route: Route },
-    Gaze { target: FieldPlayer, route: Option<Route> },
-    MultipleBlock { targets: [FieldPlayer; 2] },
-    Handoff { to: FieldPlayer, route: Option<Route>, launcher: Option<FieldPlayer> },
-    Pass { to: FieldPlayer, route: Option<Route>, set_piece: bool, hail_mary: bool },
+    Score {
+        route: Route,
+    },
+    Carrier {
+        route: Route,
+    },
+    Pickup {
+        route: Route,
+    },
+    SecureBall {
+        route: Route,
+    },
+    Gaze {
+        target: FieldPlayer,
+        route: Option<Route>,
+    },
+    MultipleBlock {
+        targets: [FieldPlayer; 2],
+    },
+    Handoff {
+        to: FieldPlayer,
+        route: Option<Route>,
+        launcher: Option<FieldPlayer>,
+    },
+    Pass {
+        to: FieldPlayer,
+        route: Option<Route>,
+        set_piece: bool,
+        hail_mary: bool,
+    },
     ThrowTeammate(Throw),
-    Block { target: FieldPlayer },
-    Foul { target: FieldPlayer, route: Option<Route> },
-    Blitz { target: FieldPlayer, route: Option<Route> },
-    Replacement { replacement: BlockReplacement, target: FieldPlayer, route: Option<Route> },
-    Reposition { role: Role, route: Route, partner: Option<FieldPlayer> },
-    Punt { aim: Square, route: Option<Route> },
-    BallAndChain { aim: Square },
-    Fumblerooski { aim: Square, receiver: FieldPlayer },
-    Bomb { aim: Square },
+    Block {
+        target: FieldPlayer,
+    },
+    Foul {
+        target: FieldPlayer,
+        route: Option<Route>,
+    },
+    Blitz {
+        target: FieldPlayer,
+        route: Option<Route>,
+    },
+    Replacement {
+        replacement: BlockReplacement,
+        target: FieldPlayer,
+        route: Option<Route>,
+    },
+    Reposition {
+        role: Role,
+        route: Route,
+        partner: Option<FieldPlayer>,
+    },
+    Punt {
+        aim: Square,
+        route: Option<Route>,
+    },
+    BallAndChain {
+        aim: Square,
+    },
+    Fumblerooski {
+        aim: Square,
+        receiver: FieldPlayer,
+    },
+    Bomb {
+        aim: Square,
+    },
     StandUp,
 }
 
@@ -193,14 +241,20 @@ fn aim_of(intent: &Intent) -> Aim {
     }
     match intent {
         Intent::Handoff { to, .. } | Intent::Pass { to, .. } => Aim::Player(to.id),
-        Intent::ThrowTeammate(Throw { mate, aim, mode, swoop, .. }) => Aim::Launch(*mode, mate.id, *aim, *swoop),
+        Intent::ThrowTeammate(Throw {
+            mate,
+            aim,
+            mode,
+            swoop,
+            ..
+        }) => Aim::Launch(*mode, mate.id, *aim, *swoop),
         Intent::Punt { aim, .. }
         | Intent::BallAndChain { aim }
         | Intent::Fumblerooski { aim, .. }
         | Intent::Bomb { aim } => Aim::Square(*aim),
-        Intent::MultipleBlock { targets: [one, other] } => {
-            Aim::Pair(one.id.min(other.id), one.id.max(other.id))
-        }
+        Intent::MultipleBlock {
+            targets: [one, other],
+        } => Aim::Pair(one.id.min(other.id), one.id.max(other.id)),
         Intent::Score { route }
         | Intent::Carrier { route }
         | Intent::Pickup { route }

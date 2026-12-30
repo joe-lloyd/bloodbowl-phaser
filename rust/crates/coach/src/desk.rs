@@ -34,7 +34,10 @@ impl NodeId {
 
     pub(crate) fn wave(self) -> Option<OnWave> {
         let level = (self.0 & !ON_WAVE).wrapping_shr(WAVE_SHIFT);
-        (self.0 & ON_WAVE != 0).then(|| OnWave { level, cell: Key::from_bits(self.0) })
+        (self.0 & ON_WAVE != 0).then(|| OnWave {
+            level,
+            cell: Key::from_bits(self.0),
+        })
     }
 
     pub(crate) fn place(self) -> usize {
@@ -55,7 +58,10 @@ fn fenced_cells(format: &Format) -> Rows {
     for barricade in format.layout.barricades {
         for y in barricade.rows.min..=barricade.rows.max {
             fenced.insert(key(Square::new(barricade.after_column, y)));
-            fenced.insert(key(Square::new(barricade.after_column.saturating_add(1), y)));
+            fenced.insert(key(Square::new(
+                barricade.after_column.saturating_add(1),
+                y,
+            )));
         }
     }
     fenced
@@ -64,10 +70,19 @@ fn fenced_cells(format: &Format) -> Rows {
 impl Ground {
     fn of(format: &Format) -> Self {
         let mut open = Rows::default();
-        for square in format.layout.squares().filter(|&square| format.layout.is_playable(square)) {
+        for square in format
+            .layout
+            .squares()
+            .filter(|&square| format.layout.is_playable(square))
+        {
             open.insert(key(square));
         }
-        Self { format: *format, open, fenced: fenced_cells(format), memo: Drawer::default() }
+        Self {
+            format: *format,
+            open,
+            fenced: fenced_cells(format),
+            memo: Drawer::default(),
+        }
     }
 
     pub(crate) fn lines(&self) -> RangeInclusive<usize> {
@@ -76,7 +91,10 @@ impl Ground {
 
     #[must_use]
     pub fn cell(&self, at: Square) -> Option<Key> {
-        let (cols, rows) = (i32::from(self.format.layout.cols), i32::from(self.format.layout.rows));
+        let (cols, rows) = (
+            i32::from(self.format.layout.cols),
+            i32::from(self.format.layout.rows),
+        );
         if at.x >= 0 && at.x < self.format.layout.cols {
             return (at.y >= 0 && at.y < self.format.layout.rows).then(|| key(at));
         }

@@ -93,7 +93,9 @@ impl Interaction {
     fn draw_throw_aim(&self, game: &Match, aim: Square) {
         self.keep_route();
         let thrower = self.planned_player(game);
-        let Some((thrower, from)) = thrower.as_ref().and_then(|thrower| Some((thrower, thrower.at?)))
+        let Some((thrower, from)) = thrower
+            .as_ref()
+            .and_then(|thrower| Some((thrower, thrower.at?)))
         else {
             return;
         };
@@ -162,7 +164,8 @@ impl Interaction {
         };
         let PassRange { kind, .. } = measure_range(&game.format, args);
         let is_near = is_throw_teammate_in_range(&game.format, from, aim);
-        self.pitch.draw_pass_line(from, aim, is_near.then_some(kind));
+        self.pitch
+            .draw_pass_line(from, aim, is_near.then_some(kind));
     }
 
     fn draw_foul_targets(&self, game: &Match) {
@@ -172,7 +175,9 @@ impl Interaction {
             return;
         };
         let is_near = |at: &Square| fouler.at.is_some_and(|from| from.distance(*at) <= 1);
-        let downed = game.opponents_of(fouler.team).filter(|rival| is_downed(rival));
+        let downed = game
+            .opponents_of(fouler.team)
+            .filter(|rival| is_downed(rival));
         for square in downed.filter_map(|rival| rival.at).filter(is_near) {
             self.pitch.highlight_square(square, FOUL_TARGET);
         }

@@ -169,11 +169,7 @@ impl Pages {
         Ok(())
     }
 
-    pub(crate) fn open_target(
-        &mut self,
-        gl: &Gl,
-        page: Page,
-    ) -> Result<WebGlFramebuffer, JsValue> {
+    pub(crate) fn open_target(&mut self, gl: &Gl, page: Page) -> Result<WebGlFramebuffer, JsValue> {
         let texture = blank(gl, page)?;
         let framebuffer = gl.create_framebuffer();
         gl.bind_framebuffer(Gl::FRAMEBUFFER, framebuffer.as_ref());

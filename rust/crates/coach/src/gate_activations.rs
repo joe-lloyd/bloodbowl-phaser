@@ -4,7 +4,10 @@ use core::borrow::Borrow;
 use domain::{
     ids::PlayerId,
     skill::Skill,
-    skills::{contexts::GateFailure, folds::{activation_gates, does_roll_to_act}},
+    skills::{
+        contexts::GateFailure,
+        folds::{activation_gates, does_roll_to_act},
+    },
     square::Square,
     state::{player::Player, words::Action},
 };
@@ -19,7 +22,9 @@ use crate::{
 };
 
 fn leaves_square(plan: &Activation) -> bool {
-    plan.intent.route().is_some_and(|route| route.first_step().is_some())
+    plan.intent
+        .route()
+        .is_some_and(|route| route.first_step().is_some())
 }
 
 #[must_use]
@@ -31,10 +36,16 @@ pub fn gate_chance<P: Borrow<Player>>(plan: &Activation, teammates: &[P]) -> f64
     let does_count = |on_fail: GateFailure| match on_fail {
         GateFailure::Bloodlust => false,
         GateFailure::Rooted => leaves_square(plan),
-        GateFailure::Distracted | GateFailure::EndActivation | GateFailure::LashOut | GateFailure::SquigRage => true,
+        GateFailure::Distracted
+        | GateFailure::EndActivation
+        | GateFailure::LashOut
+        | GateFailure::SquigRage => true,
     };
     let gates = activation_gates(&plan.player, plan.action, &mates);
-    gates.iter().filter(|gate| does_count(gate.on_fail)).fold(1.0, |chance, gate| chance * d6(gate.target - gate.modifier))
+    gates
+        .iter()
+        .filter(|gate| does_count(gate.on_fail))
+        .fold(1.0, |chance, gate| chance * d6(gate.target - gate.modifier))
 }
 
 fn chance_to_act(c: &Context, plan: &Activation) -> f64 {
@@ -46,16 +57,31 @@ fn chance_to_act(c: &Context, plan: &Activation) -> f64 {
 }
 
 fn hit_end(plan: &Activation) -> Square {
-    let route = if let Intent::Blitz { route, .. } = &plan.intent { route.as_ref() } else { None };
+    let route = if let Intent::Blitz { route, .. } = &plan.intent {
+        route.as_ref()
+    } else {
+        None
+    };
     route.map_or(plan.player.at, |route| route.to)
 }
 
 fn hit_feeding(c: &Context, plan: &Activation) -> f64 {
     let Activation { player, action, .. } = plan;
-    if !c.skill_plans || !matches!(action, Action::Block | Action::Blitz) || !player.has(Skill::Bloodlust) {
+    if !c.skill_plans
+        || !matches!(action, Action::Block | Action::Blitz)
+        || !player.has(Skill::Bloodlust)
+    {
         return 0.0;
     }
-    feeding_cost(c, FeedingCostArgs { player, action: *action, at: hit_end(plan), carrying: None })
+    feeding_cost(
+        c,
+        FeedingCostArgs {
+            player,
+            action: *action,
+            at: hit_end(plan),
+            carrying: None,
+        },
+    )
 }
 
 fn is_steadied(player: &Player) -> bool {
@@ -76,11 +102,19 @@ fn can_steady(c: &Context, helper: &FieldPlayer, big: &FieldPlayer) -> bool {
 }
 
 fn steady_moves<'b>(c: &'b Context, big: &'b FieldPlayer) -> impl Iterator<Item = Steady<'b>> {
-    let helpers = c.board.ours().iter().filter(move |helper| can_steady(c, helper, big));
+    let helpers = c
+        .board
+        .ours()
+        .iter()
+        .filter(move |helper| can_steady(c, helper, big));
     helpers.flat_map(move |helper| {
         let routes = c.move_routes(helper);
-        neighbours(&c.board.game.format, big.at)
-            .filter_map(move |at| routes.get(at).map(|route| Steady { helper, route: route.clone() }))
+        neighbours(&c.board.game.format, big.at).filter_map(move |at| {
+            routes.get(at).map(|route| Steady {
+                helper,
+                route: route.clone(),
+            })
+        })
     })
 }
 
@@ -93,7 +127,11 @@ struct SteadyPlan<'b> {
 
 fn helped_chance(plan: &SteadyPlan, step: &Steady) -> f64 {
     let moved = step.helper.moved(step.route.to);
-    let others = plan.teammates.iter().copied().filter(|mate| mate.id != step.helper.id);
+    let others = plan
+        .teammates
+        .iter()
+        .copied()
+        .filter(|mate| mate.id != step.helper.id);
     let mates: Vec<&Player> = others.chain([&*moved]).collect();
     gate_chance(plan.best, &mates)
 }
@@ -109,7 +147,11 @@ fn steady_plan(c: &Context, plan: &SteadyPlan, step: Steady) -> Option<Activatio
     let mut move_beside = Activation {
         player: helper.clone(),
         action: Action::Move,
-        intent: Intent::Reposition { role: Role::Steady, route, partner: None },
+        intent: Intent::Reposition {
+            role: Role::Steady,
+            route,
+            partner: None,
+        },
         tier: Tier::Prepare,
         value,
         own: None,
@@ -120,7 +162,9 @@ fn steady_plan(c: &Context, plan: &SteadyPlan, step: Steady) -> Option<Activatio
 }
 
 fn best_plan<'p>(plans: &'p [Activation], player: &FieldPlayer) -> Option<&'p Activation> {
-    let own = plans.iter().filter(|plan| plan.player.id == player.id && plan.value > 0.0);
+    let own = plans
+        .iter()
+        .filter(|plan| plan.player.id == player.id && plan.value > 0.0);
     own.fold(None, |top: Option<&Activation>, plan| match top {
         Some(top) if plan.value <= top.value => Some(top),
         Some(_) | None => Some(plan),
@@ -135,20 +179,31 @@ struct Support {
 }
 
 fn steady_support(c: &Context, plans: &[Activation]) -> Support {
-    let mut support = Support { moves: Vec::new(), wait: Vec::new() };
+    let mut support = Support {
+        moves: Vec::new(),
+        wait: Vec::new(),
+    };
     for big in c.board.ours().iter().filter(|big| is_steadied(big)) {
         let Some(best) = best_plan(plans, big) else {
             continue;
         };
         let teammates: Vec<&Player> = c.board.game.teammates_of(big.id).collect();
         let alone = gate_chance(best, &teammates);
-        let plan = SteadyPlan { big, best, teammates: &teammates, alone };
+        let plan = SteadyPlan {
+            big,
+            best,
+            teammates: &teammates,
+            alone,
+        };
         let steps = steady_moves(c, plan.big).filter_map(|step| steady_plan(c, &plan, step));
         let moves: Vec<Activation> = steps.filter(|step| step.value > 0.0).collect();
         if moves.is_empty() {
             continue;
         }
-        let gain = moves.iter().fold(f64::NEG_INFINITY, |most, step| most.max(step.value)) / best.value;
+        let gain = moves
+            .iter()
+            .fold(f64::NEG_INFINITY, |most, step| most.max(step.value))
+            / best.value;
         support.wait.push((big.id, (alone - gain).max(0.0) / alone));
         support.moves.extend(moves);
     }

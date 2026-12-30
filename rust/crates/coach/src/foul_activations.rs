@@ -78,15 +78,27 @@ struct Bands {
 fn injury_bands(target: &Player, rules: InjuryRules) -> Bands {
     let is_stunty = target.has(Skill::Stunty) && rules.casualties;
     let thick = i32::from(target.has(Skill::ThickSkull));
-    Bands { stunned_up_to: if is_stunty { 6 } else { 7 } + thick, ko_up_to: if is_stunty { 8 } else { 9 } }
+    Bands {
+        stunned_up_to: if is_stunty { 6 } else { 7 } + thick,
+        ko_up_to: if is_stunty { 8 } else { 9 },
+    }
 }
 
-fn foul_case(rules: InjuryRules, (fouler, target): (&Player, &Player), assists: FoulAssists) -> FoulCase {
+fn foul_case(
+    rules: InjuryRules,
+    (fouler, target): (&Player, &Player),
+    assists: FoulAssists,
+) -> FoulCase {
     let is_locked = target.has(Skill::IronHardSkin);
     let dirt = i32::from(fouler.has(Skill::DirtyPlayer));
-    let Bands { stunned_up_to, ko_up_to } = injury_bands(target, rules);
+    let Bands {
+        stunned_up_to,
+        ko_up_to,
+    } = injury_bands(target, rules);
     FoulCase {
-        needs: target.stats.get(Stat::Av) - rules.foul - if is_locked { 0 } else { assists.modifier },
+        needs: target.stats.get(Stat::Av)
+            - rules.foul
+            - if is_locked { 0 } else { assists.modifier },
         dirt,
         dirt_on_armour: if is_locked { 0 } else { dirt },
         stunned_up_to,
@@ -106,7 +118,13 @@ struct Pair {
 
 impl Pair {
     fn each(chance: f64) -> impl Iterator<Item = Self> {
-        (1..=6).flat_map(move |one| (1..=6).map(move |other| Self { one, other, chance: chance / PAIRS }))
+        (1..=6).flat_map(move |one| {
+            (1..=6).map(move |other| Self {
+                one,
+                other,
+                chance: chance / PAIRS,
+            })
+        })
     }
 
     const fn total(self) -> i32 {
@@ -143,7 +161,12 @@ impl FoulTally {
     }
 
     fn settle(&mut self, armour: Pair) {
-        let FoulCase { needs, dirt_on_armour, is_sneaky, .. } = self.foul;
+        let FoulCase {
+            needs,
+            dirt_on_armour,
+            is_sneaky,
+            ..
+        } = self.foul;
         if armour.total() + dirt_on_armour >= needs {
             self.injury(armour, 0);
         } else if armour.is_double() && !is_sneaky {
@@ -178,10 +201,24 @@ impl FoulTally {
 }
 
 fn rolled_odds(foul: FoulCase, rules: InjuryRules) -> FoulOdds {
-    let mut tally = FoulTally { foul, removed: 0.0, odds: FoulOdds::default() };
+    let mut tally = FoulTally {
+        foul,
+        removed: 0.0,
+        odds: FoulOdds::default(),
+    };
     tally.roll();
     let FoulTally { removed, odds, .. } = tally;
-    if rules.casualties { FoulOdds { casualty: removed, ..odds } } else { FoulOdds { serious: removed, ..odds } }
+    if rules.casualties {
+        FoulOdds {
+            casualty: removed,
+            ..odds
+        }
+    } else {
+        FoulOdds {
+            serious: removed,
+            ..odds
+        }
+    }
 }
 
 struct RolledFouls;
@@ -195,7 +232,10 @@ impl Family for RolledFouls {
 pub fn foul_odds(board: &Board, pair: (&Player, &Player), assists: FoulAssists) -> FoulOdds {
     let rules = injury_rules(&board.game.format);
     let foul = foul_case(rules, pair, assists);
-    board.ground.memo.get_or::<RolledFouls>(foul, || rolled_odds(foul, rules))
+    board
+        .ground
+        .memo
+        .get_or::<RolledFouls>(foul, || rolled_odds(foul, rules))
 }
 
 fn worth(player: &Player) -> f64 {
@@ -214,15 +254,30 @@ struct Spotted {
 fn spotted_chances(c: &Context, fouler: &Player) -> Spotted {
     let game = c.board.game;
     if !game.format.rules.has_referee {
-        return Spotted { sent_off: 0.0, turnover: 0.0 };
+        return Spotted {
+            sent_off: 0.0,
+            turnover: 0.0,
+        };
     }
-    let is_used = game.bribery_rerolls_used.iter().flatten().any(|used| *used == fouler.team);
+    let is_used = game
+        .bribery_rerolls_used
+        .iter()
+        .flatten()
+        .any(|used| *used == fouler.team);
     let team = game.find_team(fouler.team).filter(|_| !is_used);
-    let is_corrupt = team.is_some_and(|team| has_team_special_rule(game, team, BRIBERY_AND_CORRUPTION));
+    let is_corrupt =
+        team.is_some_and(|team| has_team_special_rule(game, team, BRIBERY_AND_CORRUPTION));
     let swayed = if is_corrupt { SWAYED_AGAIN } else { SWAYED };
-    let bribed = if bribes_left(game, fouler.team) > 0 { BRIBED } else { 0.0 };
+    let bribed = if bribes_left(game, fouler.team) > 0 {
+        BRIBED
+    } else {
+        0.0
+    };
     let sent_off = (1.0 - swayed) * (1.0 - bribed);
-    Spotted { sent_off, turnover: swayed + sent_off }
+    Spotted {
+        sent_off,
+        turnover: swayed + sent_off,
+    }
 }
 
 #[must_use]
@@ -246,7 +301,11 @@ struct AssistSide<'b> {
 }
 
 fn count_assists(board: &Board, side: AssistSide) -> i32 {
-    let AssistSide { subject, opponent, at } = side;
+    let AssistSide {
+        subject,
+        opponent,
+        at,
+    } = side;
     let does_lend = |mate: &&FieldPlayer| {
         mate.at.is_beside(at)
             && mate.team == subject.team
@@ -265,9 +324,28 @@ fn count_assists(board: &Board, side: AssistSide) -> i32 {
 
 fn odds_at(c: &Context, args: FoulAtArgs) -> FoulOdds {
     let FoulAtArgs { fouler, target, at } = args;
-    let helping = target.at.map_or(0, |at| count_assists(&c.board, AssistSide { subject: fouler, opponent: target, at }));
-    let hindering = count_assists(&c.board, AssistSide { subject: target, opponent: fouler, at });
-    let assists = FoulAssists { modifier: helping - hindering, none: helping == 0 && hindering == 0 };
+    let helping = target.at.map_or(0, |at| {
+        count_assists(
+            &c.board,
+            AssistSide {
+                subject: fouler,
+                opponent: target,
+                at,
+            },
+        )
+    });
+    let hindering = count_assists(
+        &c.board,
+        AssistSide {
+            subject: target,
+            opponent: fouler,
+            at,
+        },
+    );
+    let assists = FoulAssists {
+        modifier: helping - hindering,
+        none: helping == 0 && hindering == 0,
+    };
     foul_odds(&c.board, (fouler, target), assists)
 }
 
@@ -321,7 +399,11 @@ impl FoulPrices {
 }
 
 #[must_use]
-pub fn foul_value(c: &Context, (fouler, target): (&FieldPlayer, &FieldPlayer), odds: &FoulOdds) -> f64 {
+pub fn foul_value(
+    c: &Context,
+    (fouler, target): (&FieldPlayer, &FieldPlayer),
+    odds: &FoulOdds,
+) -> f64 {
     FoulPrices::of(c, target, spotted_price(c, fouler)).value(odds)
 }
 
@@ -363,7 +445,9 @@ impl Retribution {
                 let punished = c.turn_left + c.w.own_down;
                 Self::Rock(RETRIBUTION_CHANCE * two_d6(fouler.stats.get(Stat::Av) - 1) * punished)
             }
-            FoulRetribution::Sand => Self::Sand(RETRIBUTION_CHANCE * (c.turn_left + sand_knock_down(c, fouler))),
+            FoulRetribution::Sand => {
+                Self::Sand(RETRIBUTION_CHANCE * (c.turn_left + sand_knock_down(c, fouler)))
+            }
         }
     }
 
@@ -392,21 +476,35 @@ struct Foul<'b> {
 
 impl<'b> Fouling<'b> {
     fn is_free(&self, board: &Board, at: Square) -> bool {
-        board.occupant(at).is_none_or(|there| there.id == self.fouler.id)
+        board
+            .occupant(at)
+            .is_none_or(|there| there.id == self.fouler.id)
     }
 
     fn best_on(&self, c: &Context, target: &'b FieldPlayer) -> impl Iterator<Item = Foul<'b>> {
         let prices = FoulPrices::of(c, target, self.spotted);
-        let open = neighbours(&c.board.game.format, target.at).filter(|at| self.is_free(&c.board, *at));
+        let open =
+            neighbours(&c.board.game.format, target.at).filter(|at| self.is_free(&c.board, *at));
         open.filter_map(move |at| {
             let route = self.routes.get(at);
             if route.is_none() && at != self.fouler.at {
                 return None;
             }
             let chance = route.map_or(1.0, Route::chance);
-            let odds = board_odds(c, FoulAtArgs { fouler: self.fouler, target, at });
+            let odds = board_odds(
+                c,
+                FoulAtArgs {
+                    fouler: self.fouler,
+                    target,
+                    at,
+                },
+            );
             let worth = self.retribution.after(prices.value(&odds));
-            Some(Foul { target, route, value: chance * worth - (1.0 - chance) * self.fall })
+            Some(Foul {
+                target,
+                route,
+                value: chance * worth - (1.0 - chance) * self.fall,
+            })
         })
     }
 }
@@ -416,12 +514,19 @@ fn is_down(player: &Player) -> bool {
 }
 
 fn can_foul(c: &Context, fouler: &FieldPlayer) -> bool {
-    standing(fouler) && !fouler.has_keyword(KeyWord::BigGuy) && c.available.allows(fouler.id, Action::Foul)
+    standing(fouler)
+        && !fouler.has_keyword(KeyWord::BigGuy)
+        && c.available.allows(fouler.id, Action::Foul)
 }
 
 #[must_use]
 pub fn foul_activations(c: &Context, fouler: &FieldPlayer) -> Vec<Activation> {
-    let mut lying = c.board.theirs().iter().filter(|target| is_down(target)).peekable();
+    let mut lying = c
+        .board
+        .theirs()
+        .iter()
+        .filter(|target| is_down(target))
+        .peekable();
     if lying.peek().is_none() || !can_foul(c, fouler) {
         return Vec::new();
     }
@@ -438,14 +543,23 @@ pub fn foul_activations(c: &Context, fouler: &FieldPlayer) -> Vec<Activation> {
         Some(best) if foul.value <= best.value => Some(best),
         Some(_) | None => Some(foul),
     });
-    let plan = best.map(|Foul { target, route, value }| Activation {
-        player: fouler.clone(),
-        action: Action::Foul,
-        intent: Intent::Foul { target: target.clone(), route: route.cloned() },
-        tier: Tier::Risky,
-        value,
-        own: None,
-        rolls: route.map_or_default(Route::rolls),
-    });
+    let plan = best.map(
+        |Foul {
+             target,
+             route,
+             value,
+         }| Activation {
+            player: fouler.clone(),
+            action: Action::Foul,
+            intent: Intent::Foul {
+                target: target.clone(),
+                route: route.cloned(),
+            },
+            tier: Tier::Risky,
+            value,
+            own: None,
+            rolls: route.map_or_default(Route::rolls),
+        },
+    );
     plan.into_iter().collect()
 }

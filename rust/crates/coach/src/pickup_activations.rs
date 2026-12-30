@@ -34,7 +34,10 @@ impl Family for Quickest {
 }
 
 fn could_pick_up(c: &Context, player: &FieldPlayer, ball: Square) -> bool {
-    standing(player) && can_carry(player) && c.available.has(player.id) && c.routes(player).has(ball)
+    standing(player)
+        && can_carry(player)
+        && c.available.has(player.id)
+        && c.routes(player).has(ball)
 }
 
 fn quickest(c: &Context) -> i32 {
@@ -42,15 +45,29 @@ fn quickest(c: &Context) -> i32 {
         let Some(ball) = loose_ball(&c.board) else {
             return 0;
         };
-        let able = c.board.ours().iter().filter(|player| could_pick_up(c, player, ball));
-        able.map(|player| next_turn_reach(player)).max().unwrap_or(0)
+        let able = c
+            .board
+            .ours()
+            .iter()
+            .filter(|player| could_pick_up(c, player, ball));
+        able.map(|player| next_turn_reach(player))
+            .max()
+            .unwrap_or(0)
     })
 }
 
 #[must_use]
 pub fn pickup_pace(c: &Context, player: &Player) -> f64 {
     let own = next_turn_reach(player);
-    pace_worth(c, own - quickest(c).max(own), if player.has(Skill::MyBall) { CARRY_TURNS } else { 1 })
+    pace_worth(
+        c,
+        own - quickest(c).max(own),
+        if player.has(Skill::MyBall) {
+            CARRY_TURNS
+        } else {
+            1
+        },
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -72,15 +89,29 @@ fn runs_after(c: &Context, player: &FieldPlayer, pickup: &Route) -> Vec<Route> {
     if to_goal(board, pickup.to) > normal + rushes - pickup.squares {
         return Vec::new();
     }
-    let risen =
-        if player.is(Status::Prone) { stand_up_cost(&with_drive_modifiers(board.game, player)) } else { 0 };
+    let risen = if player.is(Status::Prone) {
+        stand_up_cost(&with_drive_modifiers(board.game, player))
+    } else {
+        0
+    };
     let moved = player.changed(|player| {
         player.now.status = Status::Active;
         player.now.at = Some(pickup.to);
     });
     let after = board.with_players(core::slice::from_ref(&moved));
-    let routes = routes_for(&after, &moved, Terms { extra_used: pickup.squares + risen, ..Terms::default() });
-    let mut runs: Vec<Route> = routes.iter().filter(|route| to_goal(board, route.to) == 0).cloned().collect();
+    let routes = routes_for(
+        &after,
+        &moved,
+        Terms {
+            extra_used: pickup.squares + risen,
+            ..Terms::default()
+        },
+    );
+    let mut runs: Vec<Route> = routes
+        .iter()
+        .filter(|route| to_goal(board, route.to) == 0)
+        .cloned()
+        .collect();
     if to_goal(board, pickup.to) == 0 {
         runs.push(Route::standing(pickup.to, pickup.chance()));
     }
@@ -95,27 +126,61 @@ fn endings_of(c: &Context, player: &FieldPlayer, pickup: &Route) -> Rc<[Ending]>
             return *outcome;
         }
         let rolls: Vec<RollTarget> = first.iter().chain(&run).copied().collect();
-        let sequence = Sequence { stages: &[Stage { player, rolls: &rolls }], team_reroll: c.team_reroll };
-        let outcome =
-            sequence_outcome(sequence, |_, skill| skill_reroll_available(c.board.game, player.id, skill));
+        let sequence = Sequence {
+            stages: &[Stage {
+                player,
+                rolls: &rolls,
+            }],
+            team_reroll: c.team_reroll,
+        };
+        let outcome = sequence_outcome(sequence, |_, skill| {
+            skill_reroll_available(c.board.game, player.id, skill)
+        });
         known.push((run, outcome));
         outcome
     };
     let runs = runs_after(c, player, pickup).into_iter();
-    runs.map(|run| Ending { to: run.to, outcome: outcome_after(run.rolls()) }).collect()
+    runs.map(|run| Ending {
+        to: run.to,
+        outcome: outcome_after(run.rolls()),
+    })
+    .collect()
 }
 
 fn ending_value(c: &Context, player: &FieldPlayer, ending: &Ending) -> f64 {
-    let Ending { to, outcome: Outcome { success, held } } = *ending;
-    let bet = Bet { chance: success, falls: (1.0 - success - held).max(0.0) };
-    let unfed = unfed_chance(c, UnfedChanceArgs { player, action: Action::Move, at: to });
-    let fed = FeedingCostArgs { player, action: Action::Move, at: to, carrying: Some(true) };
+    let Ending {
+        to,
+        outcome: Outcome { success, held },
+    } = *ending;
+    let bet = Bet {
+        chance: success,
+        falls: (1.0 - success - held).max(0.0),
+    };
+    let unfed = unfed_chance(
+        c,
+        UnfedChanceArgs {
+            player,
+            action: Action::Move,
+            at: to,
+        },
+    );
+    let fed = FeedingCostArgs {
+        player,
+        action: Action::Move,
+        at: to,
+        carrying: Some(true),
+    };
     gamble(c, bet, (1.0 - unfed) * c.w.touchdown) - feeding_cost(c, fed)
 }
 
 fn score_after(c: &Context, player: &FieldPlayer, pickup: &Route) -> f64 {
-    let endings = c.shared_memo().get_or::<Endings>(player.id, || endings_of(c, player, pickup));
-    endings.iter().map(|ending| ending_value(c, player, ending)).fold(f64::NEG_INFINITY, f64::max)
+    let endings = c
+        .shared_memo()
+        .get_or::<Endings>(player.id, || endings_of(c, player, pickup));
+    endings
+        .iter()
+        .map(|ending| ending_value(c, player, ending))
+        .fold(f64::NEG_INFINITY, f64::max)
 }
 
 #[must_use]

@@ -28,7 +28,13 @@ pub struct Matchup<'a> {
 impl<'a> Matchup<'a> {
     #[must_use]
     pub const fn of(attacker: &'a Player, defender: &'a Player) -> Self {
-        Self { attacker, defender, is_blitz: false, attacker_at: None, defender_at: None }
+        Self {
+            attacker,
+            defender,
+            is_blitz: false,
+            attacker_at: None,
+            defender_at: None,
+        }
     }
 
     fn by(&self) -> Option<Square> {
@@ -51,7 +57,10 @@ struct Blocks {
 }
 
 fn blocks_of(attacker: &Player, defender: &Player) -> Blocks {
-    Blocks { attacker: attacker.has(Skill::Block), defender: has_skill_in_effect(defender, Skill::Block) }
+    Blocks {
+        attacker: attacker.has(Skill::Block),
+        defender: has_skill_in_effect(defender, Skill::Block),
+    }
 }
 
 const fn both_down_rank(blocks: Blocks) -> f64 {
@@ -68,11 +77,19 @@ fn wrestle_value(board: &Board, attacker: &Player, defender: &Player) -> f64 {
     if carrier == Some(attacker.id) {
         return 0.0;
     }
-    if carrier == Some(defender.id) { 4.5 } else { 2.0 }
+    if carrier == Some(defender.id) {
+        4.5
+    } else {
+        2.0
+    }
 }
 
 fn is_hungry(board: &Board, attacker: &Player) -> bool {
-    let active = board.game.active.as_ref().filter(|active| active.player == attacker.id);
+    let active = board
+        .game
+        .active
+        .as_ref()
+        .filter(|active| active.player == attacker.id);
     active.is_some_and(|active| active.bloodlust_unsated == Some(true))
 }
 
@@ -95,7 +112,9 @@ pub fn defender_wrestles(attacker: &Player, defender: &Player) -> bool {
 
 #[must_use]
 pub fn strips_on_push(matchup: &Matchup) -> bool {
-    let Matchup { attacker, defender, .. } = matchup;
+    let Matchup {
+        attacker, defender, ..
+    } = matchup;
     attacker.has(Skill::StripBall)
         && !has_skill_in_effect(defender, Skill::SureHands)
         && !has_skill_in_effect(defender, Skill::MonstrousMouth)
@@ -104,20 +123,31 @@ pub fn strips_on_push(matchup: &Matchup) -> bool {
 
 #[must_use]
 pub fn hates(matchup: &Matchup) -> bool {
-    let Matchup { attacker, defender, .. } = matchup;
-    attacker.has(Skill::Hatred) && matches_keyword(defender, attacker.skills.parameter(Skill::Hatred))
+    let Matchup {
+        attacker, defender, ..
+    } = matchup;
+    attacker.has(Skill::Hatred)
+        && matches_keyword(defender, attacker.skills.parameter(Skill::Hatred))
 }
 
 const fn face(rank: f64, knockdown: f64) -> Face {
-    Face { rank, knockdown, strip: 0.0, is_attacker_down: false }
+    Face {
+        rank,
+        knockdown,
+        strip: 0.0,
+        is_attacker_down: false,
+    }
 }
 
 #[must_use]
 pub fn block_faces(board: &Board, matchup: &Matchup) -> BlockFaces {
-    let Matchup { attacker, defender, .. } = matchup;
+    let Matchup {
+        attacker, defender, ..
+    } = matchup;
     let does_dodge = has_skill_in_effect(defender, Skill::Dodge) && !attacker.has(Skill::Tackle);
     let mut pushed = push_face(pinned_landing(board, matchup));
-    if strips_on_push(matchup) && carrier_of(board).is_some_and(|carrier| carrier.id == defender.id) {
+    if strips_on_push(matchup) && carrier_of(board).is_some_and(|carrier| carrier.id == defender.id)
+    {
         pushed.strip = 1.0 - pushed.knockdown;
     }
     BlockFaces {
@@ -125,7 +155,10 @@ pub fn block_faces(board: &Board, matchup: &Matchup) -> BlockFaces {
         pow_dodge: if does_dodge { pushed } else { face(4.5, 1.0) },
         push: pushed,
         both_down: both_down_face(board, matchup, pushed),
-        skull: Face { is_attacker_down: true, ..face(0.0, 0.0) },
+        skull: Face {
+            is_attacker_down: true,
+            ..face(0.0, 0.0)
+        },
         does_reroll_skull: hates(matchup),
     }
 }
@@ -163,7 +196,9 @@ pub fn chooser_faces(board: &Board, matchup: &Matchup) -> BlockFaces {
 }
 
 fn both_down_face(board: &Board, matchup: &Matchup, pushed: Face) -> Face {
-    let Matchup { attacker, defender, .. } = matchup;
+    let Matchup {
+        attacker, defender, ..
+    } = matchup;
     let does_wrestle = takes_wrestle(board, attacker, defender)
         || (!matchup.has_juggernaut() && defender_wrestles(attacker, defender));
     if does_wrestle {
@@ -180,7 +215,10 @@ fn both_down_face(board: &Board, matchup: &Matchup, pushed: Face) -> Face {
     let blocks = blocks_of(attacker, defender);
     Face {
         is_attacker_down: !blocks.attacker,
-        ..face(both_down_rank(blocks), if blocks.defender { 0.0 } else { 1.0 })
+        ..face(
+            both_down_rank(blocks),
+            if blocks.defender { 0.0 } else { 1.0 },
+        )
     }
 }
 
@@ -199,18 +237,28 @@ const fn push_face(pinned: Option<Pinned>) -> Face {
 }
 
 fn is_taken(board: &Board, matchup: &Matchup, square: Square) -> bool {
-    matchup.by() == Some(square) || board.occupant(square).is_some_and(|there| there.id != matchup.attacker.id)
+    matchup.by() == Some(square)
+        || board
+            .occupant(square)
+            .is_some_and(|there| there.id != matchup.attacker.id)
 }
 
 fn is_any_square_open(board: &Board, matchup: &Matchup, from: Square) -> bool {
-    let Matchup { attacker, defender, is_blitz, .. } = matchup;
+    let Matchup {
+        attacker,
+        defender,
+        is_blitz,
+        ..
+    } = matchup;
     let does_grab = attacker.has(Skill::Grab);
-    let does_sidestep =
-        defender.has(Skill::Sidestep) && !defender.has_condition(ConditionKind::Distracted) && !does_grab;
+    let does_sidestep = defender.has(Skill::Sidestep)
+        && !defender.has_condition(ConditionKind::Distracted)
+        && !does_grab;
     let format = &board.game.format;
     (does_sidestep || (does_grab && !is_blitz))
-        && neighbours(format, from)
-            .any(|square| is_open_push_square(format, from, square) && !is_taken(board, matchup, square))
+        && neighbours(format, from).any(|square| {
+            is_open_push_square(format, from, square) && !is_taken(board, matchup, square)
+        })
 }
 
 #[must_use]

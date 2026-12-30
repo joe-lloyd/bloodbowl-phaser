@@ -24,11 +24,18 @@ pub struct Helpers {
 }
 
 pub(crate) fn bit(place: usize) -> u64 {
-    u32::try_from(place).ok().and_then(|place| 1_u64.checked_shl(place)).unwrap_or(0)
+    u32::try_from(place)
+        .ok()
+        .and_then(|place| 1_u64.checked_shl(place))
+        .unwrap_or(0)
 }
 
 fn held_by(players: &[FieldPlayer], does_hold: impl Fn(&Player) -> bool) -> u64 {
-    players.iter().enumerate().filter(|(_, player)| does_hold(player)).fold(0, |held, (place, _)| held | bit(place))
+    players
+        .iter()
+        .enumerate()
+        .filter(|(_, player)| does_hold(player))
+        .fold(0, |held, (place, _)| held | bit(place))
 }
 
 pub(crate) struct Places(pub(crate) u64);
@@ -66,13 +73,21 @@ impl Helpers {
                 .fold(0, |near, (place, _)| near | bit(place))
         };
         Self {
-            mates: everyone.iter().map(|player| Mate { team: player.team, near: near(player) }).collect(),
+            mates: everyone
+                .iter()
+                .map(|player| Mate {
+                    team: player.team,
+                    near: near(player),
+                })
+                .collect(),
             zones: held_by(everyone, Player::has_tackle_zone),
             lenders: held_by(everyone, |player| {
                 player.has_tackle_zone() && !player.has_condition(ConditionKind::EyeGouged)
             }),
             guards: held_by(everyone, |player| has_skill_in_effect(player, Skill::Guard)),
-            defensive: held_by(everyone, |player| has_skill_in_effect(player, Skill::Defensive)),
+            defensive: held_by(everyone, |player| {
+                has_skill_in_effect(player, Skill::Defensive)
+            }),
         }
     }
 

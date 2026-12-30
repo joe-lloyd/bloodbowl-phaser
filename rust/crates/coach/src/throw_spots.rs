@@ -46,12 +46,23 @@ pub struct PassOdds {
 #[must_use]
 pub fn lands_for_catch(c: &Context, mate: &FieldPlayer, aim: Square) -> f64 {
     let places = scatter_from(&c.board.ground, aim, Scatter::Pass);
-    let share_at = |at| places.iter().find(|place| place.fall == Fall::On(at)).map_or(IMPOSSIBLE, |place| place.share);
+    let share_at = |at| {
+        places
+            .iter()
+            .find(|place| place.fall == Fall::On(at))
+            .map_or(IMPOSSIBLE, |place| place.share)
+    };
     if !mate.has(Skill::DivingCatch) {
         return share_at(aim);
     }
-    let is_open = |at: &Square| c.board.occupant(*at).is_none_or(|sitter| sitter.id == mate.id);
-    neighbours(&c.board.game.format, aim).filter(is_open).fold(share_at(aim), |sum, at| sum + share_at(at))
+    let is_open = |at: &Square| {
+        c.board
+            .occupant(*at)
+            .is_none_or(|sitter| sitter.id == mate.id)
+    };
+    neighbours(&c.board.game.format, aim)
+        .filter(is_open)
+        .fold(share_at(aim), |sum, at| sum + share_at(at))
 }
 
 fn odds_for(pa: i32, modifier: i32, lands: impl FnOnce() -> f64) -> PassOdds {
@@ -60,16 +71,33 @@ fn odds_for(pa: i32, modifier: i32, lands: impl FnOnce() -> f64) -> PassOdds {
     PassOdds {
         target: required_roll(pa, modifier),
         clear: fumble + 1,
-        strays: if inaccurate > 0.0 { inaccurate * lands() } else { 0.0 },
+        strays: if inaccurate > 0.0 {
+            inaccurate * lands()
+        } else {
+            0.0
+        },
     }
 }
 
 #[must_use]
 pub fn pass_odds(c: &Context, aimed: &Aimed) -> PassOdds {
-    let Aimed { thrower, mate, aim, range, opponents } = *aimed;
+    let Aimed {
+        thrower,
+        mate,
+        aim,
+        range,
+        opponents,
+    } = *aimed;
     let conditions = throw_conditions(c.board.game, thrower, range.kind);
-    let modifier = pass_accuracy_modifier(&PassThrow { player: thrower, opponents, conditions, range });
-    odds_for(thrower.stats.get(Stat::Pa), modifier, || lands_for_catch(c, mate, aim))
+    let modifier = pass_accuracy_modifier(&PassThrow {
+        player: thrower,
+        opponents,
+        conditions,
+        range,
+    });
+    odds_for(thrower.stats.get(Stat::Pa), modifier, || {
+        lands_for_catch(c, mate, aim)
+    })
 }
 
 pub struct ThrowStand {
@@ -102,20 +130,37 @@ fn roll_codes(route: &Route) -> Vec<u16> {
     codes
 }
 
-const EASY: PassRange = PassRange { kind: PassType::QuickPass, modifier: 0 };
+const EASY: PassRange = PassRange {
+    kind: PassType::QuickPass,
+    modifier: 0,
+};
 
 fn ease_of(c: &Context, thrower: &Player) -> i32 {
-    pass_accuracy_modifier(&PassThrow { player: thrower, opponents: c.board.theirs(), conditions: 0, range: EASY })
+    pass_accuracy_modifier(&PassThrow {
+        player: thrower,
+        opponents: c.board.theirs(),
+        conditions: 0,
+        range: EASY,
+    })
 }
 
 #[must_use]
-pub fn throw_stands(c: &Context, carrier: &FieldPlayer, routes: impl Iterator<Item = Route>) -> Vec<ThrowStand> {
+pub fn throw_stands(
+    c: &Context,
+    carrier: &FieldPlayer,
+    routes: impl Iterator<Item = Route>,
+) -> Vec<ThrowStand> {
     let home = ease_of(c, carrier);
     let mut thrower = Player::clone(carrier);
     let mut stand = |route: Route| {
         thrower.now.at = Some(route.to);
         let ease = ease_of(c, &thrower) - home;
-        ThrowStand { at: route.to, ease, rolls: roll_codes(&route), route: Some(route) }
+        ThrowStand {
+            at: route.to,
+            ease,
+            rolls: roll_codes(&route),
+            route: Some(route),
+        }
     };
     routes.map(&mut stand).collect()
 }
@@ -129,11 +174,17 @@ impl Family for Stands {
 
 #[must_use]
 pub fn throw_squares(c: &Context, carrier: &FieldPlayer) -> Rc<[ThrowStand]> {
-    c.shared_memo().get_or::<Stands>(c.board.serial_of(carrier), || {
-        let here = ThrowStand { route: None, at: carrier.at, ease: 0, rolls: Vec::new() };
-        let walks = throw_stands(c, carrier, c.plain_routes(carrier).iter().cloned());
-        [here].into_iter().chain(walks).collect()
-    })
+    c.shared_memo()
+        .get_or::<Stands>(c.board.serial_of(carrier), || {
+            let here = ThrowStand {
+                route: None,
+                at: carrier.at,
+                ease: 0,
+                rolls: Vec::new(),
+            };
+            let walks = throw_stands(c, carrier, c.plain_routes(carrier).iter().cloned());
+            [here].into_iter().chain(walks).collect()
+        })
 }
 
 impl ThrowStand {
@@ -181,7 +232,12 @@ struct Thrower<'b, 'a> {
     lands: OnceCell<f64>,
 }
 
-const KINDS: [PassType; 4] = [PassType::QuickPass, PassType::ShortPass, PassType::LongPass, PassType::LongBomb];
+const KINDS: [PassType; 4] = [
+    PassType::QuickPass,
+    PassType::ShortPass,
+    PassType::LongPass,
+    PassType::LongBomb,
+];
 
 impl<'b, 'a> Thrower<'b, 'a> {
     fn of(args: SpotArgs<'b, 'a>) -> Self {
@@ -190,9 +246,22 @@ impl<'b, 'a> Thrower<'b, 'a> {
         let ease = KINDS.map(|kind| {
             let conditions = throw_conditions(c.board.game, carrier, kind);
             let range = PassRange { kind, modifier: 0 };
-            (kind, pass_accuracy_modifier(&PassThrow { player: carrier, opponents, conditions, range }))
+            (
+                kind,
+                pass_accuracy_modifier(&PassThrow {
+                    player: carrier,
+                    opponents,
+                    conditions,
+                    range,
+                }),
+            )
         });
-        Self { args, pa: carrier.stats.get(Stat::Pa), ease, lands: OnceCell::new() }
+        Self {
+            args,
+            pa: carrier.stats.get(Stat::Pa),
+            ease,
+            lands: OnceCell::new(),
+        }
     }
 
     fn odds(&self, stand: &ThrowStand) -> Option<(i32, f64)> {
@@ -201,16 +270,24 @@ impl<'b, 'a> Thrower<'b, 'a> {
         if card == PassCard::SetPiece {
             return Some((SET_PIECE_ROLL, IMPOSSIBLE));
         }
-        let ease = self.ease.iter().find(|(kind, _)| *kind == range.kind).map_or(0, |(_, ease)| *ease);
+        let ease = self
+            .ease
+            .iter()
+            .find(|(kind, _)| *kind == range.kind)
+            .map_or(0, |(_, ease)| *ease);
         let lands = || *self.lands.get_or_init(|| lands_for_catch(c, mate, mate.at));
         let odds = odds_for(self.pa, range.modifier + ease + stand.ease, lands);
         Some((odds.target, odds.strays))
     }
 
     fn intercepted(&self, stand: &ThrowStand) -> f64 {
-        let SpotArgs { c, carrier, mate, .. } = self.args;
+        let SpotArgs {
+            c, carrier, mate, ..
+        } = self.args;
         match &stand.route {
-            Some(route) => not_intercepted(&c.board, &moved_to(&c.board, carrier, route.to), mate.at),
+            Some(route) => {
+                not_intercepted(&c.board, &moved_to(&c.board, carrier, route.to), mate.at)
+            }
             None => not_intercepted(&c.board, carrier, mate.at),
         }
     }
@@ -218,7 +295,9 @@ impl<'b, 'a> Thrower<'b, 'a> {
 
 fn is_within(inner: &[u16], outer: &[u16]) -> bool {
     let mut left = outer.iter();
-    inner.iter().all(|roll| left.by_ref().any(|other| other == roll))
+    inner
+        .iter()
+        .all(|roll| left.by_ref().any(|other| other == roll))
 }
 
 fn is_no_worse(a: &ThrowSpot, b: &ThrowSpot) -> bool {
@@ -236,11 +315,19 @@ pub fn throw_spots<'s>(args: SpotArgs, throw_from: &'s [ThrowStand]) -> Vec<Thro
         let Some((throw_roll, strays)) = thrower.odds(stand) else {
             continue;
         };
-        let hoped = ThrowSpot { stand, throw_roll, strays, intercepted: CERTAIN };
+        let hoped = ThrowSpot {
+            stand,
+            throw_roll,
+            strays,
+            intercepted: CERTAIN,
+        };
         if spots.iter().any(|spot| is_no_worse(spot, &hoped)) {
             continue;
         }
-        let spot = ThrowSpot { intercepted: thrower.intercepted(stand), ..hoped };
+        let spot = ThrowSpot {
+            intercepted: thrower.intercepted(stand),
+            ..hoped
+        };
         if !spots.iter().any(|known| is_no_worse(known, &spot)) {
             spots.retain(|known| !is_no_worse(&spot, known));
             spots.push(spot);

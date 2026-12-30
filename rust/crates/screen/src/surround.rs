@@ -121,7 +121,10 @@ impl Board {
     }
 
     fn edge(&self, edge: &Element) -> Option<ScreenRect> {
-        if edge.get_attribute(HIDDEN).is_some_and(|told| told == "true") {
+        if edge
+            .get_attribute(HIDDEN)
+            .is_some_and(|told| told == "true")
+        {
             return None;
         }
         let rect = self.rect(&shown(edge)?);

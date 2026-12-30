@@ -7,7 +7,8 @@ use pitch::{
 };
 use wasm_bindgen::{JsCast as _, JsValue};
 use web_sys::{
-    HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext as Gl, WebGlContextAttributes, WebGlPowerPreference,
+    HtmlCanvasElement, ImageBitmap, WebGl2RenderingContext as Gl, WebGlContextAttributes,
+    WebGlPowerPreference,
 };
 
 use crate::{

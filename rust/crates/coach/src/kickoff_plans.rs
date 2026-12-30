@@ -5,7 +5,9 @@ use domain::{square::Square, state::words::Action};
 
 use crate::{
     activations::{Activation, Intent},
-    block_activations::{BlockFromArgs, blitz_activations, blitz_reach, block_activations, block_from},
+    block_activations::{
+        BlockFromArgs, blitz_activations, blitz_reach, block_activations, block_from,
+    },
     board::{FieldPlayer, can_carry, distance},
     gate_activations::gate_priced,
     kickoff_ground::{KickoffGround, likely_receivers, team_squares, under_square},
@@ -22,8 +24,12 @@ pub struct PlanArgs<'b> {
 }
 
 fn is_near_the_kick(ground: &KickoffGround, target: &FieldPlayer) -> bool {
-    ground.landing.is_some_and(|landing| distance(target.at, landing) <= BALL_SIDE)
-        || likely_receivers(ground).iter().any(|receiver| receiver.id == target.id)
+    ground
+        .landing
+        .is_some_and(|landing| distance(target.at, landing) <= BALL_SIDE)
+        || likely_receivers(ground)
+            .iter()
+            .any(|receiver| receiver.id == target.id)
 }
 
 fn kick_bonus(ground: &KickoffGround, plan: &Activation) -> Option<f64> {
@@ -37,8 +43,21 @@ fn kick_bonus(ground: &KickoffGround, plan: &Activation) -> Option<f64> {
         return None;
     }
     let from = route.map_or(player.at, |route| route.to);
-    let reach = if is_blitz { blitz_reach(&c.board, player, route) } else { 1.0 };
-    let odds = block_from(c, &BlockFromArgs { attacker: player, target, from, helper: None, is_blitz });
+    let reach = if is_blitz {
+        blitz_reach(&c.board, player, route)
+    } else {
+        1.0
+    };
+    let odds = block_from(
+        c,
+        &BlockFromArgs {
+            attacker: player,
+            target,
+            from,
+            helper: None,
+            is_blitz,
+        },
+    );
     Some(reach * odds.knockdown * c.w.cage_break)
 }
 
@@ -50,7 +69,11 @@ fn priced_hit(ground: &KickoffGround, mut plan: Activation) -> Activation {
 }
 
 fn raw_plans(ground: &KickoffGround, args: PlanArgs) -> Vec<Activation> {
-    let PlanArgs { player, actions, squares } = args;
+    let PlanArgs {
+        player,
+        actions,
+        squares,
+    } = args;
     let c = &ground.c;
     let can = |action| actions.contains(&action);
     let mut plans = Vec::new();
@@ -77,7 +100,10 @@ fn falling(a: f64, b: f64) -> Ordering {
 
 #[must_use]
 pub fn player_plans(ground: &KickoffGround, args: PlanArgs) -> Vec<Activation> {
-    let raw = raw_plans(ground, args).into_iter().map(|plan| priced_hit(ground, plan)).collect();
+    let raw = raw_plans(ground, args)
+        .into_iter()
+        .map(|plan| priced_hit(ground, plan))
+        .collect();
     let mut plans = gate_priced(&ground.c, raw);
     plans.retain(|plan| plan.value > 0.0);
     plans.sort_by(|a, b| falling(a.value, b.value));
@@ -114,7 +140,10 @@ fn others_worth(alone: &[Alone], player: &FieldPlayer, count: usize) -> f64 {
     let others = alone.iter().filter(|other| other.player.id != player.id);
     let mut values: Vec<f64> = others.map(|other| best_value(&other.plans)).collect();
     values.sort_by(|a, b| falling(*a, *b));
-    values.iter().take(count).fold(0.0, |sum, value| sum + value)
+    values
+        .iter()
+        .take(count)
+        .fold(0.0, |sum, value| sum + value)
 }
 
 struct Pool<'b> {
@@ -126,24 +155,43 @@ struct Pool<'b> {
 impl<'b> Pool<'b> {
     fn args_of(&self, ground: &'b KickoffGround, player: &'b FieldPlayer) -> PlanArgs<'b> {
         let actions = ground.c.available.get(player.id).unwrap_or_default();
-        PlanArgs { player, actions, squares: self.squares }
+        PlanArgs {
+            player,
+            actions,
+            squares: self.squares,
+        }
     }
 
     fn does_fit(&self, plan: &Activation) -> bool {
         let is_spent = is_hit(plan) && self.chosen.iter().any(is_hit);
-        !is_spent && self.chosen.iter().all(|chosen| !shares_square(chosen, plan))
+        !is_spent
+            && self
+                .chosen
+                .iter()
+                .all(|chosen| !shares_square(chosen, plan))
     }
 
     fn options(&self, ground: &'b KickoffGround) -> Vec<Activation> {
-        let is_free = |player: &&FieldPlayer| self.chosen.iter().all(|chosen| chosen.player.id != player.id);
+        let is_free = |player: &&FieldPlayer| {
+            self.chosen
+                .iter()
+                .all(|chosen| chosen.player.id != player.id)
+        };
         let players = ground.c.board.ours().iter().filter(is_free);
-        let alone: Vec<Alone> =
-            players.map(|player| Alone { player, plans: alone_plans(ground, self.args_of(ground, player)) }).collect();
+        let alone: Vec<Alone> = players
+            .map(|player| Alone {
+                player,
+                plans: alone_plans(ground, self.args_of(ground, player)),
+            })
+            .collect();
         let mut options = Vec::new();
         for Alone { player, plans } in &alone {
             let lost = others_worth(&alone, player, self.left.saturating_sub(1));
             if lost > 0.0 {
-                options.extend(player_plans(&ground.with_turn_left(player, lost), self.args_of(ground, player)));
+                options.extend(player_plans(
+                    &ground.with_turn_left(player, lost),
+                    self.args_of(ground, player),
+                ));
             } else {
                 options.extend_from_slice(plans);
             }
@@ -159,9 +207,15 @@ pub fn team_plans(ground: &KickoffGround, limit: i32) -> Vec<Activation> {
     let mut chosen: Vec<Activation> = Vec::new();
     let mut squares: Vec<RoleSquare> = team_squares(ground).to_vec();
     while chosen.len() < limit {
-        let pool = Pool { chosen: &chosen, squares: &squares, left: limit - chosen.len() };
+        let pool = Pool {
+            chosen: &chosen,
+            squares: &squares,
+            left: limit - chosen.len(),
+        };
         let options = pool.options(ground).into_iter();
-        let Some(best) = options.reduce(|best, plan| if best.value >= plan.value { best } else { plan }) else {
+        let Some(best) =
+            options.reduce(|best, plan| if best.value >= plan.value { best } else { plan })
+        else {
             break;
         };
         let taken = end_square(&best);

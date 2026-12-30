@@ -6,13 +6,17 @@ use domain::{
     variants::{Format, InjuryTable},
 };
 
-const TWO_D6_HITS: [f64; 13] = [36.0, 36.0, 36.0, 35.0, 33.0, 30.0, 26.0, 21.0, 15.0, 10.0, 6.0, 3.0, 1.0];
+const TWO_D6_HITS: [f64; 13] = [
+    36.0, 36.0, 36.0, 35.0, 33.0, 30.0, 26.0, 21.0, 15.0, 10.0, 6.0, 3.0, 1.0,
+];
 const TWO_D6_ROLLS: f64 = 36.0;
 const CLAWS_BREAK: i32 = 8;
 
 #[must_use]
 pub fn two_d6(target: i32) -> f64 {
-    let hits = usize::try_from(target.max(0)).ok().and_then(|target| TWO_D6_HITS.get(target));
+    let hits = usize::try_from(target.max(0))
+        .ok()
+        .and_then(|target| TWO_D6_HITS.get(target));
     hits.copied().unwrap_or(0.0) / TWO_D6_ROLLS
 }
 
@@ -29,7 +33,9 @@ pub fn injury_rules(format: &Format) -> InjuryRules {
     let armour = format.rules.armour;
     InjuryRules {
         knockdown: armour.knocked_down_or_falls_over,
-        fall: armour.failed_dodge_or_rush.unwrap_or(armour.knocked_down_or_falls_over),
+        fall: armour
+            .failed_dodge_or_rush
+            .unwrap_or(armour.knocked_down_or_falls_over),
         foul: armour.foul,
         casualties: format.rules.short_injuries != InjuryTable::BeachBowl,
     }
@@ -40,11 +46,19 @@ fn armour_of(player: &Player) -> i32 {
 }
 
 fn casualty_target(player: &Player, rules: InjuryRules) -> i32 {
-    if player.has(Skill::Stunty) && rules.casualties { 9 } else { 10 }
+    if player.has(Skill::Stunty) && rules.casualties {
+        9
+    } else {
+        10
+    }
 }
 
 fn regenerated(player: &Player, rules: InjuryRules) -> f64 {
-    if player.has(Skill::Regeneration) && rules.casualties { 0.5 } else { 1.0 }
+    if player.has(Skill::Regeneration) && rules.casualties {
+        0.5
+    } else {
+        1.0
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,10 +83,21 @@ fn breaks(format: &Format, defender: &Player, Blow { claws, blow }: Blow) -> Bre
     let knockdown = injury_rules(format).knockdown;
     let break_with = |modifier: i32| {
         let target = armour_of(defender) - modifier - knockdown;
-        two_d6(if claws { target.min(CLAWS_BREAK) } else { target })
+        two_d6(if claws {
+            target.min(CLAWS_BREAK)
+        } else {
+            target
+        })
     };
-    let helped = if defender.has(Skill::IronHardSkin) { 0 } else { blow };
-    Breaks { plain: break_with(0), helped: break_with(helped) }
+    let helped = if defender.has(Skill::IronHardSkin) {
+        0
+    } else {
+        blow
+    };
+    Breaks {
+        plain: break_with(0),
+        helped: break_with(helped),
+    }
 }
 
 #[must_use]
@@ -90,8 +115,8 @@ pub fn knockdown_casualty(format: &Format, defender: &Player, blow: Blow) -> f64
 }
 
 fn injury_points(player: &Player, modifier: i32) -> f64 {
-    let [stun, knockout, casualty] =
-        [PointsReason::Stun, PointsReason::Ko, PointsReason::Casualty].map(|reason| f64::from(points_for(reason)));
+    let [stun, knockout, casualty] = [PointsReason::Stun, PointsReason::Ko, PointsReason::Casualty]
+        .map(|reason| f64::from(points_for(reason)));
     let stunty = i32::from(player.has(Skill::Stunty));
     let thick = i32::from(player.has(Skill::ThickSkull));
     let knocked_out = two_d6(8 - stunty + thick - modifier);
@@ -115,7 +140,11 @@ pub struct ArmourHit {
 #[must_use]
 pub fn armour_hit(format: &Format, defender: &Player, modifier: i32) -> ArmourHit {
     let rules = injury_rules(format);
-    let modifier = if defender.has(Skill::IronHardSkin) { 0 } else { modifier };
+    let modifier = if defender.has(Skill::IronHardSkin) {
+        0
+    } else {
+        modifier
+    };
     let breaks = two_d6(armour_of(defender) - modifier);
     ArmourHit {
         breaks,

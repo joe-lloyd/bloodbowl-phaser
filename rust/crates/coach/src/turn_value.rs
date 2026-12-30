@@ -24,7 +24,12 @@ const NOBODY: Marks = Marks(0);
 
 impl Marks {
     fn of(player: PlayerId) -> Self {
-        Self(u32::try_from(player.place()).ok().and_then(|place| 1_u128.checked_shl(place)).unwrap_or(0))
+        Self(
+            u32::try_from(player.place())
+                .ok()
+                .and_then(|place| 1_u128.checked_shl(place))
+                .unwrap_or(0),
+        )
     }
 
     fn maybe(player: Option<PlayerId>) -> Self {
@@ -52,16 +57,31 @@ impl BitOr for Marks {
     }
 }
 
-const ONCE_MARKS: [(Action, Marks); 4] =
-    [(Action::Blitz, BLITZ), (Action::Foul, FOUL), (Action::Pass, PASS), (Action::Handoff, HANDOFF)];
+const ONCE_MARKS: [(Action, Marks); 4] = [
+    (Action::Blitz, BLITZ),
+    (Action::Foul, FOUL),
+    (Action::Pass, PASS),
+    (Action::Handoff, HANDOFF),
+];
 
 fn action_mark(action: Action) -> Marks {
-    ONCE_MARKS.iter().find(|(marked, _)| *marked == action).map_or(NOBODY, |(_, mark)| *mark)
+    ONCE_MARKS
+        .iter()
+        .find(|(marked, _)| *marked == action)
+        .map_or(NOBODY, |(_, mark)| *mark)
 }
 
 fn once_actions(board: &Board) -> Marks {
-    let hits = if board.rivals.len() == 1 { BLITZ | FOUL } else { NOBODY };
-    let throws = if board.balls.is_single() { PASS | HANDOFF } else { NOBODY };
+    let hits = if board.rivals.len() == 1 {
+        BLITZ | FOUL
+    } else {
+        NOBODY
+    };
+    let throws = if board.balls.is_single() {
+        PASS | HANDOFF
+    } else {
+        NOBODY
+    };
     hits | throws
 }
 
@@ -104,14 +124,22 @@ fn partners_of(plan: &Activation) -> Marks {
     if let Intent::ThrowTeammate(Throw { mate, .. }) = &plan.intent {
         return Marks::of(mate.id);
     }
-    if let Intent::Reposition { role: Role::Throw, partner: Some(partner), .. } = &plan.intent {
+    if let Intent::Reposition {
+        role: Role::Throw,
+        partner: Some(partner),
+        ..
+    } = &plan.intent
+    {
         return Marks::of(partner.id);
     }
     NOBODY
 }
 
 const fn claims_ball(plan: &Activation) -> bool {
-    matches!(plan.intent, Intent::Pickup { .. } | Intent::SecureBall { .. })
+    matches!(
+        plan.intent,
+        Intent::Pickup { .. } | Intent::SecureBall { .. }
+    )
 }
 
 const fn moves_ball(plan: &Activation) -> bool {
@@ -128,12 +156,24 @@ const fn moves_ball(plan: &Activation) -> bool {
 }
 
 fn claims_of(plan: &Activation) -> Marks {
-    partners_of(plan) | if claims_ball(plan) { LOOSE_BALL } else { NOBODY }
+    partners_of(plan)
+        | if claims_ball(plan) {
+            LOOSE_BALL
+        } else {
+            NOBODY
+        }
 }
 
 fn mates_of(plan: &Activation) -> Marks {
     let mate = Marks::maybe(mate_of(plan));
-    if let Intent::Handoff { launcher: Some(other), .. } | Intent::Reposition { partner: Some(other), .. } = &plan.intent
+    if let Intent::Handoff {
+        launcher: Some(other),
+        ..
+    }
+    | Intent::Reposition {
+        partner: Some(other),
+        ..
+    } = &plan.intent
     {
         return mate | Marks::of(other.id);
     }
@@ -171,7 +211,11 @@ fn reactors_of(board: &Board, planned: &[Options]) -> Marks {
             && ball.is_none_or(|ball| distance(player.at, ball) <= i32::from(player.stats.ma) + 3)
             && does_plan(player.id)
     };
-    board.ours().iter().filter(can_react).fold(NOBODY, |all, player| all | Marks::of(player.id))
+    board
+        .ours()
+        .iter()
+        .filter(can_react)
+        .fold(NOBODY, |all, player| all | Marks::of(player.id))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -183,12 +227,20 @@ struct Keeping {
 
 impl Keeping {
     const fn all_but(without: Marks) -> Self {
-        Self { without, used: NOBODY, named: NOBODY }
+        Self {
+            without,
+            used: NOBODY,
+            named: NOBODY,
+        }
     }
 
     fn after(once: Marks, plan: &Activation) -> Self {
         let player = Marks::of(plan.player.id);
-        let ball = if claims_ball(plan) { LOOSE_BALL } else { NOBODY };
+        let ball = if claims_ball(plan) {
+            LOOSE_BALL
+        } else {
+            NOBODY
+        };
         Self {
             without: player | partners_of(plan),
             used: action_mark(plan.action).both(once) | ball,
@@ -235,7 +287,10 @@ fn with_options(best: &Best, options: &Best, next: &mut Best) {
 fn kept(planned: &[Options], keeping: &Keeping) -> f64 {
     let mut best = Best::from([(NOBODY, 0.0)]);
     let (mut next, mut held) = (Best::new(), Best::new());
-    for options in planned.iter().filter(|options| !options.own.meets(keeping.without)) {
+    for options in planned
+        .iter()
+        .filter(|options| !options.own.meets(keeping.without))
+    {
         options_of(options, keeping, &mut held);
         with_options(&best, &held, &mut next);
         core::mem::swap(&mut best, &mut next);
@@ -245,7 +300,11 @@ fn kept(planned: &[Options], keeping: &Keeping) -> f64 {
 
 fn planned_of((plan, value): (&Activation, f64), player: PlayerId, once: Marks) -> Planned {
     let spends = Marks::of(player) | action_mark(plan.action).both(once) | claims_of(plan);
-    Planned { mates: mates_of(plan), spends, value }
+    Planned {
+        mates: mates_of(plan),
+        spends,
+        value,
+    }
 }
 
 pub struct Alone<'b> {
@@ -259,11 +318,21 @@ pub fn turn_of(c: &Context, alone: &[Alone], priced: impl Fn(&Activation) -> f64
     let options = |Alone { player, plans }: &Alone| Options {
         player: player.id,
         own: Marks::of(player.id),
-        plans: plans.iter().map(|plan| planned_of((plan, priced(plan)), player.id, once)).collect(),
+        plans: plans
+            .iter()
+            .map(|plan| planned_of((plan, priced(plan)), player.id, once))
+            .collect(),
     };
     let mut planned: Vec<Options> = alone.iter().map(options).collect();
-    let claimed = |options: &Options| options.plans.iter().fold(NOBODY, |all, plan| all | plan.spends.except(options.own));
-    let shared = planned.iter().fold(NOBODY, |all, options| all | claimed(options));
+    let claimed = |options: &Options| {
+        options
+            .plans
+            .iter()
+            .fold(NOBODY, |all, plan| all | plan.spends.except(options.own))
+    };
+    let shared = planned
+        .iter()
+        .fold(NOBODY, |all, options| all | claimed(options));
     for plan in planned.iter_mut().flat_map(|options| &mut options.plans) {
         plan.spends = plan.spends.both(shared);
     }
@@ -280,7 +349,12 @@ pub fn turn_of(c: &Context, alone: &[Alone], priced: impl Fn(&Activation) -> f64
 
 #[must_use]
 pub fn turn_left(turn: &Turn, player: &FieldPlayer) -> f64 {
-    let known = turn.left.borrow().iter().find(|(held, _)| *held == player.id).map(|(_, left)| *left);
+    let known = turn
+        .left
+        .borrow()
+        .iter()
+        .find(|(held, _)| *held == player.id)
+        .map(|(_, left)| *left);
     known.unwrap_or_else(|| {
         let left = kept(&turn.planned, &Keeping::all_but(Marks::of(player.id)));
         turn.left.borrow_mut().push((player.id, left));
@@ -320,7 +394,9 @@ pub fn rank_turn(
     let falling = |a: f64, b: f64| b.partial_cmp(&a).unwrap_or(Ordering::Equal);
     let own = |plan: &Activation| plan.own.unwrap_or(plan.value);
     plans.sort_by(|a, b| {
-        falling(a.value, b.value).then_with(|| falling(own(a), own(b))).then_with(|| tie(a, b))
+        falling(a.value, b.value)
+            .then_with(|| falling(own(a), own(b)))
+            .then_with(|| tie(a, b))
     });
     plans
 }

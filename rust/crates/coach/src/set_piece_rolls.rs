@@ -29,7 +29,11 @@ pub fn catch_roll_for(board: &Board, mate: &Player, card: PassCard) -> i32 {
     match card {
         PassCard::SetPiece => SET_PIECE_ROLL,
         PassCard::None => {
-            let args = CatchTargetArgs { player: mate, opponents: board.theirs(), origin: CatchOrigin::Pass };
+            let args = CatchTargetArgs {
+                player: mate,
+                opponents: board.theirs(),
+                origin: CatchOrigin::Pass,
+            };
             catch_target(board.game, &args)
         }
     }

@@ -55,11 +55,12 @@ pub use plan::{
     PreviewLine, RerollableRoll, RollLine, RoutePreview, RouteRollKind, StepId, TargetRollPreview,
 };
 pub use ui::{
-    ActionSelected, ActionStep, ActiveTeam, Announce, AnnouncementKind, ApothecaryResponse, CoinFlipComplete,
-    ConfirmationResult, FormationsUpdated, LogEntry, LogEntryCategory, MovementHalf,
-    NetworkCommandRejected, PadBoardCommand, PickFinish, PromptRoll, PromptRollType, ReactionResponse, RequestConfirmation,
-    RerollResponse, SetupAction, ShowSetupControls, StartCoinFlip, StartWeather, StepPrompt,
-    StepSelected, SyncBoard, UiTurnover, UpdateActionSteps, WizardTargeting,
+    ActionSelected, ActionStep, ActiveTeam, Announce, AnnouncementKind, ApothecaryResponse,
+    CoinFlipComplete, ConfirmationResult, FormationsUpdated, LogEntry, LogEntryCategory,
+    MovementHalf, NetworkCommandRejected, PadBoardCommand, PickFinish, PromptRoll, PromptRollType,
+    ReactionResponse, RequestConfirmation, RerollResponse, SetupAction, ShowSetupControls,
+    StartCoinFlip, StartWeather, StepPrompt, StepSelected, SyncBoard, UiTurnover,
+    UpdateActionSteps, WizardTargeting,
 };
 
 macro_rules! events {

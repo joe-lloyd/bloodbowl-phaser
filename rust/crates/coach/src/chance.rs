@@ -66,7 +66,14 @@ pub struct RollTarget {
 impl RollTarget {
     #[must_use]
     pub const fn of(kind: RollKind, target: i32) -> Self {
-        Self { kind, target, no_skill_reroll: false, movement: None, holds: IMPOSSIBLE, strays: IMPOSSIBLE }
+        Self {
+            kind,
+            target,
+            no_skill_reroll: false,
+            movement: None,
+            holds: IMPOSSIBLE,
+            strays: IMPOSSIBLE,
+        }
     }
 }
 
@@ -89,13 +96,25 @@ pub fn with_reroll(chance: f64) -> f64 {
 #[must_use]
 pub fn dodge_out(player: &Player) -> f64 {
     let roll = d6(player.stats.get(Stat::Ag));
-    if player.has(Skill::Dodge) { with_reroll(roll) } else { roll }
+    if player.has(Skill::Dodge) {
+        with_reroll(roll)
+    } else {
+        roll
+    }
 }
 
 #[must_use]
 pub fn pass_roll(thrower: &Player, target: i32, strays: f64) -> RollTarget {
-    let holds = f64::from((1..=6).map(|roll| i32::from(safe_pass_holds(thrower, roll))).sum::<i32>()) / DIE_SIDES;
-    RollTarget { holds, strays, ..RollTarget::of(RollKind::Pass, target) }
+    let holds = f64::from(
+        (1..=6)
+            .map(|roll| i32::from(safe_pass_holds(thrower, roll)))
+            .sum::<i32>(),
+    ) / DIE_SIDES;
+    RollTarget {
+        holds,
+        strays,
+        ..RollTarget::of(RollKind::Pass, target)
+    }
 }
 
 #[must_use]
@@ -110,7 +129,11 @@ const fn reroll_skill(kind: RollKind) -> Option<Skill> {
         RollKind::Pickup => Some(Skill::SureHands),
         RollKind::Catch => Some(Skill::Catch),
         RollKind::Pass => Some(Skill::Pass),
-        RollKind::Jump | RollKind::Barricade | RollKind::Secure | RollKind::Throw | RollKind::Landing => None,
+        RollKind::Jump
+        | RollKind::Barricade
+        | RollKind::Secure
+        | RollKind::Throw
+        | RollKind::Landing => None,
     }
 }
 
@@ -121,11 +144,21 @@ const fn reroll_place(kind: RollKind) -> u8 {
         RollKind::Pickup => 4,
         RollKind::Catch => 8,
         RollKind::Pass => 16,
-        RollKind::Jump | RollKind::Barricade | RollKind::Secure | RollKind::Throw | RollKind::Landing => 0,
+        RollKind::Jump
+        | RollKind::Barricade
+        | RollKind::Secure
+        | RollKind::Throw
+        | RollKind::Landing => 0,
     }
 }
 
-const SKILLED: [RollKind; 5] = [RollKind::Dodge, RollKind::Rush, RollKind::Pickup, RollKind::Catch, RollKind::Pass];
+const SKILLED: [RollKind; 5] = [
+    RollKind::Dodge,
+    RollKind::Rush,
+    RollKind::Pickup,
+    RollKind::Catch,
+    RollKind::Pass,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rerolls {
@@ -147,9 +180,18 @@ impl Rerolls {
 
 #[must_use]
 pub fn rerolls_for(player: &Player, is_available: impl Fn(Skill) -> bool) -> Rerolls {
-    let does_hold = |kind: RollKind| reroll_skill(kind).is_some_and(|skill| player.has(skill) && is_available(skill));
-    let held = SKILLED.into_iter().filter(|kind| does_hold(*kind)).fold(0, |held, kind| held | reroll_place(kind));
-    Rerolls { held, works: team_reroll_works(player), team: false }
+    let does_hold = |kind: RollKind| {
+        reroll_skill(kind).is_some_and(|skill| player.has(skill) && is_available(skill))
+    };
+    let held = SKILLED
+        .into_iter()
+        .filter(|kind| does_hold(*kind))
+        .fold(0, |held, kind| held | reroll_place(kind));
+    Rerolls {
+        held,
+        works: team_reroll_works(player),
+        team: false,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -158,7 +200,10 @@ pub struct Outcome {
     pub held: f64,
 }
 
-const FINISHED: Outcome = Outcome { success: CERTAIN, held: IMPOSSIBLE };
+const FINISHED: Outcome = Outcome {
+    success: CERTAIN,
+    held: IMPOSSIBLE,
+};
 
 const PATHS: usize = 32;
 
@@ -181,7 +226,10 @@ struct Uses {
 
 impl Uses {
     fn of(rolls: &[RollTarget], rerolls: &Rerolls) -> Self {
-        let mut uses = Self { kinds: [None; 5], count: 0 };
+        let mut uses = Self {
+            kinds: [None; 5],
+            count: 0,
+        };
         let mut left = rerolls.held;
         for roll in rolls {
             if !roll.no_skill_reroll && left & reroll_place(roll.kind) != 0 {
@@ -204,22 +252,34 @@ impl Uses {
 }
 
 fn is_first(rolls: &[RollTarget], roll: &RollTarget) -> bool {
-    !rolls.iter().any(|earlier| earlier.kind == roll.kind && !earlier.no_skill_reroll)
+    !rolls
+        .iter()
+        .any(|earlier| earlier.kind == roll.kind && !earlier.no_skill_reroll)
 }
 
 fn step_back(after: &mut [Choice<f64>; PATHS], masks: usize, step: &OrdinaryStep) {
-    let OrdinaryStep { chance: p, bit, works } = *step;
+    let OrdinaryStep {
+        chance: p,
+        bit,
+        works,
+    } = *step;
     for mask in 0..masks.min(PATHS) {
         let Some(&next) = after.get(mask) else {
             return;
         };
-        let spent = after.get(mask | bit).copied().filter(|_| mask & bit == 0 && bit != 0);
+        let spent = after
+            .get(mask | bit)
+            .copied()
+            .filter(|_| mask & bit == 0 && bit != 0);
         let (team, alone) = match spent {
             Some(spent) => (p * spent.team, p * spent.alone),
             None => (works * p * next.alone, 0.0),
         };
         if let Some(held) = after.get_mut(mask) {
-            *held = Choice { team: p * next.team + (1.0 - p) * team, alone: p * next.alone + (1.0 - p) * alone };
+            *held = Choice {
+                team: p * next.team + (1.0 - p) * team,
+                alone: p * next.alone + (1.0 - p) * alone,
+            };
         }
     }
 }
@@ -232,18 +292,34 @@ struct OrdinaryStep {
 
 fn ordinary_chance(rolls: &[RollTarget], rerolls: &Rerolls) -> f64 {
     if !rerolls.team && rerolls.held == 0 {
-        return rolls.iter().rev().fold(CERTAIN, |chance, roll| d6(roll.target) * chance);
+        return rolls
+            .iter()
+            .rev()
+            .fold(CERTAIN, |chance, roll| d6(roll.target) * chance);
     }
     let uses = Uses::of(rolls, rerolls);
-    let mut after = [Choice { team: CERTAIN, alone: CERTAIN }; PATHS];
+    let mut after = [Choice {
+        team: CERTAIN,
+        alone: CERTAIN,
+    }; PATHS];
     let mut live = uses.count;
     for (count, roll) in rolls.iter().enumerate().rev() {
         let place = uses.place(roll, rerolls);
-        if let Some(place) = place.filter(|_| is_first(rolls.get(..count).unwrap_or_default(), roll)) {
+        if let Some(place) =
+            place.filter(|_| is_first(rolls.get(..count).unwrap_or_default(), roll))
+        {
             live = place;
         }
         let bit = place.map_or(0, |place| 1 << place);
-        step_back(&mut after, 1 << live, &OrdinaryStep { chance: d6(roll.target), bit, works: rerolls.works });
+        step_back(
+            &mut after,
+            1 << live,
+            &OrdinaryStep {
+                chance: d6(roll.target),
+                bit,
+                works: rerolls.works,
+            },
+        );
     }
     let [first, ..] = after;
     first.with(rerolls.team)
@@ -280,10 +356,15 @@ fn rolled(roll: &RollTarget, pass: Outcome, retry: Option<(f64, Outcome)>) -> Ou
     let RollTarget { holds, strays, .. } = *roll;
     let through = p + strays;
     let Some((works, after)) = retry else {
-        return Outcome { success: through * pass.success, held: through * pass.held + holds };
+        return Outcome {
+            success: through * pass.success,
+            held: through * pass.held + holds,
+        };
     };
     Outcome {
-        success: p * pass.success + (1.0 - p) * works * through * after.success + (1.0 - works) * strays * pass.success,
+        success: p * pass.success
+            + (1.0 - p) * works * through * after.success
+            + (1.0 - works) * strays * pass.success,
         held: p * pass.held
             + (1.0 - p) * works * (through * after.held + holds)
             + (1.0 - works) * (holds + strays * pass.held),
@@ -326,51 +407,95 @@ impl Movement {
     }
 }
 
-fn movement_outcome(check: MovementCheck, step: &SequenceStep, (state, retry): (State, Option<Retry>)) -> Outcome {
-    let MovementCheck { grip, clear, steady } = check;
+fn movement_outcome(
+    check: MovementCheck,
+    step: &SequenceStep,
+    (state, retry): (State, Option<Retry>),
+) -> Outcome {
+    let MovementCheck {
+        grip,
+        clear,
+        steady,
+    } = check;
     let success = d6(step.roll.target);
     let mut movement = Movement {
         escape: 1.0 - grip,
         is_steady: steady,
         is_jump: step.roll.kind == RollKind::Jump,
         works: step.works,
-        result: Outcome { success: 0.0, held: grip },
+        result: Outcome {
+            success: 0.0,
+            held: grip,
+        },
     };
     movement.advance(clear, state.next());
     movement.save(success - clear, 0.0, &state);
-    let Some(Retry { works, state: after }) = retry else {
+    let Some(Retry {
+        works,
+        state: after,
+    }) = retry
+    else {
         movement.save(1.0 - success, 1.0 / DIE_SIDES, &state);
         return movement.result;
     };
     let retried = (1.0 - success) * works;
     movement.advance(retried * clear, after.next());
     movement.save(retried * (1.0 - clear), retried / DIE_SIDES, &after);
-    movement.save((1.0 - success) * (1.0 - works), (1.0 - works) / DIE_SIDES, &after);
+    movement.save(
+        (1.0 - success) * (1.0 - works),
+        (1.0 - works) / DIE_SIDES,
+        &after,
+    );
     movement.result
 }
 
 fn sequence_value(step: &SequenceStep, state: State, spent: Option<Choice<Outcome>>) -> Outcome {
     let retry = match spent {
-        Some(ahead) => Some(Retry { works: CERTAIN, state: State { ahead, has_team: state.has_team } }),
-        None => state.has_team.then_some(Retry { works: step.works, state: State { has_team: false, ..state } }),
+        Some(ahead) => Some(Retry {
+            works: CERTAIN,
+            state: State {
+                ahead,
+                has_team: state.has_team,
+            },
+        }),
+        None => state.has_team.then_some(Retry {
+            works: step.works,
+            state: State {
+                has_team: false,
+                ..state
+            },
+        }),
     };
     match step.roll.movement {
         Some(check) => movement_outcome(check, step, (state, retry)),
-        None => rolled(step.roll, state.next(), retry.map(|retry| (retry.works, retry.state.next()))),
+        None => rolled(
+            step.roll,
+            state.next(),
+            retry.map(|retry| (retry.works, retry.state.next())),
+        ),
     }
 }
 
 fn sequence_of(steps: &[SequenceStep], places: usize) -> Choice<Outcome> {
-    let finished = Choice { team: FINISHED, alone: FINISHED };
+    let finished = Choice {
+        team: FINISHED,
+        alone: FINISHED,
+    };
     let mut after = vec![finished; 1_usize << places];
     for step in steps.iter().rev() {
         let bit = step.place.map_or(0, |place| 1_usize << place);
         for mask in 0..1_usize << step.places_before {
             let ahead = after.get(mask).copied().unwrap_or(finished);
-            let spent = after.get(mask | bit).copied().filter(|_| bit != 0 && mask & bit == 0);
+            let spent = after
+                .get(mask | bit)
+                .copied()
+                .filter(|_| bit != 0 && mask & bit == 0);
             let value = |has_team| sequence_value(step, State { ahead, has_team }, spent);
             if let Some(held) = after.get_mut(mask) {
-                *held = Choice { team: value(true), alone: value(false) };
+                *held = Choice {
+                    team: value(true),
+                    alone: value(false),
+                };
             }
         }
     }
@@ -382,7 +507,12 @@ fn route_sequence(rolls: &[RollTarget], rerolls: &Rerolls) -> Outcome {
     let mut places_before = 0;
     let step = |roll| {
         let place = uses.place(roll, rerolls);
-        let step = SequenceStep { roll, works: rerolls.works, place, places_before };
+        let step = SequenceStep {
+            roll,
+            works: rerolls.works,
+            place,
+            places_before,
+        };
         places_before = places_before.max(place.map_or(0, |place| place + 1));
         step
     };
@@ -395,7 +525,10 @@ pub fn chain_outcome(rolls: &[RollTarget], rerolls: &Rerolls) -> Outcome {
     if rolls.iter().any(|roll| roll.movement.is_some()) {
         return route_sequence(rolls, rerolls);
     }
-    Outcome { success: ordinary_chance(rolls, rerolls), held: IMPOSSIBLE }
+    Outcome {
+        success: ordinary_chance(rolls, rerolls),
+        held: IMPOSSIBLE,
+    }
 }
 
 #[must_use]
@@ -416,20 +549,32 @@ pub struct Sequence<'a> {
 }
 
 #[must_use]
-pub fn sequence_outcome(sequence: Sequence, is_available: impl Fn(&Player, Skill) -> bool) -> Outcome {
+pub fn sequence_outcome(
+    sequence: Sequence,
+    is_available: impl Fn(&Player, Skill) -> bool,
+) -> Outcome {
     let mut uses: Vec<(PlayerId, Skill)> = Vec::new();
     let mut steps: Vec<SequenceStep> = Vec::new();
     for Stage { player, rolls } in sequence.stages {
         let rerolls = rerolls_for(player, |skill| is_available(player, skill));
         for roll in *rolls {
             let places_before = uses.len();
-            let place = reroll_skill(roll.kind).filter(|_| rerolls.covers(roll)).map(|skill| {
-                uses.iter().position(|used| *used == (player.id, skill)).unwrap_or_else(|| {
-                    uses.push((player.id, skill));
-                    places_before
-                })
+            let place = reroll_skill(roll.kind)
+                .filter(|_| rerolls.covers(roll))
+                .map(|skill| {
+                    uses.iter()
+                        .position(|used| *used == (player.id, skill))
+                        .unwrap_or_else(|| {
+                            uses.push((player.id, skill));
+                            places_before
+                        })
+                });
+            steps.push(SequenceStep {
+                roll,
+                works: rerolls.works,
+                place,
+                places_before,
             });
-            steps.push(SequenceStep { roll, works: rerolls.works, place, places_before });
         }
     }
     sequence_of(&steps, uses.len()).with(sequence.team_reroll)
@@ -457,8 +602,18 @@ pub struct BlockDice {
 
 #[must_use]
 pub fn block_odds(block: &BlockDice) -> BlockOdds {
-    let BlockDice { dice, chooser, reroll, faces } = block;
-    let PickedOdds { knockdown, strip, attacker_down, both } = picked_face_odds(faces, *dice, *chooser);
+    let BlockDice {
+        dice,
+        chooser,
+        reroll,
+        faces,
+    } = block;
+    let PickedOdds {
+        knockdown,
+        strip,
+        attacker_down,
+        both,
+    } = picked_face_odds(faces, *dice, *chooser);
     BlockOdds {
         strip: strip * (1.0 + reroll * attacker_down),
         knockdown: knockdown + reroll * (attacker_down * knockdown - both),

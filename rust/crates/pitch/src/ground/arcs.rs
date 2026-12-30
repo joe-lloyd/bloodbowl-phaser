@@ -77,10 +77,12 @@ impl JumpArc {
     fn point_at(&self, length: f64) -> Point {
         let after = self.lengths.partition_point(|known| *known < length).max(1);
         let known = |index: usize| self.lengths.get(index).copied();
-        let share = known(after - 1).zip(known(after)).map_or(1.0, |(low, high)| {
-            let index = u32::try_from(after - 1).map_or(0.0, f64::from);
-            (index + (length - low) / (high - low)) / f64::from(DIVISIONS)
-        });
+        let share = known(after - 1)
+            .zip(known(after))
+            .map_or(1.0, |(low, high)| {
+                let index = u32::try_from(after - 1).map_or(0.0, f64::from);
+                (index + (length - low) / (high - low)) / f64::from(DIVISIONS)
+            });
         bezier(self.bend, share)
     }
 

@@ -21,12 +21,20 @@ use crate::replay::{differences, say};
 
 fn commands_json(m: &Match, candidate: &Candidate) -> Json {
     let names = m.names();
-    Json::List(candidate.commands().map(|command| command.to_json(&names)).collect())
+    Json::List(
+        candidate
+            .commands()
+            .map(|command| command.to_json(&names))
+            .collect(),
+    )
 }
 
 fn candidate_json(m: &Match, candidate: &Candidate) -> Json {
     Json::Record(Record::from([
-        ("kind".to_owned(), Json::Text(candidate.kind.word().to_owned())),
+        (
+            "kind".to_owned(),
+            Json::Text(candidate.kind.word().to_owned()),
+        ),
         ("commands".to_owned(), commands_json(m, candidate)),
         ("label".to_owned(), Json::Text(candidate.label.text(m))),
     ]))
@@ -57,9 +65,16 @@ impl Watch {
             self.kicking_team = m.active_team;
         }
         let point = enumerate_decision(m, self.kicking_team);
-        let mut candidates: Vec<Json> = point.candidates.iter().map(|candidate| candidate_json(m, candidate)).collect();
+        let mut candidates: Vec<Json> = point
+            .candidates
+            .iter()
+            .map(|candidate| candidate_json(m, candidate))
+            .collect();
         candidates.retain(|candidate| !self.refused.contains(&commands_of(candidate)));
-        self.offered = Some(Offered { team: point.team, candidates });
+        self.offered = Some(Offered {
+            team: point.team,
+            candidates,
+        });
     }
 
     fn decide(&mut self, m: &Match, decision: &Decision) -> Result<(), String> {
@@ -67,15 +82,29 @@ impl Watch {
             return Err("nothing was offered".to_owned());
         };
         self.chosen = candidates.get(decision.index).map(commands_of);
-        self.commands_left = self.chosen.as_ref().and_then(Json::list).map_or(0, <[Json]>::len);
+        self.commands_left = self
+            .chosen
+            .as_ref()
+            .and_then(Json::list)
+            .map_or(0, <[Json]>::len);
         self.decisions += 1;
-        let team = m.find_team(*team).map_or_default(|team| team.card.key.to_string());
+        let team = m
+            .find_team(*team)
+            .map_or_default(|team| team.card.key.to_string());
         let found = Json::List(candidates.clone());
         if team == decision.team && fnv1a(&canonical(&found)) == decision.sum {
             return Ok(());
         }
-        let counts = format!("wanted {} for {}, found {} for {team}", decision.count, decision.team, candidates.len());
-        Err(format!("{counts}\n{}", differences("candidates", decision.candidates.as_ref(), &found)))
+        let counts = format!(
+            "wanted {} for {}, found {} for {team}",
+            decision.count,
+            decision.team,
+            candidates.len()
+        );
+        Err(format!(
+            "{counts}\n{}",
+            differences("candidates", decision.candidates.as_ref(), &found)
+        ))
     }
 
     fn after(&mut self, command: &Command, reply: &Reply) {
@@ -111,13 +140,22 @@ impl Watch {
         if fnv1a(&canonical(&engine.game.whole_state())) == step.state_sum {
             return Ok(());
         }
-        Err(format!("the engine differs after {}", canonical(&step.command)))
+        Err(format!(
+            "the engine differs after {}",
+            canonical(&step.command)
+        ))
     }
 }
 
 fn compare(file: &Path) -> Result<usize, String> {
     let recording = read_recording(file)?;
-    let game = restore(&recording.save, Rulebook { calls: &CALLS, library: library() })?;
+    let game = restore(
+        &recording.save,
+        Rulebook {
+            calls: &CALLS,
+            library: library(),
+        },
+    )?;
     let mut engine = Engine::new(game);
     let mut watch = Watch::default();
     for (place, step) in recording.steps.iter().enumerate() {
@@ -128,7 +166,9 @@ fn compare(file: &Path) -> Result<usize, String> {
 }
 
 fn report(file: &Path) -> bool {
-    let name = file.file_stem().map_or_default(|name| name.to_string_lossy().into_owned());
+    let name = file
+        .file_stem()
+        .map_or_default(|name| name.to_string_lossy().into_owned());
     match compare(file) {
         Ok(decisions) => {
             say(&format!("same {name}: {decisions} decisions"));
@@ -143,6 +183,13 @@ fn report(file: &Path) -> bool {
 
 pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
     let same = files.iter().filter(|file| report(file)).count();
-    say(&format!("{same} of {} matches offer the same candidates", files.len()));
-    if same == files.len() { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+    say(&format!(
+        "{same} of {} matches offer the same candidates",
+        files.len()
+    ));
+    if same == files.len() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

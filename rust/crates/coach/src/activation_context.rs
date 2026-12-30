@@ -6,10 +6,7 @@ use domain::{
     rules::raise_dead::has_roster_rule,
     skills::reroll_arbiter::team_reroll_available,
     square::Square,
-    state::{
-        player::Player,
-        words::Status,
-    },
+    state::{player::Player, words::Status},
 };
 
 use crate::{
@@ -42,7 +39,11 @@ struct Book<'a> {
 }
 
 fn known_or<T: Clone>(known: &Known<T>, player: PlayerId, make: impl FnOnce() -> T) -> T {
-    let found = known.borrow().iter().find(|(held, _)| *held == player).map(|(_, value)| value.clone());
+    let found = known
+        .borrow()
+        .iter()
+        .find(|(held, _)| *held == player)
+        .map(|(_, value)| value.clone());
     found.unwrap_or_else(|| {
         let value = make();
         known.borrow_mut().push((player, value.clone()));
@@ -52,11 +53,15 @@ fn known_or<T: Clone>(known: &Known<T>, player: PlayerId, make: impl FnOnce() ->
 
 impl Book<'_> {
     fn plain(&self, player: &FieldPlayer) -> Rc<Routes> {
-        known_or(&self.plain, player.id, || Rc::new(routes_for(&self.board, player, Terms::default())))
+        known_or(&self.plain, player.id, || {
+            Rc::new(routes_for(&self.board, player, Terms::default()))
+        })
     }
 
     fn rerolled(&self, player: &FieldPlayer) -> Rc<Routes> {
-        known_or(&self.rerolled, player.id, || Rc::new(with_team_reroll(&self.board, &self.plain(player), player)))
+        known_or(&self.rerolled, player.id, || {
+            Rc::new(with_team_reroll(&self.board, &self.plain(player), player))
+        })
     }
 }
 
@@ -75,7 +80,11 @@ pub struct RouteView<'a> {
 
 impl<'a> RouteView<'a> {
     fn of(book: &Rc<Book<'a>>, rerolling: Rerolling) -> Self {
-        Self { book: Rc::clone(book), rerolling, own: Vec::new() }
+        Self {
+            book: Rc::clone(book),
+            rerolling,
+            own: Vec::new(),
+        }
     }
 
     #[must_use]
@@ -151,7 +160,9 @@ impl<'a> Context<'a> {
     #[must_use]
     pub fn removal(&self, target: &FieldPlayer) -> Removal {
         let book = &self.plain_view.book;
-        known_or(&book.removals, target.id, || removal_of(&book.board, &book.w, target))
+        known_or(&book.removals, target.id, || {
+            removal_of(&book.board, &book.w, target)
+        })
     }
 
     #[must_use]
@@ -161,7 +172,10 @@ impl<'a> Context<'a> {
 
     #[must_use]
     pub fn valuer(&self) -> Valuer<'_, 'a> {
-        Valuer { board: &self.board, w: &self.w }
+        Valuer {
+            board: &self.board,
+            w: &self.w,
+        }
     }
 }
 
@@ -173,9 +187,15 @@ pub struct ContextArgs<'a> {
 }
 
 fn urgency_of(board: &Board) -> f64 {
-    let distance = first_ball(board).at().map(|at| f64::from(to_goal(board, at)));
+    let distance = first_ball(board)
+        .at()
+        .map(|at| f64::from(to_goal(board, at)));
     let pace = distance.map_or(0.0, |distance| distance / f64::from(board.turns_left + 1));
-    let all: i32 = board.ours().iter().map(|player| i32::from(player.stats.ma)).sum();
+    let all: i32 = board
+        .ours()
+        .iter()
+        .map(|player| i32::from(player.stats.ma))
+        .sum();
     let count = u32::try_from(board.ours().len()).unwrap_or(1).max(1);
     let speed = f64::from(all) / f64::from(count);
     ((pace / 4.0).clamp(1.0, 3.0) * 6.0) / speed.max(3.0)
@@ -183,7 +203,12 @@ fn urgency_of(board: &Board) -> f64 {
 
 #[must_use]
 pub fn context(args: ContextArgs<'_>) -> Context<'_> {
-    let ContextArgs { board, w, available, skill_plans } = args;
+    let ContextArgs {
+        board,
+        w,
+        available,
+        skill_plans,
+    } = args;
     let team_reroll = team_reroll_available(board.game, board.us);
     let spare_reroll = team_reroll && board.rerolls > board.turns_left;
     let book = Rc::new(Book {
@@ -193,7 +218,16 @@ pub fn context(args: ContextArgs<'_>) -> Context<'_> {
         rerolled: RefCell::default(),
         removals: RefCell::default(),
     });
-    let view = |can_reroll: &bool| RouteView::of(&book, if *can_reroll { Rerolling::Team } else { Rerolling::Skills });
+    let view = |can_reroll: &bool| {
+        RouteView::of(
+            &book,
+            if *can_reroll {
+                Rerolling::Team
+            } else {
+                Rerolling::Skills
+            },
+        )
+    };
     Context {
         goal: phase_goal(&board, &available),
         skill_plans,
@@ -226,7 +260,11 @@ pub fn for_activation<'a>(c: &Context<'a>, player: &FieldPlayer, turn_left: f64)
 
 fn exposure(board: &Board, w: &Weights, faller: Option<&FieldPlayer>) -> f64 {
     let turns = f64::from(board.turns_left + 1);
-    let does_mark = if faller.is_some_and(|faller| marks_their_carrier(board, faller)) { 1.0 } else { 0.0 };
+    let does_mark = if faller.is_some_and(|faller| marks_their_carrier(board, faller)) {
+        1.0
+    } else {
+        0.0
+    };
     w.turnover_base
         + w.turnover_rerolls * (1.0 - f64::from(board.rerolls) / turns).max(0.0)
         + w.turnover_carrier * carrier_exposure(board, faller)
@@ -268,7 +306,11 @@ fn carrier_exposure(board: &Board, faller: Option<&FieldPlayer>) -> f64 {
         return 1.0;
     }
     let corners = corners_of(board, *at, [Some(carrier.id), faller]);
-    if corners >= 3 { 0.0 } else { 1.0 - f64::from(corners) / 4.0 }
+    if corners >= 3 {
+        0.0
+    } else {
+        1.0 - f64::from(corners) / 4.0
+    }
 }
 
 fn game_left(board: &Board) -> f64 {
@@ -280,13 +322,23 @@ struct SppValues {
     touchdown: f64,
 }
 
-const SPP_VALUES: SppValues = SppValues { casualty: 2.0, touchdown: 3.0 };
-const BRAWLIN_BRUTES: SppValues = SppValues { casualty: 3.0, touchdown: 2.0 };
+const SPP_VALUES: SppValues = SppValues {
+    casualty: 2.0,
+    touchdown: 3.0,
+};
+const BRAWLIN_BRUTES: SppValues = SppValues {
+    casualty: 3.0,
+    touchdown: 2.0,
+};
 
 fn spp_values_for(board: &Board, team: TeamId) -> SppValues {
     let team = board.game.find_team(team);
     let is_brutal = team.is_some_and(|team| has_roster_rule(board.game, team, "Brawlin' Brutes"));
-    if is_brutal { BRAWLIN_BRUTES } else { SPP_VALUES }
+    if is_brutal {
+        BRAWLIN_BRUTES
+    } else {
+        SPP_VALUES
+    }
 }
 
 fn casualty_worth(board: &Board) -> f64 {
@@ -302,13 +354,19 @@ pub struct Bet {
 
 impl From<f64> for Bet {
     fn from(chance: f64) -> Self {
-        Self { chance, falls: 1.0 - chance }
+        Self {
+            chance,
+            falls: 1.0 - chance,
+        }
     }
 }
 
 impl From<&Route> for Bet {
     fn from(route: &Route) -> Self {
-        Self { chance: route.chance(), falls: fall_risk(route) }
+        Self {
+            chance: route.chance(),
+            falls: fall_risk(route),
+        }
     }
 }
 
@@ -320,11 +378,19 @@ pub fn gamble(c: &Context, bet: impl Into<Bet>, gain: f64) -> f64 {
 
 #[must_use]
 pub fn tier_for(chance: f64, threshold: f64, safe: Tier) -> Tier {
-    if chance >= threshold { safe } else { Tier::Risky }
+    if chance >= threshold {
+        safe
+    } else {
+        Tier::Risky
+    }
 }
 
 fn count_theirs(board: &Board, does_count: impl Fn(&FieldPlayer) -> bool) -> i32 {
-    board.theirs().iter().map(|opponent| i32::from(does_count(opponent))).sum()
+    board
+        .theirs()
+        .iter()
+        .map(|opponent| i32::from(does_count(opponent)))
+        .sum()
 }
 
 fn can_reach(opponent: &Player, squares: i32) -> bool {
@@ -333,18 +399,24 @@ fn can_reach(opponent: &Player, squares: i32) -> bool {
 
 #[must_use]
 pub fn threats(board: &Board, at: Square) -> i32 {
-    count_theirs(board, |opponent| !opponent.is(Status::Stunned) && can_reach(opponent, distance(opponent.at, at)))
+    count_theirs(board, |opponent| {
+        !opponent.is(Status::Stunned) && can_reach(opponent, distance(opponent.at, at))
+    })
 }
 
 #[must_use]
 pub fn crowd(board: &Board, at: Square) -> i32 {
-    count_theirs(board, |opponent| standing(opponent) && distance(opponent.at, at) <= 3)
+    count_theirs(board, |opponent| {
+        standing(opponent) && distance(opponent.at, at) <= 3
+    })
 }
 
 #[must_use]
 pub fn score_chance_of(c: &Context, player: &FieldPlayer) -> f64 {
     let routes = c.routes(player);
-    let scoring = routes.iter().filter(|route| to_goal(&c.board, route.to) == 0);
+    let scoring = routes
+        .iter()
+        .filter(|route| to_goal(&c.board, route.to) == 0);
     scoring.fold(0.0, |best, route| route.chance().max(best))
 }
 
@@ -367,5 +439,9 @@ fn phase_goal(board: &Board, available: &Available) -> Goal {
     if board.turns_left > 1 {
         return Goal::Attack;
     }
-    if can_still_score(board, available) { Goal::Finish } else { Goal::Protect }
+    if can_still_score(board, available) {
+        Goal::Finish
+    } else {
+        Goal::Protect
+    }
 }

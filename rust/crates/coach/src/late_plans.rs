@@ -33,13 +33,18 @@ const EVEN_CHANCE: f64 = 0.5;
 
 #[must_use]
 pub fn player_worth(c: &Context, player: &Player) -> f64 {
-    let injury = if carries_for(&c.board, player.team) { c.w.season_injury } else { 1.0 };
+    let injury = if carries_for(&c.board, player.team) {
+        c.w.season_injury
+    } else {
+        1.0
+    };
     (f64::from(player_value(player)) / LINEMAN_VALUE).max(1.0) * injury
 }
 
 #[must_use]
 pub fn injury_risk_value(c: &Context, player: &Player) -> f64 {
-    price_scale(&c.w, player) * loss_scale(c.valuer(), player.team) + lasting_worth(c.valuer(), player)
+    price_scale(&c.w, player) * loss_scale(c.valuer(), player.team)
+        + lasting_worth(c.valuer(), player)
 }
 
 fn rush_chance(board: &Board, player: &Player) -> f64 {
@@ -47,7 +52,11 @@ fn rush_chance(board: &Board, player: &Player) -> f64 {
 }
 
 #[must_use]
-pub fn late_move_value(c: &Context, carrier: &FieldPlayer, (route, ordinary): (&Route, f64)) -> f64 {
+pub fn late_move_value(
+    c: &Context,
+    carrier: &FieldPlayer,
+    (route, ordinary): (&Route, f64),
+) -> f64 {
     if c.goal == Goal::Protect || c.board.turns_left != 1 {
         return ordinary;
     }
@@ -84,7 +93,11 @@ pub fn reach_chance(board: &Board, player: &Player, journey: Journey) -> f64 {
 
 #[must_use]
 pub fn scores_next_turn(board: &Board, carrier: &FieldPlayer) -> f64 {
-    if board.opponent_turns_left == 0 { 0.0 } else { reaches_goal(board, carrier) }
+    if board.opponent_turns_left == 0 {
+        0.0
+    } else {
+        reaches_goal(board, carrier)
+    }
 }
 
 #[must_use]
@@ -94,9 +107,15 @@ pub fn reaches_goal(board: &Board, carrier: &FieldPlayer) -> f64 {
 }
 
 fn loose_per_die(matchup: &Matchup) -> f64 {
-    let Matchup { attacker, defender, is_blitz, .. } = matchup;
+    let Matchup {
+        attacker,
+        defender,
+        is_blitz,
+        ..
+    } = matchup;
     let strips = strips_on_push(matchup);
-    let stumbles = strips || !has_skill_in_effect(defender, Skill::Dodge) || attacker.has(Skill::Tackle);
+    let stumbles =
+        strips || !has_skill_in_effect(defender, Skill::Dodge) || attacker.has(Skill::Tackle);
     let both = if *is_blitz && attacker.has(Skill::Juggernaut) {
         strips
     } else {
@@ -119,7 +138,14 @@ fn loss_risk(matchup: &Matchup, pools: &Pools) -> f64 {
             }
             Chooser::Defender => {
                 let loose = pow(per_die, dice);
-                (loose, if has_hatred { (f64::from(dice) * loose) / 6.0 } else { 0.0 })
+                (
+                    loose,
+                    if has_hatred {
+                        (f64::from(dice) * loose) / 6.0
+                    } else {
+                        0.0
+                    },
+                )
             }
         };
         risk + pool.chance * (loose + rescued)
@@ -136,10 +162,20 @@ fn adjacent_blocks<'b>(
     board: &'b Board,
     Standing { player, at }: Standing<'b>,
 ) -> impl Iterator<Item = (&'b FieldPlayer, Strength)> {
-    let markers = board.theirs().iter().filter(move |rival| rival.at.is_beside(at) && rival.has_tackle_zone());
+    let markers = board
+        .theirs()
+        .iter()
+        .filter(move |rival| rival.at.is_beside(at) && rival.has_tackle_zone());
     markers.map(move |opponent| {
-        let attacker = Placed { player: opponent, at: opponent.at };
-        let contact = Contact { attacker, defender: Placed { player, at }, active_team: opponent.team };
+        let attacker = Placed {
+            player: opponent,
+            at: opponent.at,
+        };
+        let contact = Contact {
+            attacker,
+            defender: Placed { player, at },
+            active_team: opponent.team,
+        };
         (opponent, block_strengths(board, contact))
     })
 }
@@ -157,12 +193,23 @@ pub fn mark_risk(c: &Context, carrier: &FieldPlayer, at: Square) -> f64 {
     if board.marks_at(at) == 0 {
         return 0.0;
     }
-    board.memo.get_or::<MarkRisks>((board.serial_of(carrier), key(at)), || {
-        adjacent_blocks(board, Standing { player: carrier, at }).fold(0.0, |marks, (opponent, hit)| {
-            let matchup = Matchup::of(opponent, carrier);
-            marks + loss_risk(&matchup, &block_pools(&matchup, hit, BlockStage::Declared)) / EVEN_CHANCE
+    board
+        .memo
+        .get_or::<MarkRisks>((board.serial_of(carrier), key(at)), || {
+            adjacent_blocks(
+                board,
+                Standing {
+                    player: carrier,
+                    at,
+                },
+            )
+            .fold(0.0, |marks, (opponent, hit)| {
+                let matchup = Matchup::of(opponent, carrier);
+                marks
+                    + loss_risk(&matchup, &block_pools(&matchup, hit, BlockStage::Declared))
+                        / EVEN_CHANCE
+            })
         })
-    })
 }
 
 fn blitzers_on<'b>(board: &'b Board, at: Square) -> impl Iterator<Item = &'b FieldPlayer> {
@@ -180,11 +227,22 @@ impl Family for BlitzLosses {
 }
 
 fn blitz_loss(board: &Board, holder: &Player, blitzer: &Player) -> f64 {
-    board.memo.get_or::<BlitzLosses>((holder.id, holder.status, blitzer.id), || {
-        let matchup = Matchup { is_blitz: true, ..Matchup::of(blitzer, holder) };
-        let strength = Strength { attacker_st: blitzer.stats.get(Stat::St), defender_st: holder.stats.get(Stat::St) };
-        loss_risk(&matchup, &block_pools(&matchup, strength, BlockStage::Declared))
-    })
+    board
+        .memo
+        .get_or::<BlitzLosses>((holder.id, holder.status, blitzer.id), || {
+            let matchup = Matchup {
+                is_blitz: true,
+                ..Matchup::of(blitzer, holder)
+            };
+            let strength = Strength {
+                attacker_st: blitzer.stats.get(Stat::St),
+                defender_st: holder.stats.get(Stat::St),
+            };
+            loss_risk(
+                &matchup,
+                &block_pools(&matchup, strength, BlockStage::Declared),
+            )
+        })
 }
 
 fn mark_loss(c: &Context, holder: &FieldPlayer, at: Square) -> f64 {
@@ -222,14 +280,20 @@ pub fn exposure_cost(c: &Context, player: &FieldPlayer, at: Square) -> f64 {
         return 0.0;
     }
     let place = (board.serial_of(player), key(at));
-    let worst = board.memo.get_or::<WorstHits>(place, || worst_hit(board, Standing { player, at }));
+    let worst = board
+        .memo
+        .get_or::<WorstHits>(place, || worst_hit(board, Standing { player, at }));
     worst * injury_risk_value(c, player)
 }
 
 fn worst_hit(board: &Board, standing: Standing) -> f64 {
     let player = standing.player;
     adjacent_blocks(board, standing).fold(0.0, |worst: f64, (opponent, hit)| {
-        let matchup = Matchup { defender_at: Some(standing.at), is_blitz: true, ..Matchup::of(opponent, player) };
+        let matchup = Matchup {
+            defender_at: Some(standing.at),
+            is_blitz: true,
+            ..Matchup::of(opponent, player)
+        };
         let odds = expected_block(&BlockRoll {
             pools: block_pools(&matchup, hit, BlockStage::Declared),
             reroll: 0.0,
@@ -244,10 +308,20 @@ pub fn final_ball_loss(board: &Board, at: Square, ball_loss: f64) -> f64 {
     if board.opponent_turns_left <= 0 || (board.half2 && board.lead < 0.0) {
         return 0.0;
     }
-    let rivals = || board.theirs().iter().filter(|rival| rival.has_tackle_zone());
+    let rivals = || {
+        board
+            .theirs()
+            .iter()
+            .filter(|rival| rival.has_tackle_zone())
+    };
     let can_collect = rivals().any(|rival| distance(rival.at, at) <= next_turn_reach(rival));
-    let can_reply = || rivals().any(|rival| to_goal_of(board, rival.at, rival.team) <= next_turn_reach(rival));
-    if can_collect && can_reply() { ball_loss } else { 0.0 }
+    let can_reply =
+        || rivals().any(|rival| to_goal_of(board, rival.at, rival.team) <= next_turn_reach(rival));
+    if can_collect && can_reply() {
+        ball_loss
+    } else {
+        0.0
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -262,7 +336,13 @@ pub struct ScoringValueArgs<'b> {
 impl<'b> ScoringValueArgs<'b> {
     #[must_use]
     pub const fn of(player: &'b FieldPlayer, chance: f64, ball_loss: f64) -> Self {
-        Self { chance, player, ball_loss, fall_chance: 0.0, held: 0.0 }
+        Self {
+            chance,
+            player,
+            ball_loss,
+            fall_chance: 0.0,
+            held: 0.0,
+        }
     }
 }
 
@@ -274,7 +354,13 @@ pub fn scoring_value(c: &Context, args: &ScoringValueArgs) -> f64 {
 
 #[must_use]
 pub fn scoring_value_at(c: &Context, at: Square, args: &ScoringValueArgs) -> f64 {
-    let ScoringValueArgs { chance, player, ball_loss, fall_chance, held } = *args;
+    let ScoringValueArgs {
+        chance,
+        player,
+        ball_loss,
+        fall_chance,
+        held,
+    } = *args;
     let Context { board, w, .. } = c;
     let lost = 1.0 - chance - held;
     if board.turns_left > 0 {
@@ -282,7 +368,9 @@ pub fn scoring_value_at(c: &Context, at: Square, args: &ScoringValueArgs) -> f64
     }
     let reply = final_ball_loss(board, at, ball_loss);
     let personal = if carries_for(board, player.team) {
-        fall_chance * injury_risk_value(c, player) * fall_casualty_chance(&board.game.format, player)
+        fall_chance
+            * injury_risk_value(c, player)
+            * fall_casualty_chance(&board.game.format, player)
     } else {
         0.0
     };

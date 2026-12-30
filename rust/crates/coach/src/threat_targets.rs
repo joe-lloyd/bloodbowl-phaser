@@ -4,7 +4,7 @@ use domain::{
 };
 
 use crate::{
-    board::{Board, BallView, FieldPlayer, carrier_of, distance},
+    board::{BallView, Board, FieldPlayer, carrier_of, distance},
     chance::{d6, with_reroll},
     weights::Weights,
 };
@@ -30,16 +30,27 @@ const SAFE_HANDS: [Skill; 2] = [Skill::SureHands, Skill::Catch];
 const TACKLERS: [Skill; 3] = [Skill::Tackle, Skill::StripBall, Skill::DivingTackle];
 
 fn count(player: &Player, skills: &[Skill]) -> i32 {
-    skills.iter().map(|skill| i32::from(player.has(*skill))).sum()
+    skills
+        .iter()
+        .map(|skill| i32::from(player.has(*skill)))
+        .sum()
 }
 
 fn rerolled_with(chance: f64, player: &Player, skill: Skill) -> f64 {
-    if player.has(skill) { with_reroll(chance) } else { chance }
+    if player.has(skill) {
+        with_reroll(chance)
+    } else {
+        chance
+    }
 }
 
 fn reach(player: &Player) -> f64 {
     let sprint = if player.has(Skill::Sprint) { 1.0 } else { 0.0 };
-    let sure_feet = if player.has(Skill::SureFeet) { 0.5 } else { 0.0 };
+    let sure_feet = if player.has(Skill::SureFeet) {
+        0.5
+    } else {
+        0.0
+    };
     f64::from(player.stats.ma) + 2.0 + sprint + sure_feet
 }
 
@@ -50,7 +61,11 @@ pub fn pace(player: &Player) -> f64 {
 
 fn hands(player: &Player) -> f64 {
     let pickup = d6(player.stats.get(Stat::Ag) - count(player, &HANDS));
-    if count(player, &SAFE_HANDS) > 0 { with_reroll(pickup) } else { pickup }
+    if count(player, &SAFE_HANDS) > 0 {
+        with_reroll(pickup)
+    } else {
+        pickup
+    }
 }
 
 fn evasion(player: &Player) -> f64 {
@@ -76,7 +91,11 @@ pub fn reliability(player: &Player) -> f64 {
 
 fn is_near_loose_ball(board: &Board, player: &FieldPlayer) -> bool {
     let is_near = |at| f64::from(distance(at, player.at)) <= reach(player);
-    board.balls.iter().filter_map(BallView::loose_at).any(is_near)
+    board
+        .balls
+        .iter()
+        .filter_map(BallView::loose_at)
+        .any(is_near)
 }
 
 #[must_use]
@@ -90,23 +109,38 @@ pub fn handler_rating(player: &Player) -> f64 {
 }
 
 fn handler(board: &Board, w: &Weights, player: &FieldPlayer) -> f64 {
-    let ball = if is_near_loose_ball(board, player) { 1.0 + w.scorer_near_ball } else { 1.0 };
+    let ball = if is_near_loose_ball(board, player) {
+        1.0 + w.scorer_near_ball
+    } else {
+        1.0
+    };
     (handler_rating(player) * ball).min(1.0)
 }
 
 #[must_use]
 pub fn stopper_rating(player: &Player) -> f64 {
-    let bonus = if count(player, &TACKLERS) > 0 { TACKLER_BONUS } else { 0.0 };
+    let bonus = if count(player, &TACKLERS) > 0 {
+        TACKLER_BONUS
+    } else {
+        0.0
+    };
     let hit = f64::from(player.stats.st) / STRENGTH_FOR_A_SURE_HIT + bonus;
     reliability(player) * pace(player) * hit.min(1.0)
 }
 
-fn last_one_share<'p, P: 'p>(own: f64, others: impl Iterator<Item = &'p P>, quality: impl Fn(&P) -> f64) -> f64 {
+fn last_one_share<'p, P: 'p>(
+    own: f64,
+    others: impl Iterator<Item = &'p P>,
+    quality: impl Fn(&P) -> f64,
+) -> f64 {
     others.fold(own, |share, mate| share * (1.0 - quality(mate)))
 }
 
 #[must_use]
-pub fn team_share<'p>(others: impl Iterator<Item = &'p Player> + Clone, target: &Player) -> Removal {
+pub fn team_share<'p>(
+    others: impl Iterator<Item = &'p Player> + Clone,
+    target: &Player,
+) -> Removal {
     let others = others.filter(|mate| mate.id != target.id);
     Removal {
         scorer: last_one_share(handler_rating(target), others.clone(), handler_rating),
@@ -116,11 +150,22 @@ pub fn team_share<'p>(others: impl Iterator<Item = &'p Player> + Clone, target: 
 
 #[must_use]
 pub fn removal_of(board: &Board, w: &Weights, target: &FieldPlayer) -> Removal {
-    let mates = || board.theirs().iter().filter(|mate| mate.team == target.team && mate.id != target.id);
+    let mates = || {
+        board
+            .theirs()
+            .iter()
+            .filter(|mate| mate.team == target.team && mate.id != target.id)
+    };
     let do_we_hold_the_ball = carrier_of(board).is_some_and(|carrier| carrier.team == board.us);
-    let stopper = || last_one_share(stopper_rating(target), mates(), |mate: &FieldPlayer| stopper_rating(mate));
+    let stopper = || {
+        last_one_share(stopper_rating(target), mates(), |mate: &FieldPlayer| {
+            stopper_rating(mate)
+        })
+    };
     Removal {
-        scorer: last_one_share(handler(board, w, target), mates(), |mate| handler(board, w, mate)),
+        scorer: last_one_share(handler(board, w, target), mates(), |mate| {
+            handler(board, w, mate)
+        }),
         stopper: if do_we_hold_the_ball { stopper() } else { 0.0 },
     }
 }

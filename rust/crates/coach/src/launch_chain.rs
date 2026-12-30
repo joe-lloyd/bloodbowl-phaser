@@ -15,8 +15,8 @@ use crate::{
     activation_context::{Context, ContextArgs, context, gamble, tier_for},
     ball_activations::{animosity_passes, approach_to},
     board::{
-        BallView, Board, BoardMove, FieldPlayer, can_carry, distance, first_ball, loose_ball, map_balls,
-        project_board, standing,
+        BallView, Board, BoardMove, FieldPlayer, can_carry, distance, first_ball, loose_ball,
+        map_balls, project_board, standing,
     },
     board_memo::Family,
     cells::{Key, key},
@@ -53,7 +53,11 @@ fn is_launchable(c: &Context, mate: &FieldPlayer, actor: &FieldPlayer) -> bool {
 }
 
 fn found_on<'b>(board: &'b Board, player: &'b FieldPlayer) -> &'b FieldPlayer {
-    board.ours().iter().find(|mate| mate.id == player.id).unwrap_or(player)
+    board
+        .ours()
+        .iter()
+        .find(|mate| mate.id == player.id)
+        .unwrap_or(player)
 }
 
 fn holding<'a>(board: &Board<'a>, holder: &FieldPlayer, at: Square) -> Board<'a> {
@@ -62,7 +66,11 @@ fn holding<'a>(board: &Board<'a>, holder: &FieldPlayer, at: Square) -> Board<'a>
     let focus = first_ball(board).id();
     placed.balls = map_balls(&placed, |ball| {
         if ball.id() == focus {
-            BallView::Carried { id: focus, at, carrier: held.clone() }
+            BallView::Carried {
+                id: focus,
+                at,
+                carrier: held.clone(),
+            }
         } else {
             ball.clone()
         }
@@ -93,23 +101,49 @@ struct Handover<'b> {
 fn launch_worth(c: &Context, handover: Handover) -> Launch {
     let Handover { carrier, mate, at } = handover;
     let place = (c.board.serial_of(carrier), c.board.serial_of(mate), key(at));
-    c.shared_memo().get_or::<Launches>(place, || launch_worth_of(c, handover))
+    c.shared_memo()
+        .get_or::<Launches>(place, || launch_worth_of(c, handover))
 }
 
 fn launch_worth_of(c: &Context, Handover { carrier, mate, at }: Handover) -> Launch {
-    let moved = project_board(&c.board, &[BoardMove { player: carrier, at }]);
+    let moved = project_board(
+        &c.board,
+        &[BoardMove {
+            player: carrier,
+            at,
+        }],
+    );
     let after = Rc::new(holding(&moved, mate, mate.at));
     let available = c.available.without(carrier.id);
-    let args = ContextArgs { board: Rc::clone(&after), w: Rc::clone(&c.w), available, skill_plans: true };
+    let args = ContextArgs {
+        board: Rc::clone(&after),
+        w: Rc::clone(&c.w),
+        available,
+        skill_plans: true,
+    };
     let fresh = context(args);
     let thrown = found_on(&after, mate);
-    let mut best = Launch { value: 0.0, thrower: None };
+    let mut best = Launch {
+        value: 0.0,
+        thrower: None,
+    };
     for thrower in throwers_beside(&fresh, thrown, carrier) {
         let landing = landing_for(&fresh, thrown);
-        let plan = best_launch(&fresh, BestLaunchArgs { thrower, mate: thrown, landing: &landing, route: None });
+        let plan = best_launch(
+            &fresh,
+            BestLaunchArgs {
+                thrower,
+                mate: thrown,
+                landing: &landing,
+                route: None,
+            },
+        );
         let value = plan.map_or(0.0, |plan| plan.value * gate_chance(&plan, after.ours()));
         if value > best.value {
-            best = Launch { value, thrower: Some(thrower.clone()) };
+            best = Launch {
+                value,
+                thrower: Some(thrower.clone()),
+            };
         }
     }
     best
@@ -124,8 +158,14 @@ fn drop_cost(c: &Context, at: Square) -> f64 {
 }
 
 fn catches(c: &Context, stages: &[Stage]) -> f64 {
-    let sequence = Sequence { stages, team_reroll: c.team_reroll };
-    sequence_outcome(sequence, |player, skill| skill_reroll_available(c.board.game, player.id, skill)).success
+    let sequence = Sequence {
+        stages,
+        team_reroll: c.team_reroll,
+    };
+    sequence_outcome(sequence, |player, skill| {
+        skill_reroll_available(c.board.game, player.id, skill)
+    })
+    .success
 }
 
 fn launch_handoff(c: &Context, carrier: &FieldPlayer, mate: &FieldPlayer) -> Option<Activation> {
@@ -138,16 +178,33 @@ fn launch_handoff(c: &Context, carrier: &FieldPlayer, mate: &FieldPlayer) -> Opt
     if launch.value <= 0.0 {
         return None;
     }
-    let args = CatchTargetArgs { player: mate, opponents: c.board.theirs(), origin: CatchOrigin::Handoff };
+    let args = CatchTargetArgs {
+        player: mate,
+        opponents: c.board.theirs(),
+        origin: CatchOrigin::Handoff,
+    };
     let catch = RollTarget::of(RollKind::Catch, catch_target(c.board.game, &args));
     let mut rolls = approach.rolls();
-    let stages = [Stage { player: carrier, rolls: &rolls }, Stage { player: mate, rolls: &[catch] }];
+    let stages = [
+        Stage {
+            player: carrier,
+            rolls: &rolls,
+        },
+        Stage {
+            player: mate,
+            rolls: &[catch],
+        },
+    ];
     let chance = animosity_passes(carrier, mate) * catches(c, &stages);
     rolls.push(catch);
     Some(Activation {
         player: carrier.clone(),
         action: Action::Handoff,
-        intent: Intent::Handoff { to: mate.clone(), route: approach.route().cloned(), launcher: launch.thrower },
+        intent: Intent::Handoff {
+            to: mate.clone(),
+            route: approach.route().cloned(),
+            launcher: launch.thrower,
+        },
         tier: tier_for(chance, c.w.safe_move, Tier::Handoff),
         value: chance * launch.value - (1.0 - chance) * drop_cost(c, at),
         own: None,
@@ -157,10 +214,17 @@ fn launch_handoff(c: &Context, carrier: &FieldPlayer, mate: &FieldPlayer) -> Opt
 
 #[must_use]
 pub fn launch_handoffs(c: &Context, carrier: &FieldPlayer) -> Vec<Activation> {
-    if !c.skill_plans || !is_carrying(&c.board, carrier) || !c.available.allows(carrier.id, Action::Handoff) {
+    if !c.skill_plans
+        || !is_carrying(&c.board, carrier)
+        || !c.available.allows(carrier.id, Action::Handoff)
+    {
         return Vec::new();
     }
-    c.board.ours().iter().filter_map(|mate| launch_handoff(c, carrier, mate)).collect()
+    c.board
+        .ours()
+        .iter()
+        .filter_map(|mate| launch_handoff(c, carrier, mate))
+        .collect()
 }
 
 fn picked_up_context<'a>(c: &Context<'a>, player: &FieldPlayer, pickup: &Route) -> Context<'a> {
@@ -173,9 +237,23 @@ fn picked_up_context<'a>(c: &Context<'a>, player: &FieldPlayer, pickup: &Route) 
     };
     let fresh = context(args);
     let moved = found_on(&after, player);
-    let plain = routes_for(&after, moved, Terms { extra_used: pickup.squares, ..Terms::default() });
-    let own = if fresh.team_reroll { with_team_reroll(&after, &plain, moved) } else { plain };
-    Context { route_view: fresh.route_view.with(player.id, Rc::new(own)), ..fresh }
+    let plain = routes_for(
+        &after,
+        moved,
+        Terms {
+            extra_used: pickup.squares,
+            ..Terms::default()
+        },
+    );
+    let own = if fresh.team_reroll {
+        with_team_reroll(&after, &plain, moved)
+    } else {
+        plain
+    };
+    Context {
+        route_view: fresh.route_view.with(player.id, Rc::new(own)),
+        ..fresh
+    }
 }
 
 fn picks_up(c: &Context, player: &FieldPlayer) -> bool {
@@ -183,7 +261,10 @@ fn picks_up(c: &Context, player: &FieldPlayer) -> bool {
         && standing(player)
         && can_carry(player)
         && c.available.allows(player.id, Action::Handoff)
-        && c.board.ours().iter().any(|mate| is_launchable(c, mate, player))
+        && c.board
+            .ours()
+            .iter()
+            .any(|mate| is_launchable(c, mate, player))
 }
 
 fn hands_on_in_reach(c: &Context, player: &FieldPlayer, pickup: &Route) -> bool {
@@ -201,11 +282,14 @@ impl Family for BestHandoffs {
 }
 
 fn best_handoff(c: &Context, player: &FieldPlayer, pickup: &Route) -> Option<Activation> {
-    c.shared_memo().get_or::<BestHandoffs>(c.board.serial_of(player), || {
-        let picked = picked_up_context(c, player, pickup);
-        let handoffs = launch_handoffs(&picked, found_on(&picked.board, player));
-        handoffs.into_iter().reduce(|best, plan| if plan.value > best.value { plan } else { best })
-    })
+    c.shared_memo()
+        .get_or::<BestHandoffs>(c.board.serial_of(player), || {
+            let picked = picked_up_context(c, player, pickup);
+            let handoffs = launch_handoffs(&picked, found_on(&picked.board, player));
+            handoffs
+                .into_iter()
+                .reduce(|best, plan| if plan.value > best.value { plan } else { best })
+        })
 }
 
 #[must_use]
@@ -230,6 +314,10 @@ fn pickup_launch(c: &Context, player: &FieldPlayer) -> Option<Activation> {
         value: gamble(c, &pickup, c.w.pickup + pickup_pace(c, player) + best.value),
         own: None,
         rolls: pickup.rolls().into_iter().chain(best.rolls).collect(),
-        intent: Intent::Handoff { to, route: Some(pickup), launcher },
+        intent: Intent::Handoff {
+            to,
+            route: Some(pickup),
+            launcher,
+        },
     })
 }

@@ -11,7 +11,10 @@ use crate::{
     playouts::{Clock, Cut, Deadline, Job, Playouts, Position, Time},
     retained_plan::RetainedPlan,
     rng::CoachRng,
-    search::{Declaring, HARD, LEGEND, Round, Search, SearchBudget, TimeBank, answer_options, declare_options, openings_of},
+    search::{
+        Declaring, HARD, LEGEND, Round, Search, SearchBudget, TimeBank, answer_options,
+        declare_options, openings_of,
+    },
     weight_file::WeightFile,
 };
 
@@ -83,7 +86,10 @@ impl Coach {
 
     #[must_use]
     pub fn without_deadline(self) -> Self {
-        Self { budget: self.budget.map(SearchBudget::without_deadline), ..self }
+        Self {
+            budget: self.budget.map(SearchBudget::without_deadline),
+            ..self
+        }
     }
 
     #[must_use]
@@ -95,15 +101,25 @@ impl Coach {
         self.planner.keep(plan);
     }
 
-    pub fn choose(&mut self, table: Table, rng: &mut CoachRng, clock: &Rc<dyn Clock>) -> CoachChoice {
+    pub fn choose(
+        &mut self,
+        table: Table,
+        rng: &mut CoachRng,
+        clock: &Rc<dyn Clock>,
+    ) -> CoachChoice {
         let mut thinking = match self.begin(table, rng, clock) {
             Thought::Chosen(choice) => return choice,
             Thought::Searching(thinking) => thinking,
         };
-        let deadline = Deadline { clock: Rc::clone(clock), at: thinking.deadline_at };
+        let deadline = Deadline {
+            clock: Rc::clone(clock),
+            at: thinking.deadline_at,
+        };
         self.playouts.open(&thinking.search.position);
         while let Some(round) = thinking.search.round() {
-            let rows = self.playouts.rows(&thinking.search.position, round, &deadline);
+            let rows = self
+                .playouts
+                .rows(&thinking.search.position, round, &deadline);
             thinking.search.take(&rows, deadline.time());
         }
         self.finish(table, *thinking, clock)
@@ -120,41 +136,85 @@ impl Coach {
         Thought::Chosen(self.planner.choose(m, table.point, rng))
     }
 
-    fn search(&mut self, table: Table, (rng, clock): (&mut CoachRng, &Rc<dyn Clock>), budget: &SearchBudget) -> Thought {
+    fn search(
+        &mut self,
+        table: Table,
+        (rng, clock): (&mut CoachRng, &Rc<dyn Clock>),
+        budget: &SearchBudget,
+    ) -> Thought {
         let (m, point) = (&table.engine.game, table.point);
         let effort = budget.effort(m);
-        let planned = m.pending.as_ref().map(|_| self.planner.choose(m, point, rng));
+        let planned = m
+            .pending
+            .as_ref()
+            .map(|_| self.planner.choose(m, point, rng));
         let options = match &planned {
-            Some(planned) if !table.engine.did_begin_in_play() => return Thought::Chosen(planned.clone()),
+            Some(planned) if !table.engine.did_begin_in_play() => {
+                return Thought::Chosen(planned.clone());
+            }
             Some(planned) => answer_options(planned.index, point.candidates.len(), effort.options),
             None => {
-                let (board, w) = (self.planner.board(m, point.team), self.planner.weights(m, point.team));
-                declare_options(&Declaring { board, w, candidates: &point.candidates }, effort.options)
+                let (board, w) = (
+                    self.planner.board(m, point.team),
+                    self.planner.weights(m, point.team),
+                );
+                declare_options(
+                    &Declaring {
+                        board,
+                        w,
+                        candidates: &point.candidates,
+                    },
+                    effort.options,
+                )
             }
         };
         if options.len() < 2 {
             return Thought::Chosen(planned.unwrap_or_else(|| self.planner.choose(m, point, rng)));
         }
-        let position = Position::new(table.engine, point.team, openings_of(&options, &point.candidates));
+        let position = Position::new(
+            table.engine,
+            point.team,
+            openings_of(&options, &point.candidates),
+        );
         let started_at = clock.now();
         let deadline_at = self.bank.deadline(budget, started_at);
         let search = Search::new(position, options, (effort.samples, rng));
-        Thought::Searching(Box::new(Thinking { search, deadline_at, started_at, planned }))
+        Thought::Searching(Box::new(Thinking {
+            search,
+            deadline_at,
+            started_at,
+            planned,
+        }))
     }
 
-    pub fn finish(&mut self, table: Table, thinking: Thinking, clock: &Rc<dyn Clock>) -> CoachChoice {
+    pub fn finish(
+        &mut self,
+        table: Table,
+        thinking: Thinking,
+        clock: &Rc<dyn Clock>,
+    ) -> CoachChoice {
         if let Some(budget) = &self.budget {
-            self.bank.close_search(budget, clock.now() - thinking.started_at);
+            self.bank
+                .close_search(budget, clock.now() - thinking.started_at);
         }
         let Some(best) = thinking.search.chosen() else {
             return thinking.planned.unwrap_or_default();
         };
         if let Some(activation) = &best.activation {
             self.planner.remember(&table.engine.game, activation);
-            return CoachChoice { index: best.index, note: Some(note_for(activation)), ..CoachChoice::default() };
+            return CoachChoice {
+                index: best.index,
+                note: Some(note_for(activation)),
+                ..CoachChoice::default()
+            };
         }
-        let same = thinking.planned.filter(|planned| planned.index == best.index);
-        same.unwrap_or_else(|| CoachChoice { index: best.index, ..CoachChoice::default() })
+        let same = thinking
+            .planned
+            .filter(|planned| planned.index == best.index);
+        same.unwrap_or_else(|| CoachChoice {
+            index: best.index,
+            ..CoachChoice::default()
+        })
     }
 }
 

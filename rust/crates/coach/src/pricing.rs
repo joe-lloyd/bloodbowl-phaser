@@ -21,7 +21,11 @@ pub struct Pricing<'a> {
 impl<'a> Pricing<'a> {
     #[must_use]
     pub fn of(board: &Rc<Board<'a>>, w: &Rc<Weights>) -> Self {
-        Self { board: Rc::clone(board), w: Rc::clone(w), made: OnceCell::new() }
+        Self {
+            board: Rc::clone(board),
+            w: Rc::clone(w),
+            made: OnceCell::new(),
+        }
     }
 
     #[must_use]
@@ -49,7 +53,9 @@ fn waiting(board: &Board) -> ListedActions {
         return listed;
     }
     let active = game.active.as_ref().map(|active| active.player);
-    let is_waiting = |player: &&FieldPlayer| Some(player.id) != active && !game.turn.activated.contains(&player.id);
+    let is_waiting = |player: &&FieldPlayer| {
+        Some(player.id) != active && !game.turn.activated.contains(&player.id)
+    };
     for player in board.ours().iter().filter(is_waiting) {
         listed.add(player.id, Action::Move);
     }
@@ -59,7 +65,12 @@ fn waiting(board: &Board) -> ListedActions {
 #[must_use]
 pub fn turn_pricing<'a>(board: &Rc<Board<'a>>, w: &Rc<Weights>) -> Context<'a> {
     let available = waiting(board).into();
-    let c = context(ContextArgs { board: Rc::clone(board), w: Rc::clone(w), available, skill_plans: true });
+    let c = context(ContextArgs {
+        board: Rc::clone(board),
+        w: Rc::clone(w),
+        available,
+        skill_plans: true,
+    });
     let active = board.game.active.as_ref().map(|active| active.player);
     match board.ours().iter().find(|player| Some(player.id) == active) {
         Some(actor) => for_activation(&c, actor, turn_left_for(&c, actor.id)),

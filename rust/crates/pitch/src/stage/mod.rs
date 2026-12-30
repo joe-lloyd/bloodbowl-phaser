@@ -28,7 +28,7 @@ pub use cameras::Glide;
 pub use colour::{Paint, Stroke};
 pub use ease::Ease;
 pub use fingers::{Contact, ContactKind, Pointer, PointerInput, Press};
-pub use frame::{Flattening, DrawCall, FLOATS_PER_VERTEX, Frame};
+pub use frame::{DrawCall, FLOATS_PER_VERTEX, Flattening, Frame};
 pub use geometry::{Point, Rect, Size};
 pub use handle::Stage;
 pub use nodes::{HitArea, Node, Prop};

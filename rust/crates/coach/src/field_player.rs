@@ -36,7 +36,13 @@ impl FieldPlayer {
 
     fn holding(mut player: Player, at: Square) -> Self {
         player.now.at = Some(at);
-        Self { at, held: Rc::new(Held { player, serial: Cell::new(0) }) }
+        Self {
+            at,
+            held: Rc::new(Held {
+                player,
+                serial: Cell::new(0),
+            }),
+        }
     }
 
     #[must_use]

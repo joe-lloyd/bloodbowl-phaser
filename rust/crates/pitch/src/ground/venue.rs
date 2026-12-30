@@ -2,9 +2,7 @@ use alloc::{format, string::String, vec::Vec};
 
 use domain::{game::Match, state::words::Venue, variants::Layout};
 
-use super::{
-    benches::{Bench, benches_of},
-};
+use super::benches::{Bench, benches_of};
 use crate::{
     iso::grid_point_to_pixel,
     maths::floor,
@@ -70,11 +68,9 @@ impl Lighting {
 }
 
 fn first_random(seed: &str) -> f64 {
-    let hash = seed
-        .bytes()
-        .fold(HASH_START, |hash, byte| {
-            (hash ^ u32::from(byte)).wrapping_mul(HASH_STEP)
-        });
+    let hash = seed.bytes().fold(HASH_START, |hash, byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(HASH_STEP)
+    });
     let mut state = hash.max(1);
     state ^= state << 13;
     state ^= state >> 17;
@@ -150,8 +146,7 @@ impl VenueArt {
 
     pub(super) fn pitch_corners(layout: &Layout) -> [Point; 4] {
         let (cols, rows) = (f64::from(layout.cols), f64::from(layout.rows));
-        [(0.0, 0.0), (cols, 0.0), (cols, rows), (0.0, rows)]
-            .map(|(x, y)| grid_point_to_pixel(x, y))
+        [(0.0, 0.0), (cols, 0.0), (cols, rows), (0.0, rows)].map(|(x, y)| grid_point_to_pixel(x, y))
     }
 }
 

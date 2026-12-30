@@ -10,9 +10,7 @@ use crate::{
         souvenir_modifiers::{SouvenirRoll, souvenir_modifier},
     },
     kickoff::{
-        ball_conditions::{
-            catch_modifier, lost_ball_handling, pass_modifier, pick_up_modifier,
-        },
+        ball_conditions::{catch_modifier, lost_ball_handling, pass_modifier, pick_up_modifier},
         drive_effects::effective_av,
     },
     rules::{

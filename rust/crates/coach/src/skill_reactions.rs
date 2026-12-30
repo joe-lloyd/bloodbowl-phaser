@@ -2,16 +2,14 @@ use domain::{
     commands::Command,
     rules::bloodlust::is_thrall_lineman,
     skill::Skill,
-    state::{
-        inducements::Measure,
-        questions::ReactionQuestion,
-        words::Action,
-    },
+    state::{inducements::Measure, questions::ReactionQuestion, words::Action},
 };
 
 use crate::{
     activation_context::Context,
-    activations::{Activation, BlitzBlock, ContinuationPlansArgs, Intent, continuation_plans, plan_identity},
+    activations::{
+        Activation, BlitzBlock, ContinuationPlansArgs, Intent, continuation_plans, plan_identity,
+    },
     board::{Board, FieldPlayer, carried_by},
     decision_picks::first,
     feeding::has_bite_support,
@@ -27,8 +25,17 @@ fn answers(accept: bool) -> impl Fn(&Command) -> bool {
     move |command| matches!(command, Command::UseReaction(answer) if answer.accept == accept)
 }
 
-fn priced_with_set_piece(c: &Context, pending: &ReactionQuestion, planned: Option<&Activation>) -> bool {
-    let Some(thrower) = c.board.ours().iter().find(|player| player.id == pending.player) else {
+fn priced_with_set_piece(
+    c: &Context,
+    pending: &ReactionQuestion,
+    planned: Option<&Activation>,
+) -> bool {
+    let Some(thrower) = c
+        .board
+        .ours()
+        .iter()
+        .find(|player| player.id == pending.player)
+    else {
         return false;
     };
     let plans = continuation_plans(&ContinuationPlansArgs {
@@ -41,32 +48,57 @@ fn priced_with_set_piece(c: &Context, pending: &ReactionQuestion, planned: Optio
         skill_plans: c.skill_plans,
         turn_left: None,
     });
-    let passes = || plans.iter().filter(|plan| matches!(plan.intent, Intent::Pass { .. }));
+    let passes = || {
+        plans
+            .iter()
+            .filter(|plan| matches!(plan.intent, Intent::Pass { .. }))
+    };
     let planned = planned.map(plan_identity);
-    let thrown = passes().find(|plan| Some(plan_identity(plan)) == planned).or_else(|| passes().next());
-    thrown.is_some_and(|plan| matches!(plan.intent, Intent::Pass { set_piece: true, .. }))
+    let thrown = passes()
+        .find(|plan| Some(plan_identity(plan)) == planned)
+        .or_else(|| passes().next());
+    thrown.is_some_and(|plan| {
+        matches!(
+            plan.intent,
+            Intent::Pass {
+                set_piece: true,
+                ..
+            }
+        )
+    })
 }
 
 fn keeps_fed_action(board: &Board, player: &FieldPlayer) -> bool {
     let action = board.game.active.as_ref().and_then(|active| active.action);
-    matches!(action, Some(Action::Gaze | Action::Block)) && has_bite_support(board, player, player.at)
+    matches!(action, Some(Action::Gaze | Action::Block))
+        && has_bite_support(board, player, player.at)
 }
 
 fn spares_carrier(board: &Board, player: &FieldPlayer) -> bool {
-    let mut thralls = board.ours().iter().filter(|mate| is_thrall_lineman(mate) && mate.at.is_beside(player.at));
+    let mut thralls = board
+        .ours()
+        .iter()
+        .filter(|mate| is_thrall_lineman(mate) && mate.at.is_beside(player.at));
     let only = thralls.next().filter(|_| thralls.next().is_none());
     only.is_some_and(|only| carried_by(board, only.id).is_some())
 }
 
 fn bloodlust_choice(asked: Asked, pending: &ReactionQuestion) -> Option<usize> {
     let board = asked.board;
-    let player = board.ours().iter().find(|player| player.id == pending.player)?;
+    let player = board
+        .ours()
+        .iter()
+        .find(|player| player.id == pending.player)?;
     let does_decline = if pending.prompt.contains(CHANGES_ACTION) {
         keeps_fed_action(board, player)
     } else {
         spares_carrier(board, player)
     };
-    if does_decline { first(asked.candidates, answers(false)) } else { None }
+    if does_decline {
+        first(asked.candidates, answers(false))
+    } else {
+        None
+    }
 }
 
 fn wrestle_choice(asked: Asked, pending: &ReactionQuestion) -> Option<usize> {

@@ -24,10 +24,21 @@ pub struct BlockFaces {
     pub does_reroll_skull: bool,
 }
 
-pub const DIE_FACES: [BlockFace; 6] =
-    [BlockFace::Skull, BlockFace::BothDown, BlockFace::Push, BlockFace::Push, BlockFace::Pow, BlockFace::PowDodge];
+pub const DIE_FACES: [BlockFace; 6] = [
+    BlockFace::Skull,
+    BlockFace::BothDown,
+    BlockFace::Push,
+    BlockFace::Push,
+    BlockFace::Pow,
+    BlockFace::PowDodge,
+];
 const SIDES: f64 = 6.0;
-const NO_FACE: Face = Face { rank: 0.0, knockdown: 0.0, strip: 0.0, is_attacker_down: false };
+const NO_FACE: Face = Face {
+    rank: 0.0,
+    knockdown: 0.0,
+    strip: 0.0,
+    is_attacker_down: false,
+};
 
 impl BlockFaces {
     #[must_use]
@@ -69,9 +80,19 @@ fn is_better(rank: f64, kept: f64, chooser: Chooser) -> bool {
 }
 
 #[must_use]
-pub fn kept_type(types: &[BlockFace], rank: impl Fn(BlockFace) -> f64, chooser: Chooser) -> Option<BlockFace> {
+pub fn kept_type(
+    types: &[BlockFace],
+    rank: impl Fn(BlockFace) -> f64,
+    chooser: Chooser,
+) -> Option<BlockFace> {
     let (first, rest) = types.split_first()?;
-    let better = |kept: BlockFace, next: &BlockFace| if is_better(rank(*next), rank(kept), chooser) { *next } else { kept };
+    let better = |kept: BlockFace, next: &BlockFace| {
+        if is_better(rank(*next), rank(kept), chooser) {
+            *next
+        } else {
+            kept
+        }
+    };
     Some(rest.iter().fold(*first, better))
 }
 
@@ -102,7 +123,10 @@ pub fn each_outcome(dice: usize, faces: &BlockFaces, mut visit: impl FnMut(&[Blo
         for (kind, side) in types.iter_mut().zip(sides.iter()) {
             *kind = DIE_FACES.get(*side).copied().unwrap_or(BlockFace::Skull);
         }
-        let skull = types.iter().position(|kind| *kind == BlockFace::Skull).filter(|_| faces.does_reroll_skull);
+        let skull = types
+            .iter()
+            .position(|kind| *kind == BlockFace::Skull)
+            .filter(|_| faces.does_reroll_skull);
         if skull.is_none() {
             visit(types, weight);
         }
@@ -146,7 +170,12 @@ pub fn picked_face_odds(faces: &BlockFaces, dice: usize, chooser: Chooser) -> Pi
     let count = dice.clamp(1, 3);
     if !faces.does_reroll_skull {
         let sides = DIE_FACES.map(|face| *faces.of(face));
-        let mut tally = Tally { sides, chooser, weight: weight_of(count), odds: PickedOdds::default() };
+        let mut tally = Tally {
+            sides,
+            chooser,
+            weight: weight_of(count),
+            odds: PickedOdds::default(),
+        };
         tally.roll(count, None);
         return tally.odds;
     }

@@ -20,8 +20,8 @@ impl Stage {
         eye.scroll = Point::new(area.x, area.y);
         let done = Moment::new();
         let page = self.change(|world| {
-            let [width, height] = [area.width, area.height]
-                .map(|side| u32::try_from(whole(side)).unwrap_or(0));
+            let [width, height] =
+                [area.width, area.height].map(|side| u32::try_from(whole(side)).unwrap_or(0));
             let page = world.textures.new_page((width, height), Filter::Nearest);
             world.nodes.sort();
             let mut frame = Frame::default();

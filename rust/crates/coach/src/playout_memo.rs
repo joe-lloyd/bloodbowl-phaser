@@ -26,7 +26,9 @@ impl Hasher for Mixer {
     fn write(&mut self, bytes: &[u8]) {
         for part in bytes.chunks(WORD_BYTES) {
             let mut word = [0; WORD_BYTES];
-            word.iter_mut().zip(part).for_each(|(held, byte)| *held = *byte);
+            word.iter_mut()
+                .zip(part)
+                .for_each(|(held, byte)| *held = *byte);
             self.mix(u64::from_le_bytes(word));
         }
     }
@@ -67,10 +69,36 @@ pub struct PositionKey(u64);
 pub fn position_key(m: &Match, plan: Option<PlanKey>) -> PositionKey {
     let mut mixer = Mixer(SPREAD);
     (m.phase, m.sub_phase, m.active_team, &m.turn, &m.turns).hash(&mut mixer);
-    (&m.score, &m.points, m.weather, m.forecast, &m.balls, m.lost_ball).hash(&mut mixer);
-    (&m.active, &m.turn_usage, &m.stalling, &m.serious_knockouts, &m.drive_effects).hash(&mut mixer);
-    (&m.bribes, &m.weather_ready, &m.team_rerolls_used, &m.leader_rerolls).hash(&mut mixer);
-    (&m.veteran_rerolls_used, &m.bribery_rerolls_used, &m.raised_dead).hash(&mut mixer);
+    (
+        &m.score,
+        &m.points,
+        m.weather,
+        m.forecast,
+        &m.balls,
+        m.lost_ball,
+    )
+        .hash(&mut mixer);
+    (
+        &m.active,
+        &m.turn_usage,
+        &m.stalling,
+        &m.serious_knockouts,
+        &m.drive_effects,
+    )
+        .hash(&mut mixer);
+    (
+        &m.bribes,
+        &m.weather_ready,
+        &m.team_rerolls_used,
+        &m.leader_rerolls,
+    )
+        .hash(&mut mixer);
+    (
+        &m.veteran_rerolls_used,
+        &m.bribery_rerolls_used,
+        &m.raised_dead,
+    )
+        .hash(&mut mixer);
     (&m.inducements, &m.match_inducements, &m.marks).hash(&mut mixer);
     for player in &m.players {
         player.now.hash(&mut mixer);
