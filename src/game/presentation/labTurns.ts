@@ -1,6 +1,5 @@
 import type { IEventBus } from "../../services/EventBus";
-import { ServiceContainer } from "../../services/ServiceContainer";
-import type { IGameService } from "../../services/interfaces/IGameService";
+import { MatchRegistry, type MatchView } from "../../services/MatchServices";
 import type { Scenario } from "../../types/Scenario";
 import { RosterName } from "../../types/Team";
 import { playSetup } from "../rules-lab/factories";
@@ -33,7 +32,7 @@ export function labTurn(play: LabPlay): Scenario | undefined {
   };
 }
 
-async function runUp(game: IGameService, bus: IEventBus, blitz: boolean) {
+async function runUp(game: MatchView, bus: IEventBus, blitz: boolean) {
   const runner = blitz ? game.getPlayerAt(14, 4) : game.getPlayerAt(7, 2);
   if (!runner || !game.declareAction({ playerId: runner.id, action: "move" })) return false;
   const path = blitz
@@ -46,7 +45,7 @@ async function runUp(game: IGameService, bus: IEventBus, blitz: boolean) {
   return approach(game, bus, blitz);
 }
 
-async function approach(game: IGameService, bus: IEventBus, blitz: boolean) {
+async function approach(game: MatchView, bus: IEventBus, blitz: boolean) {
   const next = blitz ? game.getPlayerAt(14, 7) : game.getPlayerAt(2, 5);
   if (!next || !game.declareAction({ playerId: next.id, action: blitz ? "blitz" : "pass" })) return false;
   const steps = blitz ? [13, 12, 11].map((x) => ({ x, y: 7 })) : [{ x: 3, y: 5 }, { x: 4, y: 5 }];
@@ -55,19 +54,19 @@ async function approach(game: IGameService, bus: IEventBus, blitz: boolean) {
   return current(game);
 }
 
-function current(game: IGameService): boolean {
-  return ServiceContainer.isInitialized() && ServiceContainer.getInstance().gameService === game;
+function current(game: MatchView): boolean {
+  return MatchRegistry.isInitialized() && MatchRegistry.getInstance().gameService === game;
 }
 
 export async function startPlay(bus: IEventBus, play: LabPlay): Promise<boolean> {
-  const game = ServiceContainer.getInstance().gameService;
+  const game = MatchRegistry.getInstance().gameService;
   const blitz = play.scenarioId === "lab-blitz";
   const planned = blitz || play.scenarioId === "lab-pass";
   if (planned && !await runUp(game, bus, blitz)) return false;
   return finishPlay(game, planned, blitz || play.scenarioId === "block-injury-casualty");
 }
 
-async function finishPlay(game: IGameService, planned: boolean, block: boolean) {
+async function finishPlay(game: MatchView, planned: boolean, block: boolean) {
   if (block) {
     const attacker = game.getPlayerAt(11, 7);
     const defender = game.getPlayerAt(10, 7);

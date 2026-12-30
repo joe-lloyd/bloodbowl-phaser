@@ -4,7 +4,7 @@ import type React from "react";
 import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "@/types/events";
 import { type ApothecaryDecisionRequest } from "@/types/decisions";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import {
   DialogActions,
   DialogShell,
@@ -30,8 +30,8 @@ export const ApothecaryDialog: React.FC<ApothecaryDialogProps> = ({
     });
   };
 
-  const container = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance()
+  const container = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance()
     : null;
   const player = container?.gameService.getPlayerById(request.playerId);
 

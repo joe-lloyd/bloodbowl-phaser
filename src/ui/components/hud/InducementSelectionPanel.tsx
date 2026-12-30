@@ -1,4 +1,4 @@
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { Inducement } from "../../../types/Inducements";
 import { NO_PURCHASE_LIMIT } from "../../../game/inducements/catalog";
 import { HudButton, Notice } from "../componentWarehouse/HudKit";
@@ -47,7 +47,7 @@ export function InducementSelectionPanel({
   teamId: string;
   onChanged: () => void;
 }) {
-  const service = ServiceContainer.getInstance().gameService;
+  const service = MatchRegistry.getInstance().gameService;
   const team = service.getTeam(teamId)!;
   const offer = service.getInducementOffer();
   const catalog = offer.catalogs[teamId] ?? [];

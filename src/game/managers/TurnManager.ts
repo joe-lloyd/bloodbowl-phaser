@@ -1,3 +1,4 @@
+import { possessive } from "../possessive";
 import {
   hasPendingMoments,
   whenMomentsComplete,
@@ -42,10 +43,6 @@ export interface TurnManagerState {
 
   stunnedAtTurnStart?: string[];
   rotation?: Rotation;
-}
-
-export function possessive(name: string): string {
-  return /s$/i.test(name) ? `${name}'` : `${name}'s`;
 }
 
 interface TurnCallbacks {

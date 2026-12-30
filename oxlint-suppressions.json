@@ -196,14 +196,6 @@
       "count": 1
     }
   },
-  "__tests__/setup/vitest-setup.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/no-extraneous-class": {
-      "count": 6
-    }
-  },
   "__tests__/unit/TeamPersistence.test.ts": {
     "no-restricted-properties": {
       "count": 2
@@ -647,22 +639,7 @@
     }
   },
   "e2e/fullgame/brain.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "no-unused-expressions": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 14
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    },
     "typescript/use-unknown-in-catch-callback-variable": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
       "count": 1
     }
   },
@@ -712,16 +689,10 @@
       "count": 4
     },
     "typescript/consistent-type-assertions": {
-      "count": 6
-    },
-    "typescript/no-extra-non-null-assertion": {
-      "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 1
+      "count": 3
     },
     "typescript/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "typescript/use-unknown-in-catch-callback-variable": {
       "count": 1
@@ -1428,26 +1399,6 @@
       "count": 3
     }
   },
-  "src/competition/simulateFixture.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 3
-    },
-    "typescript/no-floating-promises": {
-      "count": 2
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 3
-    }
-  },
   "src/competition/teamRefs.ts": {
     "typescript/no-unnecessary-condition": {
       "count": 1
@@ -1667,14 +1618,6 @@
       "count": 1
     }
   },
-  "src/game/controllers/interaction/PlayerPlacementController.ts": {
-    "typescript/unbound-method": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 4
-    }
-  },
   "src/game/controllers/interaction/squareClicks.ts": {
     "no-implicit-coercion": {
       "count": 1
@@ -1733,31 +1676,6 @@
       "count": 1
     }
   },
-  "src/game/elements/BallTrail.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
-  "src/game/elements/Dugout.ts": {
-    "unicorn-js/no-for-each": {
-      "count": 3
-    }
-  },
-  "src/game/elements/PlayerSprite.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
-  "src/game/elements/Stadium.ts": {
-    "no-restricted-properties": {
-      "count": 2
-    }
-  },
-  "src/game/elements/pitchExits.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/game/inducements/InducementSession.ts": {
     "max-params": {
       "count": 1
@@ -1808,19 +1726,11 @@
       "count": 2
     }
   },
-  "src/game/inducements/desperateMeasures.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/game/inducements/masterChef.ts": {
     "house/layers": {
       "count": 1
     },
     "max-params": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -1842,9 +1752,6 @@
     },
     "typescript/consistent-type-assertions": {
       "count": 2
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
     }
   },
   "src/game/inducements/noviceWizard.ts": {
@@ -1862,11 +1769,6 @@
   },
   "src/game/inducements/potionShared.ts": {
     "house/layers": {
-      "count": 1
-    }
-  },
-  "src/game/inducements/prayersToNuffle.ts": {
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -1946,7 +1848,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 2
+      "count": 1
     },
     "typescript/no-non-null-assertion": {
       "count": 4
@@ -2024,7 +1926,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 6
+      "count": 5
     },
     "typescript/no-non-null-assertion": {
       "count": 3
@@ -2098,19 +2000,11 @@
       "count": 1
     }
   },
-  "src/game/managers/HighlightManager.ts": {
-    "house/layers": {
-      "count": 1
-    }
-  },
   "src/game/managers/MovementManager.ts": {
     "house/layers": {
       "count": 2
     },
     "max-params": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     },
     "typescript/no-unnecessary-condition": {
@@ -2206,9 +2100,6 @@
   "src/game/managers/WeatherManager.ts": {
     "house/layers": {
       "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
     }
   },
   "src/game/managers/ballPaths.ts": {
@@ -2284,7 +2175,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 4
+      "count": 3
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1
@@ -2449,9 +2340,6 @@
       "count": 2
     },
     "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -2812,9 +2700,6 @@
   },
   "src/game/rules-lab/runner.ts": {
     "house/layers": {
-      "count": 3
-    },
-    "unicorn-js/prefer-includes-over-repeated-comparisons": {
       "count": 1
     }
   },
@@ -2882,9 +2767,6 @@
   },
   "src/game/rules/extraTime.ts": {
     "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -3012,9 +2894,6 @@
     },
     "max-params": {
       "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
     }
   },
   "src/game/rules/teamCaptain.ts": {
@@ -3086,7 +2965,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 5
+      "count": 2
     }
   },
   "src/game/skills/index.ts": {
@@ -3255,11 +3134,6 @@
       "count": 1
     }
   },
-  "src/headless/checksum.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/headless/cli.ts": {
     "max-params": {
       "count": 1
@@ -3382,20 +3256,12 @@
       "count": 1
     }
   },
-  "src/network/LockstepSession.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    }
-  },
   "src/network/NetworkedGameService.ts": {
     "typescript/consistent-type-imports": {
-      "count": 9
+      "count": 1
     }
   },
   "src/network/OnlineMatch.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    },
     "unicorn-js/no-for-each": {
       "count": 2
     }
@@ -3413,75 +3279,6 @@
       "count": 1
     }
   },
-  "src/scenes/BootScene.ts": {
-    "no-empty-function": {
-      "count": 1
-    }
-  },
-  "src/scenes/GameScene.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-statements": {
-      "count": 3
-    },
-    "typescript/consistent-type-imports": {
-      "count": 6
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 26
-    },
-    "typescript/no-unsafe-argument": {
-      "count": 1
-    },
-    "typescript/unbound-method": {
-      "count": 2
-    },
-    "unicorn-js/no-for-each": {
-      "count": 6
-    }
-  },
-  "src/scenes/SandboxScene.ts": {
-    "typescript/consistent-type-assertions": {
-      "count": 2
-    },
-    "typescript/unbound-method": {
-      "count": 2
-    }
-  },
-  "src/scenes/boardEvents.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 5
-    }
-  },
-  "src/scenes/boardInput.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/scenes/boardSprites.ts": {
-    "max-params": {
-      "count": 1
-    },
-    "typescript/no-non-null-assertion": {
-      "count": 4
-    },
-    "unicorn-js/no-for-each": {
-      "count": 4
-    }
-  },
   "src/scenes/matchCamera.ts": {
     "max-lines-per-function": {
       "count": 1
@@ -3494,25 +3291,6 @@
     },
     "typescript/prefer-nullish-coalescing": {
       "count": 1
-    }
-  },
-  "src/scenes/matchStart.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "no-implicit-coercion": {
-      "count": 2
-    }
-  },
-  "src/scenes/setupPlacement.ts": {
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/unbound-method": {
-      "count": 1
-    },
-    "unicorn-js/no-for-each": {
-      "count": 2
     }
   },
   "src/seeding/competitionFixtures.ts": {
@@ -3575,7 +3353,7 @@
       "count": 1
     },
     "typescript/consistent-type-imports": {
-      "count": 13
+      "count": 12
     }
   },
   "src/services/gameService/activation.ts": {
@@ -3588,11 +3366,6 @@
   },
   "src/services/gameService/blockActions.ts": {
     "no-implicit-coercion": {
-      "count": 1
-    }
-  },
-  "src/services/gameService/decisionAnswers.ts": {
-    "typescript/consistent-type-imports": {
       "count": 1
     }
   },
@@ -3638,7 +3411,7 @@
   },
   "src/services/interfaces/IGameService.ts": {
     "typescript/consistent-type-imports": {
-      "count": 20
+      "count": 19
     }
   },
   "src/services/rng/RNGService.ts": {
@@ -3984,18 +3757,6 @@
     }
   },
   "src/testing/browserBridge.ts": {
-    "house/layers": {
-      "count": 2
-    },
-    "no-implicit-coercion": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 6
-    },
-    "typescript/no-dynamic-delete": {
-      "count": 1
-    },
     "typescript/no-unnecessary-boolean-literal-compare": {
       "count": 1
     },
@@ -4960,23 +4721,6 @@
       "count": 1
     }
   },
-  "src/ui/pages/ComputerPlayPage.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "react/set-state-in-effect": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-misused-promises": {
-      "count": 1
-    }
-  },
   "src/ui/pages/OnlineCoinFlip.tsx": {
     "complexity": {
       "count": 1
@@ -5019,16 +4763,10 @@
     "max-statements": {
       "count": 1
     },
-    "no-implicit-coercion": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     },
     "react/purity": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
       "count": 1
     },
     "typescript/no-floating-promises": {
@@ -5039,20 +4777,6 @@
     },
     "typescript/no-unnecessary-condition": {
       "count": 3
-    }
-  },
-  "src/ui/pages/PhaserGamePage.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
     }
   },
   "src/ui/pages/TurnClock.tsx": {
@@ -5102,7 +4826,7 @@
   },
   "src/vite-env.d.ts": {
     "typescript/consistent-type-imports": {
-      "count": 2
+      "count": 1
     }
   },
   "studio/app/FieldRows.tsx": {

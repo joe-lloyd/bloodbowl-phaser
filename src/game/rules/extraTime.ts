@@ -1,6 +1,6 @@
 import { type GameState } from "../../types/GameState";
 import { type Team } from "../../types/Team";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { type PairSeating, pairTeams } from "../seating";
 
 const SHOOTOUT_ROLL_OFFS = 5;

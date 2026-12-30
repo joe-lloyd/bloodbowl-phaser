@@ -16,10 +16,7 @@ import {
 } from "../game/progression/MatchStats.js";
 import { type TurnManagerState } from "../game/managers/TurnManager.js";
 import { type DelayProvider } from "../game/core/GameFlowManager.js";
-import {
-  installBrowserTestBridge,
-  uninstallBrowserTestBridge,
-} from "../testing/browserBridge.js";
+import { MatchRegistry } from "./MatchServices";
 
 interface ServiceContainerOptions {
   eventBus: IEventBus;
@@ -45,7 +42,13 @@ function createRng(options: ServiceContainerOptions): IRNGService {
 }
 
 export class ServiceContainer {
-  private static instance: ServiceContainer | null = null;
+  static getInstance(): ServiceContainer {
+    const current = MatchRegistry.getInstance();
+    if (!(current instanceof this)) throw new TypeError("No headless match is open.");
+    return current;
+  }
+  static isInitialized = () => MatchRegistry.isInitialized();
+  static reset = () => { MatchRegistry.reset(); };
 
   public readonly eventBus: IEventBus;
   public readonly gameService: IGameService;
@@ -85,36 +88,14 @@ export class ServiceContainer {
   }
 
   static initialize(options: ServiceContainerOptions): ServiceContainer {
-    const { teams, seed = 0 } = options;
-    const instance = new ServiceContainer(options);
-    this.instance = instance;
-
-    installBrowserTestBridge({
-      eventBus: options.browserBus ?? instance.eventBus,
-      gameService: instance.engineGameService,
-      rng: instance.rngService,
-      teams,
-      seed,
-      matchStats: instance.matchStats,
-    });
-    return instance;
+    return MatchRegistry.bind(new ServiceContainer(options));
   }
 
-  static getInstance(): ServiceContainer {
-    if (!this.instance) {
-      throw new Error(
-        "ServiceContainer not initialized. Call initialize() first."
-      );
-    }
-    return this.instance;
+  get rerolls() {
+    return this.gameService.getRerollArbiter();
   }
 
-  static isInitialized(): boolean {
-    return this.instance !== null;
-  }
-
-  static reset(): void {
-    uninstallBrowserTestBridge();
-    ServiceContainer.instance = null;
+  whenIdle(): Promise<void> {
+    return this.gameService.getFlowContext().flowManager.whenIdle();
   }
 }

@@ -10,7 +10,7 @@ type PendingOf<T extends PendingDecision["type"]> = Extract<
 
 function showDice(
   pending: PendingOf<"block-dice">,
-  engine: IGameService,
+  engine: Pick<IGameService, "getPlayerById">,
   eventBus: IEventBus
 ): void {
   const { chooserTeamId, options, ...choice } = pending;
@@ -38,7 +38,7 @@ function showPush(
 
 export function reopenBlockChoice(
   pending: PendingDecision | null,
-  engine: IGameService,
+  engine: Pick<IGameService, "getPlayerById">,
   eventBus: IEventBus
 ): void {
   if (pending?.type === "block-dice") showDice(pending, engine, eventBus);

@@ -30,7 +30,8 @@ import {
   type DelayProvider,
 } from "@/game/core/GameFlowManager";
 import { type BallAndChainSquare } from "@/game/operations/BallAndChainOperation";
-import { RerollArbiter, DecisionService } from "@/game/skills";
+import { RerollArbiter } from "@/game/skills/RerollArbiter";
+import { DecisionService } from "@/game/skills/DecisionService";
 import { revokeMatchGrants } from "@/game/inducements/matchInducements";
 import { breakSouvenirs } from "@/game/inducements/souvenirs";
 import { bindPotionHooks } from "./potionWiring";

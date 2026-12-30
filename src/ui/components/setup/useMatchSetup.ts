@@ -15,7 +15,7 @@ import {
   isGameType,
 } from "../../../game/variants/gameTypes";
 import type { Venue } from "../../../game/variants/pitchLayouts";
-import type { Difficulty } from "../../../simulation/ai/difficulty";
+import type { Difficulty } from "../../../game/difficulty";
 import type { Team } from "../../../types/Team";
 import { keepOpponentArt, useArtMissing } from "../../hooks/useOfflineArt";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";

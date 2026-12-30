@@ -1,8 +1,8 @@
 import { type Player } from "@/types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import {
-  type BlockResult,
-  type BlockRollData,
+import type {
+  BlockResult,
+  BlockRollData,
 } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
 import { PRO_TARGET, spendTeamReroll } from "../skills";

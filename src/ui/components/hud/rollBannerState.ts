@@ -1,7 +1,7 @@
 import type { GameEventMap } from "../../../services/EventBus";
 import type { GameEventNames } from "../../../types/events";
 import { GamePhase } from "../../../types/GameState";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { InjuryResult } from "../../../game/controllers/InjuryController";
 export type Throw = GameEventMap[typeof GameEventNames.UI_DiceThrow];
 
@@ -159,8 +159,8 @@ class RollBook {
 }
 
 function playerOf(playerId: string): { playerName: string } | undefined {
-  if (!ServiceContainer.isInitialized()) return undefined;
-  return ServiceContainer.getInstance().gameService.getPlayerById(playerId);
+  if (!MatchRegistry.isInitialized()) return undefined;
+  return MatchRegistry.getInstance().gameService.getPlayerById(playerId);
 }
 export class RollPresentation {
   private book = new RollBook();

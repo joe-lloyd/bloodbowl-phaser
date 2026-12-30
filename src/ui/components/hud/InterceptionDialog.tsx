@@ -1,6 +1,6 @@
 import { useLandedDecision } from "../../hooks/useDecisionRequest";
 import { requiredRoll } from "../../../game/rules/rollTargets";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { interceptNeed } from "../../../game/rules/rollPreview";
 import { DecisionTeam } from "./DecisionTeam";
 import type React from "react";
@@ -34,8 +34,8 @@ export const InterceptionDialog: React.FC<InterceptionDialogProps> = ({
     });
   };
 
-  const service = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService
+  const service = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService
     : null;
   const needed = (id: string, modifier: number) => {
     const interceptor = service?.getPlayerById(id);

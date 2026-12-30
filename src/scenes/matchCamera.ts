@@ -1,39 +1,56 @@
-import type { GameScene } from "./GameScene";
 import type { CameraController } from "../game/controllers/camera/CameraController";
 import type { CameraPitch } from "../game/controllers/camera/cameraPorts";
 import { GamePhase } from "../types/GameState";
 import { isTurnRunning } from "../game/kickoff/kickoffTurn";
+import type { GameEventMap } from "../services/EventBus";
 import { GameEventNames, type GameEvents } from "../types/events";
 import { PlayerStatus } from "../types/Player";
 import { PassController } from "../game/controllers/PassController";
 import { activeLayout } from "../game/variants/activeMatch";
 import { PHONE_QUERY, matchesMedia } from "../game/presentation/phoneLayout";
-import { squaresOf, withPushSquare, type BlockPair } from "./actionOnScreen";
+import { withPushSquare, type BlockPair } from "./actionOnScreen";
 import { isInsideLayout } from "../game/variants/pitchLayouts";
-import { seatOf } from "../game/seating";
-import { sceneSeating } from "../game/controllers/handlers/sceneSeating";
+import { seatOf, seatTeams } from "../game/seating";
 import { blockOf } from "../game/rules/frames";
 import { shortThrowAims } from "../game/rules/throwTeammate";
+import type { Team } from "../types/Team";
+import type { IGameService } from "../services/interfaces/IGameService";
 
 interface Square {
   x: number;
   y: number;
 }
 
-type SceneParts = Pick<
-  GameScene,
-  "subscribe" | "gameService" | "playerSprites" | "ballSprite" | "isSetupActive" | "dugouts" | "teams"
->;
+type CameraGameService = Pick<IGameService,
+  "getState" | "getPlayerById" | "getKickoffEventStep" | "getTeammates" | "getAvailableMovements">;
 
-interface WatchedScene extends SceneParts {
+interface WatchedScene {
+  subscribe<K extends keyof GameEventMap>(event: K, handler: (data: GameEventMap[K]) => void): void;
+  gameService: CameraGameService;
+  playerSprites: ReadonlyMap<string, object>;
+  ballSprite: object | null;
+  isSetupActive: boolean;
+  dugouts: ReadonlyMap<string, { getBounds(): { x: number; y: number }[] }>;
+  teams: readonly Team[];
   cameraController: CameraController;
   pitch: CameraPitch;
-  gameplayController: Pick<GameScene["gameplayController"], "currentActionMode" | "selectedPlayerId" | "waypoints">;
+  gameplayController: {
+    currentActionMode: string | null;
+    selectedPlayerId: string | null;
+    waypoints: { x: number; y: number }[];
+  };
 }
 
 const OPENING_MOVE_MS = 900;
 
 const onPhone = () => matchesMedia(PHONE_QUERY);
+
+function squaresOf(scene: WatchedScene, playerIds: readonly string[]) {
+  return playerIds.flatMap((id) => {
+    const square = scene.gameService.getPlayerById(id)?.gridPosition;
+    return square ? [square] : [];
+  });
+}
 
 export function followMatchWithCamera(scene: WatchedScene): void {
   const subscribe = scene.subscribe.bind(scene);
@@ -241,7 +258,7 @@ function teamSquares(scene: WatchedScene, teamId?: string, eligibleOnly = false)
 }
 
 function setupPoints(scene: WatchedScene, teamId: string) {
-  const { frame } = seatOf(sceneSeating(scene), teamId);
+  const { frame } = seatOf(seatTeams(scene.teams, activeLayout()), teamId);
   const zone = blockOf(
     frame,
     { min: 0, max: frame.arm.scrimmage },

@@ -337,7 +337,7 @@ async function step(coach: Coach, i: number): Promise<string | null> {
   );
   const board = JSON.stringify(await engineView(page));
   await perform(page, app, c.commands, next, rec);
-  if (next.pending) await brainCall(page, "clearPending");
+
   await settled(coach, board);
   return c.label;
 }

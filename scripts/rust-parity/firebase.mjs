@@ -43,7 +43,7 @@ async function connect(code) {
   globalThis.online = {
     match, board,
     actor(command) {
-      const game = { ctx: { gameService: board.mirror.service }, pendingDecision: () => match.pendingDecision() };
+      const game = { ctx: { gameService: board.service }, pendingDecision: () => match.pendingDecision() };
       const context = gateContextOf(game, match.teams[0].id);
       return match.teams.findIndex(team => checkOwnership(command, team.id, context).allowed);
     },

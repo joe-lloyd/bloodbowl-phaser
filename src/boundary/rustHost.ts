@@ -25,6 +25,10 @@ export interface RustHost {
   setStopDuration(ms: number): void;
   framePlay(ends: Int32Array): void;
   previewBlock(attacker: string, defender: string): void;
+  nextTeamReroll(team: string): "free" | "leader" | "team" | undefined;
+  teamRerollsLeftFor(team: string): number;
+  rollAward(sides: number): number;
+  onceAvailable(player: string, skill: string): boolean;
   canActivate(player: string): boolean;
   canCoinFlip(): boolean;
   hasPlayerActed(player: string): boolean;
@@ -69,6 +73,7 @@ export interface RustHosts {
   worldSquare(x: number, y: number): Float64Array;
   throwTray(sides: Uint8Array, seed: number): Float64Array | undefined;
   fresh(options: string, seed: number): RustHost;
+  offscreen(options: string, seed: number): RustHost;
   resume(save: string, seed: number): RustHost;
   eventNames(): string[];
 }
@@ -83,6 +88,7 @@ export interface RustRival {
 }
 
 interface RustRivals {
+  playFixture(options: string, seed: number): string;
   fresh(options: string, level: string, seed: number): RustRival;
   resume(save: string, level: string, seed: number): RustRival;
 }

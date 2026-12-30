@@ -3,7 +3,7 @@ import type { Invite, LobbyInvite } from "../../../boundary/social";
 import {
   currentRound,
   simulatableFixtures,
-} from "../../../competition/simulateFixture";
+} from "../../../competition/fixtureResults";
 import type {
   CompetitionDoc,
   CompetitionFixture,

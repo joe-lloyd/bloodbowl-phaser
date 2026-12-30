@@ -9,7 +9,7 @@ import {
 import { EventBus } from "../../services/EventBus";
 import { GameEventNames } from "../../types/events";
 import { GamePhase } from "../../types/GameState";
-import { ServiceContainer } from "../../services/ServiceContainer";
+import { MatchRegistry } from "../../services/MatchServices";
 import {
   type LobbyDoc,
   type TimerState,
@@ -26,7 +26,7 @@ import {
 } from "../../network/decisionTimeouts";
 import type { AuthUser } from "../../firebase/session";
 import { type PendingDecision } from "../../headless/protocol";
-import { possessive } from "../../game/managers/TurnManager";
+import { possessive } from "../../game/possessive";
 
 interface Props {
   code: string;
@@ -59,21 +59,21 @@ const TIME_UP_GRACE_MS = 1000;
 const RESUME_WAIT_MS = 5000;
 
 const turnKey = (): string | null => {
-  if (!ServiceContainer.isInitialized()) return null;
-  const { turn } = ServiceContainer.getInstance().gameService.getState();
+  if (!MatchRegistry.isInitialized()) return null;
+  const { turn } = MatchRegistry.getInstance().gameService.getState();
   return `${turn.teamId}:${String(turn.isHalf2 ? 2 : 1)}:${String(turn.turnNumber)}`;
 };
 
 const endedTurn = (teamId: string): string => {
-  const name = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getTeam(teamId)?.name
+  const name = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getTeam(teamId)?.name
     : undefined;
   return name ? `${possessive(name)} turn ended` : "Turn ended";
 };
 
 const currentPhase = (): GamePhase | null =>
-  ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getPhase()
+  MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getPhase()
     : null;
 
 export function TurnClock({
@@ -96,8 +96,8 @@ export function TurnClock({
   const timer = lobby.timer;
 
   const myTurn = () =>
-    ServiceContainer.isInitialized() &&
-    ServiceContainer.getInstance().gameService.getActiveTeamId() ===
+    MatchRegistry.isInitialized() &&
+    MatchRegistry.getInstance().gameService.getActiveTeamId() ===
       match.myTeamId;
 
   const deadlineIsThisTurn = deadlineIsFor(timer, turnKey);
@@ -269,7 +269,7 @@ export function TurnClock({
       if (endedForRef.current === timer.deadline) return;
       endedForRef.current = timer.deadline;
 
-      ServiceContainer.getInstance().gameService.endTurn();
+      MatchRegistry.getInstance().gameService.endTurn();
     }, 500);
     return () => {
       clearInterval(id);
@@ -368,8 +368,8 @@ function deadlineIsFor(
 }
 
 function otherSideIsDeciding(decidingTeamId: string | null): boolean {
-  const activeTeamId = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getActiveTeamId()
+  const activeTeamId = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getActiveTeamId()
     : null;
   return (
     currentPhase() === GamePhase.PLAY &&

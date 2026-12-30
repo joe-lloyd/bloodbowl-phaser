@@ -1,8 +1,8 @@
 import { kickoffTurnOf } from "../game/kickoff/kickRecord";
-import { possessive } from "../game/managers/TurnManager";
+import { possessive } from "../game/possessive";
 import type { HeadlessCommand } from "../headless/protocol";
 import type { OnlineMatch } from "../network/OnlineMatch";
-import type { Difficulty } from "../simulation/ai/difficulty";
+import type { Difficulty } from "../game/difficulty";
 import { GamePhase } from "../types/GameState";
 import { ComputerSide } from "./ComputerSide";
 import type { HostEventBus } from "./HostEventBus";

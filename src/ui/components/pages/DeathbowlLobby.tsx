@@ -4,7 +4,7 @@ import { type Team } from "../../../types/Team";
 import { getRosterByRosterName } from "../../../data/RosterTemplates";
 import { type EntryProblem } from "../../../game/deathbowl/entry";
 import { deathbowlSaveSlot } from "../../../game/persistence/MatchSaveRepository";
-import { type Difficulty } from "../../../simulation/ai/difficulty";
+import { type Difficulty } from "../../../game/difficulty";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { useWarmMatchArt } from "../../hooks/useWarmMatchArt";
 import { matchTypeRules } from "../../../game/variants/gameTypeRules";

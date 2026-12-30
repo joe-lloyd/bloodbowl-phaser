@@ -1,4 +1,4 @@
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { kitOf } from "../../../game/presentation/kits";
 
 export function DecisionTeam({
@@ -10,8 +10,8 @@ export function DecisionTeam({
   playerId?: string;
   pick?: boolean;
 }) {
-  if (!ServiceContainer.isInitialized()) return null;
-  const service = ServiceContainer.getInstance().gameService;
+  if (!MatchRegistry.isInitialized()) return null;
+  const service = MatchRegistry.getInstance().gameService;
   const id =
     teamId ??
     (playerId

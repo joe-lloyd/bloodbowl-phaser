@@ -145,6 +145,7 @@ function timelineOf(events: readonly PacingEvent[]): Timeline {
 export const decisionCount = (events: readonly PacingEvent[]): number => timelineOf(events).found.length;
 
 function searchLine(posts: readonly Post[]): string {
+  if (posts.length === 0) return "The Rust worker reports total search time only.";
   const searches = new Set(posts.map(({ search }) => search)).size;
   const cut = new Set(posts.flatMap((post) => (wasCut(post) ? post.search : []))).size;
   const playouts = posts.reduce((sum, { scored }) => sum + scored, 0) / Math.max(1, searches);

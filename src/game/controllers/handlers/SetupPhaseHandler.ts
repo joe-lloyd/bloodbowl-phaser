@@ -8,7 +8,6 @@ import { type GameEventMap, type IEventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
 import { SubPhase } from "../../../types/GameState";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { CAMERA_INTRO_MS } from "../camera/CameraController";
 import { pairSeating, pairTeams, seatOf } from "../../seating";
 import { sceneSeating } from "./sceneSeating";
 import { type FormationEntry } from "../../managers/FormationManager";
@@ -18,6 +17,7 @@ import { fieldSavedFormation, squaresToSave } from "../../setup/savedFormation";
 import { activeLayout } from "../../variants/activeMatch";
 
 const BANNER_MS = 2300;
+const CAMERA_INTRO_MS = 1250;
 
 export class SetupPhaseHandler implements PhaseHandler {
   private unsubscribes: (() => void)[] = [];

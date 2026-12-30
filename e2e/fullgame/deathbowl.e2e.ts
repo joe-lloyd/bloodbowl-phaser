@@ -5,7 +5,7 @@ import { dehydrateTeam } from "../../src/data/persistence/teamPersistence";
 import { arenaSquad } from "../../src/game/deathbowl/squad";
 import { GamePhase } from "../../src/types/GameState";
 import { RosterName } from "../../src/types/Team";
-import { DIFFICULTIES, type Difficulty } from "../../src/simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../src/game/difficulty";
 import { answerDialog, perform, riskyMoveConfirm, visible, visibleButtons } from "./driver";
 import type { SeatNext, SeatTally } from "./brain";
 
@@ -104,6 +104,7 @@ async function decide(page: Page, command: Command, pending: Play["pending"]): P
 
 async function play(page: Page, app: GameApp, next: Play) {
   const [first] = next.candidate.commands;
+  if (!first) throw new Error("The Rust coach returned an empty move.");
   const roll = page.getByTestId("block-roll-dice");
   if (await visible(roll)) {
     await roll.click();

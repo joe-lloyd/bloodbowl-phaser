@@ -15,7 +15,8 @@ import {
   TRAIT_TOPIC,
   NEGATRAIT_TOPIC,
 } from "../../../data/ruleScenarios";
-import { findSeed, type RuleConfig } from "../../../game/rules-lab";
+import type { RuleConfig } from "../../../game/rules-lab/types";
+import { findRuleSeed } from "../../../rust/ruleSearch";
 import { SkillRegistry } from "../../../game/skills";
 import type { SkillType } from "../../../types/Skills";
 import { SkillCategory } from "../../../types/Skills";
@@ -172,9 +173,9 @@ export function SandboxOverlay({ eventBus }: SandboxOverlayProps) {
     setSearching(true);
     setSearchError(null);
     try {
-      const found = await findSeed(config, outcomeId);
-      setSeedInput(String(found.seed));
-      load(config.id, found.seed, outcomeId);
+      const seed = await findRuleSeed(config, outcomeId);
+      setSeedInput(String(seed));
+      load(config.id, seed, outcomeId);
     } catch (error) {
       setSearchError(error instanceof Error ? error.message : String(error));
     } finally {

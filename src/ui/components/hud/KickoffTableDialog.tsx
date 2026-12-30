@@ -3,7 +3,7 @@ import type { Team } from "../../../types/Team";
 import type { WeatherStep } from "./weatherThrow";
 import { useEffect, useRef, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames } from "../../../types/events";
 import { useEventBus } from "../../hooks/useEventBus";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
@@ -82,8 +82,8 @@ async function deviationRead(eventBus: IEventBus): Promise<void> {
 
 function tableResolving(): boolean {
   return (
-    ServiceContainer.isInitialized() &&
-    ServiceContainer.getInstance().gameService.isKickoffTableResolving()
+    MatchRegistry.isInitialized() &&
+    MatchRegistry.getInstance().gameService.isKickoffTableResolving()
   );
 }
 
@@ -113,8 +113,8 @@ function TableDialog({
   const [event, setEvent] = useState<KickoffEvent | null>(null);
   const match = getActiveOnlineMatch();
   const online = !!match && match.kind !== "computer";
-  const kicking = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService.getTeam(opened.kickingTeamId)
+  const kicking = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService.getTeam(opened.kickingTeamId)
     : undefined;
 
   useEventBus(eventBus, GameEventNames.KickoffTableRolled, (data) => {

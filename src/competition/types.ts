@@ -1,5 +1,5 @@
 import type { GameType } from "../game/variants/gameTypes";
-import type { Difficulty } from "../simulation/ai/difficulty";
+import type { Difficulty } from "../game/difficulty";
 import { type SeedMetadata } from "../types/seedMetadata";
 import { type RosterRuleProfile } from "./rosterRules";
 import type { FixtureWinnings } from "../game/rules/winnings";

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Quaternion } from "three";
 import { Host, initSync } from "../../public/rust/web.js";
-import { simulate as cannon } from "../../src/ui/dice/cannonTray.ts";
 import { upFace } from "../../src/ui/dice/dicePhysics.ts";
 import { readTrajectory } from "../../src/ui/dice/traySimulation.ts";
 
@@ -51,6 +50,5 @@ for (const kinds of groups) {
     assert(path, `Unsettled throw with seed ${seed} and dice ${kinds.join(", ")}`);
     return readTrajectory(path, kinds.length);
   });
-  const js = time(kinds, () => cannon(kinds));
-  process.stdout.write(`${kinds.join(" ")}  Rust ${rust}  Cannon ${js}\n`);
+  process.stdout.write(`${kinds.join(" ")}  Rust ${rust}\n`);
 }

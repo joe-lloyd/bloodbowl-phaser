@@ -1,14 +1,37 @@
-import { lazy } from "react";
-import { usesRustEngine } from "../../rust/engineSwitch";
+import { type ReactNode, lazy } from "react";
 import { RustGamePage } from "../../rust/RustGamePage";
-import type { GamePageProps } from "./PhaserGamePage";
+import type { EventBus } from "../../services/EventBus";
+import type { SeatedTeams } from "../../game/seating";
+import type { CompetitionContext } from "../../competition/types";
+import type { MatchSaveRepository } from "../../game/persistence/MatchSaveRepository";
+import type { OnlineMatchMenuProps } from "../components/hud/GameHUD";
+
+type GameMode = "normal" | "sandbox" | "playground";
+
+export interface GamePageProps {
+  eventBus: EventBus;
+  mode?: GameMode;
+  teams?: SeatedTeams;
+  progressionEnabled?: boolean | undefined;
+  competitionContext?: CompetitionContext | undefined;
+  onlineMenu?: OnlineMatchMenuProps | undefined;
+  resumed?: boolean;
+  panel?: ReactNode;
+  driveTask?: string;
+  saveSlot?: MatchSaveRepository | undefined;
+}
 
 const RustLab = lazy(() => import("../../rust/RustLab"));
-const PhaserGamePage = import.meta.env.DEV ? lazy(() => import("./PhaserGamePage")) : null;
 
 export function GamePage(props: GamePageProps) {
-  if (PhaserGamePage && !usesRustEngine()) return <PhaserGamePage {...props} />;
   if (props.mode === "sandbox" || props.mode === "playground")
     return <RustLab mode={props.mode} panel={props.panel} />;
-  return <RustGamePage {...props} />;
+  return <RustGamePage
+    onlineMenu={props.onlineMenu}
+    teams={props.teams}
+    progressionEnabled={props.progressionEnabled}
+    competitionContext={props.competitionContext}
+    driveTask={props.driveTask}
+    saveSlot={props.saveSlot}
+  />;
 }

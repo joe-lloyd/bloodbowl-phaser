@@ -1,6 +1,6 @@
 import { type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { type IEventBus } from "../../services/EventBus";
 import { GameEventNames } from "../../types/events";
 import { type IGameService } from "../../services/interfaces/IGameService";

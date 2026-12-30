@@ -1,6 +1,6 @@
 import React from "react";
 import { type IEventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames } from "../../../types/events";
 import { KickoffEvent } from "../../../game/kickoff/kickoffEvents";
 import { type KickoffTodo, kickoffTodo, playersLeft } from "./kickoffSteps";
@@ -74,8 +74,8 @@ export function KickoffEventOverlay({ eventBus }: { eventBus: IEventBus }) {
   const [step, setStep] = React.useState<KickoffEventStepState | null>(null);
 
   const refresh = React.useCallback(() => {
-    if (!ServiceContainer.isInitialized()) return;
-    setStep(ServiceContainer.getInstance().gameService.getKickoffEventStep());
+    if (!MatchRegistry.isInitialized()) return;
+    setStep(MatchRegistry.getInstance().gameService.getKickoffEventStep());
   }, []);
 
   useEventBus(eventBus, GameEventNames.KickoffEventStepStarted, refresh);
@@ -92,9 +92,9 @@ export function KickoffEventOverlay({ eventBus }: { eventBus: IEventBus }) {
   useEventBus(eventBus, GameEventNames.KickoffTurnStarted, refresh);
   useEventBus(eventBus, GameEventNames.KickoffTurnEnded, refresh);
 
-  if (!step || !ServiceContainer.isInitialized()) return null;
+  if (!step || !MatchRegistry.isInitialized()) return null;
 
-  const service = ServiceContainer.getInstance().gameService;
+  const service = MatchRegistry.getInstance().gameService;
   const team = service.getTeam(step.teamId);
   if (!team) return null;
   const match = getActiveOnlineMatch();

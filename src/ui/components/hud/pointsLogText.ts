@@ -1,5 +1,5 @@
 import type { PointsReason } from "../../../game/deathbowl/points";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import type { GameEventNames, GameEvents } from "../../../types/events";
 
 const REASONS: Record<PointsReason, string> = {
@@ -20,8 +20,8 @@ const pointsText = (points: number) =>
 type PointsAward = GameEvents[typeof GameEventNames.PointsAwarded];
 
 export function pointsLine({ teamId, playerId, reason, points, total }: PointsAward) {
-  const gs = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService
+  const gs = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance().gameService
     : null;
   const team = gs?.getTeam(teamId)?.name ?? teamId;
   const player = gs?.getPlayerById(playerId)?.playerName ?? playerId;

@@ -28,7 +28,7 @@ import { NetworkedGameService } from "./NetworkedGameService";
 import { refusalOnceQuiet } from "./OwnershipGate";
 import { createComputerCoach, computerOwnsDecision } from "./computerCoach";
 import { type OnlineMatch } from "./OnlineMatch";
-import { possessive } from "../game/managers/TurnManager";
+import { possessive } from "../game/possessive";
 import { fixturePaysWinnings } from "../game/rules/winnings";
 import type { Weather } from "../game/rules/weather";
 import type { GameType } from "../game/variants/gameTypes";
@@ -174,7 +174,7 @@ class ComputerSession {
     if (options.resume || fourSeats) this.autosave?.start();
     this.computerCoaches = new Map(this.computerTeamIds().map((teamId) => [teamId, this.coachFor(teamId)]));
     this.startCoaches();
-    if (import.meta.env.DEV) globalThis.__computerMatch = { game: this.game, run: (command) => this.runAs(this.myTeamId, command) };
+    if (import.meta.env.MODE === "test") globalThis.__computerMatch = { game: this.game };
     this.match = this.finishMatch();
   }
 
@@ -307,7 +307,7 @@ class ComputerSession {
 }
 
 declare global {
-  var __computerMatch: { game: HeadlessGame; run: (command: HeadlessCommand) => Promise<CommandResponse> } | undefined;
+  var __computerMatch: { game: HeadlessGame } | undefined;
 }
 
 export function createComputerMatch(options: ComputerMatchOptions): OnlineMatch {

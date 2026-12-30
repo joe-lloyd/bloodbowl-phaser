@@ -183,29 +183,7 @@ test("a full Sevens match, built and played through the UI", async ({
         `${String(i)} STUCK on ${key} buttons=${JSON.stringify(await visibleButtons(page))}`
       );
 
-      log(
-        `   board ${await page.evaluate(() => {
-          const scene = (
-            globalThis as unknown as {
-              game?: {
-                scene: { getScene(k: string): Record<string, unknown> };
-              };
-            }
-          ).game?.scene.getScene("GameScene");
-          const c = (scene)!?.["gameplayController"] as
-            | Record<string, unknown>
-            | undefined;
-          return JSON.stringify(
-            c && {
-              busy: c["isBusy"],
-              selected: c["selectedPlayerId"],
-              mode: c["currentActionMode"],
-              step: c["currentStepId"],
-              waypoints: c["waypoints"],
-            }
-          );
-        })}`
-      );
+      log(`   board ${String(await brainCall(page, "seatDebug"))}`);
     }
     if (stuck >= 10) {
       fallbacks++;
@@ -243,7 +221,7 @@ test("a full Sevens match, built and played through the UI", async ({
     if (next.phase === "PLAY") kicked = false;
     try {
       await perform(page, app, c.commands, next, rec);
-      if (next.pending) await brainCall(page, "clearPending");
+
     } catch (error) {
       const msg = (error as Error).message;
       log(

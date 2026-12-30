@@ -23,9 +23,10 @@ function lobbyForReplay() {
 }
 
 async function replayInTab({ lobby, rust }) {
-  const { createOnlineMatch, setActiveOnlineMatch } = await import("/src/network/OnlineMatch.ts");
+  const { setActiveOnlineMatch } = await import("/src/network/OnlineMatch.ts");
+  const { createHeadlessOnlineMatch } = await import("/src/network/headlessOnlineMatch.ts");
   const { EventBus } = await import("/src/services/EventBus.ts");
-  const { ServiceContainer } = await import("/src/services/ServiceContainer.ts");
+  const { MatchRegistry } = await import("/src/services/MatchServices.ts");
   const { HostEventBus } = await import("/src/rust/HostEventBus.ts");
   const { createRustOnlineMatch } = await import("/src/rust/lockstep.ts");
   const { loadRustModule } = await import("/src/boundary/rustHost.ts");
@@ -44,12 +45,12 @@ async function replayInTab({ lobby, rust }) {
   };
   const { match, board } = rust
     ? createRustOnlineMatch(options, (await loadRustModule()).Host)
-    : { match: createOnlineMatch(options) };
+    : { match: createHeadlessOnlineMatch(options) };
   setActiveOnlineMatch(match);
   if (board) board.host.attach(document.body.appendChild(document.createElement("canvas")));
   try {
     const hello = await ready.promise;
-    return { ...hello, phase: ServiceContainer.getInstance().gameService.getPhase() };
+    return { ...hello, phase: MatchRegistry.getInstance().gameService.getPhase() };
   } finally {
     match.close();
     setActiveOnlineMatch(null);

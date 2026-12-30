@@ -2,7 +2,7 @@ type EnvelopeBody = Envelope extends infer Variant
   ? Variant extends Envelope ? Omit<Variant, "seq" | "from" | "ts"> : never
   : never;
 
-import { HeadlessGame } from "../headless/HeadlessGame";
+import type { HeadlessGame } from "../headless/HeadlessGame";
 import {
   type CommandResponse,
   type HeadlessCommand,

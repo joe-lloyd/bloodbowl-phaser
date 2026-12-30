@@ -120,7 +120,7 @@ export class ComputerSide {
     if (!pregame || pregame.complete || mirror.pending) return null;
     const teamId = this.owner();
     if (!teamId) return false;
-    const ids = pairIds(mirror.service.getSeating());
+    const ids = pairIds(mirror.seating);
     const command = nextComputerPregameCommand(pregame, teamId, ids);
     return command ? this.run(command) : false;
   }

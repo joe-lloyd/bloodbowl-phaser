@@ -2,7 +2,7 @@ import { type GameState } from "@/types/GameState";
 import { Inducement } from "@/types/Inducements";
 import { type Player } from "@/types/Player";
 import { SkillType } from "@/types/Skills";
-import { type DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { inducementCount } from "./inventory";
 import { getMatchInducements, revokeGrant } from "./matchInducements";
 import { grantSkills } from "./potionShared";

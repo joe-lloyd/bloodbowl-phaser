@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { GameEventNames } from "../../../types/events";
 import { type InducementCommandResponse } from "../../../types/Inducements";
@@ -28,19 +28,16 @@ export function usePregameInducements(eventBus: EventBus) {
       }
     };
   }, [eventBus]);
-  const service = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance().gameService
-    : null;
+  const services = MatchRegistry.isInitialized() ? MatchRegistry.getInstance() : null;
+  const service = services?.gameService;
   const pregame = service?.getState().pregameInducements;
   const decision =
     service?.getDecisionService().pending() ??
     getActiveOnlineMatch()?.pendingDecision();
   useEffect(() => {
     let live = true;
-    if (pregame?.complete && service) {
-      void service
-        .getFlowContext()
-        .flowManager.whenIdle()
+    if (pregame?.complete && services) {
+      void services.whenIdle()
         .then(() => {
           if (live) setSettled(true);
         });
@@ -48,7 +45,7 @@ export function usePregameInducements(eventBus: EventBus) {
     return () => {
       live = false;
     };
-  }, [pregame?.complete, service, revision]);
+  }, [pregame?.complete, services, revision]);
   return {
     pregame,
     pending: !!pregame && (!settled || !!decision),

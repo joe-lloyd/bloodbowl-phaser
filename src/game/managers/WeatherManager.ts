@@ -1,7 +1,7 @@
 import { type IEventBus } from "../../services/EventBus";
 import { type GameState } from "@/types/GameState";
 import { GameEventNames } from "../../types/events";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import {
   type Weather,
   rollForWeather,

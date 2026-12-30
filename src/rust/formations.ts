@@ -20,12 +20,14 @@ function detailOf({ skipped, status }: SetupFormationResult): string {
   return told.length > 0 ? ` ${told.join(" ")}` : "";
 }
 
+type FormationService = Pick<IGameService, "getSeating" | "getActiveTeamId" | "getState" | "applySetupFormation">;
+
 export class Formations {
   private readonly manager = new FormationManager();
   private readonly eventBus: IEventBus;
-  private readonly game: IGameService;
+  private readonly game: FormationService;
 
-  constructor(eventBus: IEventBus, game: IGameService) {
+  constructor(eventBus: IEventBus, game: FormationService) {
     this.eventBus = eventBus;
     this.game = game;
     eventBus.on(GameEventNames.UI_SetupAction, this.act);

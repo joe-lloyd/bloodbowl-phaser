@@ -1,7 +1,7 @@
 {
   "name": "bloodbowl-sevens",
   "version": "0.1.0",
-  "description": "Blood Bowl Sevens game built with Phaser 3",
+  "description": "Blood Bowl Sevens game with a Rust engine and React UI",
   "type": "module",
   "packageManager": "pnpm@11.28.12",
   "engines": {
@@ -101,7 +101,6 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
     "autoprefixer": "^10.4.22",
-    "cannon-es": "0.20.0",
     "esbuild": "0.28.1",
     "eslint-plugin-n": "^18.5.0",
     "eslint-plugin-playwright": "^2.12.2",
@@ -114,7 +113,6 @@
     "lemmascript": "0.6.24",
     "marked": "18.1.2",
     "oxlint": "1.95.0",
-    "phaser": "^3.80.1",
     "postcss": "^8.5.33",
     "prettier": "^3.7.4",
     "tailwindcss": "^3.4.18",

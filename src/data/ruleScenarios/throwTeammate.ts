@@ -16,7 +16,7 @@ import {
   turnoverHappened,
   playerOf,
   playerStanding,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 type Result = Parameters<typeof skillTriggered>[0];
 

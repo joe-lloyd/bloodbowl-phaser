@@ -6,7 +6,7 @@ import {
   hasCondition,
 } from "@/types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
-import { type BlockResultType } from "../../services/BlockResolutionService";
+import type { BlockResultType } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
 import { ArmourOperation } from "../operations/ArmourOperation.js";
 import { BounceOperation, dropFrom } from "../operations/BounceOperation";

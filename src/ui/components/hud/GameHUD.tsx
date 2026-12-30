@@ -7,7 +7,7 @@ import React, { type ReactNode, useContext, useState, useEffect } from "react";
 import { MatchExitContext } from "./matchExit";
 import type { EventBus } from "../../../services/EventBus";
 import { useEventBus } from "../../hooks/useEventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { TurnCatchUpCard } from "./TurnCatchUpCard";
 import { HalfTimeCard } from "./HalfTimeCard";
 import "./matchControls.css";
@@ -183,7 +183,7 @@ interface TurnData {
 
 const handleEndTurn = () => {
   if (getActiveOnlineMatch()?.mayAct() === false) return;
-  const container = ServiceContainer.getInstance();
+  const container = MatchRegistry.getInstance();
   container.gameService.endTurn();
 };
 
@@ -215,12 +215,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   useEffect(() => {
     const initHUD = () => {
       try {
-        if (!ServiceContainer.isInitialized()) {
+        if (!MatchRegistry.isInitialized()) {
           setTimeout(initHUD, 100);
           return;
         }
 
-        const container = ServiceContainer.getInstance();
+        const container = MatchRegistry.getInstance();
         const state = container.gameService.getState();
         if (state) {
           const activeTeamId = state.activeTeamId;
@@ -256,7 +256,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   });
 
   const showTurn = (turn: { teamId: string; turnNumber: number }) => {
-    const container = ServiceContainer.getInstance();
+    const container = MatchRegistry.getInstance();
     const activeTeam = container.gameService.getTeam(turn.teamId);
 
     if (!activeTeam) return;
@@ -272,7 +272,7 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   };
   useEventBus(eventBus, GameEventNames.TurnStarted, showTurn);
   const showKickoffTurn = () => {
-    const state = ServiceContainer.getInstance().gameService.getState();
+    const state = MatchRegistry.getInstance().gameService.getState();
     setKickoffTurn(kickoffTurnOf(state)?.event ?? null);
     showTurn(state.turn);
   };

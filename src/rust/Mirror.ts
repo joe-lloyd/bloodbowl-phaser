@@ -1,5 +1,9 @@
 import type { FirstChanges, HostChanges, TeamChange } from "../boundary/rustHost";
-import { noDelay } from "../game/core/GameFlowManager";
+import type { TurnManagerState } from "../game/managers/TurnManager";
+import type { DecisionRequest } from "../types/decisions";
+import { seatTeams, type Seating } from "../game/seating";
+import { formatOf } from "../game/variants/activeMatch";
+import { PITCH_LAYOUTS } from "../game/variants/pitchLayouts";
 import type { MatchStats } from "../game/progression/MatchStats";
 import type { SeatedTeams } from "../game/seating";
 import type { PendingDecision } from "../headless/protocol";
@@ -8,10 +12,6 @@ import {
   type GameSnapshot,
   replaceFields,
 } from "../headless/serialization";
-import { BlockResolutionService } from "../services/BlockResolutionService";
-import type { IEventBus } from "../services/EventBus";
-import { GameService } from "../services/GameService";
-import { RNGService } from "../services/rng/RNGService";
 import type { GameState } from "../types/GameState";
 import type { Player } from "../types/Player";
 import type { Team } from "../types/Team";
@@ -19,30 +19,24 @@ import type { Team } from "../types/Team";
 export class Mirror {
   readonly teams: SeatedTeams;
   readonly state: GameState;
-  readonly service: GameService;
+  readonly seating: Seating;
+  turnManager: TurnManagerState;
+  decision: DecisionRequest | null = null;
   pending: PendingDecision | null;
   private snapshot: GameSnapshot;
   private stats: MatchStats | null = null;
 
-  constructor(options: { teams: SeatedTeams; first: FirstChanges; eventBus: IEventBus; state?: GameState | undefined }) {
-    const { teams, first, eventBus } = options;
+  constructor(options: { teams: SeatedTeams; first: FirstChanges; state?: GameState | undefined }) {
+    const { teams, first } = options;
     this.teams = teams;
+    this.seating = seatTeams(teams, PITCH_LAYOUTS[formatOf(first.state).venue]);
+    this.turnManager = first.turnManager;
     this.pending = first.pending;
     this.changeTeams(first);
     this.snapshot = first.state;
     this.snapshot = this.merged({});
     const state = deserializeGameState(this.snapshot);
     this.state = options.state ? replaceFields(options.state, state) : state;
-    const rngService = new RNGService(0);
-    this.service = new GameService({
-      eventBus,
-      teams,
-      rngService,
-      blockResolutionService: new BlockResolutionService(rngService),
-      initialState: this.state,
-      delay: noDelay,
-    });
-    this.update(first);
   }
 
   follow(stats: MatchStats, first: FirstChanges): void {
@@ -64,11 +58,11 @@ export class Mirror {
       this.snapshot = this.merged(changes);
       replaceFields(this.state, deserializeGameState(this.snapshot));
     }
-    if (changes.turnManager) this.service.restoreTurnManagerState(changes.turnManager);
+    if (changes.turnManager) this.turnManager = changes.turnManager;
     if (changes.matchStats) this.stats?.restoreState(changes.matchStats);
     if (changes.pending === undefined) return;
     this.pending = changes.pending;
-    if (!changes.pending) this.service.getDecisionService().abandon();
+    if (!changes.pending) this.decision = null;
   }
 
   private everyone(): Player[] {

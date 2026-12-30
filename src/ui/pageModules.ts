@@ -1,5 +1,4 @@
 import { accountSync } from "../accountSync";
-import { usesRustEngine } from "../rust/engineSwitch";
 import { whenIdle } from "./whenIdle";
 
 export const matchPageModules = {
@@ -16,7 +15,6 @@ export async function menuPages() {
 }
 
 function fetchPages(): void {
-  if (import.meta.env.DEV && !usesRustEngine()) void import("./pages/PhaserGamePage").catch(() => undefined);
   for (const load of [menuPages, ...Object.values(matchPageModules)])
     load().catch(() => undefined);
 }

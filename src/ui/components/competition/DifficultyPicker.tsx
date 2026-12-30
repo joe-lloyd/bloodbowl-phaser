@@ -1,4 +1,4 @@
-import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../../game/difficulty";
 import { ChoiceText } from "../componentWarehouse/HudTitle";
 import { choiceKeys } from "../componentWarehouse/choiceKeys";
 import { cx, hudButtonClass, hudChoiceClass } from "../componentWarehouse/HudKit";

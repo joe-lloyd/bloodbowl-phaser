@@ -1,4 +1,4 @@
-import { HeadlessGame } from "./HeadlessGame";
+import type { HeadlessGame } from "./HeadlessGame";
 
 function sortedKeys(inner: unknown): unknown {
   if (!inner || typeof inner !== "object" || Array.isArray(inner)) return inner;

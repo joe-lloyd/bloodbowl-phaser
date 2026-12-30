@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { type Placing, placings } from "../../../game/deathbowl/placings";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { BloodBowlTable } from "../componentWarehouse/BloodBowlTable";
 import { MatchExitContext } from "./matchExit";
 import { HudButton } from "../componentWarehouse/HudKit";
@@ -16,7 +16,7 @@ function placeLabel(row: Placing, rows: readonly Placing[]): string {
 }
 
 function readPlacings(): { rows: Placing[]; name: (id: string) => string } {
-  const gs = ServiceContainer.getInstance().gameService;
+  const gs = MatchRegistry.getInstance().gameService;
   const { points = {}, score } = gs.getState();
   const rows = placings(
     gs.getTeams().map(({ id }) => ({
@@ -29,7 +29,7 @@ function readPlacings(): { rows: Placing[]; name: (id: string) => string } {
 }
 
 function finalState() {
-  const gs = ServiceContainer.getInstance().gameService;
+  const gs = MatchRegistry.getInstance().gameService;
   const { points = {}, score } = gs.getState();
   return { teams: [...gs.getTeams()], score, points, conceding: undefined };
 }
@@ -37,7 +37,7 @@ function finalState() {
 export function PlacingsScreen({ visible }: { visible: boolean }) {
   const navigate = useNavigate();
   const exit = useContext(MatchExitContext);
-  if (!visible || !ServiceContainer.isInitialized()) return null;
+  if (!visible || !MatchRegistry.isInitialized()) return null;
   const { rows, name } = readPlacings();
   const leave = () => {
     if (exit) exit.leave(finalState());

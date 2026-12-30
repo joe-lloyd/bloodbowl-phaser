@@ -5,7 +5,7 @@ import type { CompetitionType, ComputerGames } from "../../../competition/types"
 import { draftRulesFor } from "../../../game/rules/draftRules";
 import { DEFAULT_SEVENS_RULESET, type SevensRuleset } from "../../../game/rules/sevensRuleset";
 import { DEFAULT_GAME_TYPE, type GameType } from "../../../game/variants/gameTypes";
-import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../../game/difficulty";
 import type { Team } from "../../../types/Team";
 import { useTeamLibrary } from "../../hooks/useTeamLibrary";
 import { Field, Notice, Panel, Section } from "../componentWarehouse/HudKit";

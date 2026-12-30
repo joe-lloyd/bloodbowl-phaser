@@ -1,6 +1,6 @@
 import type { AfterPush } from "../../game/managers/pushChain";
 import { GameEventNames } from "./names";
-import { type BlockResult } from "../../services/BlockResolutionService";
+import type { BlockResult } from "../../services/BlockResolutionService";
 
 export interface BlockGameEvents {
   [GameEventNames.BlockDiceKept]: import("../../services/BlockResolutionService").BlockRollData;

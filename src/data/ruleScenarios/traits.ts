@@ -19,7 +19,7 @@ import {
   playerDown,
   resolveRef,
   type ScriptResult,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const blockRollCount = (r: ScriptResult): number =>
   r.events.filter((e) => e.name === GameEventNames.BlockDiceRolled).length;

@@ -1,5 +1,5 @@
 import { RULE_SCENARIOS } from "../../data/ruleScenarios";
-import { type RuleConfig, type RuleOutcome } from "../../game/rules-lab";
+import { type RuleConfig, type RuleOutcome } from "../../game/rules-lab/catalogue";
 import { SkillType } from "../../types/Skills";
 import {
   type ExpectedCheckpoint,

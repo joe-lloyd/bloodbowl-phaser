@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { type IEventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { type AllEvents, GameEventNames } from "../../../types/events";
 import { isTurnRunning } from "../../../game/kickoff/kickoffTurn";
 import type { PitchLighting } from "../../../game/presentation/matchStyle";
@@ -15,8 +15,8 @@ import {
 } from "./matchStripText";
 
 function readStrip() {
-  if (!ServiceContainer.isInitialized()) return null;
-  const gs = ServiceContainer.getInstance().gameService;
+  if (!MatchRegistry.isInitialized()) return null;
+  const gs = MatchRegistry.getInstance().gameService;
   const state = gs.getState();
   const playing = isTurnRunning(state);
   const spent = playing ? spentSummary(spentActions(state.turn, activeRules().format.ballCount)) : null;

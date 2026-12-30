@@ -3,8 +3,8 @@ import { openRound } from "../../../competition/schedule";
 import {
   type SimulatedFixture,
   simulatableFixtures,
-  simulateFixture,
-} from "../../../competition/simulateFixture";
+} from "../../../competition/fixtureResults";
+import { playFixture } from "../../../competition/playFixture";
 import { refreshEntrantDisplays } from "../../../competition/teamRefs";
 import type {
   CompetitionDoc,
@@ -96,7 +96,7 @@ export function useSimulation({
           );
           await new Promise((resolve) => setTimeout(resolve, 0));
           if (!onPage.current) break;
-          const outcome = await simulateFixture(latest, fixture.id);
+          const outcome = await playFixture(latest, fixture.id);
           const row = simulatedRow(latest, outcome);
           latest = refreshEntrantDisplays(outcome.competition);
           setCompetition(latest);

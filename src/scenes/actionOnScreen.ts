@@ -1,11 +1,12 @@
-import type { GameScene } from "./GameScene";
-
 export interface BlockPair {
   attackerId: string;
   defenderId: string;
 }
 
-export function squaresOf(scene: Pick<GameScene, "gameService">, playerIds: string[]) {
+export function squaresOf(
+  scene: { gameService: { getPlayerById(id: string): { gridPosition?: Square | null } | undefined } },
+  playerIds: string[]
+) {
   return playerIds.flatMap((id) => {
     const square = scene.gameService.getPlayerById(id)?.gridPosition;
     return square ? [square] : [];

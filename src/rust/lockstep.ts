@@ -10,7 +10,7 @@ function lockstepEngine(match: RustMatch): LockstepEngine {
   const { host, mirror } = match;
   const captureOnline = () => readOnlineState(host.onlineState());
   return {
-    ctx: { gameService: mirror.service },
+    ctx: { gameService: match.service },
     isSuspended: () => host.isSuspended(),
     isAtRest: () => host.isAtRest(),
     pendingDecision: () => mirror.pending,

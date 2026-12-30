@@ -24,9 +24,13 @@ interface Start extends RustMatchStart {
 function startLogs(match: RustMatch, eventBus: HostEventBus, start: Start) {
   const { service, teams, mirror, host } = match;
   const local = start.viewer?.company !== "online";
-  const autosave = new MatchAutosave(eventBus, service, () => match.capture(), {
+  const autosave = new MatchAutosave(eventBus, {
+    whenIdle: () => host.caughtUp(),
+    midChoice: () => !host.isAtRest() || !host.isCaughtUp() || mirror.pending !== null ||
+      service.isTurnoverInProgress() || service.isKickoffTableResolving() ||
+      (service.kickInTheAir() !== null && !service.getKickoffEventStep()),
+  }, () => match.capture(), {
     ...(start.saveSlot && { repository: start.saveSlot }),
-    choiceOpen: () => mirror.pending !== null || !host.isCaughtUp(),
   });
   if (local) autosave.start();
   const diceLog = startMatchDiceLog({

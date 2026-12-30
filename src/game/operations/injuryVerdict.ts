@@ -4,7 +4,7 @@ import { InjuryType, type Player } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
 import { type GameEventMap } from "../../services/EventBus";
 import { type FlowContext } from "../core/GameFlowManager";
-import { type DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import {
   type CasualtyType,
   InjuryResult,

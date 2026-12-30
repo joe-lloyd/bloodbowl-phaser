@@ -4,7 +4,7 @@ import {
   SkillCategory,
   SKILL_DEFINITIONS,
 } from "../../types/Skills";
-import { type RuleScenarioEntry } from "../../game/rules-lab";
+import { type RuleScenarioEntry } from "../../game/rules-lab/catalogue";
 import { GENERAL_RULE_SCENARIOS } from "./general";
 import { AGILITY_RULE_SCENARIOS } from "./agility";
 import { PASSING_RULE_SCENARIOS } from "./passing";

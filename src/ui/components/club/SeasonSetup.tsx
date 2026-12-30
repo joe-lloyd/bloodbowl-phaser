@@ -5,7 +5,7 @@ import { getTeamById } from "../../../game/managers/TeamManager";
 import { thousands } from "../../../game/rules/club";
 import { SEASON_RIVALS } from "../../../game/rules/homeLeague";
 import { SEVENS_SEASON, seasonFormatProblem } from "../../../game/rules/seasonFormat";
-import type { Difficulty } from "../../../simulation/ai/difficulty";
+import type { Difficulty } from "../../../game/difficulty";
 import { hasBlockingPendingDevelopment, type HomeLeague, type SeasonFormat, type Team } from "../../../types/Team";
 import { errorText } from "../../errorText";
 import { useAuth } from "../../hooks/useAuth";

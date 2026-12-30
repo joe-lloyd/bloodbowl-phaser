@@ -1,84 +1,80 @@
-import { computerOwnsDecision, createComputerCoach } from "../../../src/network/computerCoach";
-import { plannerCoach } from "../../../src/simulation/ai/planner";
-import { whenScreenSettled } from "../../../src/game/presentation/screenSettled";
-import type { HeadlessGame } from "../../../src/headless/HeadlessGame";
+import { loadRustModule, readHostCommand, readRivalChoice, type RustRival } from "../../../src/boundary/rustHost";
+import { getActiveOnlineMatch } from "../../../src/network/OnlineMatch";
+import { ownsDecision } from "../../../src/rust/ownership";
+import type { RustMatch } from "../../../src/rust/RustMatch";
+import { GamePhase } from "../../../src/types/GameState";
 import type { PacingEvent } from "./protocol";
 
 declare global {
   var __pacing: { events: PacingEvent[]; computer: string } | undefined;
 }
 
-const record = (event: PacingEvent) => {
+function record(event: PacingEvent) {
   globalThis.__pacing?.events.push(event);
-};
+}
 
-function turnOf(game: HeadlessGame): string {
-  const { turn } = game.ctx.gameService.getState();
+function turnOf(match: RustMatch): string {
+  const { turn } = match.mirror.state;
   return `${turn.isHalf2 ? "2" : "1"}:${String(turn.turnNumber)}:${turn.teamId}`;
 }
 
-const typeOf = (command: unknown) =>
-  typeof command === "object" && command !== null && "type" in command && typeof command.type === "string"
-    ? command.type
-    : "unknown";
-
-function watchCommands(game: HeadlessGame, computerOwns: () => boolean): void {
-  const execute = game.execute.bind(game);
+function watchCommands(match: RustMatch, computerId: string): void {
+  const { host, mirror } = match;
+  const execute = host.execute.bind(host);
   let next = 0;
-  game.execute = async (command: unknown) => {
+  host.execute = (command) => {
     const id = next++;
-    record({ kind: "command", t: Date.now(), id, type: typeOf(command), computer: computerOwns(), turn: turnOf(game) });
-    const response = await execute(command);
+    const { type } = readHostCommand(command);
+    const computer = ownsDecision(mirror, computerId);
+    record({ kind: "command", t: Date.now(), id, type, computer, turn: turnOf(match) });
+    const answer = execute(command);
     record({ kind: "resolved", t: Date.now(), id });
-    void whenScreenSettled(game.ctx.eventBus).then(() => {
+    void host.settled(mirror.pending?.type === "follow-up").then(() => {
       record({ kind: "settled", t: Date.now(), id });
     });
-    return response;
+    return answer;
   };
 }
 
-function watchChoices(game: HeadlessGame, computerOwns: () => boolean): void {
-  const keep = game.keepForks.bind(game);
-  game.keepForks = () => {
-    record({ kind: "request", t: Date.now() });
-    keep();
-  };
-  class ChoiceLog extends Array<string> {
-    override push(...labels: string[]): number {
-      for (const label of labels) {
-        const computer = computerOwns();
-        record({ kind: "choice", t: Date.now(), computer, label });
-        if (computer)
-          void whenScreenSettled(game.ctx.eventBus).then(() => {
-            record({ kind: "ready", t: Date.now() });
-          });
-      }
-      super.push(...labels);
-      return this.length;
-    }
+async function playHome(match: RustMatch, rival: RustRival) {
+  const session = getActiveOnlineMatch();
+  if (!session?.mayAct()) return;
+  const { host } = match;
+  await host.settled(match.mirror.pending?.type === "follow-up");
+  if (!session.mayAct()) return;
+  rival.resync(host.onlineState());
+  const text = rival.choose();
+  if (!text) return;
+  const { teamId, label, commands } = readRivalChoice(text);
+  if (teamId !== session.myTeamId) return;
+  record({ kind: "choice", t: Date.now(), label, computer: false });
+  for (const command of commands) {
+    if (!session.mayAct()) break;
+    const result = await session.run(command);
+    if (!result.ok) break;
+    rival.takeAccepted();
+    await host.caughtUp();
   }
-  Object.defineProperty(globalThis, "__computerLog", { value: new ChoiceLog(), writable: true });
 }
 
-function install(computerTeamName: string): void {
-  const match = globalThis.__computerMatch;
-  if (!match) throw new Error("no computer match on this page");
-  const { game } = match;
-  const computer = game.ctx.teams.find(({ name }) => name === computerTeamName);
-  const human = game.ctx.teams.find(({ name }) => name !== computerTeamName);
-  if (!computer || !human) throw new Error(`no team named ${computerTeamName}`);
-  const computerOwns = () => computerOwnsDecision(game, computer.id, human.id);
-  watchCommands(game, computerOwns);
-  watchChoices(game, computerOwns);
-  createComputerCoach({
-    game,
-    eventBus: game.ctx.eventBus,
-    computerTeamId: human.id,
-    mayAct: () => computerOwnsDecision(game, human.id, human.id),
-    run: match.run,
-    coach: plannerCoach,
-    pace: 0.5,
-  }).start();
+async function install() {
+  const match = globalThis.__rustMatch;
+  if (!match) throw new Error("No computer match on this page");
+  const computer = match.teams.find(({ name }) => name === globalThis.__pacing?.computer);
+  if (!computer) throw new Error("The requested computer team is missing");
+  watchCommands(match, computer.id);
+  const { Rival } = await loadRustModule();
+  const { kind, text } = match.opening;
+  const rival = Rival[kind](text, "standard", 7);
+  const turn = async () => {
+    if (match !== globalThis.__rustMatch || match.mirror.state.phase === GamePhase.GAME_OVER) {
+      rival.free();
+      return;
+    }
+    await playHome(match, rival);
+    setTimeout(() => { void turn(); }, 100);
+  };
+  await turn();
 }
 
-install(globalThis.__pacing?.computer ?? "");
+void install();

@@ -5,15 +5,7 @@ import { eachFrame, moveCameraWhilePaused, pauseWithKeysHeld } from "../../../sr
 import { setPitchSpeed } from "../../../src/game/presentation/pitchSpeed";
 import { Lens, nothing, SCREEN } from "../../utils/cameraLens";
 
-const KEYS = vi.hoisted(() => ({ A: 65, LEFT: 37, D: 68, RIGHT: 39, W: 87, UP: 38, S: 83, DOWN: 40 }));
-
-vi.mock("phaser", () => ({
-  default: {
-    Core: { Events: { STEP: "step" } },
-    Scenes: { Events: { SHUTDOWN: "shutdown" } },
-    Input: { Keyboard: { KeyCodes: KEYS } },
-  },
-}));
+const KEYS = { A: 65, LEFT: 37, D: 68, RIGHT: 39, W: 87, UP: 38, S: 83, DOWN: 40 };
 
 afterEach(() => {
   setPitchSpeed(1);

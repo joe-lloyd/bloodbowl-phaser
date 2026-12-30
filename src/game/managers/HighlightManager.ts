@@ -1,14 +1,19 @@
-import type { Pitch } from "../elements/Pitch";
-
 export interface HighlightMarker {
   readonly scene?: unknown;
   destroy(): void;
   setName(name: string): HighlightMarker;
 }
 
-export type HighlightPitch = Pick<Pitch, "clearHighlights" | "clearPath" | "clearHover"> & {
-  highlightSquare(...args: Parameters<Pitch["highlightSquare"]>): HighlightMarker;
-};
+export interface HighlightPitch {
+  clearHighlights(): void;
+  clearPath(): void;
+  clearHover(): void;
+  highlightSquare(
+    square: { x: number; y: number },
+    color: number,
+    options?: { crowd?: boolean }
+  ): HighlightMarker;
+}
 
 export class HighlightManager {
   private pushSquares: HighlightMarker[] = [];

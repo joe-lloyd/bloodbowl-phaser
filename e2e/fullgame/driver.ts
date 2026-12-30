@@ -259,7 +259,6 @@ async function performCommand(
       await page.waitForTimeout(300);
       await clickIf(page, /KICK|CONFIRM/i);
       await app.rollKickoff();
-      await brainCall(page, "noteKicker", next.teamId);
       await page.waitForTimeout(2500);
       return false;
     case "declare-action":

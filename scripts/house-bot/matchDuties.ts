@@ -6,7 +6,7 @@ import {
   setCoinFlipReady,
 } from "../../src/firebase/lobby";
 import { type OnlineMatch } from "../../src/network/OnlineMatch";
-import { weatherRolled } from "../../src/services/gameService/matchStart";
+import { weatherRolled } from "../../src/game/rules/weather";
 import { ServiceContainer } from "../../src/services/ServiceContainer";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
 import { type Say } from "./log";

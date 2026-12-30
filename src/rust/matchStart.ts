@@ -5,7 +5,7 @@ import type { SeatedTeams } from "../game/seating";
 import type { GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
 import type { MatchSave } from "../headless/serialization";
-import { DIFFICULTIES } from "../simulation/ai/difficulty";
+import { DIFFICULTIES } from "../game/difficulty";
 import type { Team } from "../types/Team";
 import type { RustMatchStart } from "./RustMatch";
 

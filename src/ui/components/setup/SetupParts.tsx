@@ -1,4 +1,4 @@
-import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../../game/difficulty";
 import { calculateTeamValue, type Team } from "../../../types/Team";
 import { TeamLineup } from "../common/TeamLineup";
 import { choiceKeys } from "../componentWarehouse/choiceKeys";

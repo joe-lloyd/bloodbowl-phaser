@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { usePregameCommand, usePregameInducements } from "./pregameInducementHooks";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { affordsInducement } from "../../../game/inducements/rules";
 import { shoppingTeamId } from "../../../game/inducements/pregame";
@@ -14,9 +14,9 @@ import { InducementSelectionPanel } from "./InducementSelectionPanel";
 export function PregameInducements({ eventBus }: { eventBus: EventBus }) {
   const { pregame, pending, decision, refresh } =
     usePregameInducements(eventBus);
-  if (!pregame || !pending || decision || !ServiceContainer.isInitialized())
+  if (!pregame || !pending || decision || !MatchRegistry.isInitialized())
     return null;
-  const service = ServiceContainer.getInstance().gameService;
+  const service = MatchRegistry.getInstance().gameService;
   const shopper = shoppingTeamId(pregame, pairIds(service.getSeating()));
   const match = getActiveOnlineMatch();
   const mine = !match || shopper === match.myTeamId;
@@ -65,7 +65,7 @@ function SkippedInducements({
   const { error, run } = usePregameCommand(onChanged);
   const skip = () =>
     void run(() =>
-      ServiceContainer.getInstance().gameService.confirmInducements(teamId)
+      MatchRegistry.getInstance().gameService.confirmInducements(teamId)
     );
   const first = useRef(skip);
   useEffect(() => {

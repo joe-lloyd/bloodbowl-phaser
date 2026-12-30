@@ -12,7 +12,7 @@ import { type Player } from "../../types/Player";
 import { type Team } from "../../types/Team";
 import { getDriveEffects } from "../kickoff/driveEffects";
 import { secretWeaponsAfterDrive } from "./secretWeaponsAfterDrive";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { rollYouDopeCollapse } from "../inducements/matchInducements";
 import { rollOff } from "../rules/extraTime";
 import { pairSeating, pairTeams } from "../seating";

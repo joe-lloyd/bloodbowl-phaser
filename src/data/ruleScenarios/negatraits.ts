@@ -23,7 +23,7 @@ import {
   type ScriptResult,
   skillOutcome,
   activationRollPassed,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 type R = ScriptResult;
 

@@ -6,7 +6,7 @@ import { GameEventNames } from "../../../types/events";
 import { type Team } from "../../../types/Team";
 import { HudButton } from "../componentWarehouse/HudKit";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { soundSettings } from "../../sound/settings";
 import type { DiceThrow } from "../../dice/diceScene";
 import { CoinTossPanel, KickOrReceive, TossWinner } from "./CoinTossPanel";
@@ -71,7 +71,7 @@ export const CoinFlipOverlay: React.FC<CoinFlipProps> = ({ eventBus }) => {
   const handleFlip = async () => {
     if (!teams || step !== "START") return;
     setStep("FLIPPING");
-    const { gameService } = ServiceContainer.getInstance();
+    const { gameService } = MatchRegistry.getInstance();
     const winnerId = gameService.tossCoin();
     const winningTeam = winnerId === teams.team1.id ? teams.team1 : teams.team2;
     const faces = [teamLook(teams.team1.id), teamLook(teams.team2.id)];

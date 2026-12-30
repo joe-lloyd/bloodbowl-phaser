@@ -1,4 +1,4 @@
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 
 export const DesperateMeasure = {
   YOU_DOPE: "You Dope!",

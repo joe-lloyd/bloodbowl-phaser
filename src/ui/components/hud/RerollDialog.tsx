@@ -5,7 +5,7 @@ import type React from "react";
 import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "@/types/events";
 import { type RerollSource } from "@/types/decisions";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import {
   DialogActions,
   DialogShell,
@@ -46,12 +46,12 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
     });
   };
 
-  const container = ServiceContainer.isInitialized()
-    ? ServiceContainer.getInstance()
+  const container = MatchRegistry.isInitialized()
+    ? MatchRegistry.getInstance()
     : null;
   const player = container?.gameService.getPlayerById(request.playerId);
 
-  const arbiter = container?.gameService.getRerollArbiter();
+  const arbiter = container?.rerolls;
   const teamReroll = arbiter?.nextTeamReroll(request.chooserTeamId) ?? null;
   const teamLabel = (kind: TeamRerollKind): string => {
     switch (kind) {

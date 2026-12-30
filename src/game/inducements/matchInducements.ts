@@ -21,7 +21,7 @@ import { isTrapdoorSquare } from "@/config/GameConfig";
 import { isOnPitch } from "../rules/pitchSquares";
 import { GameOperation } from "../core/GameOperation";
 import { type FlowContext } from "../core/GameFlowManager";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { weatherEffects } from "../rules/weather";
 import { markingPlayers } from "../rules/rollPreview";
 import { getDriveEffects } from "../kickoff/driveEffects";

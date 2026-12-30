@@ -10,6 +10,7 @@ import {
 import { GamePhase } from "../types/GameState";
 import { shoppingTeamId } from "../game/inducements/pregame";
 import { pairIds } from "../game/seating";
+import type { MatchView } from "../services/MatchServices";
 
 const THROW_TEAMMATE = "throw-teammate";
 
@@ -260,7 +261,9 @@ export function checkOwnership(
 }
 
 export interface OwnershipGame extends Pick<HeadlessGame, "pendingDecision" | "snapshot"> {
-  ctx: Pick<HeadlessGame["ctx"], "gameService">;
+  ctx: { gameService: Pick<MatchView,
+    "getSeating" | "getState" | "getActiveTeamId" | "getPhase" | "getSubPhase" |
+    "getPlayerById" | "getDecisionService"> & { isKickUnderWay(): boolean } };
 }
 
 export function gateContextOf(

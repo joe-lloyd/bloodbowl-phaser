@@ -8,10 +8,10 @@ import { BlockResolutionService } from "../../services/BlockResolutionService";
 import { GameEventNames } from "../../types/events";
 import type { SkillTrigger } from "../../types/gameEvents/match";
 import { dropFrom } from "../operations/BounceOperation";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 import { GameOperation } from "../core/GameOperation";
 import { type GameFlowManager } from "../core/GameFlowManager";
-import { type DecisionService } from "../skills/DecisionService";
+import type { DecisionService } from "../skills/DecisionService";
 import { gatherParticipants, adjacentStanding } from "../skills";
 import { isStandableSquare } from "../rules/pitchSquares";
 

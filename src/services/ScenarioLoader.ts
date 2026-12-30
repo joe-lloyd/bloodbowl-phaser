@@ -32,14 +32,14 @@ export class ScenarioLoader {
       }
     }
 
-    ServiceContainer.initialize({
+    const container = ServiceContainer.initialize({
       eventBus: this.eventBus,
       teams: [this.team1, this.team2],
       initialState,
       ...(seed !== undefined && { seed }),
     });
 
-    ServiceContainer.getInstance().gameService.seedTurnCounts(
+    container.gameService.seedTurnCounts(
       initialState.turn.turnNumber
     );
 

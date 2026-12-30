@@ -10,7 +10,7 @@ import {
 import type { CompetitionContext } from "../competition/types";
 import type { GamePosition } from "../network/LockstepSession";
 import { seatPlanOf } from "../network/seatPlan";
-import { DEATHBOWL_FORMAT } from "../game/variants/activeMatch";
+import { activateStateFormat, DEATHBOWL_FORMAT } from "../game/variants/activeMatch";
 import { watchDiceFlight } from "../game/presentation/diceFlight";
 import type { Weather } from "../game/rules/weather";
 import { fixturePaysWinnings } from "../game/rules/winnings";
@@ -19,11 +19,12 @@ import type { GameType } from "../game/variants/gameTypes";
 import type { Venue } from "../game/variants/pitchLayouts";
 import { seededRandom, startingFormat } from "../game/variants/startingFormat";
 import type { MatchSave } from "../headless/serialization";
-import type { Difficulty } from "../simulation/ai/difficulty";
-import { EventBus, type GameEventMap } from "../services/EventBus";
-import { ServiceContainer } from "../services/ServiceContainer";
+import type { Difficulty } from "../game/difficulty";
+import { isEventName } from "../services/eventNames";
+import { MatchRegistry, type MatchServices } from "../services/MatchServices";
+import { MatchStats } from "../game/progression/MatchStats";
+import { installBrowserTestBridge } from "../testing/browserBridge";
 import { GameEventNames } from "../types/events";
-import type { DecisionRequest } from "../types/decisions";
 import { GamePhase, type GameState, SubPhase } from "../types/GameState";
 import { ContainerBus } from "./ContainerBus";
 import { Formations } from "./formations";
@@ -59,8 +60,6 @@ export interface RustMatchStart {
   run?: ((match: RustMatch) => RunCommand) | undefined;
 }
 
-const EVENT_NAMES = new Set<string>(Object.values(GameEventNames));
-const isEventName = (name: string): name is keyof GameEventMap => EVENT_NAMES.has(name);
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 31);
 
 function openingPhase({ lab }: RustMatchStart) {
@@ -69,7 +68,7 @@ function openingPhase({ lab }: RustMatchStart) {
     : { startingPhase: GamePhase.SETUP, startingSubPhase: SubPhase.INTRO };
 }
 
-function newMatch(start: RustMatchStart, seed: number): string {
+export function newMatch(start: RustMatchStart, seed: number): string {
   const { competitionContext: fixture, teams } = start;
   const { format } = startingFormat(
     fixture ? { gameType: fixture.gameType } : { gameType: start.gameType, venue: start.venue },
@@ -127,7 +126,7 @@ export class RustMatch {
     this.opening = openingOf(start, this.seed);
     this.host = hosts[this.opening.kind](this.opening.text, newSeed());
     const first = readFirstChanges(this.host.changes() ?? "{}");
-    this.mirror = new Mirror({ teams: start.teams, first, eventBus: new EventBus(), state: start.scriptedState });
+    this.mirror = new Mirror({ teams: start.teams, first, state: start.scriptedState });
     this.service = new RustGameService({
       host: this.host,
       mirror: this.mirror,
@@ -156,21 +155,26 @@ export class RustMatch {
     else this.host.setViewer(start.lab ? "practice" : company, teamId);
   }
 
-  private openContainer(start: RustMatchStart): ServiceContainer {
-    if (ServiceContainer.isInitialized()) ServiceContainer.reset();
+  private openContainer(start: RustMatchStart): MatchServices {
+    MatchRegistry.reset();
+    activateStateFormat(this.mirror.state);
     const bus = new ContainerBus(this.eventBus);
-    const container = ServiceContainer.initialize({
-      eventBus: bus,
-      teams: this.teams,
-      existingGame: this.mirror.service,
-      browserBus: this.eventBus,
-      seed: this.seed,
-      progressionEnabled:
-        start.save?.matchStats.progressionEnabled ?? start.progressionEnabled ?? false,
-      gameServiceFactory: () => this.service,
-    });
+    const progression = start.save?.matchStats.progressionEnabled ?? start.progressionEnabled ?? false;
+    const matchStats = new MatchStats(bus, this.teams, progression);
     bus.open();
-    return container;
+    const { host, eventBus, teams } = this;
+    installBrowserTestBridge({ eventBus, teams, host });
+    return MatchRegistry.bind({
+      eventBus: bus,
+      gameService: this.service,
+      rngService: { getInitialSeed: () => this.seed, rollDie: (sides) => host.rollAward(sides) },
+      matchStats,
+      whenIdle: () => host.caughtUp(),
+      rerolls: {
+        nextTeamReroll: (team) => host.nextTeamReroll(team) ?? null,
+        teamRerollsLeftFor: (team) => host.teamRerollsLeftFor(team),
+      },
+    });
   }
 
   private readonly refresh = (changes: string | undefined): void => {
@@ -182,15 +186,9 @@ export class RustMatch {
     if (!isEventName(name)) return;
     const data = readEventData(text);
     if (name === GameEventNames.DecisionRequested)
-      this.openDecision(asEventData(name, data));
+      this.mirror.decision = asEventData(name, data);
     this.eventBus.tell(name, revive(name, data, this.mirror));
   };
-
-  private openDecision(request: DecisionRequest): void {
-    const decisions = this.mirror.service.getDecisionService();
-    decisions.abandon();
-    decisions.seed(request, () => undefined);
-  }
 
   capture(): MatchSave {
     return {
@@ -207,7 +205,7 @@ export class RustMatch {
     this.formations.dispose();
     this.eventBus.disconnect();
     this.host.destroy();
-    if (ServiceContainer.isInitialized() && ServiceContainer.getInstance().gameService === this.service)
-      ServiceContainer.reset();
+    if (MatchRegistry.isInitialized() && MatchRegistry.getInstance().gameService === this.service)
+      MatchRegistry.reset();
   }
 }

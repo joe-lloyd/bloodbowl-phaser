@@ -1,7 +1,7 @@
 import type { AfterPush } from "../game/managers/pushChain";
 import { GamePhase, SubPhase } from "../types/GameState";
 import { type ActionType } from "../types/events";
-import { type BlockResult } from "../services/BlockResolutionService";
+import type { BlockResult } from "../services/BlockResolutionService";
 import type {
   BiteTargetDecisionRequest,
   DopeStat,

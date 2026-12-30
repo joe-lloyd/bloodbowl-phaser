@@ -10,12 +10,12 @@ import {
   bombInterceptPreviewLine,
   interceptPreviewLine,
   type PreviewLine,
+  type RerollableRoll,
   type TargetRollPreview,
 } from "../../rules/rollPreview";
 import { BlockValidator } from "../../validators/BlockValidator";
 import type { GameplayInteractionController } from "./GameplayInteractionController";
 import { drawCurrentPath, drawPath, routeRerolls, skillRerollFor } from "./routes";
-import type { JumpLanding } from "../../elements/Pitch";
 import { LEAVE_BALL_STEP, plannedJumpTargets } from "./movement";
 import { boardWith, currentFinish, hailMaryThrow, plannedActor } from "./plan";
 import type { FinishPick } from "../../rules/actionPlan";
@@ -24,6 +24,11 @@ import { throwNeeds } from "./planSummary";
 interface Square {
   x: number;
   y: number;
+}
+
+interface JumpLanding {
+  dest: Square;
+  rolls: RerollableRoll[];
 }
 
 function plannedPlayer(c: GameplayInteractionController, id: string): Player | undefined {

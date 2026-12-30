@@ -12,7 +12,7 @@ import {
   skillCheckDiff,
   playerAt,
   blockDiceCount,
-} from "../../game/rules-lab";
+} from "../../game/rules-lab/catalogue";
 
 const injuryRolled = (r: Parameters<typeof skillTriggered>[0]) =>
   sawEvent(

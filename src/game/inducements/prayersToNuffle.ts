@@ -1,5 +1,5 @@
 import { type PrayerRerollRecord, PrayerToNuffle } from "../../types/Inducements";
-import { DiceController } from "../controllers/DiceController";
+import type { DiceController } from "../controllers/DiceController";
 
 const PRAYER_TABLE: readonly PrayerToNuffle[] = [
   PrayerToNuffle.TREACHEROUS_TRAPDOOR,

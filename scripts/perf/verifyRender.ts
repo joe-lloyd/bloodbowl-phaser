@@ -39,14 +39,18 @@ const frames = () =>
   page.evaluate(
     `new Promise((done) => { let left = 3; const f = () => (--left <= 0 ? done(0) : requestAnimationFrame(f)); requestAnimationFrame(f); })`
   );
-const stadium = `window.game.scene.getScene("SandboxScene").children.list.find((o) => o.type === "Image" && o.depth === 0)`;
 
 async function check(name: string) {
   await sleep(1500);
   const shown = await page.screenshot({ animations: "disabled" });
-  await page.evaluate(`${stadium}.alpha = 0.5`);
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("Missing match viewport");
+  await page.setViewportSize({ ...viewport, width: viewport.width - 1 });
   await frames();
-  await page.evaluate(`${stadium}.alpha = 1`);
+  await page.setViewportSize(viewport);
+  await page.locator("#game-container canvas").evaluate((canvas) => {
+    canvas.style.removeProperty("clip-path");
+  });
   await frames();
   const fresh = await page.screenshot({ animations: "disabled" });
   if (shown.equals(fresh)) {
@@ -80,7 +84,9 @@ try {
   await app.sandbox.open({ scenario: "pickup-success-seeded" });
   await app.pitch.waitForCameraToSettle(60_000);
   if (control) {
-    await page.evaluate(`${stadium}.setCrop(0, 0, 1500, 1500)`);
+    await page.locator("#game-container canvas").evaluate((canvas) => {
+      canvas.style.clipPath = "inset(0 25% 0 0)";
+    });
     await check("control-crop");
   } else {
     await check("loaded");

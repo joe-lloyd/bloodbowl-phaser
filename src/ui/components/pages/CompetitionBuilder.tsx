@@ -21,7 +21,7 @@ import {
 } from "../../../competition/rosterRules";
 import { useTeamLibrary, useTeamLibraryStatus } from "../../hooks/useTeamLibrary";
 import { TeamLibraryFallback } from "../TeamManagement/TeamLibraryGate";
-import { DIFFICULTIES, type Difficulty } from "../../../simulation/ai/difficulty";
+import { DIFFICULTIES, type Difficulty } from "../../../game/difficulty";
 import { type SeasonFormat, type Team } from "../../../types/Team";
 import { useSignedInThen } from "../menu/signIn";
 import { useAuth } from "../../hooks/useAuth";

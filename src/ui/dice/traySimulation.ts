@@ -1,5 +1,4 @@
 import { loadRustModule } from "../../boundary/rustHost";
-import { usesRustEngine } from "../../rust/engineSwitch";
 import type { DieFrame, DieImpact, Throw } from "./dicePhysics";
 import type { DiceKind } from "./diceScene";
 
@@ -45,10 +44,6 @@ export function readTrajectory(data: Float64Array, count: number): Throw {
 }
 
 export async function simulateTray(kinds: readonly DiceKind[]): Promise<Throw> {
-  if (import.meta.env.DEV && !usesRustEngine()) {
-    const { simulate } = await import("./cannonTray");
-    return simulate(kinds);
-  }
   const { Host } = await loadRustModule();
   const data = Host.throwTray(Uint8Array.from(kinds, kind => SIDES[kind]), Math.floor(Math.random() * 2 ** 32));
   if (!data) throw new Error("The dice did not settle");

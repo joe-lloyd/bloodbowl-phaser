@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { EventBus } from "../../../services/EventBus";
-import { ServiceContainer } from "../../../services/ServiceContainer";
+import { MatchRegistry } from "../../../services/MatchServices";
 import { GameEventNames } from "@/types/events";
 import { useEventBus } from "../../hooks/useEventBus";
 import { serializeGameState } from "../../../headless/serialization";
@@ -92,8 +92,8 @@ export function ScenarioCasePanel({ eventBus }: ScenarioCasePanelProps) {
 
   const checkNow = () => {
     if (!scenarioCase || !variant) return;
-    if (!ServiceContainer.isInitialized()) return;
-    const container = ServiceContainer.getInstance();
+    if (!MatchRegistry.isInitialized()) return;
+    const container = MatchRegistry.getInstance();
     const state = container.gameService.getState();
     const snapshot = serializeGameState(
       state,
