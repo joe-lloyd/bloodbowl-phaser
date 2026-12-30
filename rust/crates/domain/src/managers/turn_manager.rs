@@ -26,6 +26,7 @@ use crate::{
     validators::activation_validator::has_available_players,
 };
 
+const LAST_ACTIVATION_MS: u32 = 500;
 const COUNTER_CLOCKWISE: i32 = -1;
 
 #[must_use]
@@ -192,6 +193,7 @@ pub fn end_turn(m: &mut Match) -> Flow {
     if m.notes.is_handover_pending || m.turns.turnover {
         return Ok(());
     }
+    m.wait_for_moments();
     if let Some(kickoff) = kickoff_turn_of(m) {
         let (event, team) = (kickoff.event, m.turn.team);
         close_kickoff_turn(m)?;
@@ -282,8 +284,12 @@ pub fn finish_activation(m: &mut Match, player: PlayerId) -> Flow {
         return Ok(());
     }
     let serial = m.notes.turn_serial;
+    let is_cut_short = m.turn.ends_after_activation;
     m.when_idle(move |m| {
         if m.notes.turn_serial == serial && is_turn_running(m) {
+            if !is_cut_short {
+                m.wait(LAST_ACTIVATION_MS);
+            }
             end_turn(m)
         } else {
             Ok(())

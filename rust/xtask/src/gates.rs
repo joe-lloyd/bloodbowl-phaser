@@ -57,7 +57,7 @@ pub(crate) fn check() -> Result<(), String> {
 }
 
 pub(crate) fn mutate(files: &[String]) -> Result<(), String> {
-    let mut line = "cargo mutants --package domain --no-shuffle".to_owned();
+    let mut line = "cargo mutants --package domain --test-package domain,boundary --profile mutants --no-shuffle".to_owned();
     for file in files {
         line.push_str(" --file ");
         line.push_str(file);

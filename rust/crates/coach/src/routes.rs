@@ -220,13 +220,13 @@ impl<'a> Search<'a> {
         }
     }
 
-    fn turn_over(&mut self) {
-        self.now.front = Rows::default();
-        core::mem::swap(&mut self.now, &mut self.next);
-        core::mem::swap(&mut self.next, &mut self.later);
+    fn turned_over(self) -> Self {
+        let (now, next, later) = (self.next, self.later, self.now);
+        later.front = Rows::default();
+        Self { now, next, later, ..self }
     }
 
-    fn spread(&mut self) {
+    fn spread(mut self) -> Self {
         self.now.best.put(self.plan.start, Arrival { chance: 1.0, node: 0, steps: 0 });
         self.now.front.insert(self.plan.start);
         for k in 0..=self.plan.steps {
@@ -237,8 +237,9 @@ impl<'a> Search<'a> {
                     self.visit(Key::on_line(line, column));
                 }
             }
-            self.turn_over();
+            self = self.turned_over();
         }
+        self
     }
 }
 
@@ -303,7 +304,7 @@ fn search_routes(board: &Board, rules: SquareRules, plan: Plan) -> Routes {
     let zones = Rc::clone(board.zones());
     let ground = Rc::clone(&board.ground);
     let open = free_cells(board);
-    let mut search = Search {
+    let search = Search {
         rules: &rules,
         zones: &zones,
         ground: &ground,
@@ -318,8 +319,7 @@ fn search_routes(board: &Board, rules: SquareRules, plan: Plan) -> Routes {
         k: 0,
         rush: 1.0,
     };
-    search.spread();
-    let Search { mut reached, nodes, .. } = search;
+    let Search { mut reached, nodes, .. } = search.spread();
     if reached.has(plan.start) {
         reached.remove(plan.start);
         seen.take(plan.start);

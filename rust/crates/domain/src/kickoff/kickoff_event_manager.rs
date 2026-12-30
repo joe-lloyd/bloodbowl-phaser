@@ -9,7 +9,7 @@ use crate::{
     ids::{PlayerId, TeamId},
     kickoff::{
         kick_record::{close_with, kickoff_choice_of, kickoff_turn_of},
-        kickoff_dice::{ResolverContext, step_to},
+        kickoff_dice::{ResolverContext, TABLE_SHOWN_MS, step_to},
         kickoff_events::{
             KICKOFF_TABLE_ROLL, Sides, is_interactive_kickoff_event, is_pickable_kickoff_player,
             kickoff_event_owner,
@@ -72,6 +72,7 @@ fn reveal_table(m: &mut Match, sides: Sides) -> Flow<TableResult> {
         presentation_id,
         kicking_team: sides.kicking,
     }))?;
+    m.await_coach();
     let roll = m.roll_2d6(KICKOFF_TABLE_ROLL, Some(sides.kicking))?;
     let event = kickoff_event_for_roll(&m.format, roll)?;
     let presentation_id = m.next_presentation("kickoff-table");
@@ -80,8 +81,10 @@ fn reveal_table(m: &mut Match, sides: Sides) -> Flow<TableResult> {
         roll,
         event,
     }))?;
+    m.await_presentation(TABLE_SHOWN_MS);
     let line = kickoff_reveal_line(m, event, sides)?;
     announce_result(m, event, line)?;
+    m.wait_for_moments();
     Ok(TableResult { roll, event })
 }
 

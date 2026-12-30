@@ -96,6 +96,18 @@ impl Match {
         Ok(())
     }
 
+    fn answered(&mut self) -> Option<Answer> {
+        let Some((answer, fresh_seed)) = self.answers.take() else {
+            let answer = self.answers.live()?.reply(self)?;
+            self.answers.count_live();
+            return Some(answer);
+        };
+        if let Some(seed) = fresh_seed {
+            self.dice.reseed(seed);
+        }
+        Some(answer)
+    }
+
     pub fn ask(&mut self, question: Question) -> Flow<Answer> {
         if matches!(self.pending, Some(Pending::FollowUp(_))) {
             self.held_follow_up = self.pending.take();
@@ -104,14 +116,10 @@ impl Match {
         self.pending = Some(Pending::from(question.clone()));
         self.emit(Event::DecisionRequested(question))?;
         self.let_caller_finish()?;
-        let Some((answer, fresh_seed)) = self.answers.take() else {
-            return Err(Halt::Unanswered);
-        };
-        if let Some(seed) = fresh_seed {
-            self.dice.reseed(seed);
-        }
+        let answer = self.answered().ok_or(Halt::Unanswered)?;
         self.pending = None;
         self.resumed_at = self.log.len();
+        self.reel.forget_sent();
         self.emit(Event::DecisionResolved(DecisionResolved {
             kind: word.into(),
             result: None,

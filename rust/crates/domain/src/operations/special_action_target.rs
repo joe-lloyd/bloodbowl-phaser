@@ -21,6 +21,7 @@ pub(crate) struct AdjacentTarget {
     pub(crate) skill: Skill,
     pub(crate) notice: Option<&'static str>,
     pub(crate) effect: &'static str,
+    pub(crate) pause: u32,
     pub(crate) resolve: fn(&mut Match, Duel) -> Flow,
     pub(crate) finish: fn(&mut Match, PlayerId) -> Flow,
 }
@@ -30,6 +31,7 @@ pub(crate) const PLAIN_TARGET: AdjacentTarget = AdjacentTarget {
     skill: Skill::Stab,
     notice: None,
     effect: "",
+    pause: 600,
     resolve: |_, _| Ok(()),
     finish: Match::finish_activation,
 };
@@ -70,6 +72,7 @@ pub(crate) fn adjacent_target(m: &mut Match, duel: Duel, rules: &AdjacentTarget)
         effect,
     )]))?;
     m.let_caller_finish()?;
+    m.wait(rules.pause);
     (rules.resolve)(m, duel)?;
     let finish = rules.finish;
     m.add(move |m| finish(m, duel.attacker))

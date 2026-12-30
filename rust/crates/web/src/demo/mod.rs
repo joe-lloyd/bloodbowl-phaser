@@ -9,7 +9,7 @@ use std::{
 };
 
 use pitch::stage::{Flip, HitArea, Node, Point, Rect, Size, Stage, Stroke, Visibility};
-use screen::{CanvasFonts, Fit, Frames, Picture, Pointers, Screen};
+use screen::{CanvasFonts, Fit, Frames, Picture, Pointers, Pulse, Screen};
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 use web_sys::HtmlCanvasElement;
 
@@ -44,7 +44,7 @@ struct Counts {
 pub struct Demo {
     stage: Stage,
     counts: Rc<Counts>,
-    _frames: Frames,
+    frames: Frames,
     _pointers: Pointers,
 }
 
@@ -67,6 +67,7 @@ impl Demo {
 
 impl Drop for Demo {
     fn drop(&mut self) {
+        self.frames.stop();
         self.stage.clear();
         for key in ["players", "checkers"] {
             if let Some(texture) = self.stage.texture(key) {
@@ -246,10 +247,10 @@ fn set_up(canvas: &HtmlCanvasElement) -> Result<Show, JsValue> {
     let container = canvas
         .parent_element()
         .ok_or_else(|| JsValue::from_str("Put the canvas in a container"))?;
-    let fit = Fit::new(canvas, &container)?;
+    let fit = Fit::new(canvas, &container, || {})?;
     let size = fit.refit()?.unwrap_or(Size::new(1.0, 1.0));
     let stage = Stage::new(Rc::new(CanvasFonts::new()?), size);
-    let screen = Rc::new(Screen::new(canvas, &stage)?);
+    let screen = Rc::new(Screen::new(canvas, &stage, || {})?);
     let team = build(&stage, &screen)?;
     let counts = Rc::new(Counts::default());
     count_on_screen(&stage, &counts);
@@ -268,10 +269,15 @@ pub fn demo(canvas: &HtmlCanvasElement) -> Result<Demo, JsValue> {
     let show = set_up(canvas)?;
     let hands = show.hands();
     let (stage, counts) = (show.stage.clone(), Rc::clone(&show.counts));
+    let frames = Frames::default();
+    frames.run(move |delta| {
+        show.play(delta);
+        Pulse::Beating
+    });
     Ok(Demo {
         stage,
         counts,
         _pointers: Pointers::new(canvas, move |input| hands.take(&input))?,
-        _frames: Frames::run(move |delta| show.play(delta))?,
+        frames,
     })
 }

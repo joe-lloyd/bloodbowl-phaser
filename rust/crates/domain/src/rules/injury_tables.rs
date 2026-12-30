@@ -157,3 +157,136 @@ pub(crate) const fn casualty_type(result: InjuryResult) -> CasualtyType {
         InjuryResult::Dead => CasualtyType::Dead,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{
+        InjuryBand::{self, BadlyHurt, CasualtyRoll, Dead, Ko, SeriousKo, SeriouslyHurt, Stunned},
+        InjuryTableKind::{self, Standard, Stunty},
+        Knockout, casualty_grade, injury_band, knockout_recovery_target, lasting_injury,
+        reduce_characteristic,
+    };
+    use crate::{
+        state::{
+            player::Stats,
+            questions::CasualtyGrade,
+            words::Stat::{self, Ag, Av, Ma, Pa, St},
+        },
+        variants::InjuryTable,
+    };
+
+    #[test]
+    fn injury_rolls_from_6_to_12() {
+        let table: [((InjuryTable, InjuryTableKind), [InjuryBand; 7]); 6] = [
+            (
+                (InjuryTable::Sevens, Standard),
+                [Stunned, Stunned, Ko, Ko, BadlyHurt, SeriouslyHurt, Dead],
+            ),
+            (
+                (InjuryTable::Sevens, Stunty),
+                [Stunned, Ko, Ko, BadlyHurt, BadlyHurt, SeriouslyHurt, Dead],
+            ),
+            (
+                (InjuryTable::Standard, Standard),
+                [
+                    Stunned,
+                    Stunned,
+                    Ko,
+                    Ko,
+                    CasualtyRoll,
+                    CasualtyRoll,
+                    CasualtyRoll,
+                ],
+            ),
+            (
+                (InjuryTable::Standard, Stunty),
+                [
+                    Stunned,
+                    Ko,
+                    Ko,
+                    BadlyHurt,
+                    CasualtyRoll,
+                    CasualtyRoll,
+                    CasualtyRoll,
+                ],
+            ),
+            (
+                (InjuryTable::BeachBowl, Standard),
+                [Stunned, Stunned, Ko, Ko, SeriousKo, SeriousKo, SeriousKo],
+            ),
+            (
+                (InjuryTable::BeachBowl, Stunty),
+                [Stunned, Stunned, Ko, Ko, SeriousKo, SeriousKo, SeriousKo],
+            ),
+        ];
+        for ((rules, kind), expected) in table {
+            let bands: Vec<InjuryBand> = (6..=12)
+                .map(|total| injury_band(rules, kind, total))
+                .collect();
+            assert_eq!(bands, expected, "{rules:?} {kind:?}");
+        }
+    }
+
+    #[test]
+    fn casualty_rolls_on_a_d16() {
+        let grades: Vec<CasualtyGrade> = [8, 9, 10, 11, 12, 13, 14, 15]
+            .into_iter()
+            .map(casualty_grade)
+            .collect();
+        assert_eq!(
+            grades,
+            [
+                CasualtyGrade::BadlyHurt,
+                CasualtyGrade::SeriouslyHurt,
+                CasualtyGrade::SeriouslyHurt,
+                CasualtyGrade::SeriousInjury,
+                CasualtyGrade::SeriousInjury,
+                CasualtyGrade::LastingInjury,
+                CasualtyGrade::LastingInjury,
+                CasualtyGrade::Dead,
+            ]
+        );
+        let lasting: Vec<Stat> = (1..=6).map(|roll| lasting_injury(roll).stat).collect();
+        assert_eq!(lasting, [Av, Av, Ma, Pa, Ag, St]);
+    }
+
+    #[test]
+    fn knocked_out_players_come_back_on() {
+        let targets = [
+            (InjuryTable::Sevens, Knockout::Ordinary, 4),
+            (InjuryTable::BeachBowl, Knockout::Ordinary, 3),
+            (InjuryTable::BeachBowl, Knockout::Serious, 5),
+        ];
+        for (table, knockout, target) in targets {
+            assert_eq!(knockout_recovery_target(table, knockout), target);
+        }
+    }
+
+    #[test]
+    fn a_characteristic_stops_at_its_worst() {
+        let table = [
+            (Ma, 2, Some(1)),
+            (Ma, 1, None),
+            (St, 2, Some(1)),
+            (St, 1, None),
+            (Av, 4, Some(3)),
+            (Av, 3, None),
+            (Ag, 5, Some(6)),
+            (Ag, 6, None),
+            (Pa, 5, Some(6)),
+            (Pa, 0, None),
+        ];
+        for (stat, before, after) in table {
+            let mut stats = Stats::default();
+            stats.set(stat, before);
+            let has_fallen = reduce_characteristic(&mut stats, stat);
+            assert_eq!(
+                has_fallen.then(|| stats.get(stat)),
+                after,
+                "{stat:?} {before}"
+            );
+        }
+    }
+}

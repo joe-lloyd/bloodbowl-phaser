@@ -1,4 +1,4 @@
-use alloc::{collections::BTreeMap, vec::Vec};
+use alloc::{collections::BTreeMap, rc::Rc, vec::Vec};
 use core::hash::{Hash, Hasher};
 
 use domain::{commands::Command, game::Match, ids::TeamId};
@@ -84,7 +84,7 @@ pub struct StepId(usize);
 
 #[derive(Clone)]
 pub struct KnownStep {
-    pub commands: Vec<Command>,
+    pub commands: Rc<[Command]>,
     pub plan: Option<RetainedPlan>,
     pub next: Option<StepId>,
 }

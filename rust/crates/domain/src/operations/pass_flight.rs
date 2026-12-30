@@ -9,6 +9,7 @@ use crate::{
     square::Square,
 };
 
+const PASS_SHOWN_MS: u32 = 6_000;
 const NEAREST: f64 = 0.1;
 const FURTHEST: f64 = 0.9;
 
@@ -41,7 +42,10 @@ impl PassFlight {
         }
         let approach = PassApproach::of(self.shown(m, (self.to, None)), Json::Real(until));
         self.progress = Some(until);
-        m.emit(Event::PassApproach(approach))
+        m.wait_for_dice();
+        m.emit(Event::PassApproach(approach))?;
+        m.await_presentation(PASS_SHOWN_MS);
+        Ok(())
     }
 
     fn shown(
@@ -69,6 +73,9 @@ impl PassFlight {
         scatter_path: Option<Vec<Square>>,
     ) -> Flow {
         let attempted = self.shown(m, (final_position, scatter_path));
-        m.emit(Event::PassAttempted(attempted))
+        m.wait_for_dice();
+        m.emit(Event::PassAttempted(attempted))?;
+        m.await_presentation(PASS_SHOWN_MS);
+        Ok(())
     }
 }

@@ -31,6 +31,8 @@ use crate::{
     variants::Format,
 };
 
+const BEFORE_FRENZY_MOVE_MS: u32 = 300;
+const AFTER_FRENZY_MOVE_MS: u32 = 450;
 const MULTIPLE_BLOCK_PENALTY: i8 = 2;
 
 fn are_standing_neighbours(m: &Match, attacker: PlayerId, defender: PlayerId) -> bool {
@@ -295,8 +297,10 @@ pub(crate) fn frenzy(m: &mut Match, op: Frenzy, vacated: Option<Vacated>) -> Flo
         return Ok(());
     }
     if let Some(Vacated { square, settle }) = vacated {
+        m.wait(BEFORE_FRENZY_MOVE_MS);
         m.follow_up_push(op.attacker, square)?;
         settle(m)?;
+        m.wait(AFTER_FRENZY_MOVE_MS);
     }
     m.add(move |m| second_block(m, op))
 }

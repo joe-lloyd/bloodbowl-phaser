@@ -29,9 +29,10 @@ pub fn d8_step(direction: i32) -> Flow<Square> {
 }
 
 pub(crate) fn stepped(from: Square, direction: Square, times: i32) -> Square {
+    let moved = |start: i32, step: i32| start.saturating_add(step.saturating_mul(times));
     Square::of(
-        from.column() + direction.column() * times,
-        from.row() + direction.row() * times,
+        moved(from.column(), direction.column()),
+        moved(from.row(), direction.row()),
     )
 }
 
@@ -50,4 +51,45 @@ pub fn scatter_path(format: &Format, from: Square, directions: &[i32]) -> Flow<V
         }
     }
     Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::{D8_DIRECTIONS, d8_offset, scatter_path};
+    use crate::{square::Square, variants::Format};
+
+    #[test]
+    fn the_eight_directions() {
+        let squares: Vec<(i8, i8)> = D8_DIRECTIONS
+            .into_iter()
+            .filter_map(|direction| d8_offset(Square::new(5, 5), direction, 2).ok())
+            .map(|square| (square.x, square.y))
+            .collect();
+        assert_eq!(
+            squares,
+            [
+                (3, 3),
+                (5, 3),
+                (7, 3),
+                (3, 5),
+                (7, 5),
+                (3, 7),
+                (5, 7),
+                (7, 7)
+            ]
+        );
+        assert!(d8_offset(Square::new(5, 5), 9, 1).is_err());
+    }
+
+    #[test]
+    fn a_scatter_stops_at_the_first_square_off_the_pitch() {
+        let format = Format::of(None, None);
+        let path = scatter_path(&format, Square::new(1, 5), &[4, 4, 5]).ok();
+        assert_eq!(
+            path,
+            Some(Vec::from([Square::new(0, 5), Square::new(-1, 5)]))
+        );
+    }
 }

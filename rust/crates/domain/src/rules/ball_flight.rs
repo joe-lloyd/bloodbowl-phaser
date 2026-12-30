@@ -212,3 +212,55 @@ pub fn last_square_on_line(format: &Format, from: Square, to: Square) -> Square 
         },
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{last_square_on_line, leaves_by_wall};
+    use crate::{
+        square::Square,
+        state::words::{MatchType, Venue},
+        variants::Format,
+    };
+
+    fn at((x, y): (i8, i8)) -> Square {
+        Square::new(x, y)
+    }
+
+    #[test]
+    fn the_last_square_before_the_ball_leaves() {
+        let table = [
+            ((3, 3), (7, 3), (7, 3)),
+            ((17, 5), (22, 5), (19, 5)),
+            ((2, 2), (-3, -3), (0, 0)),
+            ((0, 5), (-1, 5), (0, 5)),
+            ((4, 4), (4, 4), (4, 4)),
+        ];
+        for (from, to, expected) in table {
+            let found = last_square_on_line(&Format::of(None, None), at(from), at(to));
+            assert_eq!(found, at(expected), "{from:?} to {to:?}");
+        }
+    }
+
+    #[test]
+    fn the_wall_a_ball_hits() {
+        let street = Format::of(Some(MatchType::StreetBowl), Some(Venue::Street));
+        let table = [
+            ((5, 0), Some((5, -1)), Some((5, -1))),
+            ((25, 6), Some((26, 7)), None),
+            ((5, 0), None, Some((5, -1))),
+            ((5, 6), None, Some((5, 7))),
+            ((5, 1), None, None),
+            ((5, 5), None, None),
+            ((0, 0), None, None),
+            ((1, 0), None, Some((1, -1))),
+            ((24, 0), None, Some((24, -1))),
+            ((25, 0), None, None),
+        ];
+        for (from, toward, expected) in table {
+            let found = leaves_by_wall(&street, at(from), toward.map(at));
+            assert_eq!(found, expected.map(at), "{from:?} to {toward:?}");
+        }
+        let sevens = Format::of(None, None);
+        assert_eq!(leaves_by_wall(&sevens, at((5, 0)), None), None);
+    }
+}

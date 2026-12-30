@@ -383,6 +383,10 @@ impl Timeline {
         playing
     }
 
+    pub(super) const fn is_resting(&self) -> bool {
+        self.0.is_empty()
+    }
+
     pub(super) fn kill(&self, node: Node) {
         for play in &self.0 {
             if play.acts.iter().any(|act| act.has_target(node)) {

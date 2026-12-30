@@ -17,6 +17,7 @@ use crate::{
     state::questions::RerollSource,
 };
 
+const OUTCOME_SHOWN_MS: u32 = 8_000;
 const BRIBERY: &str = "Bribery and Corruption";
 
 pub fn resolve_send_off(
@@ -55,15 +56,15 @@ pub fn resolve_send_off(
         let text = format!("{} is removed from the pitch.", m.player(player)?.name());
         m.emit(Event::Notification(text))?;
     }
-    let presentation_id = m.next_presentation("referee-call");
     let outcome = RefereeOutcome {
         player,
         team,
         cause,
         result,
-        presentation_id,
+        presentation_id: m.next_presentation("referee-call"),
     };
     m.emit(Event::RefereeCall(RefereeCall::Outcome(outcome)))?;
+    m.await_presentation(OUTCOME_SHOWN_MS);
     Ok(result)
 }
 

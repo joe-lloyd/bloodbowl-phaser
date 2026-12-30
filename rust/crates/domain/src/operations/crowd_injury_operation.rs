@@ -21,6 +21,9 @@ use crate::{
     state::{moves::ThrowIn, questions::Location, turn::BallId},
 };
 
+const INTO_CROWD_MS: u32 = 800;
+const AFTER_CROWD_MS: u32 = 600;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Trapdoor {
     pub carried_ball: bool,
@@ -110,6 +113,7 @@ fn injury_roll_type(m: &Match, player: PlayerId) -> Flow<String> {
 
 fn roll_injury(m: &mut Match, player: PlayerId) -> Flow<i32> {
     let roll_type = injury_roll_type(m, player)?;
+    m.wait(INTO_CROWD_MS);
     m.roll_2d6(&roll_type, None)
 }
 
@@ -150,8 +154,10 @@ fn go_on(m: &mut Match, op: CrowdInjury, (ball, roll): (Ball, i32)) -> Flow {
         stunned_to_reserves: Some(true),
         causer: op.fall.pushed_by,
     }))?;
+    m.wait_for_dice();
     settle(m, player, &verdict)?;
     m.emit_status(player)?;
+    m.wait(AFTER_CROWD_MS);
     after_crowd(m, &op, ball)
 }
 

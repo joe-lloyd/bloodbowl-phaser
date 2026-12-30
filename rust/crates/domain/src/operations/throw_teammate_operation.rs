@@ -30,6 +30,7 @@ use crate::{
             WallStrike, clear_of_obstacles, clear_of_stalls, first_wall_on_path, push_off_wall,
         },
     },
+    reel::Beat,
     rolls::{Check, Checked},
     rules::{
         balls::{ground_ball, resting_ball},
@@ -51,6 +52,10 @@ use crate::{
     },
     variants::{Format, ObstacleKind},
 };
+
+const THROW_ANNOUNCED_MS: u32 = 600;
+const FLIGHT_SHOWN_MS: u32 = 12_000;
+const CRASH_IMPACT_MS: u32 = 350;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ThrowTeammate {
@@ -163,6 +168,7 @@ pub fn throw_teammate(m: &mut Match, op: ThrowTeammate) -> Flow {
     }
     announce(m, op, from)?;
     m.let_caller_finish()?;
+    m.wait(THROW_ANNOUNCED_MS);
     let test = match always_hungry(m, op)? {
         Hunger::Eaten => return Ok(()),
         Hunger::Squirmed => AccuracyTest {
@@ -516,15 +522,15 @@ fn resolve_landing(m: &mut Match, op: ThrowTeammate, arrival: Arrival) -> Flow {
         return drop_into_pit(m, op, arrival);
     }
     if let Some(occupant) = occupant.filter(|&occupant| occupant != teammate) {
-        return crash(
-            m,
-            op,
-            Crash {
-                occupant,
-                square: landing,
-                carries_ball,
-            },
-        );
+        let first = Crash {
+            occupant,
+            square: landing,
+            carries_ball,
+        };
+        m.beat(Beat::HoldExits);
+        crash(m, op, first)?;
+        m.beat(Beat::ReleaseExits);
+        return Ok(());
     }
     if trapdoor_opens(m, teammate, landing)? {
         m.player_mut(teammate)?.at = None;
@@ -576,6 +582,7 @@ fn fly(m: &mut Match, teammate: PlayerId, hop: Hop) -> Flow<Option<PlayerId>> {
         ball_path: carries_ball.then(|| vec![landing]),
         ..PlayerMoved::along(teammate, (from, landing), vec![landing])
     }))?;
+    m.await_presentation(FLIGHT_SHOWN_MS);
     Ok(occupant)
 }
 
@@ -595,6 +602,7 @@ fn crash(m: &mut Match, op: ThrowTeammate, first: Crash) -> Flow {
         if !strike_down(m, teammate, hit)? {
             return Ok(());
         }
+        m.wait_for_moments();
         let Crash {
             square: from,
             carries_ball,
@@ -646,6 +654,7 @@ fn strike_down(m: &mut Match, teammate: PlayerId, hit: Crash) -> Flow<bool> {
     let does_drop_ball = !carries_ball && ground_ball(m) == Some(square);
     m.player_mut(teammate)?.at = None;
     knock_down_player(m, occupant)?;
+    m.wait(CRASH_IMPACT_MS);
     let hurt = Armour {
         caused_by,
         cause: CasualtyCause::LethalFlight,

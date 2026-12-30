@@ -9,7 +9,7 @@ use crate::{
         drive_effects::get_drive_effects,
         gutter_bowl_resolvers::GUTTER_BOWL_RESOLVERS,
         kickoff_dice::{
-            LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule,
+            LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule, dice_shown,
             grant_drive_reroll, note_both_teams, note_turn_markers, random_pitch_player,
             reroll_for_only_winner, roll_off, stun_a_loser, tell_drive_effect,
         },
@@ -134,6 +134,7 @@ fn weather_note(weather: Weather, squares: i32) -> String {
 
 fn changing_weather(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let weather = roll_weather(m)?;
+    dice_shown(m);
     let is_normal = weather == normal_weather(&m.format);
     let squares = if is_normal {
         weather_scatter_squares(m.format.kickoff_table())
@@ -163,6 +164,7 @@ fn eat_snack(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow
         &format!("Dodgy Snack: D6 for {name}, a 1 sends them to the Reserves"),
         Some(team),
     )?;
+    dice_shown(m);
     let detail = if roll == 1 {
         get_drive_effects(m).modifiers.set(
             player,

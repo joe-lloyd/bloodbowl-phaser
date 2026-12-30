@@ -1,6 +1,7 @@
 use std::{
     path::{Path, PathBuf},
     process::ExitCode,
+    rc::Rc,
     time::Instant,
 };
 
@@ -9,7 +10,7 @@ use coach::{
     candidates::{Candidate, DecisionPoint, enumerate_decision},
     coach_choice::CoachChoice,
     difficulty::{Coach, Level, Table},
-    playouts::StoppedClock,
+    playouts::{Clock, StoppedClock},
     rng::CoachRng,
 };
 use domain::{
@@ -171,13 +172,14 @@ fn follow(file: &Path, mut watch: impl FnMut(&Engine, &Asked, CoachRng)) -> Resu
 
 fn compare(file: &Path) -> Result<Count, String> {
     let mut coach = Coach::new(level_of(&name_of(file))).without_deadline();
+    let clock: Rc<dyn Clock> = Rc::new(StoppedClock);
     let mut count = Count::default();
     let mut ahead: Option<CoachRng> = None;
     follow(file, |engine, asked, mut rng| {
         if ahead.as_ref().is_some_and(|ahead| *ahead != rng) {
             count.first.get_or_insert_with(|| format!("before command {} another number of draws", asked.place));
         }
-        let choice = coach.choose(Table { engine, point: asked.point }, &mut rng, &StoppedClock);
+        let choice = coach.choose(Table { engine, point: asked.point }, &mut rng, &clock);
         count.note(&engine.game, asked, &choice);
         ahead = Some(rng);
     })?;
@@ -228,13 +230,14 @@ fn summary(label: &str, times: &mut [f64]) {
 
 pub(crate) fn time_all(files: &[PathBuf]) -> ExitCode {
     let mut times = [Vec::new(), Vec::new(), Vec::new()];
+    let clock: Rc<dyn Clock> = Rc::new(StoppedClock);
     for file in files {
         let level = level_of(&name_of(file));
         let mut coach = Coach::new(level).without_deadline();
         let outcome = follow(file, |engine, asked, mut rng| {
             let table = Table { engine, point: asked.point };
             let started = Instant::now();
-            coach.choose(table, &mut rng, &StoppedClock);
+            coach.choose(table, &mut rng, &clock);
             let took = started.elapsed().as_secs_f64() * 1e6;
             let m = &engine.game;
             let [declared, answered, planned] = &mut times;

@@ -162,6 +162,7 @@ pub fn injury(m: &mut Match, op: Injury) -> Flow {
         ..verdict
     };
     report(m, &op, &verdict)?;
+    m.wait_for_dice();
     match verdict.result {
         InjuryResult::Stunned => stunned(m, op.player),
         InjuryResult::Ko => knocked_out(m, &op, verdict.knockout),

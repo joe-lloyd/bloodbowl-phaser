@@ -15,6 +15,7 @@ use crate::{
         setup_manager::reset_for_new_drive,
     },
     operations::bloodlust_bite_operation::{BloodlustBite, Unsated, bloodlust_bite},
+    reel::Beat,
     rules::{
         balls::{ball_of, place_ball},
         injury_tables::{Knockout, knockout_recovery_target},
@@ -28,6 +29,7 @@ use crate::{
     },
 };
 
+const KO_RECOVERY_MS: u32 = 500;
 const FIRST_BALL: u8 = 0;
 
 pub fn start_kickoff(m: &mut Match) -> Flow {
@@ -167,6 +169,7 @@ pub fn roll_ko_recovery(m: &mut Match) -> Flow {
             roll,
             recovered,
         }))?;
+        m.beat(Beat::Skippable(KO_RECOVERY_MS));
         if recovered {
             move_player_to_box(m, player, PlayerDestination::Reserves)?;
             forget_serious_knockout(m, player);

@@ -15,16 +15,19 @@ use crate::{
         armour_operation::{Armour, armour},
         knock_down::{fall, knock_down_player},
     },
+    reel::Beat,
     rules::surface_armour::{ArmourOccasion, surface_armour_modifier},
     square::Square,
     state::{
         inducements::Inducement,
         kick::KickoffOutcome,
         player::Player,
-        words::{Status, WideZone},
+        words::{Phase, Status, WideZone},
     },
 };
 
+pub(crate) const TABLE_SHOWN_MS: u32 = 10_000;
+const STEP_READ_MS: u32 = 900;
 const D16: usize = 16;
 
 pub(crate) struct ResolverContext {
@@ -122,6 +125,13 @@ pub(crate) fn everyone_on_pitch(m: &Match, ctx: &ResolverContext) -> Vec<PlayerI
         .collect()
 }
 
+pub(crate) fn dice_shown(m: &mut Match) {
+    m.beat(Beat::Dice {
+        at_most: Some(TABLE_SHOWN_MS),
+    });
+    m.wait(STEP_READ_MS);
+}
+
 fn roll_team(m: &mut Match, rule: &RollOffRule, team: TeamId) -> Flow<i32> {
     let modifier = modifier_of(m, rule.modifier, team)?;
     let name = Arc::clone(&m.team(team)?.card.name);
@@ -135,6 +145,7 @@ fn roll_team(m: &mut Match, rule: &RollOffRule, team: TeamId) -> Flow<i32> {
         &format!("{label}: D6{adds} for {name}, {stakes}"),
         Some(team),
     )?;
+    dice_shown(m);
     let sum = roll.saturating_add(modifier);
     let total = sum.min(6);
     let capped = if sum > total {
@@ -181,6 +192,9 @@ pub(crate) fn pick_on_d16(
         .map_or(0, |rest| D16.saturating_sub(rest));
     loop {
         let roll = usize::try_from(m.roll_d16(pick.reason, pick.team)?).unwrap_or(0);
+        if m.phase == Phase::Kickoff {
+            dice_shown(m);
+        }
         if roll <= accepted || accepted == 0 {
             return Ok(pool.iter().copied().cycle().nth(roll.saturating_sub(1)));
         }
@@ -364,6 +378,7 @@ pub(crate) fn random_wide_zone(m: &mut Match, event: &str) -> Flow<WideZone> {
         &format!("{event}: D6 picks a Wide Zone, 1-3 top, 4-6 bottom"),
         None,
     )?;
+    dice_shown(m);
     Ok(if roll <= 3 {
         WideZone::Top
     } else {

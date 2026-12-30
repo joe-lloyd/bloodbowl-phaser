@@ -162,7 +162,7 @@ impl Match {
             .collect()
     }
 
-    fn board<'a>(&self, names: &'a Names) -> Out<'a> {
+    fn frame_of_play<'a>(&self, names: &'a Names) -> Out<'a> {
         let mut into = out(names);
         into.put("phase", &self.phase);
         into.put("subPhase", &self.sub_phase);
@@ -175,8 +175,18 @@ impl Match {
         put_balls(&self.balls, &mut into);
         into.put("activePlayer", &self.active);
         into.put("setup", &self.setup);
+        into
+    }
+
+    fn board<'a>(&self, names: &'a Names) -> Out<'a> {
+        let mut into = self.frame_of_play(names);
         into.put("teams", &self.teams_json(names));
         into
+    }
+
+    #[must_use]
+    pub fn state_without_teams(&self, names: &Names) -> Record {
+        self.frame_of_play(names).record
     }
 
     #[must_use]

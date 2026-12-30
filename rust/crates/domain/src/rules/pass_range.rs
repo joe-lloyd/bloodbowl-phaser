@@ -71,3 +71,38 @@ pub fn range_value(from: Square, to: Square) -> Option<PassType> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        PassType::{self, LongBomb, LongPass, QuickPass, ShortPass},
+        range_value,
+    };
+    use crate::square::Square;
+
+    #[test]
+    fn the_ruler_by_distance() {
+        let table: [((i8, i8), Option<PassType>); 14] = [
+            ((0, 0), None),
+            ((3, 0), Some(QuickPass)),
+            ((4, 0), Some(ShortPass)),
+            ((6, 0), Some(ShortPass)),
+            ((7, 0), Some(LongPass)),
+            ((10, 0), Some(LongPass)),
+            ((11, 0), Some(LongBomb)),
+            ((13, 0), Some(LongBomb)),
+            ((14, 0), None),
+            ((2, 2), Some(QuickPass)),
+            ((3, 3), Some(ShortPass)),
+            ((-1, 3), Some(QuickPass)),
+            ((-2, 3), Some(ShortPass)),
+            ((-13, 13), None),
+        ];
+        let from = Square::new(20, 20);
+        for ((x, y), expected) in table {
+            let to = from.plus(Square::new(x, y));
+            assert_eq!(range_value(from, to), expected, "{x}, {y}");
+            assert_eq!(range_value(to, from), expected, "back from {x}, {y}");
+        }
+    }
+}

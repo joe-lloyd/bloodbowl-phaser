@@ -185,6 +185,11 @@ impl Eye {
         Point::new(x + self.scroll.x, y + self.scroll.y)
     }
 
+    pub(super) fn screen_point(&self, world: Point) -> Point {
+        let moved = Point::new(world.x - self.scroll.x, world.y - self.scroll.y);
+        self.matrix().apply(moved)
+    }
+
     pub(super) fn pan(&mut self, middle: Point, glide: Glide) -> Playing {
         self.stop_pan();
         let ride = ride(self.scroll, middle, glide);
@@ -324,6 +329,7 @@ pub(super) struct Cameras {
     eyes: Vec<Option<Eye>>,
     noise: u32,
     is_changed: bool,
+    is_gliding: bool,
 }
 
 impl Cameras {
@@ -332,6 +338,7 @@ impl Cameras {
             eyes: eyes.into_iter().map(Some).collect(),
             noise: NOISE_SEED,
             is_changed: true,
+            is_gliding: false,
         }
     }
 
@@ -370,6 +377,10 @@ impl Cameras {
         self.is_changed = true;
     }
 
+    pub(super) fn is_resting(&self) -> bool {
+        !self.is_changed && !self.is_gliding && !self.eyes().any(Eye::is_busy)
+    }
+
     fn random(&mut self) -> f64 {
         self.noise ^= self.noise << 13;
         self.noise ^= self.noise >> 17;
@@ -391,12 +402,14 @@ impl Cameras {
     }
 
     pub(super) fn settle(&mut self, nodes: &Nodes) {
+        self.is_gliding = false;
         for eye in self.eyes.iter_mut().flatten() {
             let before = eye.scroll;
             eye.step_follow(nodes);
             eye.settle();
-            self.is_changed |= eye.scroll != before;
+            self.is_gliding |= eye.scroll != before;
         }
+        self.is_changed |= self.is_gliding;
     }
 
     pub(super) const fn take_changed(&mut self) -> bool {

@@ -121,6 +121,11 @@ impl Camera {
         self.read(|eye| eye.world_point(at))
     }
 
+    #[must_use]
+    pub fn screen_point(&self, world: Point) -> Point {
+        self.read(|eye| eye.screen_point(world))
+    }
+
     #[expect(clippy::must_use_candidate, reason = "Most moves run on their own")]
     pub fn pan(&self, middle: Point, glide: Glide) -> Playing {
         let mut playing = Playing::default();

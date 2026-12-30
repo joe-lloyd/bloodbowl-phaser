@@ -1,10 +1,14 @@
-use alloc::{boxed::Box, collections::VecDeque, format, string::String, sync::Arc, vec::Vec};
+use alloc::{
+    boxed::Box, collections::VecDeque, format, rc::Rc, string::String, sync::Arc, vec::Vec,
+};
+use core::mem;
 
 use crate::{
     dice::Dice,
     events::Event,
     ids::{PlayerId, TeamId},
     json::Record,
+    reel::{Reel, Said, Shot},
     skill::SkillBook,
     square::Square,
     state::{
@@ -64,11 +68,16 @@ pub(crate) struct FreshDice {
     pub(crate) seed: i64,
 }
 
-#[derive(Clone, Debug, Default)]
+pub trait Replies {
+    fn reply(&self, m: &Match) -> Option<Answer>;
+}
+
+#[derive(Clone, Default)]
 pub struct Answers {
     given: VecDeque<Answer>,
     taken: usize,
     fresh_dice: Vec<FreshDice>,
+    live: Option<Rc<dyn Replies>>,
 }
 
 impl Answers {
@@ -78,7 +87,24 @@ impl Answers {
             given: given.into_iter().collect(),
             taken: 0,
             fresh_dice: fresh_dice.to_vec(),
+            live: None,
         }
+    }
+
+    pub(crate) fn go_live(&mut self, replies: &Rc<dyn Replies>) {
+        self.live = Some(Rc::clone(replies));
+    }
+
+    pub(crate) const fn are_untouched(&self) -> bool {
+        self.taken == 0
+    }
+
+    pub(crate) fn live(&self) -> Option<Rc<dyn Replies>> {
+        self.live.clone()
+    }
+
+    pub(crate) const fn count_live(&mut self) {
+        self.taken = self.taken.saturating_add(1);
     }
 
     pub(crate) fn take(&mut self) -> Option<(Answer, Option<i64>)> {
@@ -159,6 +185,7 @@ pub struct Rulebook {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Voice {
     Telling,
+    Showing,
     Silent,
 }
 
@@ -223,6 +250,7 @@ pub struct Match {
     pub presentations: i32,
     pub voice: Voice,
     pub log: Vec<Event>,
+    pub reel: Reel<Self>,
     pub faults: Vec<String>,
     pub resumed_at: usize,
     pub answers: Answers,
@@ -315,6 +343,7 @@ impl Match {
             presentations: 0,
             voice: Voice::Telling,
             log: Vec::new(),
+            reel: Reel::default(),
             faults: Vec::new(),
             resumed_at: 0,
             answers: Answers::default(),
@@ -322,6 +351,14 @@ impl Match {
             teams,
             players,
         }
+    }
+
+    pub(crate) fn freshen(&mut self, answers: Answers) {
+        self.answers = answers;
+        self.work = Work::default();
+        self.reel = Reel::default();
+        self.log.clear();
+        self.resumed_at = 0;
     }
 
     #[must_use]
@@ -346,27 +383,47 @@ impl Match {
         self.balls.get(usize::from(ball)).and_then(|slot| slot.at)
     }
 
+    pub(crate) fn shoot(&mut self, said: Said) {
+        if self.voice != Voice::Showing {
+            return;
+        }
+        let log = mem::take(&mut self.log);
+        let game = Rc::new(self.clone());
+        self.log = log;
+        self.reel.add(Shot { said, game });
+    }
+
+    pub fn next_presentation(&mut self, prefix: &str) -> String {
+        self.presentations = self.presentations.saturating_add(1);
+        let id = format!("{prefix}-{}", self.presentations);
+        if self.voice == Voice::Showing {
+            self.reel.presentation.clone_from(&id);
+        }
+        id
+    }
+
     pub fn emit(&mut self, event: Event) -> Flow {
         (self.calls.observe)(self, &event)?;
-        if self.voice == Voice::Telling {
+        if self.voice == Voice::Showing {
+            self.shoot(Said::Event(event.clone()));
+        }
+        if self.voice != Voice::Silent {
             self.log.push(event);
         }
         Ok(())
     }
 
-    pub fn next_presentation(&mut self, prefix: &str) -> String {
-        self.presentations = self.presentations.saturating_add(1);
-        format!("{prefix}-{}", self.presentations)
-    }
-
     pub fn emit_status(&mut self, player: PlayerId) -> Flow {
         let seen = Box::new(self.player(player)?.clone());
         self.emit(Event::PlayerStatusChanged(seen))?;
-        let now = self.players.get(player.place());
-        if self.voice == Voice::Telling
-            && let (Some(Event::PlayerStatusChanged(told)), Some(now)) = (self.log.last_mut(), now)
-        {
-            (**told).clone_from(now);
+        let Some(now) = self.players.get(player.place()) else {
+            return Ok(());
+        };
+        let told = [self.log.last_mut(), self.reel.last_event()];
+        for event in told.into_iter().flatten() {
+            if let Event::PlayerStatusChanged(told) = event {
+                (**told).clone_from(now);
+            }
         }
         Ok(())
     }

@@ -19,6 +19,8 @@ use crate::{
     state::{moves::ThrowIn, questions::ReactionQuestion, turn::BallId},
 };
 
+const PUNT_SHOWN_MS: u32 = 1_500;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Punt {
     pub player: PlayerId,
@@ -115,6 +117,7 @@ pub fn punt(m: &mut Match, op: Punt) -> Flow {
         into_crowd: flight.into_crowd,
     }))?;
     m.let_caller_finish()?;
+    m.await_presentation(PUNT_SHOWN_MS);
     let land = if flight.into_crowd {
         punt_into_crowd
     } else {

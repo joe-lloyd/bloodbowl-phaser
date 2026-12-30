@@ -50,6 +50,9 @@ use crate::{
     validators::movement_validator::{ValidatePathArgs, validate_path},
 };
 
+const SCORE_RUN_MS: u32 = 3_500;
+const SCORE_STEP_MS: u32 = 200;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MoveEnd {
     Walked,
@@ -623,8 +626,14 @@ fn carry_ball(m: &mut Match, run: &mut MoveRun) -> Flow<bool> {
         presentation_id,
         ..run.walk()
     }))?;
+    m.await_presentation(score_run_ms(run));
     hold(m, |m| m.add_touchdown(run.player))?;
     Ok(true)
+}
+
+fn score_run_ms(run: &MoveRun) -> u32 {
+    let steps = u32::try_from(run.completed_path.len()).unwrap_or(0);
+    SCORE_RUN_MS.saturating_add(steps.saturating_mul(SCORE_STEP_MS))
 }
 
 fn score_and_walk_on(m: &mut Match, run: &mut MoveRun) -> Flow {

@@ -77,6 +77,10 @@ impl Moment {
     pub fn has_passed(&self) -> bool {
         self.0.value().is_some()
     }
+
+    pub(crate) fn is_wanted(&self) -> bool {
+        Rc::strong_count(&self.0) > 1
+    }
 }
 
 impl Future for Moment {
@@ -177,6 +181,11 @@ impl Tasks {
         while let Some(turn) = self.next_turn() {
             self.poll(turn);
         }
+    }
+
+    pub(crate) fn is_resting(&self) -> bool {
+        let is_rung = |slot: &Slot| slot.bell.0.load(Ordering::Relaxed);
+        !self.0.borrow().slots.iter().any(is_rung)
     }
 
     pub(crate) fn clear(&self) {

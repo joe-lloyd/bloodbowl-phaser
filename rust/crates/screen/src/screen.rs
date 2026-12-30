@@ -81,7 +81,11 @@ impl Card {
 }
 
 impl Screen {
-    pub fn new(canvas: &HtmlCanvasElement, stage: &Stage) -> Result<Self, JsValue> {
+    pub fn new(
+        canvas: &HtmlCanvasElement,
+        stage: &Stage,
+        wake: impl Fn() + 'static,
+    ) -> Result<Self, JsValue> {
         let card = Rc::new(RefCell::new(Card {
             gl: open(canvas)?,
             pages: Pages::default(),
@@ -100,6 +104,7 @@ impl Screen {
             if let Ok(moment) = restored {
                 stage.redraw();
                 moment.fire();
+                wake();
             }
         })?;
         Ok(Self {

@@ -86,6 +86,7 @@ const RULES: AdjacentTarget = AdjacentTarget {
     skill: Skill::Stab,
     notice: Some("{attacker} stabs {target}!"),
     effect: "Stab: an unmodifiable Armour Roll against {target}",
+    pause: 800,
     resolve,
     finish: Match::finish_stab_activation,
     ..PLAIN_TARGET

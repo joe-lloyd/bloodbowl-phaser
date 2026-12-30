@@ -1,6 +1,7 @@
 use alloc::{format, string::String, vec::Vec};
 
 use crate::{
+    beats::BALL_FLIGHT_MS,
     controllers::{
         ball_movement_controller::{ScatterArgs, scatter},
         kickoff_controller::{CalculateKickDestinationArgs, calculate_kick_destination},
@@ -20,6 +21,7 @@ use crate::{
         KickoffRun, kickoff_on_the_ball_path, kickoff_on_the_ball_reactor, throw_in_directions,
     },
     operations::bounce_operation::{Bounce, Catch, CatchOptions, ball_placed, bounce, catch},
+    reel::Beat,
     rules::{
         ball_flight::{
             LastSquareInArgs, RicochetFlight, SettleKickArgs, WallHit, last_square_in,
@@ -44,6 +46,11 @@ use crate::{
     variants::ThrowInDistance,
 };
 
+const KICK_SHOWN_MS: u32 = 900;
+const SCATTER_SHOWN_MS: u32 = 10_000;
+const SCATTER_READ_MS: u32 = 800;
+const LANDING_MS: u32 = 1_000;
+const BEFORE_PLACING_MS: u32 = 200;
 const KICKED_BALL: BallId = 0;
 
 #[must_use]
@@ -250,6 +257,7 @@ fn react_to_kick(m: &mut Match) -> Flow {
 }
 
 fn roll_event(m: &mut Match) -> Flow {
+    m.wait(KICK_SHOWN_MS);
     change_sub_phase(m, SubPhase::ResolveKickoff)?;
     roll_and_resolve(m)?;
     enter(m, KickStage::Coach);
@@ -321,6 +329,10 @@ fn scatter_in_the_wind(m: &mut Match) -> Flow {
     let squares = usize::try_from(squares).unwrap_or(0);
     if let Some(from) = m.ball_square(KICKED_BALL).filter(|_| squares > 0) {
         scatter_from(m, from, squares)?;
+        m.beat(Beat::Dice {
+            at_most: Some(SCATTER_SHOWN_MS),
+        });
+        m.wait(SCATTER_READ_MS);
     }
     if m.ball_square(KICKED_BALL)
         .is_some_and(|at| kick_lands_as_touchback(m, at))
@@ -384,12 +396,15 @@ fn land(m: &mut Match) -> Flow {
         landing_square,
         is_touchback,
     }))?;
+    m.wait(LANDING_MS);
     enter(m, KickStage::Placing);
     Ok(())
 }
 
 fn place(m: &mut Match) -> Flow {
     change_sub_phase(m, SubPhase::PlaceBall)?;
+    m.wait(BEFORE_PLACING_MS);
+    m.wait_for_moments();
     enter(m, KickStage::Landed);
     let is_touchback = is_touchback(m);
     m.emit(Event::KickoffSequenceCompleted(KickoffSequenceCompleted {
@@ -572,7 +587,9 @@ fn present_ball_flight(
         via,
         to,
         presentation,
-    }))
+    }))?;
+    m.await_presentation(BALL_FLIGHT_MS);
+    Ok(())
 }
 
 fn turning_points(hits: &[WallHit]) -> Vec<Square> {

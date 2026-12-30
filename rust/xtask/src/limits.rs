@@ -87,7 +87,7 @@ fn copy_project() -> Result<(), String> {
     if Path::new(COPY).exists() {
         fs::remove_dir_all(COPY).map_err(|error| format!("{COPY}: {error}"))?;
     }
-    for folder in ["crates", "xtask", ".cargo"] {
+    for folder in ["crates", "xtask", "data", "recordings", ".cargo"] {
         copy_folder(Path::new(folder), &Path::new(COPY).join(folder))?;
     }
     for file in ["Cargo.toml", "Cargo.lock"] {
@@ -98,7 +98,8 @@ fn copy_project() -> Result<(), String> {
 
 fn tests_pass() -> Result<bool, String> {
     Command::new("cargo")
-        .args(["test", "--quiet", "--package", "domain"])
+        .args(["test", "--quiet", "--profile", "mutants"])
+        .args(["--package", "domain", "--package", "boundary"])
         .current_dir(COPY)
         .env(
             "CARGO_TARGET_DIR",

@@ -92,3 +92,31 @@ pub fn analyze_block<P: Borrow<Player>>(
         defender_assists,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{BlockDiceCount, block_dice_for_strength};
+
+    #[test]
+    fn block_dice_by_strength() {
+        let table = [
+            ((3, 3), (1, false)),
+            ((4, 3), (2, false)),
+            ((6, 3), (2, false)),
+            ((7, 3), (3, false)),
+            ((3, 4), (2, true)),
+            ((3, 6), (2, true)),
+            ((3, 7), (3, true)),
+        ];
+        for ((attacker, defender), (dice_count, is_uphill)) in table {
+            assert_eq!(
+                block_dice_for_strength(attacker, defender),
+                BlockDiceCount {
+                    dice_count,
+                    is_uphill
+                },
+                "{attacker} against {defender}"
+            );
+        }
+    }
+}

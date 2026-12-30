@@ -249,6 +249,7 @@ pub fn announce_armour(m: &mut Match, args: AnnounceArmourArgs) -> Flow {
 
 pub fn armour(m: &mut Match, op: Armour) -> Flow {
     m.let_caller_finish()?;
+    m.wait_for_board();
     let hit = m.player(op.player)?;
     if hit.has(Skill::BallAndChain) {
         let roll = armour_roll(m, &op, 0)?;
