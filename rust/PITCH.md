@@ -31,6 +31,8 @@ Where the TypeScript engine waits for the screen, the Rust engine writes a beat 
 | `awaitCoach(id)` | `Beat::Coach { id }` |
 | `holdPitchExits`, its release | `Beat::HoldExits`, `Beat::ReleaseExits` |
 
+An event that only the screen needs, such as the crowd taking the ball, goes in with `m.show_only(event, id)`, which also waits until it is shown. It stays out of the replies, so recordings do not see it either.
+
 Playback walks through the log: it sets the shown match to the copy, tells the event to the board and the page, and stops at a beat until it is over. A command given while playback runs is executed at once and its log is appended. Online, replayed and fast-forwarded matches skip beats, as `withoutPacing` does today.
 
 ## Two matches
@@ -121,7 +123,7 @@ An event with a presentation id must be acknowledged when its animation ends, al
 
 ## Adding a component
 
-`Board::build` in `board.rs` makes the components in the order `art`, `ground`, `players`, `camera`, `interaction`, then `freeze` and `phases`. Each folder owns its public type and may import the folders before it, never those after it: `cargo xtask house` refuses a circle of modules. What a later component must tell an earlier one goes through an event.
+`Board::build` in `board.rs` makes the components in the order `art`, `ground`, `players`, `camera`, `interaction`, then `freeze`, `crowd` and `phases`. Each folder owns its public type and may import the folders before it, never those after it: `cargo xtask house` refuses a circle of modules. What a later component must tell an earlier one goes through an event.
 
 1. A type that others use has `pub fn new(show: &Show, ..) -> Rc<Self>`. A type that nobody uses has `pub fn install(show: &Show, ..)`.
 2. The constructor builds the nodes from `show.live()`, then subscribes with `on!`. Closures hold `Rc::clone(&this)`. `show.close()` drops them all.
