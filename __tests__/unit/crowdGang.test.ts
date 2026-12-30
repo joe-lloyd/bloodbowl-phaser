@@ -27,7 +27,7 @@ describe("the gang in the crowd", () => {
 
     expect(reachTo(thugPose("elf", GANG.elf.hits, top)?.offset, { along: 0, out: 0 })).toBeLessThan(0.6);
     expect(reachTo(thugPose("orc", GANG.orc.hits, top)?.offset, VICTIM.shoved)).toBeLessThan(0.6);
-    expect(reachTo(thugPose("goblin", GANG.goblin.hits, top)?.offset, VICTIM.punched)).toBeLessThan(0.65);
+    expect(reachTo(thugPose("goblin", GANG.goblin.hits, top)?.offset, VICTIM.punched)).toBeLessThan(0.4);
   });
 
   it("keeps the goblin away until the player is falling, and sends everyone home", () => {

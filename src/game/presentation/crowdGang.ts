@@ -58,7 +58,7 @@ export const GANG = {
   goblin: {
     arrives: 1180,
     from: { along: 0.5, out: 3 },
-    stands: { along: 0.25, out: 0.55 },
+    stands: { along: 0.25, out: 0.32 },
     toward: { along: 0, out: -1 },
     move: "kick",
     starts: 1740,
@@ -130,7 +130,7 @@ const between = (a: Spot, b: Spot, share: number): Spot => ({
 const looped = (frames: readonly number[], elapsed: number, frameMs: number) =>
   frames[Math.floor(elapsed / frameMs) % frames.length] ?? 0;
 
-function running(thug: Thug, side: CrowdSide, elapsed: number, way: "in" | "out"): ThugPose {
+function running(thug: Thug, side: CrowdSide, { elapsed, way }: { elapsed: number; way: "in" | "out" }): ThugPose {
   const share = way === "in" ? elapsed / RUN_MS : 1 - elapsed / RUN_MS;
   const facing = facingOf(side, { along: 0, out: way === "in" ? -1 : 1 });
   return {
@@ -159,7 +159,7 @@ function acting(thug: Thug, side: CrowdSide, elapsed: number): ThugPose {
 export function thugPose(name: ThugName, elapsed: number, side: CrowdSide): ThugPose | null {
   const thug: Thug = GANG[name];
   if (elapsed < thug.arrives) return null;
-  if (elapsed < thug.arrives + RUN_MS) return running(thug, side, elapsed - thug.arrives, "in");
+  if (elapsed < thug.arrives + RUN_MS) return running(thug, side, { elapsed: elapsed - thug.arrives, way: "in" });
   if (elapsed < LEAVES_AT) return acting(thug, side, elapsed);
-  return running(thug, side, Math.min(RUN_MS, elapsed - LEAVES_AT), "out");
+  return running(thug, side, { elapsed: Math.min(RUN_MS, elapsed - LEAVES_AT), way: "out" });
 }

@@ -19,7 +19,7 @@ import { DiceWatch } from "../game/presentation/diceWatch";
 import { prefersReducedMotion } from "../game/presentation/motion";
 
 const ANCHOR = { x: 192 / 384, y: 240 / 384 };
-const SCALE: Record<ThugName, number> = { elf: 0.52, orc: 0.62, goblin: 0.56 };
+const SCALE: Record<ThugName, number> = { elf: 0.52, orc: 0.62, goblin: 0.6 };
 const FACE_HEIGHT = 0.8;
 const KICK_SLIDE_MS = 170;
 
