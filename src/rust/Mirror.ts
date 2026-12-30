@@ -88,6 +88,7 @@ export class Mirror {
   }
 
   private changeTeams({ teams = [], players = [] }: HostChanges): void {
+    if (teams.length === 0 && players.length === 0) return;
     const known = new Map(this.everyone().map((player) => [player.id, player]));
     for (const record of players) {
       const player = known.get(record.id);

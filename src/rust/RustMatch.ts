@@ -145,13 +145,12 @@ export class RustMatch {
     return container;
   }
 
-  readonly refresh = (): void => {
-    const changes = this.host.changes();
+  private readonly refresh = (changes: string | undefined): void => {
     if (changes !== undefined) this.mirror.update(readChanges(changes));
   };
 
-  private readonly tell = (name: string, text: string | undefined): void => {
-    this.refresh();
+  private readonly tell = (name: string, text: string | undefined, changes: string | undefined): void => {
+    this.refresh(changes);
     if (!isEventName(name)) return;
     const data = readEventData(text);
     if (name === GameEventNames.DecisionRequested)

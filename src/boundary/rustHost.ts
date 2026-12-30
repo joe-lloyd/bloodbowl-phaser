@@ -11,8 +11,8 @@ import { parseMatchSave } from "./matchSave";
 
 export interface RustHost {
   attach(canvas: HTMLCanvasElement): void;
-  onEvent(call: (name: string, data: string | undefined) => void): void;
-  onRest(call: () => void): void;
+  onEvent(call: (name: string, data: string | undefined, changes: string | undefined) => void): void;
+  onRest(call: (changes: string) => void): void;
   onDeed(call: (deed: string) => void): void;
   onCommand(call: (command: string) => void): void;
   execute(command: string): string;

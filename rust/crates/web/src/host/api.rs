@@ -42,8 +42,13 @@ pub struct Host {
     depot: Rc<Depot>,
     frames: Frames,
     window: OnceCell<Window>,
-    told: RefCell<Told>,
+    told: Rc<RefCell<Told>>,
     is_closed: Cell<bool>,
+}
+
+fn changed_fields(told: &RefCell<Told>, show: &Show) -> Option<String> {
+    let changes = told.borrow_mut().changes(show.seen());
+    changes.as_ref().map(canonical)
 }
 
 fn answer(outcome: Outcome) -> String {
@@ -80,7 +85,7 @@ fn hosted(engine: Engine, seed: u32) -> Result<Host, JsValue> {
         depot,
         frames: Frames::default(),
         window: OnceCell::new(),
-        told: RefCell::default(),
+        told: Rc::default(),
         is_closed: Cell::new(false),
     })
 }
@@ -118,10 +123,12 @@ impl Host {
     #[wasm_bindgen(js_name = onEvent)]
     pub fn on_event(&self, call: Function) {
         let show = self.show.clone();
+        let sent = Rc::clone(&self.told);
         self.show.set_page(move |event| {
             let data = event.data(&show.seen().names());
             let data = data.map_or(JsValue::UNDEFINED, |data| canonical(&data).into());
-            let told = call.call2(&JsValue::NULL, &event.name().into(), &data);
+            let changes = changed_fields(&sent, &show).map_or(JsValue::UNDEFINED, JsValue::from);
+            let told = call.call3(&JsValue::NULL, &event.name().into(), &data, &changes);
             debug_assert!(told.is_ok(), "The page listens without failing");
         });
     }
@@ -138,8 +145,13 @@ impl Host {
 
     #[wasm_bindgen(js_name = onRest)]
     pub fn on_rest(&self, call: Function) {
+        let show = self.show.clone();
+        let sent = Rc::clone(&self.told);
         self.show.set_rest(move || {
-            let told = call.call0(&JsValue::NULL);
+            let Some(changes) = changed_fields(&sent, &show) else {
+                return;
+            };
+            let told = call.call1(&JsValue::NULL, &changes.into());
             debug_assert!(told.is_ok(), "The page rests without failing");
         });
     }
@@ -281,8 +293,7 @@ impl Host {
 
     #[must_use]
     pub fn changes(&self) -> Option<String> {
-        let changes = self.told.borrow_mut().changes(self.show.seen());
-        changes.as_ref().map(canonical)
+        changed_fields(&self.told, &self.show)
     }
 
     pub fn save(&self, saved_at: f64) -> Result<String, JsValue> {

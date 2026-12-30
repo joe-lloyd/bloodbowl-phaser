@@ -172,4 +172,19 @@ From `rust/`, run `cargo xtask web` on a build machine. It builds the game and p
 
 Open the app with `?engine=rust` and start a local or computer match. The switch is opt-in. The React page still owns the menus and match HUD. The build does not publish the site.
 
+## Measuring the page bridge
+
+Open `/select-team?engine=rust` on the development build. Before starting a match, run this once in the browser console.
+
+```js
+const bridge = await import("/scripts/rust-parity/bridge.mjs")
+```
+
+Play through setup and a few turns. Run `bridge.report()` in the same tab. Reload the page to end the measurement. The profiler retains timings and string lengths, without retaining team names, events or game state.
+
+- `calls.changes` counts explicit requests for the current state. Expect one per match when the HUD attaches.
+- `calls.onEvent` measures synchronous delivery to the HUD, including parsing changes, updating the visible state and notifying subscribers. Rust has already prepared the payload when this timer starts. A React render can finish later.
+- `calls.attachedUpdates` counts the state payloads attached to events. An empty payload means the position is unchanged. `calls.onRest` covers the remaining updates after playback catches up.
+- `callbacksPerActiveFrame` groups callback times between animation frames. It excludes drawing, layout, worker time and idle frames. Use a browser performance recording to measure a complete frame.
+
 `rust/data/palettes.txt` holds the palettes of the classic models. `node --import tsx scripts/rust-parity/palettes.ts` writes it again after the sprite manifest changed.
