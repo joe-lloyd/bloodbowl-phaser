@@ -70,6 +70,14 @@ export class RustGameService extends NetworkedGameService {
     return super.applySetupFormation(teamId, seated);
   }
 
+  override endTurn(): void {
+    const { teamId, turnNumber } = this.mirror.state.turn;
+    void this.host.caughtUp().then(() => {
+      const { turn } = this.mirror.state;
+      if (turn.teamId === teamId && turn.turnNumber === turnNumber) super.endTurn();
+    });
+  }
+
   override isKickoffTableResolving(): boolean {
     const { kick, subPhase } = this.mirror.state;
     return kick?.stage === "event" && subPhase === "RESOLVE_KICKOFF" && !kick.resolution;

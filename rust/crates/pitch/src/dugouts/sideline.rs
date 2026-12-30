@@ -15,7 +15,7 @@ use crate::{
 
 pub struct Dugouts {
     show: Show,
-    dugouts: Vec<Rc<Dugout>>,
+    sides: Vec<Rc<Dugout>>,
     placing: Cell<Option<TeamId>>,
 }
 
@@ -36,7 +36,7 @@ impl Dugouts {
         });
         let dugouts = Rc::new(Self {
             show: show.clone(),
-            dugouts: dugouts.collect(),
+            sides: dugouts.collect(),
             placing: Cell::default(),
         });
         let boxes: Rc<dyn Boxes> = Rc::<Self>::clone(&dugouts);
@@ -56,7 +56,7 @@ impl Dugouts {
     }
 
     fn dugout_of(&self, team: TeamId) -> Option<&Rc<Dugout>> {
-        self.dugouts.iter().find(|dugout| dugout.team() == team)
+        self.sides.iter().find(|dugout| dugout.team() == team)
     }
 
     fn celebrate(&self, team: TeamId) {
@@ -81,7 +81,7 @@ impl Dugouts {
 
 impl Boxes for Dugouts {
     fn refresh(&self) {
-        for dugout in &self.dugouts {
+        for dugout in &self.sides {
             dugout.refresh();
         }
         if self.placing.get().is_some() {

@@ -27,7 +27,7 @@ fn is_blocked(terrain: &Layout, square: Square) -> bool {
     terrain.obstacle_at(square).is_some()
 }
 
-fn crosses(barricade: &Barricade, (from, to): Leg) -> bool {
+fn crosses(barricade: Barricade, (from, to): Leg) -> bool {
     let line = f64::from(barricade.after_column) + 1.0;
     if (from.x - line) * (to.x - line) > 0.0 || (to.x - from.x).abs() <= 0.0 {
         return false;
@@ -39,7 +39,7 @@ fn crosses(barricade: &Barricade, (from, to): Leg) -> bool {
 
 fn crosses_barricade(terrain: &Layout, leg: Leg) -> bool {
     let mut barricades = terrain.barricades.iter();
-    barricades.any(|barricade| crosses(barricade, leg))
+    barricades.any(|barricade| crosses(*barricade, leg))
 }
 
 fn is_point_clear(terrain: &Layout, at: Point) -> bool {

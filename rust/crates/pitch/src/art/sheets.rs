@@ -10,8 +10,8 @@ use super::{
 };
 use crate::{
     maths::whole,
-    show::{Kit, Missing, PaintJob, Painted},
-    stage::{Filter, FrameInfo, Point, Rect, Size, TextureInfo},
+    show::{Device, Files, Kit, Missing, PaintJob, Painted},
+    stage::{Filter, FrameInfo, Point, Rect, Size, Stage, TextureInfo},
 };
 
 const SPRITES: &str = "/sprites/bloodbowl";
@@ -30,6 +30,12 @@ pub struct Sheet {
     pub frame: f64,
     pub density: f64,
     pub names: Vec<String>,
+}
+
+struct Easel {
+    stage: Stage,
+    files: Rc<dyn Files>,
+    device: Device,
 }
 
 type Work<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
@@ -148,11 +154,22 @@ fn pixels_of(atlas: &mut Atlas, page: usize, height: usize) -> Vec<u8> {
 }
 
 impl Art {
-    pub async fn sheets(self: &Rc<Self>, wanted: Vec<Sheet>) {
+    pub async fn sheets(&self, wanted: Vec<Sheet>) {
+        let easel = Easel {
+            stage: self.show.stage().clone(),
+            files: self.show.files(),
+            device: self.show.device(),
+        };
+        Rc::new(easel).sheets(wanted).await;
+    }
+}
+
+impl Easel {
+    async fn sheets(self: &Rc<Self>, wanted: Vec<Sheet>) {
         let mut sheets: Vec<Sheet> = Vec::new();
         for sheet in wanted {
             let is_known = sheets.iter().any(|known| known.key == sheet.key);
-            if !is_known && self.show.stage().texture(&sheet.key).is_none() {
+            if !is_known && self.stage.texture(&sheet.key).is_none() {
                 sheets.push(sheet);
             }
         }
@@ -170,7 +187,7 @@ impl Art {
         let art = Rc::clone(self);
         let filling = async move { art.fill_with_retries(&sheet, scale).await };
         if is_standing {
-            self.show.stage().spawn(filling);
+            self.stage.spawn(filling);
         } else {
             filling.await;
         }
@@ -180,7 +197,7 @@ impl Art {
         if classic_palette(&sheet.model).is_some() {
             return None;
         }
-        let packed = self.show.files().bytes(&sheet.path("stand")).await.ok()?;
+        let packed = self.files.bytes(&sheet.path("stand")).await.ok()?;
         Layer::open(&packed, Depth::Left).ok()
     }
 
@@ -191,7 +208,7 @@ impl Art {
             density: densities.fold(1.0, f64::max),
             pixels: pixels.map(f64::from).sum(),
         };
-        texture_scale(self.show.device(), load)
+        texture_scale(self.device, load)
     }
 
     fn upload(&self, atlas: &mut Atlas) -> Painted {
@@ -201,9 +218,8 @@ impl Art {
             let rgba = pixels_of(atlas, index, height);
             let [width, height] =
                 [atlas.width, height].map(|side| u32::try_from(side).unwrap_or(0));
-            let stage = self.show.stage();
-            let page = stage.new_page((width, height), Filter::Linear);
-            shown.push(self.show.files().pixels(page, &rgba));
+            let page = self.stage.new_page((width, height), Filter::Linear);
+            shown.push(self.files.pixels(page, &rgba));
             pages.push(page);
         }
         let names: Vec<&str> = atlas.pieces.iter().map(|piece| piece.name).collect();
@@ -247,7 +263,7 @@ impl Art {
             shown.await;
         }
         let info = sheet.texture(painted, scale);
-        self.show.stage().add_texture(&sheet.key, info);
+        self.stage.add_texture(&sheet.key, info);
     }
 
     async fn fill_with_retries(&self, sheet: &Sheet, scale: Scale) {
@@ -256,18 +272,18 @@ impl Art {
                 return;
             }
             if left > 0 {
-                self.show.stage().wait(RETRY_MS).await;
+                self.stage.wait(RETRY_MS).await;
             }
         }
     }
 
     async fn fill(&self, sheet: &Sheet, scale: Scale) -> Result<(), Missing> {
-        let moves = !self.show.device().has_reduced_motion;
+        let moves = !self.device.has_reduced_motion;
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
             None => (sheet.smooth_job(scale, moves.then_some("dodge")), scale),
         };
-        let painted = match self.show.files().paint(&job) {
+        let painted = match self.files.paint(&job) {
             Some(painted) => painted.await?,
             None => self.paint_here(&job).await?,
         };
@@ -276,7 +292,7 @@ impl Art {
     }
 
     async fn paint_here(&self, job: &PaintJob) -> Result<Painted, Missing> {
-        let read = |path: &String| self.show.files().bytes(path);
+        let read = |path: &String| self.files.bytes(path);
         let files = together(job.files.iter().map(read)).await;
         let extras = together(job.extras.iter().map(read)).await;
         let mut packed = files.into_iter().collect::<Result<Vec<_>, Missing>>()?;
@@ -289,3 +305,6 @@ impl Art {
         Ok(self.upload(&mut atlas))
     }
 }
+
+#[cfg(test)]
+mod tests;

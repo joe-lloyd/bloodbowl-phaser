@@ -234,7 +234,7 @@ impl Dugout {
             crew_room: Rc::clone(&self.around.crew_room),
             sprite: Rc::clone(patient),
             route,
-            exit,
+            manner: exit,
             kit: self.show().kit_of(self.team),
             abort,
         };
