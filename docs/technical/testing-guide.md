@@ -6,6 +6,14 @@ comparisons. Simulations exercise rules together across full matches.
 
 ## Fast local checks
 
+Before running the full suite or the native simulation tests on a fresh
+checkout, build the simulator so compilation stays outside the test timeout.
+CI does this before starting each unit test shard.
+
+```bash
+(cd rust && cargo build --locked --release --target-dir target -p sim)
+```
+
 ```bash
 pnpm exec vitest run path/to/test.ts
 pnpm exec vitest run __tests__/unit/skill-catalog.test.ts
