@@ -1,7 +1,7 @@
 # Rust match engine verification
 
 The [mutation results](rust-domain-mutations.tsv.gz) cover the Rust domain at
-`2961bb744`, identical to the domain at `1d21237f3` after rebasing. They
+`2961bb744`, identical to the domain at `b25a3c5f3` after rebasing. They
 include every candidate, its source location, the enclosing function or data
 item and the observation that determined its result. The mutation counts,
 Kani results and 1,315-game replay below predate the later Frenzy, High Kick
