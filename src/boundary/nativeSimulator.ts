@@ -1,3 +1,6 @@
+import type { Team } from "../types/Team";
+import type { MatchFormat } from "../game/variants/activeMatch";
+import type { GamePhase } from "../types/GameState";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { readFileSync } from "node:fs";
@@ -110,14 +113,18 @@ export interface SimulatorOpening {
   purchases?: HeadlessCommand[];
 }
 
-interface Request extends SimulatorOpening {
+export interface SimulatorStart {
+  start: MatchFormat & { seed: number; teams: [Team, Team]; startingPhase: typeof GamePhase.SETUP };
+}
+
+type Request = (SimulatorOpening | SimulatorStart) & {
   report?: "match" | "training" | "study";
   inventory?: InducementInventoryEntry[];
   seed: number;
   kicker?: string;
   limit: number;
   coaches: [SimulationSeat, SimulationSeat];
-}
+};
 
 const binary: { built?: string } = {};
 

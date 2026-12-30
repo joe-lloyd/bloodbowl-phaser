@@ -21,7 +21,7 @@ import { canonical, fnv1a } from "../headless/checksum";
 import { TeamFactory } from "../game/TeamFactory";
 import { createLineupTeam } from "./lineups";
 import { GamePhase, type GameState, SubPhase } from "../types/GameState";
-import { RosterName } from "../types/Team";
+import { type Team, RosterName } from "../types/Team";
 import { type ActionType } from "../types/events";
 import {
   type Candidate,
@@ -29,7 +29,7 @@ import {
   enumerateDecision,
 } from "./candidates";
 import { type Coach } from "./coach";
-import type { SimulationReport, SimulationStep, SimulatorOpening } from "../boundary/nativeSimulator";
+import type { SimulationReport, SimulationStep, SimulatorOpening, SimulatorStart } from "../boundary/nativeSimulator";
 import { nativeMatch } from "./nativeMatch";
 import { createRuleMonitor } from "./invariants";
 import { decisionOrderViolations } from "./decisionOrder";
@@ -216,18 +216,25 @@ export function createSimGame(
   lineup: Lineup = "test-team",
   format: GameType | MatchFormat = DEFAULT_GAME_TYPE
 ): HeadlessGame {
-  const build =
-    lineup === SIM_LINEUP ? createLineupTeam : TeamFactory.createTestTeam;
+  return new HeadlessGame({
+    seed,
+    teams: simulationTeams(rosters, rerolls, lineup),
+    startingPhase: GamePhase.SETUP,
+    format: typeof format === "string" ? seededFormat(format, seed) : format,
+  });
+}
+
+function simulationTeams(
+  rosters: [RosterName, RosterName],
+  rerolls: number,
+  lineup: Lineup
+): [Team, Team] {
+  const build = lineup === SIM_LINEUP ? createLineupTeam : TeamFactory.createTestTeam;
   const team1 = stabilizeIds(build(rosters[0], "Home", 0xcc0000), "team1");
   const team2 = stabilizeIds(build(rosters[1], "Away", 0x0000cc), "team2");
   team1.rerolls = rerolls;
   team2.rerolls = rerolls;
-  return new HeadlessGame({
-    seed,
-    teams: [team1, team2],
-    startingPhase: GamePhase.SETUP,
-    format: typeof format === "string" ? seededFormat(format, seed) : format,
-  });
+  return [team1, team2];
 }
 
 export function seededFormat(gameType: GameType, seed: number): MatchFormat {
@@ -304,8 +311,12 @@ export async function grantSimInducements(game: HeadlessGame): Promise<void> {
 }
 
 function simInventory(game: HeadlessGame): InducementInventoryEntry[] {
-  return game.ctx.teams.map((team) => team.id).flatMap((ownerTeamId) =>
-      SIM_INDUCEMENTS[simGameType(game)].map(([inducement, quantity]) => ({
+  return inventoryFor(game.ctx.teams, simGameType(game));
+}
+
+function inventoryFor(teams: readonly Team[], gameType: MatchType): InducementInventoryEntry[] {
+  return teams.map((team) => team.id).flatMap((ownerTeamId) =>
+      SIM_INDUCEMENTS[gameType].map(([inducement, quantity]) => ({
         inducement,
         ownerTeamId,
         quantity,
@@ -445,7 +456,7 @@ function nativeFindings(step: SimulationStep, recorded: RecordedStep, index: num
 }
 
 function nativePlayed(
-  game: HeadlessGame,
+  teams: readonly Team[],
   report: SimulationReport,
   choices: [number, string?][]
 ): Played {
@@ -466,28 +477,41 @@ function nativePlayed(
     const message = `nothing legal to do (${String(empty)} offered, all refused)`;
     findings.push(finding(NO_CANDIDATES, stuck ?? final.phase, message, steps.length - 1, final));
   }
-  return { final, steps, findings, playerStats: report.stats.players, sides: nativeTelemetry(game, report) };
+  return { final, steps, findings, playerStats: report.stats.players, sides: nativeTelemetry(teams, report) };
+}
+
+function nativeOpening(spec: MatchSpec) {
+  const { rerolls, inducements } = matchSettings(spec);
+  if (spec.game) {
+    const { game } = spec;
+    return {
+      format: formatOf(game.ctx.gameService.getState()),
+      teams: game.ctx.teams,
+      opening: spec.opening ?? { save: game.matchSave() },
+      inventory: openingInventory(game, inducements),
+    };
+  }
+  const format = seededFormat(spec.gameType ?? DEFAULT_GAME_TYPE, spec.seed);
+  const teams = simulationTeams(spec.rosters, rerolls, SIM_LINEUP);
+  const opening: SimulatorStart = {
+    start: { ...format, teams, seed: spec.seed, startingPhase: GamePhase.SETUP },
+  };
+  const free = startingFreeInducements(format.gameType).length > 0 ? [] : undefined;
+  const inventory = inducements ? inventoryFor(teams, format.gameType) : free;
+  return { teams, opening: spec.opening ?? opening, format, inventory };
 }
 
 export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   const { rerolls, coachSeed, maxCommands, inducements } = matchSettings(spec);
-  const game =
-    spec.game ??
-    createSimGame(
-      spec.seed,
-      spec.rosters,
-      rerolls,
-      SIM_LINEUP,
-      spec.gameType
-    );
+  const run = nativeMatch(spec);
+  if (run) {
+    const start = nativeOpening(spec);
+    const played = run(start.opening, { coachSeed, maxCommands, inventory: start.inventory });
+    return complete(spec, start.format, nativePlayed(start.teams, played.report, played.choices));
+  }
+  const game = spec.game ?? createSimGame(spec.seed, spec.rosters, rerolls, SIM_LINEUP, spec.gameType);
   const format = formatOf(game.ctx.gameService.getState());
   const inventory = openingInventory(game, inducements);
-  const native = nativeMatch(game, spec, { coachSeed, maxCommands, inventory });
-  if (native?.report) {
-    spec.onNativeStudy?.(native.report);
-    spec.onNativeRolls?.(native.report);
-    return complete(spec, format, nativePlayed(game, native.report, native.choices));
-  }
   if (inventory) await commitSimInducements(game, inventory);
   const rng = createCoachRng(coachSeed);
   const steps: RecordedStep[] = [];
@@ -535,7 +559,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
 
     const team = teamIndex(point.teamId);
     const narrowed = { ...point, candidates };
-    const choice = native?.choose(candidates.length) ?? (forced
+    const choice = forced
       ? { index: 0 }
       : await spec.coaches[team].choose({
           game,
@@ -544,7 +568,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
           },
           point: narrowed,
           rng,
-        }));
+        });
     const candidate = candidates[choice.index] ?? candidates[0];
     if (!candidate) break;
     telemetry.decided(narrowed, candidate);
@@ -585,7 +609,6 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
     }
   }
 
-  native?.verify();
   const final = game.snapshot();
   const playerStats = game.ctx.matchStats.captureState().players;
   const sides: [TeamTelemetry, TeamTelemetry] = [

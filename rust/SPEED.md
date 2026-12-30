@@ -71,11 +71,21 @@ target/release/sim play recordings/beach-bowl-7000.jsonl.gz planner
 
 Run `node --import tsx scripts/rust-parity/simulation.mjs` from the project root on a test worker. This runs fixed fixtures only. It never updates weights, publishes results or starts a training loop.
 
-The local simulation commands build a locked release of `sim`. Rust plays each match once from its opening save and initial purchases. The report carries commands, labels, events, player stats, rule findings and a final snapshot. TypeScript converts those results to the existing recording format and checks the order of decisions. For training fixtures, Rust also records the board before a roll and the relevant player positions when it happens. The scorer uses those values with the existing roll-worth model.
+The local simulation commands build a locked release of `sim`. Rust plays each match once from the starting teams and format or a saved opening, plus initial purchases. The report carries commands, labels, events, player stats, rule findings and a final snapshot. TypeScript converts those results to the existing recording format and checks the order of decisions. For training fixtures, Rust also records the board before a roll and the relevant player positions when it happens. The scorer uses those values with the existing roll-worth model.
 
 Detailed catalogue studies use a separate Rust report. It adds player positions and skill conditions before relevant commands, plus injury records at full time. Both saved traces matched TypeScript, including the observations, player losses and all 1,462 commands. Run `node --import tsx scripts/rust-parity/study.mjs` to repeat the comparison.
 
-A caller that supplies a live game with an arbitrary JavaScript observer still gets the command replay and checksum check. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path. Set `BB_SIM_ENGINE=typescript` to run a reference game.
+When both coaches use the native simulator, a supplied game provides the opening state. It stays at that position. Read the recording or use `onNativeStudy` and `onNativeRolls` to observe play. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path. Set `BB_SIM_ENGINE=typescript` to run a reference game.
+
+### Native openings on Linux
+
+On 30 December 2026, after moving fresh game creation into Rust, the Hard
+quick test (1×2 against 2×3) took 3.193 seconds in Rust and 40.091 seconds
+in TypeScript on eliot. All four scores matched. Hard against Planner took
+3.361 seconds across seeds 7000 and 7001 in Rust and 52.883 seconds in
+TypeScript. Both recordings agreed across 1,380 commands. These are single
+runs with a warm release build on a shared machine. They measure a short
+experiment, not a full training round.
 
 ### Single-pass recording on Linux
 

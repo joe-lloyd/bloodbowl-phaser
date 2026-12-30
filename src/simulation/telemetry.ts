@@ -1,3 +1,4 @@
+import type { Team } from "../types/Team";
 import type { SimulationEvent, SimulationReport } from "../boundary/nativeSimulator";
 import { asEventData } from "../boundary/rustHost";
 import { EventBus } from "../services/EventBus";
@@ -102,7 +103,7 @@ interface Side extends Usage {
 }
 
 interface Sides {
-  readonly game: HeadlessGame;
+  readonly game?: HeadlessGame;
   readonly bus: HeadlessGame["ctx"]["eventBus"];
   readonly current: () => SimulationEvent | undefined;
   readonly team: (teamId: string | null | undefined) => Side | undefined;
@@ -118,12 +119,17 @@ const ROLLS = [
   ["Rush (", "rushes", "failedRushes"],
 ] as const;
 
-function watchRolls({ game, bus, current, team, player }: Sides): void {
+function rollSide({ game, current, team, player }: Sides, teamId?: string) {
+  const state = game?.ctx.gameService.getState();
+  return team(teamId) ?? team(current()?.active) ?? player(state?.activePlayer?.id) ?? team(state?.activeTeamId);
+}
+
+function watchRolls(sides: Sides): void {
+  const { bus } = sides;
   bus.on(GameEventNames.DiceRoll, ({ rollType, teamId, resultState }) => {
     const roll = ROLLS.find(([prefix]) => rollType.startsWith(prefix));
     if (!roll) return;
-    const state = game.ctx.gameService.getState();
-    const side = team(teamId) ?? team(current()?.active) ?? player(state.activePlayer?.id) ?? team(state.activeTeamId);
+    const side = rollSide(sides, teamId);
     count(side, roll[1]);
     if (resultState === "failure") count(side, roll[2]);
   });
@@ -174,7 +180,7 @@ function watchSetups({ game, bus, current, team }: Sides): void {
   bus.on(GameEventNames.SetupConfirmed, (teamId) => {
     const side = team(teamId);
     if (!side) return;
-    const fielded = (game.ctx.gameService.getTeam(teamId)?.players ?? []).filter((p) => p.gridPosition);
+    const fielded = (game?.ctx.gameService.getTeam(teamId)?.players ?? []).filter((p) => p.gridPosition);
     const held = current()?.held ?? fielded.flatMap((p) => p.skills.map((s) => s.type));
     const skills = new Set([...side.held, ...held]);
     side.held.splice(0, side.held.length, ...[...skills].sort());
@@ -198,7 +204,7 @@ function countedKey({ game }: Sides, command: HeadlessCommand): string {
   if (
     command.type === DECLARE &&
     command.action === "throwTeamMate" &&
-    kickOnly(game, command.playerId)
+    game && kickOnly(game, command.playerId)
   )
     return "declare:throwTeamMate:kick";
   return optionKey(command);
@@ -223,8 +229,7 @@ function countChoice(
   countReaction(side, pending, command);
 }
 
-function collect(game: HeadlessGame, bus: HeadlessGame["ctx"]["eventBus"], current: () => SimulationEvent | undefined) {
-  const teams = [...game.ctx.teams];
+function collect(teams: readonly Team[], sources: Pick<Sides, "game" | "bus" | "current">) {
   const sides = new Map<string, Side>(
     teams.map((one) => [
       one.id,
@@ -238,7 +243,7 @@ function collect(game: HeadlessGame, bus: HeadlessGame["ctx"]["eventBus"], curre
   const team = (teamId: string | null | undefined) => (teamId ? sides.get(teamId) : undefined);
   const player = (playerId: string | undefined) =>
     team(teams.find((one) => one.players.some((p) => p.id === playerId))?.id);
-  const watched = { game, bus, current, team, player };
+  const watched = { ...sources, team, player };
   watchRolls(watched);
   watchBall(watched);
   watchPlay(watched);
@@ -247,7 +252,7 @@ function collect(game: HeadlessGame, bus: HeadlessGame["ctx"]["eventBus"], curre
 }
 
 export function watchMatch(game: HeadlessGame): MatchTelemetry {
-  const { watched, sides } = collect(game, game.ctx.eventBus, () => undefined);
+  const { watched, sides } = collect(game.ctx.teams, { game, bus: game.ctx.eventBus, current: () => undefined });
   const { team } = watched;
   return {
     decided(point, candidate) {
@@ -258,10 +263,10 @@ export function watchMatch(game: HeadlessGame): MatchTelemetry {
   };
 }
 
-export function nativeTelemetry(game: HeadlessGame, report: SimulationReport): [TeamTelemetry, TeamTelemetry] {
+export function nativeTelemetry(teams: readonly Team[], report: SimulationReport): [TeamTelemetry, TeamTelemetry] {
   const bus = new EventBus();
   let current: SimulationEvent | undefined;
-  const { sides } = collect(game, bus, () => current);
+  const { sides } = collect(teams, { bus, current: () => current });
   const [home, away] = sides.values();
   if (!home || !away) throw new Error("Missing simulation teams");
   for (const decision of report.decisions) {

@@ -51,13 +51,16 @@ impl Follower {
     }
 
     fn from_save(save: &Json) -> Result<Self, String> {
-        let game = restore(save, rulebook())?;
-        Ok(Self {
+        Ok(Self::from_match(restore(save, rulebook())?))
+    }
+
+    fn from_match(game: Match) -> Self {
+        Self {
             engine: Engine::new(game),
             journal: Journal::default(),
             selection: Selection::default(),
             deciding_team: None,
-        })
+        }
     }
 
     fn point(&mut self) -> DecisionPoint {

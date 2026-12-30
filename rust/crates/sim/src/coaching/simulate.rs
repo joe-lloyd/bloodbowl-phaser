@@ -251,7 +251,11 @@ fn read_player(json: &Json) -> Result<Player, String> {
 }
 
 fn opening(json: &Json) -> Result<Follower, String> {
-    let mut follower = Follower::from_save(json.get("save").ok_or("missing save")?)?;
+    let mut follower = match (json.get("start"), json.get("save")) {
+        (Some(start), None) => Follower::from_match(boundary::opening_match(start)?),
+        (None, Some(save)) => Follower::from_save(save)?,
+        _ => return Err("Supply either a new match or a saved match".into()),
+    };
     if json.get("report").is_some() {
         follower.engine.game.voice = Voice::Showing;
     }
