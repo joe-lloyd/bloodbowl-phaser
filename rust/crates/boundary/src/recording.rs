@@ -25,6 +25,7 @@ pub struct Step {
     pub save_sum: Option<String>,
     pub is_suspended: bool,
     pub state: Option<Json>,
+    pub saved: Option<Json>,
     pub events: Option<Json>,
     pub decision: Option<Decision>,
 }
@@ -80,6 +81,7 @@ fn step(line: &str) -> Result<Step, String> {
         save_sum: text_at(&json, "m").ok(),
         is_suspended: json.get("u") == Some(&Json::Flag(true)),
         state: json.get("state").cloned(),
+        saved: json.get("saved").cloned(),
         events: json.get("events").cloned(),
         decision: json.get("d").map(decision).transpose()?,
     })

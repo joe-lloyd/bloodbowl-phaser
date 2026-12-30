@@ -209,6 +209,7 @@ fn start_turn(m: &mut Match, setup: &ScenarioSetup) {
 }
 
 fn hold_extras(m: &mut Match, setup: &ScenarioSetup) {
+    m.drive_effects.get_or_insert_default();
     if let Some(measures) = &setup.measures {
         hold_measures(m, measures);
     }

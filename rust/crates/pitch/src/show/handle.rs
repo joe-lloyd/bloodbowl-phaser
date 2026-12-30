@@ -227,12 +227,10 @@ impl Show {
         outcome_of(self.change_engine(|engine| engine.execute(command)))
     }
 
-    #[expect(clippy::must_use_candidate, reason = "The match tells what began")]
     pub fn begin_match(&self) -> Outcome {
         outcome_of(self.change_engine(Engine::begin_match))
     }
 
-    #[expect(clippy::must_use_candidate, reason = "The dice tell who won")]
     pub fn toss_coin(&self) -> Option<TeamId> {
         self.change_engine(Engine::toss_coin)
     }
