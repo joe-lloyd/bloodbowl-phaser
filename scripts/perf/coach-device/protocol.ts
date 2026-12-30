@@ -9,12 +9,18 @@ export interface Fixture {
 
 export interface CellPlan {
   name: string;
+  compareRust?: boolean;
   samples: number;
   declarations: number;
   fixtures: Fixture[];
 }
 
 export type DecisionKind = "declaration" | "answer";
+
+export interface RustTiming {
+  hardMs: number;
+  standardMs: number;
+}
 
 export interface DecisionRow {
   cell: string;
@@ -24,6 +30,7 @@ export interface DecisionRow {
   rosters: [RosterName, RosterName];
   kind: DecisionKind;
   ms: number;
+  rust?: RustTiming;
   cut: boolean;
   rounds: number;
   firstRoundSeeds: number;
