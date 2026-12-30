@@ -370,8 +370,8 @@ impl Show {
     }
 
     #[must_use]
-    pub fn files(&self) -> &dyn Files {
-        self.0.files.as_ref()
+    pub fn files(&self) -> Rc<dyn Files> {
+        Rc::clone(&self.0.files)
     }
 
     pub fn set_page(&self, page: impl Fn(&Event) + 'static) {

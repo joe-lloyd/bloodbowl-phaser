@@ -157,7 +157,7 @@ impl Art {
     pub async fn sheets(&self, wanted: Vec<Sheet>) {
         let easel = Easel {
             stage: self.show.stage().clone(),
-            files: self.show.files(),
+            files: self.show.shared_files(),
             device: self.show.device(),
         };
         Rc::new(easel).sheets(wanted).await;

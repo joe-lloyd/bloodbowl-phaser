@@ -67,7 +67,7 @@ show.device() -> Device                     // has_reduced_motion, is_phone, pix
 show.viewer() -> Viewer                     // company: Local, Computer, Online; team; coaches(team)
 show.kit_of(TeamId) -> Kit                  // primary, secondary, after the clash rule
 show.random() -> f64                        // Math.random for looks
-show.files() -> &dyn Files                  // json, bytes, picture, pixels
+show.files() -> Rc<dyn Files>               // json, bytes, picture, pixels
 ```
 
 `seen()` and `live()` hand out an `Rc`, so holding one across an `.await` is safe. It does not change afterwards: ask again when you need the newest.
