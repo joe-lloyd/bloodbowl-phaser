@@ -81,4 +81,4 @@ async function checkOnlineReplay(base) {
   }
 }
 
-await checkOnlineReplay(process.argv[2] ?? "http://127.0.0.1:5173");
+await checkOnlineReplay(process.argv[2] ?? "http://127.0.0.1:3000");

@@ -4996,23 +4996,6 @@
       "count": 1
     }
   },
-  "src/ui/pages/GamePage.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "typescript/consistent-type-assertions": {
-      "count": 1
-    },
-    "typescript/consistent-type-imports": {
-      "count": 1
-    },
-    "typescript/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/ui/pages/OnlineCoinFlip.tsx": {
     "complexity": {
       "count": 1
@@ -5075,6 +5058,20 @@
     },
     "typescript/no-unnecessary-condition": {
       "count": 3
+    }
+  },
+  "src/ui/pages/PhaserGamePage.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    },
+    "typescript/consistent-type-assertions": {
+      "count": 1
+    },
+    "typescript/no-floating-promises": {
+      "count": 1
     }
   },
   "src/ui/pages/TurnClock.tsx": {
