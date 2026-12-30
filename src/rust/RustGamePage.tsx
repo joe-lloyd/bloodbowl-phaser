@@ -1,0 +1,110 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { type CompetitionContext, competitionPath } from "../competition/types";
+import {
+  type MatchSaveRepository,
+  readMatchSave,
+} from "../game/persistence/MatchSaveRepository";
+import type { SeatedTeams } from "../game/seating";
+import type { GameType } from "../game/variants/gameTypes";
+import type { Venue } from "../game/variants/pitchLayouts";
+import type { MatchSave } from "../headless/serialization";
+import type { Team } from "../types/Team";
+import { GameHUD } from "../ui/components/hud/GameHUD";
+import { LoadingScreen } from "../ui/components/hud/LoadingScreen";
+import { PitchWeather } from "../ui/components/hud/PitchWeather";
+import { linkBoard } from "../ui/pad/boardLink";
+import { appSound } from "../ui/sound/SoundManager";
+import { SoundSuite } from "../ui/sound/SoundSuite";
+import { HostEventBus } from "./HostEventBus";
+import type { RustMatch, RustMatchStart } from "./RustMatch";
+import { useRustMatch } from "./useRustMatch";
+
+interface RouteState {
+  team1?: Team;
+  team2?: Team;
+  competitionContext?: CompetitionContext;
+  progressionEnabled?: boolean;
+  resumeSave?: MatchSave;
+  gameType?: GameType;
+  venue?: Venue;
+}
+
+interface RustGamePageProps {
+  teams?: SeatedTeams | undefined;
+  progressionEnabled?: boolean | undefined;
+  competitionContext?: CompetitionContext | undefined;
+  panel?: ReactNode;
+  driveTask?: string | undefined;
+  saveSlot?: MatchSaveRepository | undefined;
+}
+
+function savedLocalMatch(): MatchSave | undefined {
+  const save = readMatchSave();
+  return save && !save.computer ? save : undefined;
+}
+
+function seatedIn(props: RustGamePageProps, route: RouteState): SeatedTeams | undefined {
+  if (props.teams) return props.teams;
+  return route.team1 && route.team2 ? [route.team1, route.team2] : undefined;
+}
+
+function startOf(props: RustGamePageProps, route: RouteState): RustMatchStart | null {
+  const save = props.teams ? undefined : (route.resumeSave ?? savedLocalMatch());
+  const teams = save?.teams ?? seatedIn(props, route);
+  if (!teams) return null;
+  return {
+    teams,
+    save,
+    progressionEnabled: props.progressionEnabled ?? route.progressionEnabled,
+    competitionContext: props.competitionContext ?? route.competitionContext,
+    gameType: route.gameType,
+    venue: route.venue,
+  };
+}
+
+function useSound(eventBus: HostEventBus): void {
+  useEffect(() => {
+    const suite = new SoundSuite(eventBus, appSound);
+    suite.mount();
+    return () => {
+      suite.dispose();
+      appSound.stop();
+      appSound.setScene("menu");
+    };
+  }, [eventBus]);
+}
+
+export function RustGamePage(props: RustGamePageProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [eventBus] = useState(() => new HostEventBus());
+  const [start] = useState(() => {
+    const route: RouteState | null = location.state;
+    return startOf(props, route ?? {});
+  });
+  const match = useRef<RustMatch | null>(null);
+
+  useEffect(() => linkBoard(eventBus), [eventBus]);
+  useSound(eventBus);
+  useRustMatch(start, eventBus, match);
+  useEffect(() => {
+    if (!start) navigate("/");
+  }, [start, navigate]);
+
+  if (!start) return null;
+  const fixture = start.save?.competition ?? start.competitionContext;
+  return (
+    <div className="w-full h-full relative">
+      <LoadingScreen eventBus={eventBus} teams={start.teams} />
+      <PitchWeather eventBus={eventBus} />
+      <GameHUD
+        eventBus={eventBus}
+        driveTask={props.driveTask}
+        saveSlot={props.saveSlot}
+        {...(props.panel === undefined ? {} : { sandboxPanel: props.panel })}
+        {...(fixture ? { leaveTo: competitionPath(fixture), fixtureContext: fixture } : {})}
+      />
+    </div>
+  );
+}

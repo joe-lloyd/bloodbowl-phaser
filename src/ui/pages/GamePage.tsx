@@ -32,6 +32,8 @@ import { linkBoard } from "../pad/boardLink";
 import type { GameType } from "../../game/variants/gameTypes";
 import type { Venue } from "../../game/variants/pitchLayouts";
 import { type SeatedTeams } from "../../game/seating";
+import { usesRustEngine } from "../../rust/engineSwitch";
+import { RustGamePage } from "../../rust/RustGamePage";
 
 type GameMode = "normal" | "sandbox" | "playground";
 
@@ -97,7 +99,7 @@ function savedOrRoutedTeams(
     : undefined;
 }
 
-export function GamePage({
+function PhaserGamePage({
   eventBus: appBus,
   mode = "normal",
   teams,
@@ -260,4 +262,9 @@ export function GamePage({
 
     </div>
   );
+}
+
+export function GamePage(props: GamePageProps) {
+  const rust = (props.mode ?? "normal") === "normal" && usesRustEngine();
+  return rust ? <RustGamePage {...props} /> : <PhaserGamePage {...props} />;
 }

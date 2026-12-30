@@ -1,4 +1,5 @@
 import {
+  asEventData,
   loadRustHosts,
   readChanges,
   readEventData,
@@ -18,6 +19,7 @@ import type { MatchSave } from "../headless/serialization";
 import { EventBus, type GameEventMap } from "../services/EventBus";
 import { ServiceContainer } from "../services/ServiceContainer";
 import { GameEventNames } from "../types/events";
+import type { DecisionRequest } from "../types/decisions";
 import { GamePhase, SubPhase } from "../types/GameState";
 import { ContainerBus } from "./ContainerBus";
 import { Formations } from "./formations";
@@ -128,14 +130,15 @@ export class RustMatch {
     this.refresh();
     if (!isEventName(name)) return;
     const data = readEventData(text);
-    if (name === GameEventNames.DecisionRequested) this.openDecision(data);
+    if (name === GameEventNames.DecisionRequested)
+      this.openDecision(asEventData(name, data));
     this.eventBus.tell(name, revive(name, data, this.mirror));
   };
 
-  private openDecision(data: unknown): void {
+  private openDecision(request: DecisionRequest): void {
     const decisions = this.mirror.service.getDecisionService();
     decisions.abandon();
-    decisions.seed(asDecision(data), () => undefined);
+    decisions.seed(request, () => undefined);
   }
 
   capture(): MatchSave {
