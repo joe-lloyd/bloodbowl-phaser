@@ -16,7 +16,7 @@ export async function menuPages() {
 }
 
 function fetchPages(): void {
-  if (!usesRustEngine()) void import("./pages/PhaserGamePage").catch(() => undefined);
+  if (import.meta.env.DEV && !usesRustEngine()) void import("./pages/PhaserGamePage").catch(() => undefined);
   for (const load of [menuPages, ...Object.values(matchPageModules)])
     load().catch(() => undefined);
 }

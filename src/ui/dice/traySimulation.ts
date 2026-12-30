@@ -45,7 +45,7 @@ export function readTrajectory(data: Float64Array, count: number): Throw {
 }
 
 export async function simulateTray(kinds: readonly DiceKind[]): Promise<Throw> {
-  if (!usesRustEngine()) {
+  if (import.meta.env.DEV && !usesRustEngine()) {
     const { simulate } = await import("./cannonTray");
     return simulate(kinds);
   }

@@ -201,9 +201,6 @@ importers:
 
   .:
     dependencies:
-      cannon-es:
-        specifier: 0.20.0
-        version: 0.20.0
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -213,9 +210,6 @@ importers:
       fzstd:
         specifier: 0.1.1
         version: 0.1.1
-      phaser:
-        specifier: ^3.80.1
-        version: 3.90.0
       react:
         specifier: ^19.2.1
         version: 19.2.3
@@ -268,6 +262,9 @@ importers:
       autoprefixer:
         specifier: ^10.4.22
         version: 10.4.23(postcss@8.5.33)
+      cannon-es:
+        specifier: 0.20.0
+        version: 0.20.0
       esbuild:
         specifier: 0.28.1
         version: 0.28.1
@@ -304,6 +301,9 @@ importers:
       oxlint:
         specifier: 1.95.0
         version: 1.95.0(oxlint-tsgolint@7.0.2008)
+      phaser:
+        specifier: ^3.80.1
+        version: 3.90.0
       postcss:
         specifier: ^8.5.33
         version: 8.5.33
