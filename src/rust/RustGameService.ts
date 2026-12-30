@@ -7,7 +7,9 @@ import { serializeGameState } from "../headless/serialization";
 import { MatchCommands } from "../network/MatchCommands";
 import { opponentsOf, playerAt, teammatesOf } from "../game/seating";
 import type { IEventBus } from "../services/EventBus";
-import type { IGameService } from "../services/interfaces/IGameService";
+import type { MatchView } from "../services/MatchServices";
+import type { RuleService } from "../game/rules-lab/types";
+import type { OwnershipView } from "../network/OwnershipGate";
 import type { FormationPosition, SetupFormationResult } from "../types/SetupTypes";
 import type { Mirror } from "./Mirror";
 
@@ -28,7 +30,7 @@ export function executeOn(host: RustHost, mirror: Mirror, command: HeadlessComma
   };
 }
 
-export class RustGameService extends MatchCommands {
+export class RustGameService extends MatchCommands implements MatchView, RuleService, OwnershipView {
   private readonly host: RustHost;
   private readonly online: boolean;
   private readonly mirror: Mirror;
@@ -113,10 +115,6 @@ export class RustGameService extends MatchCommands {
     return this.mirror.state.kick !== undefined;
   }
 
-  beginMatch: IGameService["beginMatch"] = () => {
-    if (!this.online) this.host.beginMatch();
-  };
-
   override async movePlayer(playerId: string, path: MoveStep[]): Promise<void> {
     await super.movePlayer(playerId, path);
     await this.host.caughtUp();
@@ -146,10 +144,14 @@ export class RustGameService extends MatchCommands {
 
   override endTurn(): void {
     const { teamId, turnNumber } = this.mirror.state.turn;
-    void this.host.caughtUp().then(() => {
+    const finish = async (): Promise<void> => {
+      await this.host.caughtUp();
       const { turn } = this.mirror.state;
-      if (turn.teamId === teamId && turn.turnNumber === turnNumber) super.endTurn();
-    });
+      if (turn.teamId !== teamId || turn.turnNumber !== turnNumber) return;
+      if (this.mirror.pending) this.mirror.afterDecision(() => { void finish(); });
+      else super.endTurn();
+    };
+    void finish();
   }
 
   isKickoffTableResolving(): boolean {

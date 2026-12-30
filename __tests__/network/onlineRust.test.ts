@@ -37,6 +37,23 @@ describe("Rust match events", () => {
     expect(board.seating.seats).toHaveLength(4);
   });
 
+  it("keeps End Turn waiting through consecutive decisions and releases it once", async () => {
+    const board = restoredBoard();
+    const playerId = "player";
+    const targetId = "target";
+    const chooserTeamId = board.teams[0].id;
+    board.update({ pending: { type: "bite-target", playerId, chooserTeamId, targetIds: [targetId] } });
+    let ends = 0;
+    board.afterDecision(() => { ends++; });
+    board.update({ pending: { type: "foul-assists", playerId, chooserTeamId, targetId, available: 2, defensive: 1 } });
+    await Promise.resolve();
+    expect(ends).toBe(0);
+    board.update({ pending: null });
+    board.update({ pending: null });
+    await Promise.resolve();
+    expect(ends).toBe(1);
+  });
+
   it("clears the opponent's pass prompt without sending an undefined player", () => {
     const board = restoredBoard();
     const aim = { playerId: board.teams[0].players[0]?.id, rolls: [{ type: "pass", target: 4 }] };

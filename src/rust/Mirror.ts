@@ -23,6 +23,7 @@ export class Mirror {
   turnManager: TurnManagerState;
   decision: DecisionRequest | null = null;
   pending: PendingDecision | null;
+  private resumeTurnEnd: (() => void) | undefined;
   private snapshot: GameSnapshot;
   private stats: MatchStats | null = null;
 
@@ -62,7 +63,15 @@ export class Mirror {
     if (changes.matchStats) this.stats?.restoreState(changes.matchStats);
     if (changes.pending === undefined) return;
     this.pending = changes.pending;
-    if (!changes.pending) this.decision = null;
+    if (changes.pending) return;
+    this.decision = null;
+    const resume = this.resumeTurnEnd;
+    this.resumeTurnEnd = undefined;
+    if (resume) queueMicrotask(resume);
+  }
+
+  afterDecision(resume: () => void): void {
+    this.resumeTurnEnd = resume;
   }
 
   private everyone(): Player[] {

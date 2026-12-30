@@ -260,10 +260,14 @@ export function checkOwnership(
   );
 }
 
-export interface OwnershipGame extends Pick<HeadlessGame, "pendingDecision" | "snapshot"> {
-  ctx: { gameService: Pick<MatchView,
+export interface OwnershipView extends Pick<MatchView,
     "getSeating" | "getState" | "getActiveTeamId" | "getPhase" | "getSubPhase" |
-    "getPlayerById" | "getDecisionService"> & { isKickUnderWay(): boolean } };
+    "getPlayerById" | "getDecisionService"> {
+  isKickUnderWay(): boolean;
+}
+
+export interface OwnershipGame extends Pick<HeadlessGame, "pendingDecision" | "snapshot"> {
+  ctx: { gameService: OwnershipView };
 }
 
 export function gateContextOf(

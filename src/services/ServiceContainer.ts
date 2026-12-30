@@ -16,7 +16,7 @@ import {
 } from "../game/progression/MatchStats.js";
 import { type TurnManagerState } from "../game/managers/TurnManager.js";
 import { type DelayProvider } from "../game/core/GameFlowManager.js";
-import { MatchRegistry } from "./MatchServices";
+import { MatchRegistry, type MatchServices } from "./MatchServices";
 
 interface ServiceContainerOptions {
   eventBus: IEventBus;
@@ -41,13 +41,12 @@ function createRng(options: ServiceContainerOptions): IRNGService {
   return rng;
 }
 
-export class ServiceContainer {
+export class ServiceContainer implements MatchServices {
   static getInstance(): ServiceContainer {
     const current = MatchRegistry.getInstance();
     if (!(current instanceof this)) throw new TypeError("No headless match is open.");
     return current;
   }
-  static isInitialized = () => MatchRegistry.isInitialized();
   static reset = () => { MatchRegistry.reset(); };
 
   public readonly eventBus: IEventBus;

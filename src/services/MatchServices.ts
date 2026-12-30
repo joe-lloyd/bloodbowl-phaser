@@ -4,21 +4,41 @@ import type { IRNGService } from "./rng/RNGService";
 import type { MatchStats } from "../game/progression/MatchStats";
 import { uninstallBrowserTestBridge } from "../testing/browserBridge";
 
-export type MatchView = Pick<IGameService,
-  | "getState" | "getPhase" | "getSubPhase" | "getActiveTeamId" | "getTurnNumber"
-  | "getSeating" | "getTeam" | "getTeams" | "getPlayerById" | "getPlayerAt"
-  | "getOpponents" | "getTeammates" | "getSetupStatus" | "isSetupEligible"
-  | "getAvailableMovements" | "getMovementUsed" | "canActivate" | "canCoinFlip"
-  | "hasPlayerActed" | "hasUsedBlitzBlock" | "isTurnoverInProgress"
-  | "getKickoffEventStep" | "isKickoffTableResolving" | "isBlockAwaitingChoice"
-  | "getInducementOffer" | "confirmInducements" | "selectInducement" | "removeInducement"
-  | "endTurn" | "previewBlock" | "readyForWeather" | "answerInducementChoice"
-  | "rollBlockDice" | "tossCoin" | "answerBiteTarget" | "answerCrossAssists" | "answerFoulAssists"
+export interface MatchView extends Pick<IGameService,
+  | "confirmInducements" | "selectInducement" | "removeInducement" | "endTurn"
+  | "previewBlock" | "readyForWeather" | "answerInducementChoice" | "rollBlockDice"
+  | "tossCoin" | "answerBiteTarget" | "answerCrossAssists" | "answerFoulAssists"
   | "skipKickoffEventStep" | "confirmKickoffEventStep" | "reselectKickoffEventPlayers" | "answerReserveMove"
-  | "declareAction" | "movePlayer" | "finishActivation" | "throwBall" | "runsCommandsLater"
-> & {
+  | "declareAction" | "movePlayer" | "finishActivation" | "throwBall"
+  | "runsCommandsLater"
+> {
+  getState: IGameService["getState"];
+  getPhase: IGameService["getPhase"];
+  getSubPhase: IGameService["getSubPhase"];
+  getActiveTeamId: IGameService["getActiveTeamId"];
+  getTurnNumber: IGameService["getTurnNumber"];
+  getSeating: IGameService["getSeating"];
+  getTeam: IGameService["getTeam"];
+  getTeams: IGameService["getTeams"];
+  getPlayerById: IGameService["getPlayerById"];
+  getPlayerAt: IGameService["getPlayerAt"];
+  getOpponents: IGameService["getOpponents"];
+  getTeammates: IGameService["getTeammates"];
+  getSetupStatus: IGameService["getSetupStatus"];
+  isSetupEligible: IGameService["isSetupEligible"];
+  getAvailableMovements: IGameService["getAvailableMovements"];
+  getMovementUsed: IGameService["getMovementUsed"];
+  canActivate: IGameService["canActivate"];
+  canCoinFlip: IGameService["canCoinFlip"];
+  hasPlayerActed: IGameService["hasPlayerActed"];
+  hasUsedBlitzBlock: IGameService["hasUsedBlitzBlock"];
+  isTurnoverInProgress: IGameService["isTurnoverInProgress"];
+  getKickoffEventStep: IGameService["getKickoffEventStep"];
+  isKickoffTableResolving: IGameService["isKickoffTableResolving"];
+  isBlockAwaitingChoice: IGameService["isBlockAwaitingChoice"];
+  getInducementOffer: IGameService["getInducementOffer"];
   getDecisionService(): Pick<ReturnType<IGameService["getDecisionService"]>, "pending">;
-};
+}
 
 export interface MatchServices {
   readonly eventBus: IEventBus;

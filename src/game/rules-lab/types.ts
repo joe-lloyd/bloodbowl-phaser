@@ -8,12 +8,12 @@ import type { SeatedTeams } from "../seating";
 import type { BlockResultType } from "../../types/BlockResult";
 import type { RosterName } from "../../types/Team";
 
-type RuleService = Pick<IGameService,
+export interface RuleService extends Pick<IGameService,
   "getSeating" | "getState" | "getPlayerById" | "getOpponents" |
   "getTeammates" | "getAvailableMovements" | "canActivate" | "getMovementUsed" | "hasPlayerActed"
-> & {
+> {
   getRerollArbiter(): Pick<ReturnType<IGameService["getRerollArbiter"]>, "onceAvailable">;
-};
+}
 
 export interface RuleBoard {
   ctx: { teams: SeatedTeams; gameService: RuleService };
