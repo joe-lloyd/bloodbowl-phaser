@@ -154,8 +154,7 @@ impl Hud {
 
     fn all(&self, attribute: &str) -> Vec<Element> {
         let list = self.document.query_selector_all(&format!("[{attribute}]"));
-        list.map(|list| elements(&list).collect())
-            .unwrap_or_default()
+        list.map_or_default(|list| elements(&list).collect())
     }
 
     fn board(&self, size: Size) -> Option<Board> {

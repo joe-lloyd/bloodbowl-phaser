@@ -35,7 +35,7 @@ pub(super) struct Exit {
     pub(super) crew_room: Rc<CrewRoom>,
     pub(super) sprite: Rc<PlayerSprite>,
     pub(super) route: alloc::vec::Vec<Point>,
-    pub(super) exit: PitchExit,
+    pub(super) manner: PitchExit,
     pub(super) kit: Kit,
     pub(super) abort: Moment,
 }
@@ -79,7 +79,7 @@ pub(super) async fn play_pitch_exit(exit: Exit) {
 
 async fn run_exit(exit: &Exit, journey: &Journey) {
     let Exit { sprite, route, .. } = exit;
-    if exit.exit == PitchExit::Walk {
+    if exit.manner == PitchExit::Walk {
         let walk = Rc::clone(sprite).animate_movement(walking_steps(route), None);
         let is_done = walk.await.is_ok();
         debug_assert!(
@@ -92,7 +92,7 @@ async fn run_exit(exit: &Exit, journey: &Journey) {
     else {
         return;
     };
-    if exit.exit == PitchExit::Injured {
+    if exit.manner == PitchExit::Injured {
         leave_blood(exit.show.stage(), *from);
     }
     let transport = Rc::new(Transport::call(exit, *to));
@@ -117,7 +117,7 @@ impl Transport {
     fn call(exit: &Exit, at: Point) -> Self {
         let stage = exit.show.stage();
         let prop = stage.container(stage.world());
-        let (offset, size, alpha) = if exit.exit == PitchExit::Dead {
+        let (offset, size, alpha) = if exit.manner == PitchExit::Dead {
             (6.0, Size::new(70.0, 22.0), 0.4)
         } else {
             (4.0, Size::new(66.0, 20.0), 0.35)
@@ -128,14 +128,14 @@ impl Transport {
         let deck = stage.graphics(prop);
         stage.set_position(prop, at.x, at.y);
         let medic = |index| Medic::call((&exit.show, &exit.crew_room), (index, exit.kit));
-        let is_out_cold = exit.exit == PitchExit::KnockedOut;
+        let is_out_cold = exit.manner == PitchExit::KnockedOut;
         Self {
             prop,
             deck,
             medics: [medic(0), medic(1)],
             stars: is_out_cold.then(|| seeing_stars(stage, &exit.sprite)),
             patient: Rc::clone(&exit.sprite),
-            exit: exit.exit,
+            exit: exit.manner,
             drawn: Cell::default(),
             show: exit.show.clone(),
         }
