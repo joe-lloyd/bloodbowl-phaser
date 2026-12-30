@@ -411,8 +411,7 @@ fn finish_foul(m: &mut Match, fouler: PlayerId) -> Flow {
         );
     }
     m.add(move |m| {
-        if m.active_as(fouler).is_some()
-        {
+        if m.active_as(fouler).is_some() {
             return m.finish_activation(fouler);
         }
         Ok(())

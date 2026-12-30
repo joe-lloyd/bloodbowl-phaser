@@ -7,9 +7,10 @@ use crate::{
     kickoff::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
-            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch, note_both_teams, place_prone, place_prone_and_stunned,
-            players_in_wide_zone, random_pitch_player, random_wide_zone, roll_off, shove_back,
-            special_armour, stun_a_loser,
+            Resolver, ResolverContext, RollOffModifier, RollOffRule, everyone_on_pitch,
+            note_both_teams, place_prone, place_prone_and_stunned, players_in_wide_zone,
+            random_pitch_player, random_wide_zone, roll_off, shove_back, special_armour,
+            stun_a_loser,
         },
         kickoff_shoves::{line_of_scrimmage_players, within_two_of_obstacle},
         street_bowl_resolvers::grant_potions,
@@ -111,7 +112,8 @@ fn rogue_washing_line(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn furious_neighbour(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule::lowest("Furious Neighbour", "lower total has a player KO'd").plus(RollOffModifier::DedicatedFans);
+    let rule = RollOffRule::lowest("Furious Neighbour", "lower total has a player KO'd")
+        .plus(RollOffModifier::DedicatedFans);
     for team in roll_off(m, &rule, ctx.sides)? {
         let Some(player) = random_pitch_player(m, team, "Furious Neighbour")? else {
             continue;
@@ -166,7 +168,10 @@ fn become_casualty(m: &mut Match, player: PlayerId) -> Flow {
 }
 
 fn tentacled_terror(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule::lowest("Tentacled Terror", "lower roll loses a player to the tentacles");
+    let rule = RollOffRule::lowest(
+        "Tentacled Terror",
+        "lower roll loses a player to the tentacles",
+    );
     for team in roll_off(m, &rule, ctx.sides)? {
         if let Some(player) = random_pitch_player(m, team, "Tentacled Terror")? {
             become_casualty(m, player)?;

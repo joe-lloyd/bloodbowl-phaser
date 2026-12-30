@@ -8,10 +8,9 @@ use crate::{
         guards_block::{GuardOutcome, chosen_guard_outcome, guard_dice},
         kickoff_dice::{
             D16Pick, LoggedEffect, RandomPlayers, Resolver, ResolverContext, RollOffModifier,
-            RollOffRule, everyone_on_pitch, knock_down_with_armour, on_pitch,
-            pick_on_d16, picks_which, place_prone_and_stunned, players_in_wide_zone,
-            random_pitch_player, random_players, random_wide_zone, roll_off, shove_back,
-            tell_drive_effect,
+            RollOffRule, everyone_on_pitch, knock_down_with_armour, on_pitch, pick_on_d16,
+            picks_which, place_prone_and_stunned, players_in_wide_zone, random_pitch_player,
+            random_players, random_wide_zone, roll_off, shove_back, tell_drive_effect,
         },
         kickoff_shoves::line_of_scrimmage_players,
     },
@@ -123,7 +122,8 @@ fn stray_pony(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn throw_a_bomb(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    let rule = RollOffRule::lowest("Throw a Bomb", "lower total is bombed").plus(RollOffModifier::DedicatedFans);
+    let rule = RollOffRule::lowest("Throw a Bomb", "lower total is bombed")
+        .plus(RollOffModifier::DedicatedFans);
     let &[team] = roll_off(m, &rule, ctx.sides)?.as_slice() else {
         ctx.grant(ctx.sides.kicking, "the bomb is a dud");
         return Ok(());

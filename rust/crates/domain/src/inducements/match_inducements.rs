@@ -1,6 +1,29 @@
 use alloc::{borrow::Cow, format, string::String, sync::Arc, vec::Vec};
 
-use crate::{game::{Flow, Match, fault}, ids::{PlayerId, TeamId}, inducements::souvenir_modifiers::{SouvenirRoll, souvenir_modifier}, rules::{marking::marking_players, pitch_squares::is_on_pitch, turn_spend::{Declaration, may_spend}, weather::weather_effects}, skill::{Known, Skill, Skills}, square::Square, state::{inducements::{Frog, Grant, MatchInducements, Measure, Prayer, SkillGrant, StatGrant}, player::{Player, Stats}, questions::{Answer, ChoiceKind, InducementAnswer, InducementQuestion, Question, ReactionQuestion, Spell}, turn::Spend, words::{ConditionKind, Status}}, variants::Format};
+use crate::{
+    game::{Flow, Match, fault},
+    ids::{PlayerId, TeamId},
+    inducements::souvenir_modifiers::{SouvenirRoll, souvenir_modifier},
+    rules::{
+        marking::marking_players,
+        pitch_squares::is_on_pitch,
+        turn_spend::{Declaration, may_spend},
+        weather::weather_effects,
+    },
+    skill::{Known, Skill, Skills},
+    square::Square,
+    state::{
+        inducements::{Frog, Grant, MatchInducements, Measure, Prayer, SkillGrant, StatGrant},
+        player::{Player, Stats},
+        questions::{
+            Answer, ChoiceKind, InducementAnswer, InducementQuestion, Question, ReactionQuestion,
+            Spell,
+        },
+        turn::Spend,
+        words::{ConditionKind, Status},
+    },
+    variants::Format,
+};
 
 const FROG_STATS: Stats = Stats {
     ma: 5,

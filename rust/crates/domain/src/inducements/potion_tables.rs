@@ -22,9 +22,21 @@ impl Potion {
 
     const fn kind(self) -> (Inducement, ChoiceKind, &'static [PotionOutcome]) {
         match self {
-            Self::Magic => (Inducement::MagicPotion, ChoiceKind::MagicPotion, &STREET_POTIONS),
-            Self::Lesser => (Inducement::LesserMagicPotion, ChoiceKind::LesserMagicPotion, &LESSER_POTIONS),
-            Self::Superior => (Inducement::SuperiorMagicPotion, ChoiceKind::SuperiorMagicPotion, &SUPERIOR_POTIONS),
+            Self::Magic => (
+                Inducement::MagicPotion,
+                ChoiceKind::MagicPotion,
+                &STREET_POTIONS,
+            ),
+            Self::Lesser => (
+                Inducement::LesserMagicPotion,
+                ChoiceKind::LesserMagicPotion,
+                &LESSER_POTIONS,
+            ),
+            Self::Superior => (
+                Inducement::SuperiorMagicPotion,
+                ChoiceKind::SuperiorMagicPotion,
+                &SUPERIOR_POTIONS,
+            ),
         }
     }
 

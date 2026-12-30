@@ -73,7 +73,11 @@ pub fn resolve_injury_roll(m: &mut Match, args: ResolveInjuryRollArgs) -> Flow<I
     Ok(verdict)
 }
 
-const CASUALTIES: [InjuryResult; 3] = [InjuryResult::BadlyHurt, InjuryResult::SeriouslyHurt, InjuryResult::Dead];
+const CASUALTIES: [InjuryResult; 3] = [
+    InjuryResult::BadlyHurt,
+    InjuryResult::SeriouslyHurt,
+    InjuryResult::Dead,
+];
 
 fn is_casualty(result: InjuryResult) -> bool {
     CASUALTIES.contains(&result)

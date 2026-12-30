@@ -97,12 +97,7 @@ fn landing(m: &mut Match, ball: BallId, square: Square) -> Flow {
             ball: Some(ball),
             ..CatchOptions::default()
         };
-        return m.add_next(move |m| {
-            catch(
-                m,
-                Catch::of(player, options),
-            )
-        });
+        return m.add_next(move |m| catch(m, Catch::of(player, options)));
     }
     if occupant.is_some() || other_ball_square(m, ball) == Some(square) {
         let on = Bounce {

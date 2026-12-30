@@ -173,7 +173,13 @@ fn may_redeclare(m: &mut Match, declaration: &Declaration) -> Flow<bool> {
     may_release_live_declaration(m, live, declaration.command)
 }
 
-const ONCE_PER_TURN: [Action; 5] = [Action::Blitz, Action::Pass, Action::Handoff, Action::Foul, Action::ThrowTeamMate];
+const ONCE_PER_TURN: [Action; 5] = [
+    Action::Blitz,
+    Action::Pass,
+    Action::Handoff,
+    Action::Foul,
+    Action::ThrowTeamMate,
+];
 
 fn is_once_per_turn(action: Action) -> bool {
     ONCE_PER_TURN.contains(&action)

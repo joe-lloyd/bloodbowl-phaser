@@ -43,7 +43,11 @@ pub(crate) const BLOCK_RESULT: Hook<BlockResultContext> = Hook(&[
 fn horns(_: &Match, ctx: &mut BlockDeclaredContext, holder: &Player) {
     if holder.id == ctx.attacker && ctx.is_blitz {
         ctx.attacker_strength += 1;
-        ctx.triggers.tell(holder.id, Skill::Horns, "Horns: +1 Strength on the Blitz block");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::Horns,
+            "Horns: +1 Strength on the Blitz block",
+        );
     }
 }
 
@@ -121,10 +125,14 @@ fn trickster(m: &mut Match, ctx: &mut BlockDeclaredContext, holder: PlayerId) ->
     };
     if m.accepts(question)? {
         ctx.relocate_defender_to = Some(square);
-        ctx.triggers.tell(holder, Skill::Trickster, format!(
-            "Trickster: slips to ({}, {}) before the dice are counted",
-            square.x, square.y
-        ));
+        ctx.triggers.tell(
+            holder,
+            Skill::Trickster,
+            format!(
+                "Trickster: slips to ({}, {}) before the dice are counted",
+                square.x, square.y
+            ),
+        );
     }
     Ok(())
 }
@@ -172,7 +180,8 @@ fn hatred(m: &mut Match, ctx: &mut BlockDiceRolledContext, holder: PlayerId) -> 
         before,
         after,
     });
-    ctx.triggers.tell(holder, Skill::Hatred, "Hatred: re-rolled a Player Down");
+    ctx.triggers
+        .tell(holder, Skill::Hatred, "Hatred: re-rolled a Player Down");
     Ok(())
 }
 
@@ -277,6 +286,10 @@ fn saboteur(m: &mut Match, ctx: &mut BlockResultContext, holder: PlayerId) -> Fl
     ctx.defender_knocked_down = false;
     ctx.attacker_knocked_down = true;
     ctx.saboteur_exploded = true;
-    ctx.triggers.tell(holder, Skill::Saboteur, "Saboteur: weapon explodes, Knocking Down the blocker and KO'ing the Saboteur");
+    ctx.triggers.tell(
+        holder,
+        Skill::Saboteur,
+        "Saboteur: weapon explodes, Knocking Down the blocker and KO'ing the Saboteur",
+    );
     Ok(())
 }

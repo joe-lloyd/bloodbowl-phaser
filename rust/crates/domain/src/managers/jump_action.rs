@@ -1,9 +1,9 @@
 use alloc::{format, sync::Arc, vec, vec::Vec};
 
 use super::movement_shared::{
-        DiveIntoVacatedArgs, FallOverArgs, dive_into_vacated, drop_through_trapdoor, fall_over,
-        finish_if_spent, held_in_square, hold, movement_used, park, roll_rush, run_first,
-    };
+    DiveIntoVacatedArgs, FallOverArgs, dive_into_vacated, drop_through_trapdoor, fall_over,
+    finish_if_spent, held_in_square, hold, movement_used, park, roll_rush, run_first,
+};
 use crate::{
     controllers::dodge_controller::calculate_dodge_modifiers,
     events::{Event, PlayerMoved},

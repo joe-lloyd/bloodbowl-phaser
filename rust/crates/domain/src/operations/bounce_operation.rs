@@ -153,12 +153,7 @@ fn settle_bounce(m: &mut Match, landing: Landing) -> Flow {
             ball: Some(ball),
             ..CatchOptions::default()
         };
-        return m.add_next(move |m| {
-            catch(
-                m,
-                Catch::of(player, options),
-            )
-        });
+        return m.add_next(move |m| catch(m, Catch::of(player, options)));
     }
     if bounces > 1 || on_other_ball(m, ball) {
         let bounces = Some(bounces.saturating_sub(1).max(1));

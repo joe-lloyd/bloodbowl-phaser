@@ -66,14 +66,19 @@ fn tackle(m: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     if m.find(ctx.player)
         .is_some_and(|mover| mover.has(Skill::Dodge))
     {
-        ctx.triggers.tell(holder.id, Skill::Tackle, "Tackle: denies the Dodge skill re-roll");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::Tackle,
+            "Tackle: denies the Dodge skill re-roll",
+        );
     }
 }
 
 fn two_heads(_: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     if holder.id == ctx.player {
         ctx.modifiers += 1;
-        ctx.triggers.tell(holder.id, Skill::TwoHeads, "Two Heads: +1 to the dodge");
+        ctx.triggers
+            .tell(holder.id, Skill::TwoHeads, "Two Heads: +1 to the dodge");
     }
 }
 
@@ -95,21 +100,30 @@ fn break_tackle(m: &mut Match, ctx: &mut DodgeDeclaredContext, holder: PlayerId)
     }
     consume_once(m, holder, Skill::BreakTackle)?;
     ctx.modifiers += bonus;
-    ctx.triggers.tell(holder, Skill::BreakTackle, format!("Break Tackle: +{bonus} to the dodge (ST {strength})"));
+    ctx.triggers.tell(
+        holder,
+        Skill::BreakTackle,
+        format!("Break Tackle: +{bonus} to the dodge (ST {strength})"),
+    );
     Ok(())
 }
 
 fn prehensile_tail(m: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     if is_rival_within_reach(m, ctx, holder) && !has_fired(&ctx.triggers, Skill::PrehensileTail) {
         ctx.modifiers -= 1;
-        ctx.triggers.tell(holder.id, Skill::PrehensileTail, "Prehensile Tail: -1 to the dodge");
+        ctx.triggers.tell(
+            holder.id,
+            Skill::PrehensileTail,
+            "Prehensile Tail: -1 to the dodge",
+        );
     }
 }
 
 fn titchy(m: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     if holder.id == ctx.player {
         ctx.modifiers += 1;
-        ctx.triggers.tell(holder.id, Skill::Titchy, "Titchy: +1 to the dodge");
+        ctx.triggers
+            .tell(holder.id, Skill::Titchy, "Titchy: +1 to the dodge");
         return;
     }
     let does_mark = m
@@ -120,7 +134,11 @@ fn titchy(m: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     }
     ctx.modifiers += 1;
     ctx.marking_penalty += 1;
-    ctx.triggers.tell(holder.id, Skill::Titchy, "Titchy: does not count as Marking the dodge");
+    ctx.triggers.tell(
+        holder.id,
+        Skill::Titchy,
+        "Titchy: does not count as Marking the dodge",
+    );
 }
 
 fn stunty(_: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
@@ -129,7 +147,11 @@ fn stunty(_: &Match, ctx: &mut DodgeDeclaredContext, holder: &Player) {
     }
     ctx.modifiers -= ctx.marking_penalty;
     ctx.marking_penalty = 0;
-    ctx.triggers.tell(holder.id, Skill::Stunty, "Stunty: ignores marking modifiers on the dodge");
+    ctx.triggers.tell(
+        holder.id,
+        Skill::Stunty,
+        "Stunty: ignores marking modifiers on the dodge",
+    );
 }
 
 struct Escape<'a> {
@@ -164,12 +186,15 @@ fn grip(m: &mut Match, escape: &mut Escape, holder: PlayerId) -> Flow {
     }
     let is_held = does_hold(m.roll_d6(&format!("Tentacles ({name})"), Some(team))?, gap);
     *escape.is_cancelled |= is_held;
-    escape
-        .triggers.tell(holder, Skill::Tentacles, if is_held {
-        format!("Tentacles: {mover_name} is held fast — their activation ends")
-    } else {
-        "Tentacles: fails to hold".into()
-    });
+    escape.triggers.tell(
+        holder,
+        Skill::Tentacles,
+        if is_held {
+            format!("Tentacles: {mover_name} is held fast — their activation ends")
+        } else {
+            "Tentacles: fails to hold".into()
+        },
+    );
     Ok(())
 }
 
@@ -182,7 +207,10 @@ macro_rules! escapes_in {
     )+ };
 }
 
-escapes_in!(tentacles(DodgeDeclaredContext), tentacles_on_jump(JumpDeclaredContext));
+escapes_in!(
+    tentacles(DodgeDeclaredContext),
+    tentacles_on_jump(JumpDeclaredContext)
+);
 
 const fn would_topple(ctx: &DodgeResolvedContext) -> bool {
     ctx.success

@@ -267,16 +267,15 @@ fn stand_up(m: &mut Match, command: &StandUp) -> Flow {
 }
 
 fn is_declared_block(m: &Match, attacker: PlayerId) -> bool {
-    m.active_as(attacker)
-        .is_some_and(|active| {
-            let is_between_actions = active
-                .razzle
-                .as_ref()
-                .is_some_and(|razzle| razzle.awaiting_second == Some(true));
-            !is_between_actions
-                && matches!(active.action, Some(Action::Block | Action::Blitz))
-                && active.block_replacement.is_none()
-        })
+    m.active_as(attacker).is_some_and(|active| {
+        let is_between_actions = active
+            .razzle
+            .as_ref()
+            .is_some_and(|razzle| razzle.awaiting_second == Some(true));
+        !is_between_actions
+            && matches!(active.action, Some(Action::Block | Action::Blitz))
+            && active.block_replacement.is_none()
+    })
 }
 
 fn has_used_blitz_block(m: &Match, attacker: PlayerId) -> bool {

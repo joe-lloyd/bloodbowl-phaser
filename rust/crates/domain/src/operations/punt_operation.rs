@@ -197,12 +197,7 @@ fn does_settle_via_crowd(m: &mut Match, landing: Square, ball: BallId) -> Flow<b
                 origin: Some(CatchOrigin::ThrowIn),
                 ..CatchOptions::default()
             };
-            m.run_to_rest(move |m| {
-                catch(
-                    m,
-                    Catch::of(player, options),
-                )
-            })?;
+            m.run_to_rest(move |m| catch(m, Catch::of(player, options)))?;
         }
         None => m.run_to_rest(move |m| {
             bounce(
