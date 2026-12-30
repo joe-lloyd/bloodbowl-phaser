@@ -1,7 +1,7 @@
 use alloc::{format, vec::Vec};
 
 use crate::{
-    game::{Flow, Match, fault},
+    game::{Flow, Match, invalid_roll},
     ids::{PlayerId, TeamId},
     inducements::{
         inventory::inducement_count,
@@ -27,7 +27,7 @@ const fn souvenir_skills(souvenir: Souvenir) -> &'static [Skill] {
 fn souvenir_for_roll(roll: i32) -> Flow<Souvenir> {
     let place = usize::try_from(roll.clamp(1, 8).saturating_sub(1)).unwrap_or(0);
     let souvenir = Souvenir::ALL.get(place).copied();
-    souvenir.map_or_else(|| fault(format!("No souvenir for {roll}")), Ok)
+    souvenir.map_or_else(|| invalid_roll("No souvenir for", roll), Ok)
 }
 
 pub fn roll_souvenirs(m: &mut Match) -> Flow<Vec<HeldSouvenir>> {

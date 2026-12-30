@@ -1,4 +1,4 @@
-use alloc::format;
+use alloc::string::{String, ToString};
 
 use crate::{
     game::{Flow, fault},
@@ -184,7 +184,14 @@ pub fn potion_outcome(potion: Potion, roll: i32) -> Flow<PotionOutcome> {
     let place = usize::try_from(roll.clamp(1, 8).saturating_sub(1)).unwrap_or(0);
     let outcome = potion.table().get(place).copied();
     outcome.map_or_else(
-        || fault(format!("No {} result for {roll}", potion.inducement())),
+        || {
+            fault(
+                String::from("No ")
+                    + potion.inducement().word()
+                    + " result for "
+                    + &roll.to_string(),
+            )
+        },
         Ok,
     )
 }

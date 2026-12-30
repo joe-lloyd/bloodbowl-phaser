@@ -90,8 +90,8 @@ fn joined(values: &[i32], between: &str) -> String {
 fn signed(modifier: i32) -> String {
     match modifier {
         0 => String::new(),
-        1.. => format!(" +{modifier}"),
-        _ => format!(" {modifier}"),
+        1.. => String::from(" +") + &modifier.to_string(),
+        _ => String::from(" ") + &modifier.to_string(),
     }
 }
 

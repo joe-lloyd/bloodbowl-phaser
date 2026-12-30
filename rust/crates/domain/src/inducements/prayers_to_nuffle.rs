@@ -1,7 +1,7 @@
 use alloc::{format, sync::Arc, vec::Vec};
 
 use crate::{
-    game::{Flow, Match, fault},
+    game::{Flow, Match, invalid_roll},
     ids::TeamId,
     state::inducements::{Prayer, PrayerRoll},
 };
@@ -9,7 +9,7 @@ use crate::{
 fn prayer_for_roll(roll: i32) -> Flow<Prayer> {
     let place = usize::try_from(roll.saturating_sub(1)).ok();
     let prayer = place.and_then(|place| Prayer::ALL.get(place)).copied();
-    prayer.map_or_else(|| fault(format!("No Prayer to Nuffle for roll {roll}")), Ok)
+    prayer.map_or_else(|| invalid_roll("No Prayer to Nuffle for roll", roll), Ok)
 }
 
 pub fn roll_prayers_to_nuffle(m: &mut Match, team: TeamId, count: i32) -> Flow<Vec<PrayerRoll>> {

@@ -1,4 +1,4 @@
-use alloc::{format, string::String};
+use alloc::string::String;
 
 use crate::{
     events::{Event, LogEntry, LogEntryCategory},
@@ -33,7 +33,7 @@ fn effect_of(weather: Weather) -> String {
         .iter()
         .find(|(known, _)| *known == weather)
         .map_or_else(
-            || format!("{weather}: {}.", weather_description(weather)),
+            || String::from(weather.word()) + ": " + weather_description(weather) + ".",
             |(_, effect)| (*effect).into(),
         )
 }

@@ -1,7 +1,7 @@
-use alloc::{format, vec::Vec};
+use alloc::vec::Vec;
 
 use crate::{
-    game::{Flow, Match, fault},
+    game::{Flow, Match, invalid_roll},
     ids::TeamId,
     rules::{
         pitch_squares::{
@@ -14,7 +14,7 @@ use crate::{
 };
 
 pub fn d8_offset(roll: i32) -> Flow<Square> {
-    step_toward(roll).map_or_else(|| fault(format!("No direction for D8 roll {roll}")), Ok)
+    step_toward(roll).map_or_else(|| invalid_roll("No direction for D8 roll", roll), Ok)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,7 +90,7 @@ pub fn ricochet_flight(m: &mut Match, from: Square, wall: Square) -> Flow<Ricoch
     for _ in 0..MAX_RICOCHETS {
         let roll = m.roll_d6("Wall Ricochet Direction", None)?;
         let Some(dir) = away_from_wall(hit_wall, roll) else {
-            return fault(format!("No ricochet direction for roll {roll}"));
+            return invalid_roll("No ricochet direction for roll", roll);
         };
         let distance = m.roll_d6("Wall Ricochet Distance", None)?;
         let steps = distance.saturating_sub(1);

@@ -1,4 +1,9 @@
-use alloc::{format, string::String, sync::Arc, vec::Vec};
+use alloc::{
+    format,
+    string::{String, ToString},
+    sync::Arc,
+    vec::Vec,
+};
 
 use crate::{
     controllers::foul_controller::analyze_foul,
@@ -119,9 +124,9 @@ fn count(helpers: usize) -> i32 {
 
 fn signed(modifier: i32) -> String {
     if modifier >= 0 {
-        format!("+{modifier}")
+        String::from("+") + &modifier.to_string()
     } else {
-        format!("{modifier}")
+        modifier.to_string()
     }
 }
 

@@ -1,7 +1,7 @@
-use alloc::{format, vec::Vec};
+use alloc::vec::Vec;
 
 use crate::{
-    game::{Flow, fault},
+    game::{Flow, invalid_roll},
     rules::pitch_squares::is_on_pitch,
     square::Square,
     variants::Format,
@@ -25,7 +25,7 @@ pub(crate) const fn step_toward(direction: i32) -> Option<Square> {
 }
 
 pub fn d8_step(direction: i32) -> Flow<Square> {
-    step_toward(direction).map_or_else(|| fault(format!("Invalid D8 direction: {direction}")), Ok)
+    step_toward(direction).map_or_else(|| invalid_roll("Invalid D8 direction:", direction), Ok)
 }
 
 pub(crate) fn stepped(from: Square, direction: Square, times: i32) -> Square {

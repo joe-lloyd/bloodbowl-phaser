@@ -1,5 +1,11 @@
 use alloc::{
-    boxed::Box, collections::VecDeque, format, rc::Rc, string::String, sync::Arc, vec::Vec,
+    boxed::Box,
+    collections::VecDeque,
+    format,
+    rc::Rc,
+    string::{String, ToString},
+    sync::Arc,
+    vec::Vec,
 };
 use core::mem;
 
@@ -45,6 +51,10 @@ pub type Task = Box<dyn FnOnce(&mut Match) -> Flow>;
 
 pub fn fault<T>(message: impl Into<String>) -> Flow<T> {
     Err(Halt::Fault(message.into()))
+}
+
+pub(crate) fn invalid_roll<T>(reason: &str, roll: i32) -> Flow<T> {
+    fault(String::from(reason) + " " + &roll.to_string())
 }
 
 #[derive(Default)]

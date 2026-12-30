@@ -1,4 +1,7 @@
-use alloc::{format, string::String};
+use alloc::{
+    format,
+    string::{String, ToString},
+};
 
 use crate::{
     events::Event,
@@ -121,15 +124,16 @@ fn brilliant_coaching(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn weather_note(weather: Weather, squares: i32) -> String {
+    let start = String::from("weather becomes ");
     if squares == 0 {
-        return format!("weather becomes {weather}");
+        return start + weather.word();
     }
     let name = if weather == Weather::Nice {
         "Perfect Conditions"
     } else {
         weather.word()
     };
-    format!("weather becomes {name} — the kick Scatters ({squares}) in the air")
+    start + name + " — the kick Scatters (" + &squares.to_string() + ") in the air"
 }
 
 fn changing_weather(m: &mut Match, ctx: &mut ResolverContext) -> Flow {

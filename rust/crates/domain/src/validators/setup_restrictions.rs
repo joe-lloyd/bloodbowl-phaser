@@ -1,4 +1,7 @@
-use alloc::{format, string::String, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec::Vec,
+};
 
 use crate::state::{
     setup::{Restriction, WideZoneCount},
@@ -34,11 +37,11 @@ pub fn short_handed_message(min_on_los: i32) -> String {
     let least = if min_on_los == 3 {
         "three".into()
     } else {
-        format!("{min_on_los}")
+        min_on_los.to_string()
     };
-    format!(
-        "A team with fewer than {least} available players must place every player in Centre Field on its Line of Scrimmage."
-    )
+    String::from("A team with fewer than ")
+        + &least
+        + " available players must place every player in Centre Field on its Line of Scrimmage."
 }
 
 const fn broken(id: RestrictionId, message: String) -> Restriction {
@@ -79,10 +82,9 @@ fn area_restrictions(facts: SetupFacts) -> [Restriction; 4] {
             satisfied: facts.placed_count <= facts.maximum_count,
             ..broken(
                 RestrictionId::MaxSeven,
-                format!(
-                    "A maximum of {} players may be set up.",
-                    facts.maximum_count
-                ),
+                String::from("A maximum of ")
+                    + &facts.maximum_count.to_string()
+                    + " players may be set up.",
             )
         },
     ]
@@ -98,13 +100,19 @@ fn wide_zone_restriction(facts: SetupFacts) -> Restriction {
     let message = if most == 1 {
         "Only one player may be set up in each Wide Zone.".into()
     } else {
-        format!("At most {most} players may be set up in each Wide Zone.")
+        String::from("At most ") + &most.to_string() + " players may be set up in each Wide Zone."
     };
     Restriction {
         satisfied: top <= most && bottom <= most,
-        summary: Some(format!(
-            "Wide zones: at most {most} each (top {top}, bottom {bottom})"
-        )),
+        summary: Some(
+            String::from("Wide zones: at most ")
+                + &most.to_string()
+                + " each (top "
+                + &top.to_string()
+                + ", bottom "
+                + &bottom.to_string()
+                + ")",
+        ),
         wide_zones: Some(WideZoneCount { top, bottom }),
         ..broken(RestrictionId::WideZoneLimit, message)
     }
@@ -114,8 +122,12 @@ fn line_message(min_on_los: i32) -> String {
     match min_on_los {
         3 => "At least three players must stand in Centre Field directly adjacent to the Line of Scrimmage.".into(),
         1 => "At least one player must stand in Centre Field on the Line of Scrimmage.".into(),
-        _ => format!("At least {min_on_los} players must stand in Centre Field on the Line of Scrimmage."),
+        _ => String::from("At least ") + &min_on_los.to_string() + " players must stand in Centre Field on the Line of Scrimmage.",
     }
+}
+
+fn line_summary(placed: i32, required: i32) -> String {
+    String::from("Line of scrimmage ") + &placed.to_string() + "/" + &required.to_string()
 }
 
 fn line_restrictions(facts: SetupFacts) -> [Restriction; 2] {
@@ -130,15 +142,13 @@ fn line_restrictions(facts: SetupFacts) -> [Restriction; 2] {
     [
         Restriction {
             satisfied: on_centre_los >= min_on_los,
-            summary: Some(format!("Line of scrimmage {on_centre_los}/{min_on_los}")),
+            summary: Some(line_summary(on_centre_los, min_on_los)),
             satisfiable: facts.available_count >= min_on_los,
             ..broken(RestrictionId::LineOfScrimmage, line_message(min_on_los))
         },
         Restriction {
             satisfied: !is_short_handed || is_all_on_line,
-            summary: Some(format!(
-                "Line of scrimmage {on_centre_los}/{required_count}"
-            )),
+            summary: Some(line_summary(on_centre_los, required_count)),
             satisfiable: is_short_handed,
             ..broken(
                 RestrictionId::ShortHandedLine,
@@ -157,14 +167,16 @@ fn count_message(facts: SetupFacts) -> String {
     } = facts;
     if maximum_count > required_count {
         let extra = maximum_count.abs_diff(required_count);
-        return format!(
-            "Swarming allows up to {extra} additional Linemen; the confirmed formation stays in place."
-        );
+        return String::from("Swarming allows up to ")
+            + &extra.to_string()
+            + " additional Linemen; the confirmed formation stays in place.";
     }
     if required_count == configured_maximum {
-        return format!("Set up exactly {configured_maximum} players; extras remain in Reserves.");
+        return String::from("Set up exactly ")
+            + &configured_maximum.to_string()
+            + " players; extras remain in Reserves.";
     }
-    format!("Set up all {required_count} available players.")
+    String::from("Set up all ") + &required_count.to_string() + " available players."
 }
 
 fn count_restriction(facts: SetupFacts) -> Restriction {
@@ -174,10 +186,11 @@ fn count_restriction(facts: SetupFacts) -> Restriction {
         required_count,
         ..
     } = facts;
+    let placed = String::from("Players placed ") + &placed_count.to_string();
     let summary = if maximum_count > required_count {
-        format!("Players placed {placed_count} · allowed {required_count} to {maximum_count}")
+        placed + " · allowed " + &required_count.to_string() + " to " + &maximum_count.to_string()
     } else {
-        format!("Players placed {placed_count}/{required_count}")
+        placed + "/" + &required_count.to_string()
     };
     Restriction {
         satisfied: placed_count >= required_count && placed_count <= maximum_count,
