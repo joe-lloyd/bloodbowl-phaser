@@ -191,3 +191,52 @@ impl Frame {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Arm, Frame, Heading, Span};
+    use crate::square::Square;
+
+    fn frame(length: i8, width: i8, scrimmage: i8) -> Frame {
+        Frame {
+            heading: Heading::Right,
+            arm: Arm {
+                length,
+                width,
+                offset: 0,
+                scrimmage,
+                setup_across: Span::new(0, width - 1),
+                centre: Span::new(0, width - 1),
+                wide: [Span::new(0, 0), Span::new(width - 1, width - 1)],
+            },
+        }
+    }
+
+    #[test]
+    fn scoring_arm_includes_last_square_but_excludes_both_arm_edges() {
+        let frame = frame(5, 4, 2);
+
+        assert!(frame.scores_at(Square::new(4, 3)));
+        assert!(!frame.scores_at(Square::new(5, 3)));
+        assert!(!frame.in_centre_strip(Square::new(5, 2)));
+        assert!(!frame.scores_at(Square::new(4, 4)));
+    }
+
+    #[test]
+    fn scrimmage_square_is_in_own_half() {
+        let frame = frame(8, 4, 3);
+
+        assert!(frame.in_own_half(frame.square_at(3, 1)));
+        assert!(!frame.in_own_half(frame.square_at(4, 1)));
+    }
+
+    #[test]
+    fn no_mans_land_keeps_a_one_square_span() {
+        let frame = frame(5, 3, 1);
+
+        assert_eq!(frame.no_mans_land(), Some(Span::new(2, 2)));
+        assert!(frame.in_no_mans_land(frame.square_at(2, 1)));
+        assert!(!frame.in_no_mans_land(frame.square_at(1, 1)));
+        assert!(!frame.in_no_mans_land(frame.square_at(3, 1)));
+    }
+}

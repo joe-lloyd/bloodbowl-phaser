@@ -40,3 +40,26 @@ pub fn template_direction(facing: usize, roll: i32) -> Option<Square> {
     let place = usize::try_from(turned.rem_euclid(8)).ok()?;
     DIRS.get(place).copied()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{DIRS, to_cardinal_index};
+    use crate::square::Square;
+
+    #[test]
+    fn diagonal_tie_uses_the_horizontal_direction() {
+        assert_eq!(to_cardinal_index(1, 1), 2);
+        assert_eq!(to_cardinal_index(-1, 1), 6);
+        assert_eq!(DIRS.get(to_cardinal_index(1, 1)), Some(&Square::new(1, 0)));
+        assert_eq!(
+            DIRS.get(to_cardinal_index(-1, 1)),
+            Some(&Square::new(-1, 0))
+        );
+    }
+
+    #[test]
+    fn vertical_direction_wins_when_it_is_longer() {
+        assert_eq!(to_cardinal_index(1, 2), 4);
+        assert_eq!(to_cardinal_index(-1, -2), 0);
+    }
+}
