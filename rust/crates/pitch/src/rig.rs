@@ -22,11 +22,10 @@ use crate::{
     art::Art,
     figures::{Build, Clip, Facing, Figure, Figures, LookOption, Pose, Positions},
     ground::Pitch,
+    headless::NoLetters,
     players::Players,
     show::{Arrival, Files, Missing, Setting, Show},
-    stage::{
-        Filter, Font, FontHeight, Fonts, FrameInfo, Page, Point, Rect, Size, Stage, TextureInfo,
-    },
+    stage::{Filter, FrameInfo, Page, Point, Rect, Size, Stage, TextureInfo},
     tasks::Moment,
 };
 
@@ -37,21 +36,6 @@ const EXTRA_CLIPS: [(Clip, u32); 5] = [
     (Clip::Barge, 6),
     (Clip::Stagger, 6),
 ];
-
-struct NoLetters;
-
-impl Fonts for NoLetters {
-    fn height(&self, _font: &Font) -> FontHeight {
-        FontHeight {
-            ascent: 0.0,
-            descent: 0.0,
-        }
-    }
-
-    fn width(&self, _font: &Font, _text: &str) -> f64 {
-        0.0
-    }
-}
 
 struct Shelf(Stage);
 

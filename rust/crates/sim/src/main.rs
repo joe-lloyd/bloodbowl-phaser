@@ -1,5 +1,6 @@
 mod candidates;
 mod coaching;
+mod command_settle;
 mod coverage;
 mod hands;
 mod probe;
@@ -13,46 +14,40 @@ const WORKERS: usize = 3;
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = boundary::arguments();
-    match arguments.split_first() {
-        Some((command, files)) if command == "replay" && !files.is_empty() => {
-            replay::replay_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
-        }
-        Some((command, files)) if command == "coverage" && !files.is_empty() => {
-            coverage::report(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
-        }
-        Some((command, files)) if command == "candidates" && !files.is_empty() => {
-            candidates::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
-        }
-        Some((command, files)) if command == "coach" && !files.is_empty() => {
-            coaching::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>(), 0)
-        }
-        Some((command, files)) if command == "coach-crew" && !files.is_empty() => {
-            coaching::compare_all(
-                &files.iter().map(PathBuf::from).collect::<Vec<_>>(),
-                WORKERS,
-            )
-        }
-        Some((command, files)) if command == "bench-coach" && !files.is_empty() => {
-            coaching::time_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
-        }
-        Some((command, [folder, files @ ..])) if command == "probe" && !files.is_empty() => {
-            probe::compare_all(
-                folder.as_ref(),
-                &files.iter().map(PathBuf::from).collect::<Vec<_>>(),
-            )
-        }
-        Some((command, files)) if command == "hands" && !files.is_empty() => {
-            hands::compare_all(&files.iter().map(PathBuf::from).collect::<Vec<_>>())
-        }
-        Some((command, [file, level, weights @ ..])) if command == "play" && weights.len() <= 1 => {
+    let Some((command, args)) = arguments.split_first() else {
+        return usage();
+    };
+    match (command.as_str(), args) {
+        ("play", [file, level, weights @ ..]) if weights.len() <= 1 => {
             coaching::play::run(file.as_ref(), level, weights.first().map(AsRef::as_ref))
         }
-        Some((command, names)) if command == "weight-bounds" && !names.is_empty() => {
-            coaching::play::bounds(names)
+        ("weight-bounds", [_, ..]) => coaching::play::bounds(args),
+        ("probe", [folder, files @ ..]) if !files.is_empty() => {
+            probe::compare_all(folder.as_ref(), &paths(files))
         }
-        _ => {
-            replay::say(USAGE);
-            ExitCode::FAILURE
-        }
+        (_, []) => usage(),
+        (command, files) => file_command(command, &paths(files)),
     }
+}
+
+fn file_command(command: &str, paths: &[PathBuf]) -> ExitCode {
+    match command {
+        "replay" => replay::replay_all(paths),
+        "coverage" => coverage::report(paths),
+        "candidates" => candidates::compare_all(paths),
+        "coach" => coaching::compare_all(paths, 0),
+        "coach-crew" => coaching::compare_all(paths, WORKERS),
+        "bench-coach" => coaching::time_all(paths),
+        "hands" => hands::compare_all(paths),
+        _ => usage(),
+    }
+}
+
+fn paths(arguments: &[String]) -> Vec<PathBuf> {
+    arguments.iter().map(PathBuf::from).collect()
+}
+
+fn usage() -> ExitCode {
+    replay::say(USAGE);
+    ExitCode::FAILURE
 }

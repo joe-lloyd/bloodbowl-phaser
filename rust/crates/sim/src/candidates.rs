@@ -17,7 +17,10 @@ use domain::{
     wire::Wire as _,
 };
 
-use crate::replay::{differences, say};
+use crate::{
+    command_settle::Selection,
+    replay::{differences, report_all, say},
+};
 
 fn commands_json(m: &Match, candidate: &Candidate) -> Json {
     let names = m.names();
@@ -47,11 +50,8 @@ struct Offered {
 
 #[derive(Default)]
 struct Watch {
-    kicking_team: Option<TeamId>,
+    selection: Selection<Json>,
     offered: Option<Offered>,
-    chosen: Option<Json>,
-    commands_left: usize,
-    refused: Vec<Json>,
     decisions: usize,
 }
 
@@ -62,15 +62,15 @@ fn commands_of(candidate: &Json) -> Json {
 impl Watch {
     fn offer(&mut self, m: &Match) {
         if m.teams.len() == 2 && m.sub_phase == Some(SubPhase::SetupKicking) {
-            self.kicking_team = m.active_team;
+            self.selection.kicking_team = m.active_team;
         }
-        let point = enumerate_decision(m, self.kicking_team);
+        let point = enumerate_decision(m, self.selection.kicking_team);
         let mut candidates: Vec<Json> = point
             .candidates
             .iter()
             .map(|candidate| candidate_json(m, candidate))
             .collect();
-        candidates.retain(|candidate| !self.refused.contains(&commands_of(candidate)));
+        candidates.retain(|candidate| !self.selection.refused.contains(&commands_of(candidate)));
         self.offered = Some(Offered {
             team: point.team,
             candidates,
@@ -81,8 +81,9 @@ impl Watch {
         let Some(Offered { team, candidates }) = &self.offered else {
             return Err("nothing was offered".to_owned());
         };
-        self.chosen = candidates.get(decision.index).map(commands_of);
-        self.commands_left = self
+        self.selection.chosen = candidates.get(decision.index).map(commands_of);
+        self.selection.commands_left = self
+            .selection
             .chosen
             .as_ref()
             .and_then(Json::list)
@@ -108,23 +109,15 @@ impl Watch {
     }
 
     fn after(&mut self, command: &Command, reply: &Reply) {
-        if self.commands_left == 0 {
-            return;
-        }
-        self.commands_left -= 1;
-        if reply.refusal.is_some() {
-            self.commands_left = 0;
-            self.refused.extend(self.chosen.take());
-            return;
-        }
-        if matches!(command, Command::KickBall(_)) {
-            self.kicking_team = self.offered.as_ref().map(|offered| offered.team);
-        }
-        self.refused.clear();
+        self.selection.settle(
+            command,
+            reply,
+            self.offered.as_ref().map(|offered| offered.team),
+        );
     }
 
     fn step(&mut self, engine: &mut Engine, step: &Step) -> Result<(), String> {
-        if self.commands_left == 0 && self.offered.is_none() {
+        if self.selection.commands_left == 0 && self.offered.is_none() {
             self.offer(&engine.game);
         }
         if let Some(decision) = &step.decision {
@@ -132,9 +125,9 @@ impl Watch {
         }
         let command = Command::from_json(&step.command, &engine.game.names())?;
         let reply = engine.execute(&command);
-        let was_decided = self.commands_left > 0;
+        let was_decided = self.selection.commands_left > 0;
         self.after(&command, &reply);
-        if was_decided && self.commands_left == 0 {
+        if was_decided && self.selection.commands_left == 0 {
             self.offered = None;
         }
         if fnv1a(&canonical(&engine.game.whole_state())) == step.state_sum {
@@ -182,14 +175,5 @@ fn report(file: &Path) -> bool {
 }
 
 pub(crate) fn compare_all(files: &[PathBuf]) -> ExitCode {
-    let same = files.iter().filter(|file| report(file)).count();
-    say(&format!(
-        "{same} of {} matches offer the same candidates",
-        files.len()
-    ));
-    if same == files.len() {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    report_all(files, "offer the same candidates", report)
 }

@@ -37,11 +37,12 @@ fn report(file: &Path) -> bool {
 }
 
 pub(crate) fn replay_all(files: &[PathBuf]) -> ExitCode {
+    report_all(files, "replay the same", report)
+}
+
+pub(crate) fn report_all(files: &[PathBuf], subject: &str, report: fn(&Path) -> bool) -> ExitCode {
     let same = files.iter().filter(|file| report(file)).count();
-    say(&format!(
-        "{same} of {} matches replay the same",
-        files.len()
-    ));
+    say(&format!("{same} of {} matches {subject}", files.len()));
     if same == files.len() {
         ExitCode::SUCCESS
     } else {

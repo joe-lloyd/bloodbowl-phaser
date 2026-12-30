@@ -23,12 +23,12 @@ use domain::{
 };
 use pitch::{
     ground::{Focus, JumpFan, Layer, RouteRoll},
+    headless::{NoFiles, NoLetters},
     interaction::{Interaction, InteractionPitch, InteractionScene, Ports},
     iso::grid_to_pixel,
     playback::{Drawing, Pace},
-    show::{Arrival, Files, Missing, Setting, Show},
-    stage::{Filter, Font, FontHeight, Fonts, Page, Point, Size, Stage},
-    tasks::Moment,
+    show::{Setting, Show},
+    stage::{Point, Size, Stage},
 };
 
 use crate::replay::say;
@@ -37,45 +37,6 @@ const TICK_MS: f64 = 10.0;
 const TICKS: usize = 30;
 
 type Lines = Rc<RefCell<Vec<String>>>;
-
-struct NoLetters;
-
-impl Fonts for NoLetters {
-    fn height(&self, _font: &Font) -> FontHeight {
-        FontHeight {
-            ascent: 0.0,
-            descent: 0.0,
-        }
-    }
-
-    fn width(&self, _font: &Font, _text: &str) -> f64 {
-        0.0
-    }
-}
-
-struct NoFiles;
-
-fn missing<T: 'static>() -> Arrival<T> {
-    Box::pin(async { Err(Missing) })
-}
-
-impl Files for NoFiles {
-    fn json(&self, _path: &str) -> Arrival<Json> {
-        missing()
-    }
-
-    fn bytes(&self, _path: &str) -> Arrival<Rc<[u8]>> {
-        missing()
-    }
-
-    fn picture(&self, _path: &str, _filter: Filter) -> Arrival<Page> {
-        missing()
-    }
-
-    fn pixels(&self, _page: Page, _rgba: &[u8]) -> Moment {
-        Moment::new()
-    }
-}
 
 struct Sketch {
     lines: Lines,
@@ -115,29 +76,6 @@ fn rolls_text(rolls: &[RouteRoll]) -> String {
     joined(rolls.iter().copied().map(roll_text))
 }
 
-const fn layer_name(layer: Layer) -> &'static str {
-    match layer {
-        Layer::Highlight => "highlight",
-        Layer::BiteTarget => "bite_target",
-        Layer::SetupZone => "setup_zone",
-        Layer::TackleZone => "tackle_zone",
-        Layer::RangeOverlay => "range_overlay",
-        Layer::SprintRisk => "sprint_risk",
-        Layer::DodgeRisk => "dodge_risk",
-        Layer::PathDot => "path_dot",
-        Layer::PathLine => "path_line",
-        Layer::PathRollLabel => "path_roll_label",
-        Layer::AssistRing => "assist_ring",
-        Layer::HoverCursor => "hover_cursor",
-        Layer::PassZone => "pass_zone",
-        Layer::PassLine => "pass_line",
-        Layer::PassIntercept => "pass_intercept",
-        Layer::PassRangeLabel => "pass_range_label",
-        Layer::InterceptRollLabel => "intercept_roll_label",
-        Layer::HandoffTarget => "handoff_target",
-    }
-}
-
 impl Sketch {
     fn draw(&self, line: impl Into<String>) {
         self.lines.borrow_mut().push(line.into());
@@ -169,7 +107,7 @@ impl InteractionPitch for Sketch {
     }
 
     fn clear_layer(&self, layer: Layer) {
-        self.draw(format!("clear {}", layer_name(layer)));
+        self.draw(format!("clear {}", layer.word()));
     }
 
     fn highlight_square(&self, square: Square, color: u32) {
@@ -219,10 +157,14 @@ impl InteractionPitch for Sketch {
     }
 
     fn draw_pass_zones(&self, zones: &[(Square, PassType)]) {
-        let zones = zones
-            .iter()
-            .map(|(square, kind)| format!("{}:{kind}", at(*square)));
-        self.draw(format!("reach {}", joined(zones)));
+        self.draw(format!(
+            "reach {}",
+            joined(
+                zones
+                    .iter()
+                    .map(|(square, kind)| format!("{}:{kind}", at(*square)))
+            )
+        ));
     }
 
     fn draw_pass_line(&self, from: Square, to: Square, kind: Option<PassType>) {
@@ -246,10 +188,14 @@ impl InteractionPitch for Sketch {
     }
 
     fn draw_interception_rolls(&self, rolls: &[(Square, i32)]) {
-        let rolls = rolls
-            .iter()
-            .map(|(square, target)| format!("{} {target}", at(*square)));
-        self.draw(format!("cuts {}", joined(rolls)));
+        self.draw(format!(
+            "cuts {}",
+            joined(
+                rolls
+                    .iter()
+                    .map(|(square, target)| format!("{} {target}", at(*square)))
+            )
+        ));
     }
 
     fn draw_handoff_targets(&self, targets: &[Square]) {

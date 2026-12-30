@@ -5,7 +5,7 @@ use std::{
     time::Instant,
 };
 
-use boundary::{Decision, Recording, Step, canonical, library, parse, read_recording};
+use boundary::{Decision, Recording, Step, canonical, parse, read_recording, rulebook};
 use coach::{
     candidates::{Candidate, DecisionPoint, enumerate_decision},
     coach_choice::CoachChoice,
@@ -19,31 +19,20 @@ use domain::{
     engine::{Engine, Reply},
     game::Match,
     ids::TeamId,
-    restore::{Rulebook, restore},
-    service::CALLS,
+    restore::restore,
     state::words::{Phase, SubPhase},
     wire::Wire as _,
 };
 
-use crate::replay::say;
+use crate::{command_settle::Selection, replay::say};
 
 pub(crate) mod play;
 
 struct Follower {
     engine: Engine,
     journal: Journal,
-    kicking_team: Option<TeamId>,
+    selection: Selection<Candidate>,
     deciding_team: Option<TeamId>,
-    chosen: Option<Candidate>,
-    commands_left: usize,
-    refused: Vec<Candidate>,
-}
-
-fn rulebook() -> Rulebook {
-    Rulebook {
-        calls: &CALLS,
-        library: library(),
-    }
 }
 
 fn does_the_same(one: &Candidate, other: &Candidate) -> bool {
@@ -56,22 +45,20 @@ impl Follower {
         Ok(Self {
             engine: Engine::new(game),
             journal: Journal::default(),
-            kicking_team: None,
+            selection: Selection::default(),
             deciding_team: None,
-            chosen: None,
-            commands_left: 0,
-            refused: Vec::new(),
         })
     }
 
     fn point(&mut self) -> DecisionPoint {
         let m = &self.engine.game;
         if m.teams.len() == 2 && m.sub_phase == Some(SubPhase::SetupKicking) {
-            self.kicking_team = m.active_team;
+            self.selection.kicking_team = m.active_team;
         }
-        let mut point = enumerate_decision(m, self.kicking_team);
+        let mut point = enumerate_decision(m, self.selection.kicking_team);
         point.candidates.retain(|candidate| {
             !self
+                .selection
                 .refused
                 .iter()
                 .any(|refused| does_the_same(refused, candidate))
@@ -81,27 +68,16 @@ impl Follower {
     }
 
     fn choose(&mut self, point: &DecisionPoint, index: usize) {
-        self.chosen = point.candidates.get(index).cloned();
-        self.commands_left = self
+        self.selection.chosen = point.candidates.get(index).cloned();
+        self.selection.commands_left = self
+            .selection
             .chosen
             .as_ref()
             .map_or(0, |chosen| chosen.commands().count());
     }
 
     fn settle(&mut self, command: &Command, reply: &Reply) {
-        if self.commands_left == 0 {
-            return;
-        }
-        self.commands_left -= 1;
-        if reply.refusal.is_some() {
-            self.commands_left = 0;
-            self.refused.extend(self.chosen.take());
-            return;
-        }
-        if matches!(command, Command::KickBall(_)) {
-            self.kicking_team = self.deciding_team;
-        }
-        self.refused.clear();
+        self.selection.settle(command, reply, self.deciding_team);
     }
 
     fn step(&mut self, step: &Step) -> Result<(), String> {

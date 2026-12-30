@@ -1,5 +1,4 @@
 use alloc::{
-    boxed::Box,
     format,
     rc::Rc,
     string::{String, ToString as _},
@@ -13,7 +12,6 @@ use domain::{
     engine::Engine,
     events::{CameraState, Event},
     game::{Library, Match, Rulebook},
-    json::Json,
     service::CALLS,
     variants::Format,
 };
@@ -21,55 +19,14 @@ use domain::{
 use super::{Answer, CameraController, Reason, TouchController, TouchTargets, input::zoom_factor};
 use crate::{
     ground::Grounds,
-    show::{
-        Arrival, Device, Files, Loupe, Missing, Panels, Rank, ScreenRect, Setting, Show, Surround,
-    },
-    stage::{Filter, Font, FontHeight, Fonts, Page, Point, PointerInput, Press, Rect, Size, Stage},
-    tasks::Moment,
+    headless::{NoFiles, NoLetters},
+    show::{Device, Loupe, Panels, Rank, ScreenRect, Setting, Show, Surround},
+    stage::{Point, PointerInput, Press, Rect, Size, Stage},
 };
 
 const SCREEN: Size = Size::new(1000.0, 800.0);
 const TICK: f64 = 10.0;
 const CLOSE: f64 = 1.346_870_057_685_088_8;
-
-struct NoLetters;
-
-impl Fonts for NoLetters {
-    fn height(&self, _font: &Font) -> FontHeight {
-        FontHeight {
-            ascent: 0.0,
-            descent: 0.0,
-        }
-    }
-
-    fn width(&self, _font: &Font, _text: &str) -> f64 {
-        0.0
-    }
-}
-
-struct NoFiles;
-
-fn missing<T: 'static>() -> Arrival<T> {
-    Box::pin(async { Err(Missing) })
-}
-
-impl Files for NoFiles {
-    fn json(&self, _path: &str) -> Arrival<Json> {
-        missing()
-    }
-
-    fn bytes(&self, _path: &str) -> Arrival<Rc<[u8]>> {
-        missing()
-    }
-
-    fn picture(&self, _path: &str, _filter: Filter) -> Arrival<Page> {
-        missing()
-    }
-
-    fn pixels(&self, _page: Page, _rgba: &[u8]) -> Moment {
-        Moment::new()
-    }
-}
 
 #[derive(Default)]
 struct Hud {

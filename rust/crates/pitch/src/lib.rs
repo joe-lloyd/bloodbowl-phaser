@@ -12,6 +12,7 @@ pub mod dugouts;
 pub mod figures;
 pub mod freeze;
 pub mod ground;
+pub mod headless;
 pub mod interaction;
 pub mod iso;
 pub mod match_camera;
