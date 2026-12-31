@@ -18,7 +18,7 @@ import { MoveSplit } from "./MoveSplit";
 import { MOVEMENT_HALVES } from "./movementHalves";
 import type { ActionAvailability } from "../../../game/rules/actionAvailability";
 import type { TeamMateMode } from "../../../game/rules/throwTeammate";
-import type { RivalTarget, TargetState } from "./useActionMenu";
+import type { RivalTarget, TargetState } from "../../../services/actionMenu";
 
 const DEFAULT_ACTION_TONE: HudTone = "info";
 

@@ -1,3 +1,5 @@
+pub mod menu;
+
 use alloc::{format, string::String, sync::Arc, vec::Vec};
 
 use crate::{
@@ -9,6 +11,7 @@ use crate::{
     managers::{
         formation_manager::get_built_in_formations,
         movement_manager::{get_available_movements, squares_in_reach},
+        player_action_manager::CommitReason,
         setup_manager::get_setup_status,
     },
     rules::{
@@ -161,20 +164,23 @@ impl<'a> Acting<'_, 'a> {
             .filter(|other| other.is(Status::Prone) || other.is(Status::Stunned))
     }
 
-    fn availability(&self) -> ActionAvailability {
+    fn availability(
+        &self,
+        committed: Option<CommitReason>,
+        fallback: Option<Square>,
+    ) -> ActionAvailability {
         let m = self.m;
         let ledger = spend_for(m, self.player.team);
         compute_action_availability(
             &m.format,
             &ActionAvailabilityInput {
                 player: self.player,
-                ball_position: ball_in_reach(m, self.here, &self.reachable)
-                    .or_else(|| m.ball_square(0)),
+                ball_position: ball_in_reach(m, self.here, &self.reachable).or(fallback),
                 opponents: self.opponents,
                 teammates: &self.teammates,
                 reachable: &self.reachable,
                 turn: TurnFlags::of(&m.turn, &ledger),
-                has_moved_in_action: false,
+                has_moved_in_action: committed == Some(CommitReason::Movement),
             },
         )
     }
@@ -279,7 +285,7 @@ impl<'a> Acting<'_, 'a> {
     }
 
     fn entry(&self) -> Option<PlayerActions> {
-        let availability = self.availability();
+        let availability = self.availability(None, self.m.ball_square(0));
         let rivals = self
             .m
             .team_ids()

@@ -1,3 +1,4 @@
+import type { RivalTarget } from "../../../services/actionMenu";
 import type { ActionAvailability } from "../../../game/rules/actionAvailability";
 import { useActionSelection } from "./useActionSelection";
 import type React from "react";
@@ -18,10 +19,8 @@ import {
   actingSide,
   leavesBall,
   razzleDazzle,
-  readMenuAvailability,
-  readMenuTargets,
+  readActionMenu,
   type MenuTurnData,
-  type RivalTarget,
 } from "./useActionMenu";
 
 interface PlayerActionMenuProps {
@@ -48,19 +47,14 @@ export function PlayerActionMenu(props: PlayerActionMenuProps) {
     selectedPlayer
   );
 
-  const availability = readMenuAvailability({
-    selectedPlayer,
-    effectiveActiveTeamId,
-    turnData,
+  if (!selectedPlayer || held || selectedPlayer.teamId !== effectiveActiveTeamId) return null;
+
+  const { availability, rivals } = readActionMenu({
+    player: selectedPlayer,
+    spend: turnData.spend,
     hasMovedInAction,
     secondActionAfter,
   });
-
-  const rivals = readMenuTargets(selectedPlayer, turnData);
-
-  if (!selectedPlayer || held) return null;
-
-  if (selectedPlayer.teamId !== effectiveActiveTeamId) return null;
 
   const handleAction = (action: ActionType, choice: ActionChoice) => {
     eventBus.emit(

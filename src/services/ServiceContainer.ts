@@ -1,3 +1,4 @@
+import { referenceActionMenu, type MenuRequest } from "./actionMenu";
 import { type IEventBus } from "./EventBus.js";
 import { GameService } from "./GameService.js";
 import { type IGameService } from "./interfaces/IGameService.js";
@@ -88,6 +89,10 @@ export class ServiceContainer implements MatchServices {
 
   static initialize(options: ServiceContainerOptions): ServiceContainer {
     return MatchRegistry.bind(new ServiceContainer(options));
+  }
+
+  actionMenu(request: MenuRequest) {
+    return referenceActionMenu(this.gameService, request);
   }
 
   get rerolls() {

@@ -6,26 +6,13 @@ import { MatchRegistry } from "../../../services/MatchServices";
 import { type Player } from "../../../types/Player";
 import { GamePhase, type GameState } from "../../../types/GameState";
 import type { ActionType, GameEventNames, MovementHalf } from "../../../types/events";
-import {
-  canBlitzTo,
-  canFoulFrom,
-  computeActionAvailability,
-  noActionAvailability,
-  restrictAvailability,
-  type ActionAvailability,
-  type TurnFlags,
-} from "../../../game/rules/actionAvailability";
-import { kickoffTurnAllows } from "../../../game/kickoff/kickoffTurn";
-import { ballInReach, groundBall } from "../../../game/rules/balls";
+import { noActionAvailability } from "../../../game/rules/actionAvailability";
+import type { ActionMenu, MenuRequest } from "../../../services/actionMenu";
 import { mayLeaveBall } from "../../../game/rules/fumblerooski";
-import { holdsMeasure, spendFor } from "../../../game/inducements/matchInducements";
+import { holdsMeasure } from "../../../game/inducements/matchInducements";
 import { DesperateMeasure } from "../../../game/inducements/desperateMeasures";
 import type { TeamMateMode } from "../../../game/rules/throwTeammate";
-import {
-  freshSpend,
-  maySpend,
-  type TurnSpend,
-} from "../../../game/rules/turnSpend";
+import type { TurnSpend } from "../../../game/rules/turnSpend";
 
 export interface MenuTurnData {
   phase: GamePhase;
@@ -34,7 +21,7 @@ export interface MenuTurnData {
   movementUsed?: Map<string, number> | Readonly<Record<string, number>>;
 }
 
-const EMPTY_AVAILABILITY: ActionAvailability = noActionAvailability();
+const EMPTY_MENU: ActionMenu = { availability: noActionAvailability(), rivals: [] };
 
 export function actingSide(
   turnData: { phase: GamePhase; activeTeamId: string | null },
@@ -75,26 +62,6 @@ export function razzleDazzle(player: Player | null) {
   };
 }
 
-function menuTurnFlags({
-  turnData,
-  state,
-  teamId,
-}: {
-  turnData: { spend?: TurnSpend | null };
-  state: GameState;
-  teamId: string;
-}): TurnFlags {
-  return {
-    spend: spendFor(state, teamId, turnData.spend ?? freshSpend()),
-    hasPunted: !!state.turn.hasPunted,
-    hasThrownBomb: state.turn.hasThrownBomb,
-    hasSecuredBall: state.turn.hasSecuredBall === true,
-
-    hasThrownTeamMate: state.turn.hasThrownTeamMate,
-    hasKickedTeamMate: state.turn.hasKickedTeamMate,
-  };
-}
-
 function movementUsed(player: Player, turnData: MenuTurnData): number {
   if (MatchRegistry.isInitialized())
     return MatchRegistry.getInstance().gameService.getMovementUsed(
@@ -117,84 +84,9 @@ export function useMovementFlag(player: Player | null, turnData: MenuTurnData) {
   return [moved, setMoved] as const;
 }
 
-interface AvailabilityRequest {
-  selectedPlayer: Player | null;
-  effectiveActiveTeamId: string | null | undefined;
-  turnData: MenuTurnData;
-  hasMovedInAction: boolean;
-  secondActionAfter: ActionType | undefined;
-}
-
-export function readMenuAvailability({
-  selectedPlayer,
-  effectiveActiveTeamId,
-  turnData,
-  hasMovedInAction,
-  secondActionAfter,
-}: AvailabilityRequest): ActionAvailability {
-  if (!selectedPlayer || selectedPlayer.teamId !== effectiveActiveTeamId) {
-    return EMPTY_AVAILABILITY;
-  }
-  try {
-    if (!MatchRegistry.isInitialized()) return EMPTY_AVAILABILITY;
-    const gs = MatchRegistry.getInstance().gameService;
-    const live = gs.getPlayerById(selectedPlayer.id) ?? selectedPlayer;
-    const reachable = gs.getAvailableMovements(selectedPlayer.id, "jump");
-    const here = live.gridPosition;
-    const normal = computeActionAvailability({
-      player: live,
-
-      ballPosition: (here && ballInReach(gs.getState(), here, reachable)) ?? groundBall(gs.getState()),
-      opponents: gs.getOpponents(selectedPlayer.teamId),
-      teammates: gs.getTeammates(selectedPlayer.id),
-      reachable,
-      turn: menuTurnFlags({
-        turnData: turnData,
-        state: gs.getState(),
-        teamId: selectedPlayer.teamId,
-      }),
-      hasMovedInAction,
-      ...(secondActionAfter !== undefined && { secondActionAfter: secondActionAfter }),
-    });
-    const state = gs.getState();
-    return restrictAvailability(normal, (action) =>
-      kickoffTurnAllows(state, action)
-    );
-  } catch {
-    return EMPTY_AVAILABILITY;
-  }
-}
-
-export type TargetState = "open" | "spent" | "out-of-reach";
-
-export interface RivalTarget {
-  teamId: string;
-  name: string;
-  blitz: TargetState;
-  foul: TargetState;
-}
-
-export function readMenuTargets(
-  player: Player | null,
-  turnData: MenuTurnData
-): RivalTarget[] {
-  if (!player?.gridPosition || !MatchRegistry.isInitialized()) return [];
-  const gs = MatchRegistry.getInstance().gameService;
-  const rivals = gs.getTeams().filter(({ id }) => id !== player.teamId);
-  if (rivals.length < 2) return [];
-  const ledger = spendFor(gs.getState(), player.teamId, turnData.spend ?? freshSpend());
-  const ends = [player.gridPosition, ...gs.getAvailableMovements(player.id, "jump")];
-  const state = (kind: "blitz" | "foul", teamId: string, reach: typeof canBlitzTo) => {
-    if (!maySpend(ledger, { kind, against: teamId })) return "spent";
-    const team = gs.getOpponents(player.teamId).filter((o) => o.teamId === teamId);
-    return team.some((o) => reach(o, ends)) ? "open" : "out-of-reach";
-  };
-  return rivals.map(({ id, name }) => ({
-    teamId: id,
-    name,
-    blitz: state("blitz", id, canBlitzTo),
-    foul: state("foul", id, canFoulFrom),
-  }));
+export function readActionMenu(request: MenuRequest): ActionMenu {
+  if (!MatchRegistry.isInitialized()) return EMPTY_MENU;
+  return MatchRegistry.getInstance().actionMenu(request);
 }
 
 function declaredSecondAction(

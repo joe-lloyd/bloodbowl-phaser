@@ -1,6 +1,7 @@
 use boundary::canonical;
 use domain::{
     game::{Halt, Match},
+    legal::menu::action_menu,
     managers::{
         movement_manager::get_available_movements, movement_shared::movement_used,
         setup_manager::is_available,
@@ -100,6 +101,14 @@ impl Host {
     pub fn movement_used(&self, key: &str) -> i32 {
         let game = self.show.seen();
         find(&game, key).map_or(0, |p| movement_used(&game, p.id))
+    }
+
+    #[wasm_bindgen(js_name = actionMenu)]
+    #[must_use]
+    pub fn action_menu(&self, key: &str) -> Option<String> {
+        let game = self.show.seen();
+        let menu = action_menu(&game, find(&game, key)?)?;
+        Some(canonical(&menu.to_json(&game.names())))
     }
 
     #[wasm_bindgen(js_name = availableMovements)]

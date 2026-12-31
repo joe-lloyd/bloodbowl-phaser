@@ -35,6 +35,7 @@ export interface RustHost {
   hasUsedBlitzBlock(player: string): boolean;
   setupEligible(player: string): boolean;
   movementUsed(player: string): number;
+  actionMenu(player: string): string | undefined;
   availableMovements(player: string, reach: MoveReach): Int32Array;
   inducementOffer(): string;
   playerPose(id: string): Float64Array;
