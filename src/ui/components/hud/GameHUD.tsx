@@ -55,7 +55,6 @@ import { goFullscreen, useFullscreenOffer } from "./fullscreen";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { DiceTray } from "./DiceTray";
-import { SandboxTools } from "./PauseLab";
 import { SoundToggle } from "./SoundToggle";
 import { getActiveOnlineMatch } from "../../../network/OnlineMatch";
 import { MatchResultsScreen } from "./MatchResultsScreen";
@@ -190,7 +189,7 @@ const handleEndTurn = () => {
 export const GameHUD: React.FC<GameHUDProps> = ({
   eventBus,
   mode = "normal",
-  sandboxPanel = <SandboxTools eventBus={eventBus} />,
+  sandboxPanel,
   onlineMenu,
   leaveTo,
   fixtureContext,

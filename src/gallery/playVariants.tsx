@@ -6,6 +6,7 @@ import { SkillType } from "../types/Skills";
 import { freshSpend } from "../game/rules/turnSpend";
 import { getSidelineCrewInfo } from "../game/presentation/sidelineStaff";
 import { setActiveOnlineMatch } from "../network/OnlineMatch";
+import { SandboxTools } from "../ui/components/hud/PauseLab";
 import { PlaygroundPanel } from "./PlaygroundPanel";
 import type { MatchFixture } from "./fixtures";
 import {
@@ -471,7 +472,7 @@ const WHOLE_HUD = rows({ group: "In play", section: "Whole HUD", view: hud }, [
     id: "hud-sandbox",
     title: "Sandbox, a scenario loaded",
     fixture: BLOCK_SCENE,
-    view: (fx) => hud(fx, { mode: "sandbox" }),
+    view: (fx) => hud(fx, { mode: "sandbox", sandboxPanel: <SandboxTools eventBus={fx.bus} /> }),
     drive: inPlay((fx) => {
       openScenarios();
       fx.bus.emit(GameEventNames.ScenarioLoaded, {
@@ -498,7 +499,7 @@ const WHOLE_HUD = rows({ group: "In play", section: "Whole HUD", view: hud }, [
     id: "hud-sandbox-idle",
     title: "Sandbox, choosing a scenario",
     fixture: { phase: GamePhase.SANDBOX_IDLE },
-    view: (fx) => hud(fx, { mode: "sandbox" }),
+    view: (fx) => hud(fx, { mode: "sandbox", sandboxPanel: <SandboxTools eventBus={fx.bus} /> }),
     drive: (fx) =>
       later(60, () => {
         fx.bus.emit(GameEventNames.PhaseChanged, {

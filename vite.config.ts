@@ -27,6 +27,11 @@ export default defineConfig({
     target: BROWSER_TARGETS,
     rolldownOptions: {
       output: {
+        // The offline shell precaches top-level assets. Keep the lab available
+        // on first use and in full offline copies, outside a normal match install.
+        chunkFileNames: (chunk) => chunk.name === "RustLab"
+          ? "assets/lab/[name]-[hash].js"
+          : "assets/[name]-[hash].js",
         codeSplitting: {
           groups: [
             { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
