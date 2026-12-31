@@ -36,7 +36,14 @@ pub(super) fn plans_before_declaring(
 ) -> bool {
     let is_planned = matches!(
         action,
-        Action::Move | Action::Blitz | Action::Pass | Action::Handoff | Action::Foul
+        Action::Move
+            | Action::Block
+            | Action::Blitz
+            | Action::Pass
+            | Action::Handoff
+            | Action::Foul
+            | Action::SecureBall
+            | Action::ThrowTeamMate
     );
     is_planned && replacement.is_none()
 }

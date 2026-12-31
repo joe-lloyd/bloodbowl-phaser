@@ -98,6 +98,7 @@ impl Interaction {
 
     fn plan_without_declaring(&self, chosen: &ActionSelected, entry: Entry) -> bool {
         let can_wait = chosen.razzle_dazzle != Some(true)
+            && chosen.half != Some(MovementHalf::Standup)
             && plans_before_declaring(entry.action, entry.replacement)
             && self.defers_gates(entry.player, entry.action);
         if !can_wait {
@@ -106,6 +107,7 @@ impl Interaction {
         self.undeclared.set(Some(PlannedDeclaration {
             action: entry.action,
             against: chosen.against,
+            team_mate_mode: chosen.team_mate_mode,
         }));
         self.enter_action_mode(entry);
         self.publish_plan();
@@ -165,6 +167,9 @@ impl Interaction {
     }
 
     async fn stand_up_step(self: Rc<Self>, player: PlayerId) {
+        if !self.declare_planned(player).await {
+            return;
+        }
         if let Some(action) = self.mode.get()
             && self.is_rolling_activation()
             && !self.settle_activation_roll(player, action).await
@@ -416,11 +421,7 @@ impl Interaction {
     }
 
     pub(super) fn defers_gates(&self, player: PlayerId, action: Action) -> bool {
-        let game = self.show.live();
-        let is_prone = game
-            .find(player)
-            .is_some_and(|player| player.is(Status::Prone));
-        self.is_local() && !is_prone && !self.pending_gates(player, action).is_empty()
+        !self.pending_gates(player, action).is_empty()
     }
 
     pub(super) async fn passes_gates(&self, player: PlayerId, action: Action) -> bool {

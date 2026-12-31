@@ -169,6 +169,7 @@ impl Interaction {
         if !self.passes_gates(player, Action::Block).await {
             return false;
         }
+        self.undeclared.set(None);
         let is_declared = self.declare(DeclareAction::of(player, Action::Block));
         if !is_declared {
             self.notify("This player cannot Block (down players must Blitz).");
@@ -224,20 +225,17 @@ impl Interaction {
         }
     }
 
-    async fn is_ready_to_route(&self, player: PlayerId) -> bool {
+    fn is_ready_to_route(&self, player: PlayerId) -> bool {
         let action = self.planned_action_for(player);
         if action.is_none() && self.defers_gates(player, Action::Move) {
             self.undeclared.set(Some(PLANNED_MOVE));
             return true;
         }
-        if action.is_none() && !self.passes_gates(player, Action::Move).await {
-            return false;
-        }
         self.declare_move_if_none(player, action)
     }
 
     async fn click_empty_square(self: Rc<Self>, (player, end): (PlayerId, Square), to: Square) {
-        if !self.is_ready_to_route(player).await {
+        if !self.is_ready_to_route(player) {
             return;
         }
         if self.last_waypoint().unwrap_or(end) == to {
