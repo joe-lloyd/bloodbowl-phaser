@@ -76,11 +76,9 @@ function placeMightyBlow(
 ): void {
   const blow = ctx.mightyBlow;
   if (!blow) return;
-  const wouldFlip =
-    !armourSkipped &&
-    !ctx.forcedBreak &&
-    ctx.roll + ctx.armourModifier < av &&
-    ctx.roll + ctx.armourModifier + blow.bonus >= av;
+  const total = ctx.roll + ctx.armourModifier;
+  const holds = !armourSkipped && !ctx.forcedBreak && total < av;
+  const wouldFlip = holds && total + blow.bonus >= av;
   const onArmour = wouldFlip && !ctx.modifiersLocked;
   if (wouldFlip && ctx.modifiersLocked) {
     ctx.triggers.push({
@@ -89,18 +87,18 @@ function placeMightyBlow(
       effect: "Iron Hard Skin: armour roll modifiers cancelled",
     });
   }
-  const holds = !armourSkipped && !ctx.forcedBreak && ctx.roll + ctx.armourModifier < av;
-  if (onArmour) ctx.armourModifier += blow.bonus;
-  else {
+  let use = "saved for the injury roll";
+  if (onArmour) {
+    ctx.armourModifier += blow.bonus;
+    use = "to the armour roll";
+  } else {
     ctx.injuryModifier += blow.bonus;
     if (holds) return;
   }
   ctx.triggers.push({
     playerId: blow.playerId,
     skill: SkillType.MIGHTY_BLOW,
-    effect: onArmour
-      ? `Mighty Blow: +${String(blow.bonus)} to the armour roll`
-      : `Mighty Blow: +${String(blow.bonus)} saved for the injury roll`,
+    effect: `Mighty Blow: +${String(blow.bonus)} ${use}`,
   });
 }
 

@@ -214,7 +214,7 @@ fn a_route_walks_straight_past_a_rival_who_has_lost_his_tackle_zone() {
             movement_used: 0,
         };
         let found = find_path(&game.format, args);
-        found.path.iter().all(|step| step.square.y == 4)
+        found.path.iter().all(|step| step.y == 4)
     };
     assert!(!route(&troll));
     troll.add_condition(ConditionKind::Distracted, None);

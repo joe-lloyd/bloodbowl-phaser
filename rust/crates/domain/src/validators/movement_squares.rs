@@ -1,9 +1,7 @@
 use alloc::{vec, vec::Vec};
 
 use crate::{
-    rules::pitch_squares::is_standable_square,
-    square::Square,
-    state::player::Player,
+    rules::pitch_squares::is_standable_square, square::Square, state::player::Player,
     variants::Format,
 };
 
