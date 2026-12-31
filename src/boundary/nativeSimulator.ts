@@ -1,5 +1,5 @@
 import type { Team } from "../types/Team";
-import type { MatchFormat } from "../game/variants/activeMatch";
+import type { DEATHBOWL_FORMAT, MatchFormat } from "../game/variants/activeMatch";
 import type { GamePhase } from "../types/GameState";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
@@ -93,6 +93,13 @@ const report = z.object({
   stuck: z.string().optional(),
 });
 
+const arenaDecision = decision.extend({ team: z.literal([0, 1, 2, 3]) });
+const arenaReport = report.extend({
+  thinkingMs: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  decisions: z.array(arenaDecision),
+});
+
+export type ArenaReport = z.infer<typeof arenaReport>;
 export type SimulationReport = z.infer<typeof report>;
 export type SimulationEvent = z.infer<typeof event>;
 export type SimulationStep = z.infer<typeof step>;
@@ -127,6 +134,18 @@ type Request = (SimulatorOpening | SimulatorStart) & {
   coaches: [SimulationSeat, SimulationSeat];
 };
 
+interface ArenaRequest {
+  start: typeof DEATHBOWL_FORMAT & {
+    seed: number;
+    teams: readonly [Team, Team, Team, Team];
+    startingPhase: typeof GamePhase.SETUP;
+  };
+  report: "match";
+  seed: number;
+  limit: number;
+  coaches: [SimulationSeat, SimulationSeat, SimulationSeat, SimulationSeat];
+}
+
 const binary: { built?: string; worker?: ReturnType<typeof simulatorProcess> } = {};
 
 export function simulatorWorkerArgs(): string[] {
@@ -153,12 +172,24 @@ function simulator(): string {
   return binary.built;
 }
 
-const response = z.union([reply, z.object({ error: z.string() })]);
+const errorReply = z.object({ error: z.string() });
+const response = z.union([reply, errorReply]);
+const arenaResponse = z.union([reply.extend({ report: arenaReport }), errorReply]);
 
-export async function simulate(request: Request) {
+async function send(request: Request | ArenaRequest) {
   const input = JSON.stringify(request);
   if (!binary.worker?.running()) binary.worker = simulatorProcess(simulator());
-  const result = parseJson(await binary.worker.send(input), response);
+  return binary.worker.send(input);
+}
+
+export async function simulate(request: Request) {
+  const result = parseJson(await send(request), response);
   if ("error" in result) throw new Error(`Rust simulation failed. ${result.error}`);
   return result;
+}
+
+export async function simulateDeathbowl(request: ArenaRequest) {
+  const result = parseJson(await send(request), arenaResponse);
+  if ("error" in result) throw new Error(`Rust simulation failed. ${result.error}`);
+  return result.report;
 }

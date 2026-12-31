@@ -28,7 +28,7 @@ enum Mode {
 pub(super) struct Report {
     mode: Mode,
     audit: Audit,
-    thinking: [Duration; 2],
+    thinking: Vec<Duration>,
     decisions: Vec<Json>,
     steps: Vec<Json>,
     empty: Option<usize>,
@@ -154,8 +154,9 @@ fn when(game: &Match) -> Record {
 }
 
 impl Report {
-    pub(super) fn new(mode: &str) -> Self {
+    pub(super) fn new(mode: &str, seats: usize) -> Self {
         Self {
+            thinking: vec![Duration::ZERO; seats],
             mode: match mode {
                 "training" => Mode::Training,
                 "study" => Mode::Study,
@@ -185,7 +186,7 @@ impl Report {
         self.decisions.push(Json::Record(Record::from([
             (
                 "team".into(),
-                Json::Whole(i64::from(point.team.place() != 0)),
+                Json::Whole(i64::try_from(point.team.place()).unwrap_or_default()),
             ),
             ("label".into(), Json::Text(chosen.label.text(game))),
             ("chosen".into(), Json::Text(option(game, chosen))),

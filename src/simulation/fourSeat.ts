@@ -3,6 +3,7 @@ import { stabilizeIds } from "../headless/createHeadlessGame";
 import type { HeadlessCommand } from "../headless/protocol";
 import type { GameSnapshot } from "../headless/serialization";
 import { DEATHBOWL_FORMAT, keepMatchFormat } from "../game/variants/activeMatch";
+import { seatedTeams } from "../game/seating";
 import { arenaSquad } from "../game/deathbowl/squad";
 import { placings } from "../game/deathbowl/placings";
 import { GamePhase } from "../types/GameState";
@@ -74,13 +75,20 @@ interface Report {
   readonly message: string;
 }
 
-function createFourSeatGame(spec: FourSeatSpec): HeadlessGame {
+export const FOUR_SEAT_LIMIT = 8000;
+
+export function fourSeatTeams(spec: Pick<FourSeatSpec, "rosters" | "teams">) {
   const squads = spec.teams?.map((team) => structuredClone(team)) ??
     spec.rosters.map((roster) => arenaSquad(roster, roster, 0xcc0000));
-  const teams = squads.map((team, index) => stabilizeIds(team, `seat${String(index)}`));
+  const teams = seatedTeams(squads.map((team, index) => stabilizeIds(team, `seat${String(index)}`)));
+  if (teams.length !== 4) throw new Error("Deathbowl needs four teams");
+  return teams;
+}
+
+function createFourSeatGame(spec: FourSeatSpec): HeadlessGame {
   return new HeadlessGame({
     seed: spec.seed,
-    teams,
+    teams: fourSeatTeams(spec),
     startingPhase: GamePhase.SETUP,
     format: DEATHBOWL_FORMAT,
   });
@@ -230,7 +238,7 @@ export async function runFourSeatMatch(spec: FourSeatSpec): Promise<FourSeatRun>
   game.ctx.eventBus.on(GameEventNames.PointsAwarded, ({ teamId, points }) => {
     run.awarded[teamId] = (run.awarded[teamId] ?? 0) + points;
   });
-  const maxCommands = spec.maxCommands ?? 8000;
+  const maxCommands = spec.maxCommands ?? FOUR_SEAT_LIMIT;
   let going = true;
   while (going && run.steps < maxCommands && game.snapshot().phase !== GamePhase.GAME_OVER) {
     keepMatchFormat(DEATHBOWL_FORMAT);
