@@ -362,13 +362,16 @@ impl PlayerSprite {
         Motion::Still
     }
 
+    fn is_trail_fading(&self) -> bool {
+        let trail = self.trail.get();
+        trail.is_some_and(|trail| trail.tick() == Motion::Moving)
+    }
+
     pub fn tick(&self, delta: f64) -> Motion {
         let act = &self.act;
         act.clock.set(act.clock.get() + delta);
-        let trail = self.trail.get().map(|trail| trail.tick());
-        let is_fading = trail == Some(Motion::Moving);
-        let landing = self.check_landing();
-        let landing = motion_if(is_fading || landing == Motion::Moving);
+        let is_fading = self.is_trail_fading();
+        let landing = motion_if(self.check_landing() == Motion::Moving || is_fading);
         if !self.is_visible() {
             return landing;
         }

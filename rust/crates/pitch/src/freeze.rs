@@ -247,7 +247,11 @@ mod tests {
         let _freeze = Freeze::new(&rig.show);
         let question = ReactionQuestion {
             chooser,
-            ..ReactionQuestion::of(&rig.show.live().players[0], Skill::Bloodlust, "Move?".into())
+            ..ReactionQuestion::of(
+                &rig.show.live().players[0],
+                Skill::Bloodlust,
+                "Move?".into(),
+            )
         };
         let asked = Question::Reaction(question);
         rig.show.tell(&Event::DecisionRequested(asked));
