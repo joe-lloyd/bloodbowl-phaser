@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { MovementValidator } from "../../../src/game/validators/MovementValidator";
 import { PlayerBuilder } from "../../utils/test-builders";
 import { GameConfig } from "../../../src/config/GameConfig";
-import { type Player, PlayerStatus } from "../../../src/types/Player";
+import { type Player, PlayerCondition, PlayerStatus } from "../../../src/types/Player";
 
 const { PITCH_WIDTH, PITCH_HEIGHT } = GameConfig;
 const WALL_ROWS = Array.from({ length: 11 }, (_, y) => y).filter((y) => y !== 5);
@@ -248,5 +248,20 @@ describe("MovementValidator", () => {
 
     expect(result.valid).toBe(true);
     expect(result.rolls.filter((r) => r.type === "dodge")).toHaveLength(0);
+  });
+
+  it("tackle zones: walks straight past a Distracted opponent without a Dodge", () => {
+    const troll = new PlayerBuilder()
+      .withId("really-stupid")
+      .withStatus(PlayerStatus.ACTIVE)
+      .withGridPosition(7, 4)
+      .build();
+    troll.conditions = [{ type: PlayerCondition.DISTRACTED }];
+    opponents.push(troll);
+
+    const result = validator.findPath({ player: player, targetX: 9, targetY: 5, opponents: opponents, teammates: teammates });
+
+    expect(result.path.map(({ y }) => y)).toEqual([5, 5, 5, 5]);
+    expect(result.rolls).toEqual([]);
   });
 });

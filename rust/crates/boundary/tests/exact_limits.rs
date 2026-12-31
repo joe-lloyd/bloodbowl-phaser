@@ -28,8 +28,9 @@ use domain::{
     state::{
         moves::ThrowIn,
         player::Player,
-        words::{MatchType, Status, Venue, Weather},
+        words::{ConditionKind, MatchType, Status, Venue, Weather},
     },
+    validators::movement_validator::{FindPathArgs, find_path},
     variants::Format,
 };
 
@@ -195,6 +196,29 @@ fn disturbing_presence_reaches_three_squares_even_with_nerves_of_steel() {
         (3, 4)
     );
     assert_eq!(targets(3, &[Skill::ExtraArms]), (4, 4));
+}
+
+#[test]
+fn a_route_walks_straight_past_a_rival_who_has_lost_his_tackle_zone() {
+    let game = start("sevens-7000.jsonl.gz").unwrap();
+    let source = game.players.first().unwrap();
+    let runner = athlete(source, &[]);
+    let mut troll = athlete(source, &[]);
+    troll.at = Some(Square::new(6, 3));
+    let route = |troll: &Player| {
+        let args = FindPathArgs {
+            player: &runner,
+            target: Square::new(8, 4),
+            opponents: &[troll],
+            teammates: &[],
+            movement_used: 0,
+        };
+        let found = find_path(&game.format, args);
+        found.path.iter().all(|step| step.square.y == 4)
+    };
+    assert!(!route(&troll));
+    troll.add_condition(ConditionKind::Distracted, None);
+    assert!(route(&troll));
 }
 
 fn close(actual: f64, expected: f64) {

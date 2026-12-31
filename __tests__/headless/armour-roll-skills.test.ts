@@ -129,6 +129,23 @@ describe("Mighty Blow and Claws", () => {
       expect(playerBoxOf(fixtureValue(target))).toBe("ko");
     }
   );
+
+  it("says nothing about Mighty Blow when the armour holds even with it", async () => {
+    const { run, dice, skills, attacker, target } = session(
+      scenario({ skills: [SkillType.MIGHTY_BLOW] }, { stats: { AV: 11 } }),
+      POW_SEED
+    );
+    const { id: attackerId } = fixtureValue(attacker);
+    await run({ type: "declare-action", playerId: attackerId, action: "block" });
+    await run({ type: "block", attackerId, defenderId: fixtureValue(target).id });
+    await run({ type: "choose-block-result", index: 0 });
+    await run({ type: "choose-push-direction", x: 12, y: 5 });
+    await run({ type: "choose-follow-up", followUp: false });
+
+    expect(dice().at(-1)).toBe("Armour Roll (Human Lineman #1): 3 + 6 = 9");
+    expect(skills()).toEqual([]);
+    expect(fixtureValue(target).status).toBe(PlayerStatus.PRONE);
+  });
 });
 
 const CHAINSAW_SEED = 5;

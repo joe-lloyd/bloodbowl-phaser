@@ -89,8 +89,12 @@ function placeMightyBlow(
       effect: "Iron Hard Skin: armour roll modifiers cancelled",
     });
   }
+  const holds = !armourSkipped && !ctx.forcedBreak && ctx.roll + ctx.armourModifier < av;
   if (onArmour) ctx.armourModifier += blow.bonus;
-  else ctx.injuryModifier += blow.bonus;
+  else {
+    ctx.injuryModifier += blow.bonus;
+    if (holds) return;
+  }
   ctx.triggers.push({
     playerId: blow.playerId,
     skill: SkillType.MIGHTY_BLOW,

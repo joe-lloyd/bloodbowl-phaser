@@ -3,7 +3,7 @@ use alloc::{vec, vec::Vec};
 use crate::{
     rules::pitch_squares::is_standable_square,
     square::Square,
-    state::{player::Player, words::Status},
+    state::player::Player,
     variants::Format,
 };
 
@@ -67,7 +67,7 @@ pub fn occupied_square(square: Square, players: &[&Player]) -> bool {
 #[must_use]
 pub fn movement_tackle_zones(square: Square, opponents: &[&Player]) -> i32 {
     let has_zone = |player: &Player| {
-        player.is(Status::Active) && player.at.is_some_and(|at| at.is_beside(square))
+        player.has_tackle_zone() && player.at.is_some_and(|at| at.is_beside(square))
     };
     opponents
         .iter()

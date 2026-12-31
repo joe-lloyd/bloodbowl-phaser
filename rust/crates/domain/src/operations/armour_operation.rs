@@ -115,6 +115,10 @@ fn place_mighty_blow(ctx: &mut ArmourBreakContext, blow: MightyBlow, shortfall: 
         format!("Mighty Blow: +{bonus} to the armour roll")
     } else {
         ctx.injury_modifier = ctx.injury_modifier.saturating_add(bonus);
+        let does_hold = !ctx.forced_break && missing.is_some_and(|missing| missing > 0);
+        if does_hold {
+            return;
+        }
         format!("Mighty Blow: +{bonus} saved for the injury roll")
     };
     ctx.triggers

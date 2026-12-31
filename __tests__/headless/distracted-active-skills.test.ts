@@ -179,14 +179,14 @@ describe("Distracted players cannot use Active skills", () => {
         triggered.push(data);
       });
 
-      forceDice(game.ctx.rng, [1, 1, 1, 1]);
+      forceDice(game.ctx.rng, [5, 5, 1, 1, 5, 5, 1, 1]);
       await game.ctx.gameService.resolveBlock(
         fixtureValue(attacker).id,
         fixtureValue(defender).id,
         bothDown
       );
       await whenEngineQuiet();
-      expect(fixtureValue(attacker).status).toBe(PlayerStatus.PRONE);
+      expect(fixtureValue(attacker).status).toBe(PlayerStatus.STUNNED);
       expect(
         triggered
           .filter((t) => t.skill === SkillType.MIGHTY_BLOW)
