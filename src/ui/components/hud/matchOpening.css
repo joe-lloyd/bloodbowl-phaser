@@ -34,9 +34,31 @@
 .loading-teams[data-sides="4"] .loading-side { font-size: clamp(16px, 3.5vh, 30px); }
 .loading-teams[data-sides="4"] .mn-lineup { max-width: 41vh; }
 .loading-track { width: min(65vw, 530px); font-weight: 600; }
-.loading-track progress { display: block; width: 100%; height: 7px; margin-bottom: 12px; accent-color: #6ae1c2; }
-.loading-track progress::-webkit-progress-bar { background: #254050; border-radius: 4px; }
-.loading-track progress::-webkit-progress-value { background: #6ae1c2; border-radius: 4px; transition: width 250ms; }
+.loading-track progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-bottom: 12px;
+  appearance: none;
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #254050;
+}
+.loading-track progress::-webkit-progress-bar { background: transparent; }
+.loading-track progress::-webkit-progress-value { background: #6ae1c2; }
+.loading-track progress::-moz-progress-bar { background: #6ae1c2; }
+.loading-track progress:indeterminate {
+  background: linear-gradient(90deg, #6ae1c2, #bfffee, #6ae1c2) center / 35% 100% no-repeat #254050;
+}
+.loading-track progress:indeterminate::-moz-progress-bar { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-track progress:indeterminate { animation: match-loading-sweep 850ms ease-in-out infinite alternate; }
+}
+@keyframes match-loading-sweep {
+  from { background-position: left; }
+  to { background-position: right; }
+}
 
 :is(.opening-panel, .setup-panel, .kickoff-steps, .inducement-choice, .match-choice).hud-slab,
 .opening-log .hud-slab, .kick-aim .hud-slab {

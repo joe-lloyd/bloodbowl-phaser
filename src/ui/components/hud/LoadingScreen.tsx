@@ -62,7 +62,7 @@ function LoadingScreenView({ done, teams, progress }: LoadingScreenViewProps) {
   return (
     <div
       data-testid="match-loading"
-      className={`fixed inset-0 z-[2000] match-loading flex flex-col items-center justify-center bg-cover bg-center transition-opacity duration-300 ${
+      className={`fixed inset-0 z-[2000] match-loading flex flex-col items-center justify-center bg-cover bg-center transition-opacity delay-100 duration-200 ${
         done ? "opacity-0" : "opacity-100"
       }`}
       style={{
@@ -82,7 +82,7 @@ function LoadingScreenView({ done, teams, progress }: LoadingScreenViewProps) {
         </div>
       )}
       <div className="loading-track">
-        <progress value={progress} max={1} aria-label="Loading match" />
+        <progress value={progress || undefined} max={1} aria-label="Loading match" />
         <p>{done ? "Kick-off" : "Filling the stands…"}</p>
       </div>
     </div>
