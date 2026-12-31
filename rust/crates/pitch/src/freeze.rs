@@ -72,6 +72,12 @@ impl Freeze {
     fn listen_to_questions(self: &Rc<Self>) {
         let show = &self.show;
         let this = Rc::clone(self);
+        on!(show, Freeze, Event::DiceInAir(tray) => {
+            if tray.landed_through >= tray.thrown && !this.choices.borrow().is_empty() {
+                this.stop();
+            }
+        });
+        let this = Rc::clone(self);
         on!(show, Freeze, Event::DecisionRequested(question) => this.hold(question.word()));
         let this = Rc::clone(self);
         on!(show, Freeze, Event::DecisionResolved(answer) => this.answered(&answer.kind));
@@ -151,7 +157,7 @@ impl Freeze {
         if dice == Dice::Flying {
             return self.stop();
         }
-        if self.choices.borrow().is_empty() {
+        if self.choices.borrow().is_empty() || self.show.playback().dice().in_air() {
             self.release(THAW_AFTER_LANDING_MS);
         }
         let landed = Moment::new();
@@ -192,5 +198,43 @@ impl Freeze {
             task.cancel();
             self.show.stage().set_speed(1.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use domain::events::{DiceInAir, Event};
+
+    use super::{Dice, Freeze, REROLL};
+    use crate::rig::{Art2d, Rig};
+
+    fn tray(landed_through: i32) -> Event {
+        Event::DiceInAir(DiceInAir {
+            count: 2 - landed_through,
+            thrown: 2,
+            landed_through,
+        })
+    }
+
+    #[test]
+    fn a_choice_for_the_second_roll_leaves_room_to_move_between_rolls() {
+        let rig = Rig::new(&[(0, (8, 5)), (1, (7, 5))], Art2d::Whole);
+        let show = &rig.show;
+        let freeze = Freeze::new(show);
+        show.tell(&tray(0));
+        freeze.hold(REROLL);
+        for (landed, expected) in [(1, 1.0), (2, 0.0)] {
+            let stopped = freeze.dice_flight(Dice::Flying);
+            show.step(500.0);
+            assert!(stopped.has_passed());
+            assert_eq!(show.stage().speed(), 0.0);
+            assert!(freeze.dice_flight(Dice::Landed).has_passed());
+            show.tell(&tray(landed));
+            show.step(500.0);
+            assert!((show.stage().speed() - expected).abs() < f64::EPSILON);
+        }
+        freeze.answered(REROLL);
+        show.step(500.0);
+        assert!((show.stage().speed() - 1.0).abs() < f64::EPSILON);
     }
 }

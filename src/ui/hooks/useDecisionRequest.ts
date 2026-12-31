@@ -38,7 +38,10 @@ function useDecisionRequest<T extends DecisionType>(
   useEventBus(eventBus, GameEventNames.DecisionResolved, (resolved) => {
     if (resolved.type === type) show(null);
   });
-  return [request, setRequest] as const;
+  const dismiss = () => {
+    setRequest((current) => current === request ? null : current);
+  };
+  return [request, dismiss] as const;
 }
 
 const mayAct = () => getActiveOnlineMatch()?.mayAct() !== false;
@@ -52,12 +55,12 @@ export function useLandedDecision<T extends DecisionType>(
   eventBus: IEventBus,
   options: DecisionRequestOptions<T>
 ) {
-  const [pending, setRequest] = useDecisionRequest(eventBus, options);
+  const [pending, dismiss] = useDecisionRequest(eventBus, options);
   const request = useAfterDice(eventBus, pending);
   const answer = (send: () => void) => {
     if (!mayAct()) return;
     send();
-    setRequest(null);
+    dismiss();
   };
   return { request: mayAnswer(options.type) ? request : null, answer };
 }
@@ -66,7 +69,7 @@ export function useGameDecision<T extends DecisionType>(
   eventBus: IEventBus,
   options: DecisionRequestOptions<T>
 ) {
-  const [request, setRequest] = useDecisionRequest(eventBus, options);
+  const [request, dismiss] = useDecisionRequest(eventBus, options);
   if (!request || !MatchRegistry.isInitialized() || !mayAnswer(options.type))
     return null;
   const gameService = MatchRegistry.getInstance().gameService;
@@ -75,7 +78,7 @@ export function useGameDecision<T extends DecisionType>(
     gameService,
     name: (id: string) => gameService.getPlayerById(id)?.playerName ?? id,
     answer: (send: () => boolean) => {
-      if (mayAct() && send()) setRequest(null);
+      if (mayAct() && send()) dismiss();
     },
   };
 }
