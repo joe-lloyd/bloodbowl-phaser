@@ -152,6 +152,18 @@ describe("Street Bowl potion effects in play", () => {
     expect(game.ctx.gameService.canActivate(player(game, 0).id)).toBe(true);
   });
 
+  it.each([
+    { drinker: "Stunned", stunned: 0, free: [false, true] },
+    { drinker: "standing", stunned: 1, free: [true, false] },
+  ])("Warpstone Tincture: with a $drinker drinker, a turned-over player neither blocks nor frees the team", ({ stunned, free }) => {
+    const game = new HeadlessGame({ scenario: midfield, seed: 1 });
+    addPotionEffect(game.ctx.gameService.getState(), player(game, 0).id, "act-first");
+    player(game, stunned).status = PlayerStatus.STUNNED;
+    game.ctx.gameService.startTurn("team1");
+    expect(player(game, stunned).status).toBe(PlayerStatus.PRONE);
+    expect([0, 1].map((index) => game.ctx.gameService.canActivate(player(game, index).id))).toEqual(free);
+  });
+
   it("Orca-Cola: ending an action in a Wide Zone sends the drinker off for the drive (SB-P7)", async () => {
     const game = new HeadlessGame({ scenario: midfield, seed: 1 });
     const drinker = player(game, 1);

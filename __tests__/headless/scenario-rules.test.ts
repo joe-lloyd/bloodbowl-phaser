@@ -367,11 +367,11 @@ describe("turnover ownership", () => {
   });
 });
 
-describe("stunned recovery at turn end", () => {
+describe("stunned recovery at turn start", () => {
   const stunnedRecoveryScenario: Scenario = {
     id: "stunned-recovery",
     name: "Stunned recovery",
-    description: "stunned players roll to prone at their team's turn end",
+    description: "stunned players roll to prone at their team's turn start and have acted",
     setup: {
       team1Placements: [{ playerIndex: 0, x: 5, y: 5 }],
       team2Placements: [
@@ -384,7 +384,7 @@ describe("stunned recovery at turn end", () => {
     },
   };
 
-  it("a stunned player stays stunned and misses their team's turn", async () => {
+  it("a stunned player turns over as their team's turn starts and misses that turn", async () => {
     const game = new HeadlessGame({
       scenario: stunnedRecoveryScenario,
       seed: 1,
@@ -402,7 +402,8 @@ describe("stunned recovery at turn end", () => {
         (p) => p.id === fixtureValue(stunned).id
       )
     );
-    expect(stunnedAfter.status).toBe(PlayerStatus.STUNNED);
+    expect(stunnedAfter.status).toBe(PlayerStatus.PRONE);
+    expect(ended.snapshot.turn.activatedPlayerIds).toEqual([stunnedAfter.id]);
 
     const declined = await game.execute({
       type: "declare-action",
@@ -509,12 +510,12 @@ async function runInjuryChain(id: string): Promise<{
 
 describe("block-injury scenarios (seeded)", () => {
 
-  it("block-injury-stun: defender is stunned, and stays so as their turn starts", async () => {
+  it("block-injury-stun: defender is stunned, and turns over as their turn starts", async () => {
     const result = await runInjuryChain("block-injury-stun");
     expect(result.notifications).toContain("STUNNED!");
 
     expect(result.activeTeamId).toBe(result.defenderTeamId);
-    expect(result.defenderStatus).toBe(PlayerStatus.STUNNED);
+    expect(result.defenderStatus).toBe(PlayerStatus.PRONE);
   });
 
   it("block-injury-ko: defender is knocked out", async () => {

@@ -33,9 +33,7 @@ describe("a Both Down on the turn's last activation", () => {
       "Injury Roll (Human Lineman #1)",
       "turn ended",
     ]);
-    expect(target.status).toBe(PlayerStatus.STUNNED);
-
-    await game.execute({ type: "end-turn" });
     expect(target.status).toBe(PlayerStatus.PRONE);
+    expect(bothDown.snapshot.turn.activatedPlayerIds).toEqual([target.id]);
   });
 });

@@ -499,7 +499,7 @@ async function performed(suite: Suite, match: Planned, full: boolean): Promise<P
 
 async function fromFirstCommand(start: Start, entries: Entry[], full: boolean): Promise<Recorder> {
   const game = gameFrom(start);
-  while (entries[0]?.do !== undefined) {
+  while (entries[0]?.do !== undefined || (entries.length > 0 && game.isSuspended())) {
     const deed = entries.shift();
     if (deed) await perform(game, deed);
   }

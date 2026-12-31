@@ -56,7 +56,7 @@ fn mark_turn(players: &Players, turn: &TurnStarted) {
     let game = players.show.seen();
     let is_mine = players.show.viewer().coaches(turn.team);
     for sprite in players.sprites() {
-        sprite.set_activated(false);
+        sprite.set_activated(game.turn.activated.contains(&sprite.id()));
         let team = game.find(sprite.id()).map(|player| player.team);
         sprite.set_team_turn_border(is_mine && team == Some(turn.team));
     }

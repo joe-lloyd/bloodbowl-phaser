@@ -113,8 +113,9 @@ describe("the Sports-Wizard", () => {
     await settle();
 
     expect(fixtureValue(beside).status).toBe(PlayerStatus.ACTIVE);
-    expect(fixtureValue(inSquare).status).toBe(PlayerStatus.STUNNED);
+    expect(fixtureValue(inSquare).status).toBe(PlayerStatus.PRONE);
     expect(fixtureValue(prone).status).toBe(PlayerStatus.PRONE);
+    expect(game.snapshot().turn.activatedPlayerIds).toEqual([fixtureValue(inSquare).id]);
 
     expect(game.ctx.gameService.getState().balls[0].at).not.toEqual({
       x: 11,

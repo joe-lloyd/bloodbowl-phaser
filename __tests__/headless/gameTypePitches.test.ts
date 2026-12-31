@@ -180,7 +180,8 @@ describe("SB-M8 pushed into a wall", () => {
 
     expect(rolls.some((r) => r.startsWith("Pushed into the Wall"))).toBe(false);
     expect(armour).toEqual([true]);
-    expect(defender.status).toBe(PlayerStatus.STUNNED);
+    expect(defender.status).toBe(PlayerStatus.PRONE);
+    expect(game.snapshot().turn.activatedPlayerIds).toEqual([defender.id]);
     expect(defender.gridPosition).toEqual({ x: 10, y: 0 });
   });
 

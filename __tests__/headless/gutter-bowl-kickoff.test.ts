@@ -36,12 +36,12 @@ describe("Gutter Bowl street kick-off table", () => {
     expect(playerOf(game, "team2", 3).status).toBe(ACTIVE);
   });
 
-  it("GB-KS3 Riot! Stuns every player who rolls a 6", async () => {
+  it("GB-KS3 Riot! Stuns every player who rolls a 6, and the receiving team's turn over at once", async () => {
     const { game, result } = await street([1, 2, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6]);
 
     expect(result.event).toBe(KickoffEvent.GUTTER_RIOT);
     expect(statusesOf(game, "team1")).toEqual(["Stunned", ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE]);
-    expect(statusesOf(game, "team2")).toEqual([ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE, "Stunned"]);
+    expect(statusesOf(game, "team2")).toEqual([ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE, ACTIVE, "Prone"]);
   });
 
   it("GB-KS4 Quick Attack lets one marked kicking player Block and nothing else", async () => {
@@ -147,7 +147,8 @@ describe("Gutter Bowl sewer kick-off table", () => {
     const { game, result } = await sewer([1, 2, ...Array.from({ length: 14 }, () => 6)]);
 
     expect(result.event).toBe(KickoffEvent.GUTTER_RIOT);
-    expect(new Set([...statusesOf(game, "team1"), ...statusesOf(game, "team2")])).toEqual(new Set(["Stunned"]));
+    expect(new Set(statusesOf(game, "team1"))).toEqual(new Set(["Stunned"]));
+    expect(new Set(statusesOf(game, "team2"))).toEqual(new Set(["Prone"]));
   });
 
   it("GB-KW4 Sudden Stink pushes both Lines of Scrimmage back, in a chain, but not into a pit", async () => {

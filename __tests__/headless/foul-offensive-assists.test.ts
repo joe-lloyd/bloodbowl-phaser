@@ -115,7 +115,8 @@ describe("a Foul's Offensive Assists are the fouling coach's choice", () => {
     expect(armourRolls).toEqual([
       `Foul Armour Roll (${fixtureValue(target).playerName}): 4 + 4 +2 = 10 (AV 10+)`,
     ]);
-    expect(fixtureValue(target).status).toBe(PlayerStatus.STUNNED);
+    expect(fixtureValue(target).status).toBe(PlayerStatus.PRONE);
+    expect(game.snapshot().turn.activatedPlayerIds).toEqual([fixtureValue(target).id]);
     expect(fixtureValue(fouler).gridPosition).toBeUndefined();
   });
 

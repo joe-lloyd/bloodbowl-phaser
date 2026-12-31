@@ -17,6 +17,7 @@ import { MenuHeader, ActionList, type ActionChoice } from "./actionMenuButtons";
 import {
   menuActionRequest,
   actingSide,
+  hasFinished,
   leavesBall,
   razzleDazzle,
   readActionMenu,
@@ -48,6 +49,7 @@ export function PlayerActionMenu(props: PlayerActionMenuProps) {
   );
 
   if (!selectedPlayer || held || selectedPlayer.teamId !== effectiveActiveTeamId) return null;
+  if (hasFinished(selectedPlayer)) return null;
 
   const { availability, rivals } = readActionMenu({
     player: selectedPlayer,

@@ -1,16 +1,20 @@
 use alloc::{format, string::String, vec, vec::Vec};
 
 use domain::{
+    commands::{Command, Nothing},
     events::{
         DodgeStep, Event, PlayerKnockedDown, PlayerMoved, PlayerStepHeld, PlayerStepStarted,
         PushedBy,
     },
+    game::Voice,
+    ids::TeamId,
     square::Square,
     state::words::Status,
 };
 
 use super::PlayerSprite;
 use crate::{
+    playback::Pace,
     rig::{Art2d, Rig, player},
     stage::Point,
 };
@@ -298,4 +302,30 @@ fn a_ball_is_carried_in_the_hand_of_the_frame_on_show() {
     rig.show.tell(&Event::PlayerMoved(walk((5, 3), &[(6, 3)])));
     rig.show.step(10.0);
     assert_eq!(sprite.hand(rest), Point::new(12.0, -30.0));
+}
+
+#[test]
+fn a_stunned_player_is_drawn_prone_and_faded_from_the_start_of_the_turn() {
+    let rig = Rig::new(&[(0, (5, 5)), (0, (5, 7)), (1, (15, 5))], Art2d::Whole);
+    rig.change(|game| {
+        game.voice = Voice::Showing;
+        game.active_team = Some(TeamId::SECOND);
+        game.turn.team = Some(TeamId::SECOND);
+        game.players[0].status = Status::Stunned;
+    });
+    let look = || {
+        [0, 1].map(|place| {
+            let sprite = rig.players.sprite(player(place)).unwrap();
+            let is_stunned = sprite.stage().is_visible(sprite.markers.stunned);
+            (is_stunned, sprite.stage().alpha(sprite.figure))
+        })
+    };
+    rig.show.playback().set_pace(Pace::Skipped);
+    rig.players.reconcile_board();
+    assert_eq!(look(), [(true, 1.0), (false, 1.0)]);
+    rig.show.command(&Command::EndTurn(Nothing {}));
+    for _ in 0..50 {
+        rig.show.step(100.0);
+    }
+    assert_eq!(look(), [(false, 0.55), (false, 1.0)]);
 }
