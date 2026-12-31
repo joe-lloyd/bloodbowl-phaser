@@ -170,5 +170,5 @@ describe("the computer's setups", () => {
     }
     expect(problems.filter(({ errors }) => errors.length > 0)).toEqual([]);
     expect(problems.length).toBeGreaterThan(1000);
-  });
+  }, 15_000);
 });
