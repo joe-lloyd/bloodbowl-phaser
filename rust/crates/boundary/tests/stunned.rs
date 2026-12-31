@@ -27,7 +27,11 @@ fn board(statuses: [Status; 3]) -> Result<(Match, [PlayerId; 3]), String> {
         .first_chunk::<3>()
         .ok_or("a team of fewer than three")?;
     for (row, (id, status)) in (1..).zip(chosen.into_iter().zip(statuses)) {
-        let player = game.player_mut(id).map_err(|_| "no such player")?;
+        let player = game
+            .players
+            .iter_mut()
+            .find(|player| player.id == id)
+            .ok_or("no such player")?;
         player.at = Some(Square::new(8, row));
         player.status = status;
     }
@@ -36,8 +40,9 @@ fn board(statuses: [Status; 3]) -> Result<(Match, [PlayerId; 3]), String> {
 
 fn can_act(game: &Match, players: [PlayerId; 3]) -> [bool; 3] {
     players.map(|id| {
-        let player = game.find(id).unwrap();
-        can_activate(player, &game.turn) && !act_first_blocks(game, player)
+        game.find(id).is_some_and(|player| {
+            can_activate(player, &game.turn) && !act_first_blocks(game, player)
+        })
     })
 }
 

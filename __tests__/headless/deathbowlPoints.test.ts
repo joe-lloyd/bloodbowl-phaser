@@ -133,7 +133,7 @@ describe("contact points go to the causer's team (DB-R1)", () => {
     rollPairs(game, [2], [6, 6], [1, 1], [6, 6], [1, 1]);
     await block(game, { attacker, defender });
 
-    expect([attacker.status, defender.status]).toEqual([PlayerStatus.STUNNED, PlayerStatus.STUNNED]);
+    expect([attacker.status, defender.status]).toEqual([PlayerStatus.STUNNED, PlayerStatus.PRONE]);
     expect(placed(game)).toEqual([
       ["seat0", 1, 1],
       ["seat1", 1, 1],
