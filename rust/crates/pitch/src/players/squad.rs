@@ -199,6 +199,9 @@ impl Players {
         };
         if is_on_pitch(player) {
             sprite.update_status();
+            if game.turn.activated.contains(&id) {
+                sprite.set_activated(true);
+            }
             return;
         }
         if sprite.is_visible() {
