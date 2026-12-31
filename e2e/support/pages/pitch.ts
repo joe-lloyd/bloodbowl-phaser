@@ -28,6 +28,7 @@ export class PitchPage {
   async waitForCanvas(timeout = 20_000): Promise<void> {
     await expect(this.canvas).toBeVisible({ timeout });
     await this.bridge.waitForReady(timeout);
+    await expect(this.page.getByTestId("match-loading")).toHaveCount(0, { timeout });
   }
 
   async waitForCameraToSettle(timeout = 15_000): Promise<void> {
