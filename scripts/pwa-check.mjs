@@ -243,13 +243,13 @@ check("the UI font loads offline", offlineFiles.font);
 
 await page.addInitScript(() => {
   document.addEventListener("animationstart", (event) => {
-    if (event.animationName === "cw-arrive" && event.target.closest(".cw-stage"))
+    if (event.animationName === "cw-step-in" && event.target.closest(".cw-stage"))
       document.body.dataset.arrival = event.animationName;
   });
 });
 await page.goto(`${ORIGIN}/career`);
 await page.getByRole("button", { name: /Begin Act/ }).click();
-await page.locator('body[data-arrival="cw-arrive"]').waitFor();
+await page.locator('body[data-arrival="cw-step-in"]').waitFor();
 check("the opening cast animates offline", await page.locator(".cw-dialog").isVisible());
 await settings.click();
 await page.emulateMedia({ reducedMotion: "reduce" });
