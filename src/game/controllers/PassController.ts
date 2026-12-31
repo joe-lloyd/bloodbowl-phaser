@@ -168,33 +168,6 @@ export class PassController {
     };
   }
 
-  public scatterBall(position: { x: number; y: number }): {
-    x: number;
-    y: number;
-  } {
-    return this.movementController.bounce(position);
-  }
-
-  public bounceBall(position: { x: number; y: number }): {
-    x: number;
-    y: number;
-  } {
-    return this.movementController.bounce(position);
-  }
-
-  public attemptCatch(
-    player: Player,
-    isAccuratePass: boolean,
-    markingOpponents: number
-  ): { success: boolean; roll: number } {
-    const target = player.stats.AG;
-    const modifier = (isAccuratePass ? 1 : 0) - markingOpponents;
-    const check = this.diceController.rollSkillCheck(
-      { reason: "Catch",target,modifier,playerName: player.playerName }    );
-
-    return { success: check.success, roll: check.roll };
-  }
-
   public async attemptPass(
 { player,from,to,markingOpponents,rerollDeps,extraModifier=0,hailMary=false,setPiece=false }: { player: Player; from: { x: number; y: number; }; to: { x: number; y: number; }; markingOpponents: number; rerollDeps?: RerollDeps; extraModifier?: number; hailMary?: boolean; setPiece?: boolean; }  ): Promise<PassResult> {
     const passRange = this.measureRange(from, to, hailMary);

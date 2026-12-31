@@ -8,7 +8,6 @@ export interface CameraLens {
   y: number;
   width: number;
   height: number;
-  roundPixels: boolean;
   originX: number;
   originY: number;
   centerOn(x: number, y: number): unknown;

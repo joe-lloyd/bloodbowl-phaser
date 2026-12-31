@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { BlockResolutionService } from "../../../src/services/BlockResolutionService";
-import { RNGService } from "../../../src/services/rng/RNGService";
 
 const nobodyThere = () => false;
 const occupiedAt =
@@ -9,7 +8,7 @@ const occupiedAt =
     squares.some((s) => s.x === x && s.y === y);
 
 describe("BlockResolutionService.getPushOptions", () => {
-  const service = new BlockResolutionService(new RNGService(1));
+  const service = new BlockResolutionService();
 
   it("offers all three squares behind the defender when open", () => {
     const { options, tier } = service.getPushOptions(

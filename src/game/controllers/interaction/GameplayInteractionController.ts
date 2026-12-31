@@ -566,13 +566,6 @@ export class GameplayInteractionController {
     dragRouteTo({ c: this,player,start,x: gridX,y: gridY });
   }
 
-  public tap(
-    world: { worldX: number; worldY: number },
-    isSetupActive: boolean
-  ): void {
-    this.handlePointerDown(world, isSetupActive);
-  }
-
   private forgetPlan(): void {
     this.clearWaypoints();
     this.dropFinish();
@@ -620,18 +613,6 @@ export class GameplayInteractionController {
 
   syncKickoffStepInteraction(): void {
     syncKickoffStep(this);
-  }
-
-  public playerAtPoint(world: {
-    worldX: number;
-    worldY: number;
-  }): Player | null {
-    const { valid, gridX, gridY } = this.getGridFromPointer(world);
-    return valid ? this.getPlayerAt(gridX, gridY) : null;
-  }
-
-  public hasSelection(): boolean {
-    return this.selectedPlayerId !== null;
   }
 
   getPlayerAt(x: number, y: number): Player | null {

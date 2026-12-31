@@ -13,7 +13,6 @@ import { pairSeating, pairTeams, teamsOf } from "../../seating";
 import { sceneSeating } from "./sceneSeating";
 
 interface SceneOrchestratorConfig {
-  skipCoinFlip?: boolean;
   startingPhase?: GamePhase;
   startingSubPhase?: SubPhase;
 }

@@ -2003,7 +2003,7 @@
   },
   "src/game/managers/PlayerActionManager.ts": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "house/layers": {
       "count": 1
@@ -2015,7 +2015,7 @@
       "count": 1
     },
     "typescript/switch-exhaustiveness-check": {
-      "count": 3
+      "count": 2
     }
   },
   "src/game/managers/SetupManager.ts": {

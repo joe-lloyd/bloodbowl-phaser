@@ -100,10 +100,6 @@ export class InducementSession {
     return { ok: true, errors: [] };
   }
 
-  remove(teamId: string, inducement: Inducement): InducementCommandResult {
-    return this.select(teamId, inducement, 0);
-  }
-
   confirm(teamId: string): InducementCommandResult {
     if (!(teamId in this.catalogs))
       return { ok: false, errors: ["unknown-team"] };

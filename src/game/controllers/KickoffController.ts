@@ -1,14 +1,12 @@
 import type { BallMovementController } from "./BallMovementController";
 import type { DiceController } from "./DiceController";
-import type { KickoffEvent } from "../kickoff/kickoffEvents";
-import { kickoffEventForRoll } from "../kickoff/kickoffTables";
 import {
   type WallHit,
   lastSquareOnLine,
   settleKick,
 } from "../rules/ballFlight";
 
-type KickDice = Pick<DiceController, "roll2D6" | "rollD6" | "rollD8">;
+type KickDice = Pick<DiceController, "rollD6" | "rollD8">;
 
 export class KickoffController {
   private movementController: Pick<BallMovementController, "deviate">;
@@ -20,11 +18,6 @@ export class KickoffController {
   }) {
     this.movementController = movementController;
     this.diceController = diceController;
-  }
-
-  public rollKickoffEvent(): { roll: number; event: KickoffEvent } {
-    const roll = this.diceController.roll2D6("Kickoff Event");
-    return { roll, event: kickoffEventForRoll(roll) };
   }
 
   public calculateKickDestination(

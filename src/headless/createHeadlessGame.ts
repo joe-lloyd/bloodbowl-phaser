@@ -219,7 +219,7 @@ export function createHeadlessGame(
   }
   const rng = new RNGService(seed);
   if (rngState) rng.restoreState(rngState);
-  const blockResolutionService = new BlockResolutionService(rng);
+  const blockResolutionService = new BlockResolutionService();
 
   const initialState = startingState(options, restored, teams);
 

@@ -628,10 +628,6 @@ export class CameraController {
     this.overview(duration);
   }
 
-  public showAllPlayers(duration = MOVE_MS): void {
-    this.reset(duration);
-  }
-
   public zoomAt(x: number, y: number, factor: number): void {
     this.takeOver();
     this.coachZoomed = true;
