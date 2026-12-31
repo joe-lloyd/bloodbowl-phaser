@@ -11,6 +11,7 @@ import {
 import { arenaTeam, sandboxTeam } from "../scenes/sandboxTeam";
 import { GameEventNames } from "../types/events";
 import { SkillType } from "../types/Skills";
+import { SandboxTools } from "../ui/components/hud/PauseLab";
 import { HostEventBus } from "./HostEventBus";
 import { RustGamePage } from "./RustGamePage";
 import type { RustMatchStart } from "./RustMatch";
@@ -95,5 +96,6 @@ export default function RustLab({ mode, panel }: Props) {
     return () => { bus.off(GameEventNames.UI_LoadScenario, load); };
   }, [bus, round, mode]);
   const opening = { ...start, lab: { ...start.lab, canvas } };
-  return <RustGamePage key={round} opening={opening} hostBus={bus} panel={panel} />;
+  const tools = panel === undefined ? <SandboxTools eventBus={bus} /> : panel;
+  return <RustGamePage key={round} opening={opening} hostBus={bus} panel={tools} />;
 }

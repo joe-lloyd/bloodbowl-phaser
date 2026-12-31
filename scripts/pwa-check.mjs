@@ -19,7 +19,9 @@ const TYPES = {
   ".woff2": "font/woff2",
   ".mp3": "audio/mpeg",
 };
-const CHUNKS = (await readdir(join(DIST, "assets"))).filter((name) => name.endsWith(".js"));
+const CHUNKS = (await readdir(join(DIST, "assets"), { recursive: true }))
+  .filter((name) => name.endsWith(".js"))
+  .map((name) => name.split(sep).join("/"));
 const ENTRY = await entryOf();
 const LAST_LETTER = { one: "1", three: "3" };
 const REDRAWN = "/venues/street/base.webp";
@@ -144,7 +146,10 @@ await checkRuns("the first deploy runs", "one");
 await settings.click();
 await checkStatus("the running build is saved", "Game is up to date");
 const { core } = JSON.parse(await deployedFile("offline-manifest.json"));
-const savedCore = Object.values(await cached()).flat().filter((url) => new URL(url).pathname in core).length;
+const initialFiles = new Set(Object.values(await cached()).flat());
+const lab = Object.keys(core).find((path) => path.startsWith("/assets/lab/") && path.endsWith(".js"));
+check("the sandbox is on demand before saving for offline play", lab && !initialFiles.has(ORIGIN + lab));
+const savedCore = [...initialFiles].filter((url) => new URL(url).pathname in core).length;
 check("a visit in a browser tab saves only the files it used", savedCore < Object.keys(core).length / 10, `${savedCore} of ${Object.keys(core).length}`);
 await page.getByRole("button", { name: /Save for offline play \(\d+ MB\)/ }).click();
 await checkStatus("the whole game is saved when asked", "up to date and saved offline", 120_000);
@@ -178,6 +183,8 @@ for (let tries = 0; missing.length > 0 && tries < 120; tries += 1) {
 await status.filter({ hasText: "saved offline" }).waitFor({ state: "attached", timeout: 60_000 });
 const before = await cachedUrls();
 check("every core file of the new deploy is cached", missing.length === 0, JSON.stringify(missing.slice(0, 5)));
+check("the full offline copy includes the sandbox", Object.keys(offlineManifest.core)
+  .some((path) => path.startsWith("/assets/lab/") && before.has(ORIGIN + path)));
 check("the new bundle is cached", before.has(`${ORIGIN}/assets/${BUNDLES.two}`));
 check("the old bundle is swept", !before.has(`${ORIGIN}/assets/${BUNDLES.one}`));
 const animations = Object.entries(offlineManifest.models)
@@ -236,13 +243,13 @@ check("the UI font loads offline", offlineFiles.font);
 
 await page.addInitScript(() => {
   document.addEventListener("animationstart", (event) => {
-    if (event.animationName === "cw-arrive" && event.target.closest(".cw-stage"))
+    if (event.animationName === "cw-step-in" && event.target.closest(".cw-stage"))
       document.body.dataset.arrival = event.animationName;
   });
 });
 await page.goto(`${ORIGIN}/career`);
 await page.getByRole("button", { name: /Begin Act/ }).click();
-await page.locator('body[data-arrival="cw-arrive"]').waitFor();
+await page.locator('body[data-arrival="cw-step-in"]').waitFor();
 check("the opening cast animates offline", await page.locator(".cw-dialog").isVisible());
 await settings.click();
 await page.emulateMedia({ reducedMotion: "reduce" });
