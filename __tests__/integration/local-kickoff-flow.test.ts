@@ -110,7 +110,7 @@ describe("local play: kickoff hands the turn to the receiving team", () => {
       eventBus: eventBus,
       teams: [team1, team2],
       rngService: rng,
-      blockResolutionService: new BlockResolutionService(rng),
+      blockResolutionService: new BlockResolutionService(),
       initialState: GameService.createInitialState({
         teams: [team1, team2],
         startingPhase: GamePhase.SETUP,
@@ -167,7 +167,7 @@ describe("local play: kickoff hands the turn to the receiving team", () => {
       eventBus: bus,
       teams: [t1, t2],
       rngService: rng,
-      blockResolutionService: new BlockResolutionService(rng),
+      blockResolutionService: new BlockResolutionService(),
       initialState: GameService.createInitialState({
         teams: [t1, t2],
         startingPhase: GamePhase.SETUP,

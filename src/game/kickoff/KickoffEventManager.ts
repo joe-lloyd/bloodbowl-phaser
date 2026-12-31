@@ -355,10 +355,6 @@ export class KickoffEventManager {
     close?.();
   }
 
-  public getActingTeamId(): string | null {
-    return this.getStep()?.teamId ?? null;
-  }
-
   private selectable(player: Player, event: KickoffEvent): boolean {
     return isPickableKickoffPlayer(
       event,
@@ -475,9 +471,5 @@ export class KickoffEventManager {
 
   public finishTurn(event: KickoffEvent, teamId: string): void {
     this.closeWith({ event, teamId, skipped: false });
-  }
-
-  public isStepOpen(): boolean {
-    return this.getStep() !== null;
   }
 }

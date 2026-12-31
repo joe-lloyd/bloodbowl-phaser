@@ -285,33 +285,4 @@ export class PlayerActionManager {
       spend: this.state.turn.spend,
     });
   }
-
-  public getActionDescription(action: ActionType): string {
-    switch (action) {
-      case "move":
-        return "Move up to MA. May Sprint (+2).";
-      case "blitz":
-        return "Move and Block (1/Turn). Block costs 1 MA.";
-      case "block":
-        return "Block an adjacent enemy.";
-      case "multipleBlock":
-        return "Block two adjacent enemies at -2 Strength; no Follow-up.";
-      case "pass":
-        return "Move and Pass ball (1/Turn).";
-      case "punt":
-        return "Move, then kick the carried ball using the Throw-in Template.";
-      case "handoff":
-        return "Move and Handoff ball (1/Turn).";
-      case "foul":
-        return "Move and Foul downed enemy (1/Turn).";
-      case "secureBall":
-        return "Move onto the loose ball, then pick it up on a 2+. Ends the activation.";
-      case "throwTeamMate":
-        return "Move, then throw an adjacent Right Stuff team-mate.";
-      case "forgoe":
-        return "End activation immediately.";
-      default:
-        return "";
-    }
-  }
 }

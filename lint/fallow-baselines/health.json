@@ -211,11 +211,6 @@
           "count": 1
         }
       },
-      "src/services/BlockResolutionService.ts\u0000selectBlockResult": {
-        "complexity_moderate": {
-          "count": 1
-        }
-      },
       "src/simulation/ai/repositionActivations.ts\u0000deepSquares": {
         "complexity_moderate": {
           "count": 1
@@ -527,11 +522,6 @@
         "cyclomatic": 10,
         "cognitive": 13,
         "lines": 36
-      },
-      "src/services/BlockResolutionService.ts\u0000selectBlockResult": {
-        "cyclomatic": 7,
-        "cognitive": 13,
-        "lines": 28
       },
       "src/simulation/ai/repositionActivations.ts\u0000deepSquares": {
         "cyclomatic": 9,

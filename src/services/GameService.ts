@@ -386,10 +386,6 @@ export class GameService implements IGameService {
     return matchStart.readyForWeather(this.parts, teamId);
   }
 
-  setCoinFlipWinner(winningTeamId: string): void {
-    this.startSetup(winningTeamId);
-  }
-
   startGame(kickingTeamId: string): void {
     matchStart.startGame(this.parts, kickingTeamId);
   }

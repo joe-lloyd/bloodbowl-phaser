@@ -54,7 +54,6 @@ export class ServiceContainer implements MatchServices {
   public readonly gameService: IGameService;
   public readonly engineGameService: GameService;
   public readonly rngService: IRNGService;
-  public readonly blockResolutionService: BlockResolutionService;
   public readonly matchStats: MatchStats;
 
   private constructor(options: ServiceContainerOptions) {
@@ -63,7 +62,6 @@ export class ServiceContainer implements MatchServices {
     this.eventBus = eventBus;
 
     this.rngService = createRng(options);
-    this.blockResolutionService = new BlockResolutionService(this.rngService);
     this.matchStats = new MatchStats(
       this.eventBus,
       teams,
@@ -73,7 +71,7 @@ export class ServiceContainer implements MatchServices {
 
     const gameService = options.existingGame ?? new GameService({
       eventBus: this.eventBus, teams, rngService: this.rngService,
-      blockResolutionService: this.blockResolutionService,
+      blockResolutionService: new BlockResolutionService(),
       ...(initialState !== undefined && { initialState }),
       ...(options.delay && { delay: options.delay }),
     });

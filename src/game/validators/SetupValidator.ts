@@ -182,12 +182,4 @@ export class SetupValidator {
       })
     );
   }
-
-  isPositionOccupied(
-    x: number,
-    y: number,
-    placedPositions: FormationPosition[]
-  ): boolean {
-    return placedPositions.some((pos) => pos.x === x && pos.y === y);
-  }
 }

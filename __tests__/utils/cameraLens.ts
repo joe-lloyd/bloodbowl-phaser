@@ -10,7 +10,6 @@ export class Lens implements CameraLens {
   y = 0;
   width = SCREEN.width;
   height = SCREEN.height;
-  roundPixels = false;
   originX = 0.5;
   originY = 0.5;
   readonly centre = { x: 500, y: 400 };

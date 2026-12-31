@@ -162,7 +162,7 @@ export function followMatchWithCamera(scene: WatchedScene): void {
   subscribe(GameEventNames.UI_BlockDialog, framePair);
   subscribe(GameEventNames.BlockDiceRolled, framePair);
   subscribe(GameEventNames.PhaseChanged, ({ phase }) => {
-    if (phase === GamePhase.SETUP && !onPhone()) camera().reset();
+    if (phase === GamePhase.SETUP && !onPhone()) scene.cameraController.reset();
   });
   subscribe(GameEventNames.KickoffStarted, () => {
     frameOnPhone(
@@ -180,7 +180,7 @@ export function followMatchWithCamera(scene: WatchedScene): void {
     nextPlayerChoice = null;
     previousTeamId = state.activeTeamId;
     choosingInterceptor = false;
-    camera().reset();
+    scene.cameraController.reset();
   });
   subscribe(GameEventNames.TurnStarted, ({ teamId }) => {
     nextPlayerChoice = null;

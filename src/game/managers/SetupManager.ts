@@ -95,11 +95,6 @@ export class SetupManager {
     readyForLeagueGame(team, readiness);
   }
 
-  public availablePlayers(teamId: string): Player[] {
-    const team = this.getTeam(teamId);
-    return team ? this.getEligiblePlayers(team) : [];
-  }
-
   public isAvailable(playerId: string): boolean {
     const player = this.getPlayerById(playerId);
     if (!player || !this.isEligible(player)) return false;
@@ -109,10 +104,6 @@ export class SetupManager {
       (!swarm.basePlayerIds.includes(playerId) &&
         player.keywords.includes(PositionKeyWord.LINEMAN))
     );
-  }
-
-  public availablePlayerCount(teamId: string): number {
-    return this.availablePlayers(teamId).length;
   }
 
   private returnToDugout(player: Player): void {
@@ -651,10 +642,6 @@ export class SetupManager {
         this.returnToDugout(player);
       }
     }
-  }
-
-  public setPlacedPlayer(playerId: string, x: number, y: number): void {
-    this.placedPlayers.set(playerId, { x, y });
   }
 
   private createSetupState(
