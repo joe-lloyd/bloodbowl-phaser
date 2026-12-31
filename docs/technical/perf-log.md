@@ -357,7 +357,7 @@ Chromium on jellybingus.
 ## December 2026: from 33 seconds to 3
 
 Before is main @ 2440ca161. After is main @ ec4c43ab3 with the first-visit
-change in [#833](https://github.com/joe-lloyd/bloodbowl-phaser/pull/833).
+change in [#833](https://github.com/joe-lloyd/bloodbowl-sevens/pull/833).
 
 | Profile | Step                | Before, s | After, s | Faster | Main thread blocked, s |
 | ------- | ------------------- | --------: | -------: | -----: | ---------------------: |
@@ -381,16 +381,16 @@ What changed, largest first:
   build now cuts a small `stand.layer` out of each smooth body, one standing and
   one lying frame for each facing. The match opens on those, and workers paint
   the full art into the same textures as it arrives
-  ([#834](https://github.com/joe-lloyd/bloodbowl-phaser/pull/834)).
+  ([#834](https://github.com/joe-lloyd/bloodbowl-sevens/pull/834)).
 - **The first visit saved the whole game**, 189 MB, in the background, and the
   first match shared the line with it (#833).
 - **The stadium went to the graphics card four times** and was blended on the
   main thread. A worker paints it once. The sideline crew arrives just after the
   pitch, and player art starts to download when a team is picked
-  ([#835](https://github.com/joe-lloyd/bloodbowl-phaser/pull/835)).
+  ([#835](https://github.com/joe-lloyd/bloodbowl-sevens/pull/835)).
 - **The first page loaded all the code**, 671 KB compressed. It loads 132 KB, and
   the rest once the menu has painted
-  ([#836](https://github.com/joe-lloyd/bloodbowl-phaser/pull/836)).
+  ([#836](https://github.com/joe-lloyd/bloodbowl-sevens/pull/836)).
 
 The picture is the same. The Basic Scrimmage sandbox at 1x and 2x differs from
 the old build by at most 2 levels out of 255 on any pixel.
@@ -403,7 +403,7 @@ squeeze.
 ## December 2026: a quiet pitch and the first roll
 
 The Chain Push sandbox at 1440x900 with the CPU slowed 4x, median of four or
-five runs ([#837](https://github.com/joe-lloyd/bloodbowl-phaser/pull/837)):
+five runs ([#837](https://github.com/joe-lloyd/bloodbowl-sevens/pull/837)):
 
 | Measure                                  | Before | After |
 | ---------------------------------------- | -----: | ----: |

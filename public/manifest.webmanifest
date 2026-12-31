@@ -1,8 +1,8 @@
 {
   "id": "/",
   "name": "Blood Bowl Sevens",
-  "short_name": "Blood Bowl",
-  "description": "Blood Bowl matches, leagues and tournaments in the browser.",
+  "short_name": "Blood Bowl Sevens",
+  "description": "Blood Bowl Sevens matches, leagues and tournaments in the browser.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

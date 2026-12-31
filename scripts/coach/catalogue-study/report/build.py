@@ -115,7 +115,7 @@ def build(study, out, audit, supplementary, source_files, partial=False):
         if sample: examples.append(dict(context=label,game=sample['game'],seed=sample['seed'],command_index=sample['firstStep'],effect=sample['effect']))
     write_csv(out,'examples',examples)
     compressed=base64.b64encode(gzip.compress(json.dumps(payload,separators=(',',':')).encode())).decode()
-    source_base='https://github.com/joe-lloyd/bloodbowl-phaser/blob/'+manifest['revision']+'/'
+    source_base='https://github.com/joe-lloyd/bloodbowl-sevens/blob/'+manifest['revision']+'/'
     def link(path,label):return '<a href="'+source_base+path+'">'+ESC(label)+'</a>'
     hard=next((r for r in d['cohorts'] if r['cohort']=='hard' and r['coach']=='hard'),None)
     hard_planner=next((r for r in d['cohorts'] if r['cohort']=='hard' and r['coach']=='planner'),None)

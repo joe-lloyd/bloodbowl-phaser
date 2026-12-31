@@ -21,4 +21,4 @@
 - [x] 4.2 Diagnose recorded misses, make justified policy corrections and rerun invalidated gates/acquisitions; publish final-source performance, skill gaps, player-loss tradeoffs and runtime evidence.
 - [ ] 4.3 Complete independent review and required checks, resolve findings and merge through ready PRs; verify reviewed heads, merge commits and clean pushed worktrees.
 
-Final review and merge state for 4.3 are tracked in [PR223](https://github.com/joe-lloyd/bloodbowl-phaser/pull/223). The published [results record](../../../docs/technical/sevens-policy-lab-results.md) identifies the measured source and remaining tactical gaps.
+Final review and merge state for 4.3 are tracked in [PR223](https://github.com/joe-lloyd/bloodbowl-sevens/pull/223). The published [results record](../../../docs/technical/sevens-policy-lab-results.md) identifies the measured source and remaining tactical gaps.

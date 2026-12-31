@@ -46,7 +46,12 @@ builds and online setup.
 
 ## The engine behind the game
 
-Rust runs live matches, the computer coach and the pitch in WebAssembly.
+The browser runs the Rust match engine, computer coach, pitch renderer and
+dice physics through WebAssembly. [RustMatch](src/rust/RustMatch.ts) passes
+commands from the TypeScript client to the engine and sends the results to
+the React interface. TypeScript also handles team and league management,
+setup validation, match saves, online play and cloud sync.
+
 The simulation CLI uses the native Rust engine for supported coach pairs.
 The terminal and reference tests still use the TypeScript implementation.
 Recorded games check both engines against the same commands and outcomes.

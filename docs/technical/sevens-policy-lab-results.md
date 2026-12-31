@@ -488,4 +488,4 @@ Run `scripts/coach/policy-lab/daily-driver.sh full` from a clean committed check
 
 Published report: [Blood Bowl Sevens policy lab](https://home.arpa/open/?fp=URFDvuvpmcDmjtIkdxfUIIoW7wLpwxPawUc1BFCVk54&vault=bloodbowl&path=sevens-policy-lab-2026-11-17%2Findex.html), Blood Bowl, `sevens-policy-lab-2026-11-17/`.
 
-Implementation and review: [PR223](https://github.com/joe-lloyd/bloodbowl-phaser/pull/223). The decision trail is [.audit/sevens-policy-lab.tsv](../../.audit/sevens-policy-lab.tsv).
+Implementation and review: [PR223](https://github.com/joe-lloyd/bloodbowl-sevens/pull/223). The decision trail is [.audit/sevens-policy-lab.tsv](../../.audit/sevens-policy-lab.tsv).
