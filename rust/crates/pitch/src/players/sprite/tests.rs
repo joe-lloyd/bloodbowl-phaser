@@ -317,7 +317,7 @@ fn a_stunned_player_is_drawn_prone_and_faded_from_the_start_of_the_turn() {
             (is_stunned, sprite.stage().alpha(sprite.figure))
         })
     };
-    rig.show.step(100.0);
+    rig.players.reconcile_board();
     assert_eq!(look(), [(true, 1.0), (false, 1.0)]);
     rig.show.command(&Command::EndTurn(Nothing {}));
     for _ in 0..50 {
