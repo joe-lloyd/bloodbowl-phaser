@@ -328,6 +328,8 @@ fn the_ball_that_went_out_is_fetched_and_the_other_stays_on_its_square() {
         exit: Some(out),
         presentation: "taken".into(),
     }));
+    let taken = stand.ball.leave_pitch(out);
+    assert_eq!(pixel_to_grid(taken.position()), out);
     stand.run(150);
     let (stays, _) = stand.ball.pose().unwrap();
     assert_eq!(pixel_to_grid(stays), other);
