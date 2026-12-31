@@ -31,9 +31,16 @@ test("Play a turn: a Stunned player turns over as the turn starts, offers no act
 
   await app.hud.endTurn().click();
   await expect
-    .poll(async () => (await app.bridge.snapshot()).turn, { timeout: 60_000 })
+    .poll(
+      async () => {
+        const snapshot = await app.bridge.snapshot();
+        return snapshot.turn;
+      },
+      { timeout: 60_000 }
+    )
     .toMatchObject({ teamId: turn.teamId, turnNumber: turn.turnNumber + 1, activatedPlayerIds: [stunned] });
-  const player = (await app.bridge.snapshot()).teams[0]?.players.find(({ id }) => id === stunned);
+  const { teams } = await app.bridge.snapshot();
+  const player = teams[0]?.players.find(({ id }) => id === stunned);
   expect(fixtureValue(player).status).toBe("Prone");
   await app.pitch.waitForCameraToSettle();
 
