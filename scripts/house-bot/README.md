@@ -73,7 +73,7 @@ exits after a day with no invite, so it never lags the deployed protocol
 for long.
 
 ```sh
-git clone https://github.com/joe-lloyd/bloodbowl-phaser.git ~/house-bot
+git clone https://github.com/joe-lloyd/bloodbowl-sevens.git ~/house-bot
 cp <production .env> ~/house-bot/.env
 cp ~/house-bot/scripts/house-bot/bb-house-bot.service ~/.config/systemd/user/
 systemctl --user daemon-reload

@@ -144,7 +144,7 @@ Journeymen and firing now follow it. Still open there:
   errata later moved the line: a pass fumbles below 1 after modifiers, or on
   a natural 1. See [the November errata](ROSTER_UPDATES_2026.md#november-2026-errata-9-december-2026).
 - "Following up onto the ball skipped the +1 pick-up modifier." This was
-  claimed in [pull request #41](https://github.com/joe-lloyd/bloodbowl-phaser/pull/41). There is no +1, so that old path was right. A
+  claimed in [pull request #41](https://github.com/joe-lloyd/bloodbowl-sevens/pull/41). There is no +1, so that old path was right. A
   follow-up no longer rolls a pick-up at all: see the fifth pass above.
 
 ## Sevens numbers that could not be checked

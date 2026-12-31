@@ -13,7 +13,7 @@ Every change reaches `main` through a pull request. Open it ready for review, no
 CodeRabbit's plan is rate limited on most pushes. Waiting for it costs 20 to 40 minutes and usually ends in a refusal. In this repository, these rules replace the reviewer order in `~/.agents/AGENTS.md` and the CodeRabbit waits in `babysit-pr`:
 
 - Before you ask for a review, use the change yourself the way the owner will, and fix what you hit. Put the main flows you ran under "Checked" in the PR body, and what the PR does not cover under "Out of scope". Keep one purpose per PR. Split a PR whose reviewable diff passes 1,000 lines.
-- Spawn one Joe Codex reviewer with the `full-send` reviewer brief plus "What blocks a merge" below, which wins where they differ, when the PR is open and you are done with it. Do not wait for CodeRabbit first. Give the reviewer the head SHA. Do not push while it runs. It posts with `gh api repos/joe-lloyd/bloodbowl-phaser/pulls/<n>/reviews -f commit_id=<sha> -f event=COMMENT -F body=@<file>`, and its file ends with `<!-- babysit-pr-fallback-review -->`.
+- Spawn one Joe Codex reviewer with the `full-send` reviewer brief plus "What blocks a merge" below, which wins where they differ, when the PR is open and you are done with it. Do not wait for CodeRabbit first. Give the reviewer the head SHA. Do not push while it runs. It posts with `gh api repos/joe-lloyd/bloodbowl-sevens/pulls/<n>/reviews -f commit_id=<sha> -f event=COMMENT -F body=@<file>`, and its file ends with `<!-- babysit-pr-fallback-review -->`.
 - If it says `Verdict: changes`, fix only the blocking findings that meet the bar below, each with the smallest fix, in one push. Add no new check, option or mechanism to cover cases nobody reported. Decline the rest in a reply. Then spawn one re-check, briefed with the first review, your reply and the range `<reviewed sha>..<new sha>`.
 - The re-check reads only that range. It answers whether each blocking finding is fixed or rightly declined, and whether the fix itself breaks a main flow. It may not raise findings about code the fix did not touch.
 - There is no third review. If the re-check says `Verdict: changes`, stop and ask the owner with a one-line summary per finding.
@@ -36,7 +36,7 @@ A finding blocks only when all three hold:
 
 An error that names the problem, changes nothing and can be undone does not block. Neither do races nobody has hit, missing hardening, style, naming, or ideas for more checks. If you are unsure, it does not block. `Verdict: changes` needs at least one blocking finding.
 
-Report every blocking finding in the first review. List at most five concerns, one line each. The author copies the real ones to the [review concerns issue](https://github.com/joe-lloyd/bloodbowl-phaser/issues/281) in one comment, and does not fix them in this PR. Nobody works on that list unless the owner picks an item.
+Report every blocking finding in the first review. List at most five concerns, one line each. The author copies the real ones to the [review concerns issue](https://github.com/joe-lloyd/bloodbowl-sevens/issues/281) in one comment, and does not fix them in this PR. Nobody works on that list unless the owner picks an item.
 
 Judge CodeRabbit threads by the same bar. Decline and resolve the ones that do not meet it, after copying the real ones to the issue.
 

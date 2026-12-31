@@ -11,7 +11,7 @@ import { fixtureValue } from "../../../src/testing/fixtureValue";
 import type { Level, OptionCase, Wants } from "./setup";
 
 const GAPS =
-  "https://github.com/joe-lloyd/bloodbowl-phaser/issues/281#issuecomment-7454334711";
+  "https://github.com/joe-lloyd/bloodbowl-sevens/issues/281#issuecomment-7454334711";
 
 const LAB_HARD_SAMPLES = 4;
 
