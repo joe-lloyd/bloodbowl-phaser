@@ -1,7 +1,9 @@
 use alloc::{collections::BTreeSet, format, rc::Rc, string::String, vec::Vec};
 
 use domain::{
-    events::{BallFlight, CrowdTakesBall, Event, Fumbler, PassFumbled, PlayerPushedIntoCrowd},
+    events::{
+        BallFlight, BallPlaced, CrowdTakesBall, Event, Fumbler, PassFumbled, PlayerPushedIntoCrowd,
+    },
     square::Square,
     state::turn::BallSlot,
     variants::Format,
@@ -152,6 +154,14 @@ fn everyone_gets_a_turn_before_anyone_throws_again() {
     assert_eq!(BTreeSet::from(turns(-7)).len(), FANS.len());
     assert_ne!(turns(1), turns(2));
     assert_eq!(fan_for(8, 5).name, fan_for(8, 0).name);
+}
+
+fn ball_placed_at(square: Square) -> BallPlaced {
+    BallPlaced {
+        x: i32::from(square.x),
+        y: i32::from(square.y),
+        awaits_follow_up: None,
+    }
 }
 
 struct Stand {
@@ -333,4 +343,33 @@ fn the_ball_that_went_out_is_fetched_and_the_other_stays_on_its_square() {
     stand.run(150);
     let (stays, _) = stand.ball.pose().unwrap();
     assert_eq!(pixel_to_grid(stays), other);
+}
+
+#[test]
+fn a_throw_back_during_catch_up_is_not_cut_short_by_the_wall_before_it() {
+    let stand = Stand::with_a_loose_ball();
+    let (from, exit, landing) = (Square::new(1, 0), Square::new(-1, 1), Square::new(6, 4));
+    stand.rig.change(|game| game.balls[0].at = None);
+    let ricochet = BallFlight {
+        kind: "ricochet".into(),
+        from: Some(from),
+        via: Vec::from([Square::new(1, -1), Square::new(0, 1)]),
+        to: exit,
+        presentation: "wall".into(),
+    };
+    stand.rig.show.tell(&Event::BallFlight(ricochet));
+    let taken = CrowdTakesBall {
+        from: Square::new(0, 1),
+        exit: Some(exit),
+        presentation: "taken".into(),
+    };
+    stand.rig.show.tell(&Event::CrowdTakesBall(taken));
+    stand.rig.change(|game| game.balls[0].at = Some(landing));
+    stand.fly((Square::new(0, 1), landing), "back");
+    let placed = Event::BallPlaced(ball_placed_at(landing));
+    stand.rig.show.tell(&placed);
+    stand.rig.watch((400, 20.0), String::new);
+    let (lies, height) = stand.ball.pose().unwrap();
+    assert_eq!(pixel_to_grid(lies), landing);
+    assert!(height.abs() <= f64::EPSILON);
 }

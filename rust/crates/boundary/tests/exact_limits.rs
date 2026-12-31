@@ -318,16 +318,22 @@ fn shown(engine: &mut Engine) -> Vec<(String, bool)> {
     seen
 }
 
-fn thrown_in(save: &Match, seed: i64) -> Option<Vec<(String, bool)>> {
+fn after_throw_in(save: &Match, seed: i64, (from, toward): (Square, Option<Square>)) -> Engine {
     let mut engine = Engine::new(save.clone());
     engine.game.voice = Voice::Showing;
     engine.game.dice = Dice::new(seed);
     let flight = ThrowIn {
         ball: 0,
-        toward: None,
+        toward,
         is_kickoff: false,
     };
-    throw_in(&mut engine.game, Square::new(1, 0), flight).ok()?;
+    let is_open = throw_in(&mut engine.game, from, flight).is_err();
+    assert!(!is_open || toward.is_some());
+    engine
+}
+
+fn thrown_in(save: &Match, seed: i64) -> Option<Vec<(String, bool)>> {
+    let mut engine = after_throw_in(save, seed, (Square::new(1, 0), None));
     let mut told = engine.game.log.iter().map(Event::name);
     (!told.any(|name| name == "crowdTakesBall")).then(|| shown(&mut engine))
 }
@@ -349,18 +355,9 @@ fn the_crowd_is_shown_taking_the_ball_before_every_throw_and_the_record_stays_as
 }
 
 fn pickups_after_a_wall(save: &Match, seed: i64) -> Option<usize> {
-    let mut engine = Engine::new(save.clone());
-    engine.game.voice = Voice::Showing;
-    engine.game.dice = Dice::new(seed);
-    let flight = ThrowIn {
-        ball: 0,
-        toward: Some(Square::new(-1, 0)),
-        is_kickoff: false,
-    };
-    if throw_in(&mut engine.game, Square::new(0, 0), flight).is_err() {
-        return Some(0);
-    }
-    let mut lies = Some(Square::new(-1, 0));
+    let exit = Some(Square::new(-1, 0));
+    let mut engine = after_throw_in(save, seed, (Square::new(0, 0), exit));
+    let mut lies = exit;
     let mut pickups = 0;
     for shot in engine.take_shots() {
         match shot.said {

@@ -38,6 +38,7 @@ struct Pass<'a> {
 pub(super) struct Flights {
     ball: Rc<Ball>,
     moves: Cell<u32>,
+    throws: Cell<u32>,
     kicks: Cell<u32>,
     is_airborne: Cell<bool>,
 }
@@ -87,6 +88,7 @@ impl Flights {
         let flights = Rc::new(Self {
             ball: Rc::clone(ball),
             moves: Cell::default(),
+            throws: Cell::default(),
             kicks: Cell::default(),
             is_airborne: Cell::default(),
         });
@@ -251,6 +253,8 @@ impl Flights {
 
     async fn fly(self: &Rc<Self>, flight: &BallFlight) {
         let Ball { show, pitch, .. } = &*self.ball;
+        let throw = self.throws.get() + 1;
+        self.throws.set(throw);
         show.playback().dice().landed().await;
         let comes_back = self.comes_back(flight);
         if comes_back {
@@ -261,14 +265,20 @@ impl Flights {
         let Some(ball) = self.taking_off(flight) else {
             return;
         };
-        self.fly_legs(&ball, flight, style).await;
-        if comes_back {
+        let is_latest = || self.throws.get() == throw;
+        self.fly_legs(&ball, flight, (style, &is_latest)).await;
+        if comes_back && is_latest() {
             pitch.clear_ball_landing(Leave::Landed);
             ball.bounce().await;
         }
     }
 
-    async fn fly_legs(&self, ball: &Rc<BallSprite>, flight: &BallFlight, first: Style) {
+    async fn fly_legs(
+        &self,
+        ball: &Rc<BallSprite>,
+        flight: &BallFlight,
+        (first, is_latest): (Style, &dyn Fn() -> bool),
+    ) {
         let mut style = first;
         let mut from = flight.from.unwrap_or(flight.to);
         for stop in flight.via.iter().chain([&flight.to]) {
@@ -283,6 +293,9 @@ impl Flights {
                 ..leg
             })
             .await;
+            if !is_latest() {
+                return;
+            }
             style = Style::PLAIN;
             from = *stop;
         }
