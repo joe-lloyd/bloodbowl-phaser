@@ -23,7 +23,7 @@ use domain::{
     game::{Match, Voice},
     ids::TeamId,
     json::{Json, Record},
-    state::words::Phase,
+    state::words::{MatchType, Phase},
     wire::{Wire as _, field},
 };
 
@@ -216,7 +216,7 @@ fn has_toss(point: &DecisionPoint) -> bool {
         .any(|c| matches!(c.command, Command::CoinFlip(_)))
 }
 
-fn effort(shape: &Json) -> Result<Effort, String> {
+fn effort(shape: &Json, default_options: usize) -> Result<Effort, String> {
     let samples = shape
         .get("samples")
         .and_then(Json::whole)
@@ -230,12 +230,12 @@ fn effort(shape: &Json) -> Result<Effort, String> {
             .filter(|&n| n >= 2)
             .ok_or("Hard needs two or more plays")?
     } else {
-        HARD.pair.options
+        default_options
     };
     Ok(Effort { samples, options })
 }
 
-fn read_player(json: &Json) -> Result<Player, String> {
+fn read_player(json: &Json, default_options: usize) -> Result<Player, String> {
     let level = json
         .get("level")
         .and_then(Json::text)
@@ -245,14 +245,26 @@ fn read_player(json: &Json) -> Result<Player, String> {
         let ("hard", Player::Planner(coach)) = (level, &mut player) else {
             return Err("only Hard accepts a search shape".into());
         };
-        coach.set_effort(effort(shape)?);
+        coach.set_effort(effort(shape, default_options)?);
     }
     Ok(player)
 }
 
+fn fresh(start: &Json) -> Result<Follower, String> {
+    let game = boundary::opening_match(start)?;
+    let begin = game.format.game_type == MatchType::Deathbowl
+        && game.phase == Phase::Setup
+        && start.get("scenario").is_none();
+    let mut follower = Follower::from_match(game);
+    if begin && let Some(reason) = follower.engine.begin_match().refusal {
+        return Err(reason);
+    }
+    Ok(follower)
+}
+
 fn opening(json: &Json) -> Result<Follower, String> {
     let mut follower = match (json.get("start"), json.get("save")) {
-        (Some(start), None) => Follower::from_match(boundary::opening_match(start)?),
+        (Some(start), None) => fresh(start)?,
         (None, Some(save)) => Follower::from_save(save)?,
         _ => return Err("Supply either a new match or a saved match".into()),
     };
@@ -296,14 +308,18 @@ fn simulate(json: &Json) -> Result<Json, String> {
     if sides.len() != follower.engine.game.teams.len() {
         return Err("give each team a coach".into());
     }
-    let players = sides.iter().map(read_player).collect::<Result<_, _>>()?;
+    let options = HARD.effort(&follower.engine.game).options;
+    let players = sides
+        .iter()
+        .map(|side| read_player(side, options))
+        .collect::<Result<_, _>>()?;
     let mut game = Simulation::new(follower, players, seed);
     game.kicker = json
         .get("kicker")
         .map(|key| TeamId::from_json(key, &game.game().names()))
         .transpose()?;
     if let Some(mode) = json.get("report").and_then(Json::text) {
-        game.report = Some(Report::new(mode));
+        game.report = Some(Report::new(mode, sides.len()));
     }
     game.record(limit)
 }

@@ -110,6 +110,25 @@ The paired run on eliot used the same release binary for every native game. Timi
 
 All eight full games matched command for command, including both Hard games. All 16 mirrored games matched the reference luck-adjusted scores and exclusion flags. A complete training round also generates candidates and updates weights. These timings cover just the game fixtures.
 
+### Deathbowl action and skill coverage, 31 December 2026
+
+All four teams' action and skill counts matched the reference in each game.
+One Linux worker ran each seed once per engine, Rust first, using starting
+rosters and a prebuilt release binary. The first Rust game includes process
+startup. The next two reused the process.
+
+| Coach and seed | TypeScript (ms) | Rust (ms) | Speedup |
+| --- | ---: | ---: | ---: |
+| Planner, 7 | 8,113 | 503 | 16.1× |
+| Planner, 42 | 3,138 | 254 | 12.4× |
+| Hard, one sample, 3 | 95,164 | 6,170 | 15.4× |
+
+These are elapsed times to produce a coverage report for one game. The
+TypeScript runner also replays the commands and checks the final state.
+The Rust runner collects the counts during play. A full training round and
+the phone UI have different workloads. Run the simulation comparison above
+to check each team's counts for Planner seed 7 and Hard seed 3.
+
 ### Hard quick-test with custom search settings
 
 I ran the same four games twice on the Linux worker, reversing the engine order on the second run. Wall time includes starting the command, bundling the worker and producing its output. The release executable was already built.

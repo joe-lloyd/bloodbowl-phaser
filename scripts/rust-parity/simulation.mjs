@@ -102,6 +102,15 @@ for (const type of ["sevens", "gutter-bowl", "street-bowl", "beach-bowl"]) {
 for (const name of ["random", "heuristic"]) await compare(name, () => fixture(name, "sevens", 7000));
 const developed = coverageMatches("gutter-bowl", { coach: { level: "planner" }, teams: "developed", held: "pitch" });
 await compare("developed team action and skill counts", () => developed(7));
+for (const coach of [{ level: "planner" }, { level: "hard", samples: 1 }]) {
+  const play = coverageMatches("deathbowl", { coach, teams: "starting", held: "pitch" });
+  await compare("Deathbowl " + coach.level + " action and skill counts per seat", async () => {
+    const result = await play(coach.level === "planner" ? 7 : 3);
+    assert.ok(result.completed);
+    assert.equal(result.teams.length, 4);
+    return result;
+  });
+}
 await compare("four mirrored planner games", sample);
 for (const type of ["gutter-bowl", "street-bowl", "beach-bowl"]) {
   await compare(type + " mirrored games", () => sample(type));

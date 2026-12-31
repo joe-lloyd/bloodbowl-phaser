@@ -1,9 +1,12 @@
+import { simulateDeathbowl, simulatorEnvironment } from "../../../src/boundary/nativeSimulator";
+import { DEATHBOWL_FORMAT } from "../../../src/game/variants/activeMatch";
+import { seatTelemetry } from "../../../src/simulation/telemetry";
 import { simulationCoach } from "../../../src/simulation/commands/shared";
 import { getStandardRosterNames } from "../../../src/data/RosterTemplates";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { BUDGETS, type SearchBudget, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
 import type { Coach } from "../../../src/simulation/coach";
-import { type FourRosters, runFourSeatMatch } from "../../../src/simulation/fourSeat";
+import { FOUR_SEAT_LIMIT, type FourRosters, fourSeatTeams, runFourSeatMatch } from "../../../src/simulation/fourSeat";
 import { runMatch, seededFormat } from "../../../src/simulation/runMatch";
 import { stabilizeIds } from "../../../src/headless/createHeadlessGame";
 import { HeadlessGame } from "../../../src/headless/HeadlessGame";
@@ -54,11 +57,14 @@ const coachFor = (coach: CoverageCoach): Coach =>
     ? createPlannerCoach()
     : createSearchCoach({ budget: hardAt(coach.samples) });
 
-function twoTeamCoach(coach: CoverageCoach): Coach {
-  const settings = coach.level === "planner"
+function settingsFor(coach: CoverageCoach) {
+  return coach.level === "planner"
     ? coach
     : { level: coach.level, shape: { samples: coach.samples } };
-  return simulationCoach(coachFor(coach), settings);
+}
+
+function twoTeamCoach(coach: CoverageCoach): Coach {
+  return simulationCoach(coachFor(coach), settingsFor(coach));
 }
 
 type DevelopedTeam = (roster: RosterName, seed: number) => Team;
@@ -111,13 +117,29 @@ async function twoTeamMatch({ gameType, coach, developed }: TwoTeamMatch, seed: 
   };
 }
 
+async function playDeathbowl(rosters: FourRosters, coach: CoverageCoach, seed: number) {
+  if (simulatorEnvironment().BB_SIM_ENGINE === "typescript") {
+    return runFourSeatMatch({
+      seed,
+      rosters,
+      coaches: [coachFor(coach), coachFor(coach), coachFor(coach), coachFor(coach)],
+    });
+  }
+  const teams = fourSeatTeams({ rosters });
+  const settings = settingsFor(coach);
+  const report = await simulateDeathbowl({
+    start: { ...DEATHBOWL_FORMAT, teams, seed, startingPhase: GamePhase.SETUP },
+    coaches: [settings, settings, settings, settings],
+    seed,
+    report: "match",
+    limit: FOUR_SEAT_LIMIT,
+  });
+  return { final: report.final, telemetry: seatTelemetry(teams, report) };
+}
+
 async function deathbowlMatch(coach: CoverageCoach, seed: number): Promise<PlayedMatch> {
   const rosters = deathbowlTableFor(seed);
-  const run = await runFourSeatMatch({
-    seed,
-    rosters,
-    coaches: [coachFor(coach), coachFor(coach), coachFor(coach), coachFor(coach)],
-  });
+  const run = await playDeathbowl(rosters, coach, seed);
   return {
     gameType: "deathbowl",
     seed,

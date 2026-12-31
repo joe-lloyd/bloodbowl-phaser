@@ -1,5 +1,5 @@
 import type { Team } from "../types/Team";
-import type { SimulationEvent, SimulationReport } from "../boundary/nativeSimulator";
+import type { ArenaReport, SimulationEvent, SimulationReport } from "../boundary/nativeSimulator";
 import { asEventData } from "../boundary/rustHost";
 import { EventBus } from "../services/EventBus";
 import { teamMateModes } from "../game/rules/throwTeammate";
@@ -263,12 +263,12 @@ export function watchMatch(game: HeadlessGame): MatchTelemetry {
   };
 }
 
-export function nativeTelemetry(teams: readonly Team[], report: SimulationReport): [TeamTelemetry, TeamTelemetry] {
+export function seatTelemetry(teams: readonly Team[], report: SimulationReport | ArenaReport): TeamTelemetry[] {
   const bus = new EventBus();
   let current: SimulationEvent | undefined;
   const { sides } = collect(teams, { bus, current: () => current });
-  const [home, away] = sides.values();
-  if (!home || !away) throw new Error("Missing simulation teams");
+  const seats = [...sides.values()];
+  if (seats.length !== report.thinkingMs.length) throw new Error("Wrong number of simulation teams");
   const dispatch = (events: readonly SimulationEvent[]) => {
     for (const event of events) {
       current = event;
@@ -277,8 +277,16 @@ export function nativeTelemetry(teams: readonly Team[], report: SimulationReport
   };
   for (const decision of report.decisions) {
     const first = decision.steps[0];
-    if (first) countChoice(decision.team === 0 ? home : away, decision, first);
+    const side = seats[decision.team];
+    if (!side) throw new Error("Unknown deciding team");
+    if (first) countChoice(side, decision, first);
     for (const step of decision.steps) dispatch(step.events);
   }
+  return seats;
+}
+
+export function nativeTelemetry(teams: readonly Team[], report: SimulationReport): [TeamTelemetry, TeamTelemetry] {
+  const [home, away] = seatTelemetry(teams, report);
+  if (!home || !away) throw new Error("Missing simulation teams");
   return [home, away];
 }
