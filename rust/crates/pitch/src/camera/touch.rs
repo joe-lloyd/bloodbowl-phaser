@@ -125,8 +125,13 @@ impl GestureHandlers for Touch {
     }
 
     fn pinch(&self, pinch: &Pinch) {
-        self.camera.pan_by(pinch.step);
-        self.camera.zoom_at(pinch.centre, pinch.factor);
+        let Pinch {
+            centre,
+            factor,
+            step,
+        } = *pinch;
+        let from = Point::new(centre.x - step.x, centre.y - step.y);
+        self.camera.pinch(from, step, factor);
     }
 }
 

@@ -16,6 +16,7 @@ use super::PlayerSprite;
 use crate::{
     playback::Pace,
     rig::{Art2d, Rig, player},
+    show::Motion,
     stage::Point,
 };
 
@@ -328,4 +329,22 @@ fn a_stunned_player_is_drawn_prone_and_faded_from_the_start_of_the_turn() {
         rig.show.step(100.0);
     }
     assert_eq!(look(), [(false, 0.55), (false, 1.0)]);
+}
+
+#[test]
+fn the_trail_of_a_player_thrown_off_the_pitch_fades_away() {
+    let rig = Rig::new(&[(0, (5, 5)), (1, (15, 5))], Art2d::Whole);
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let path = vec![Point::new(400.0, 40.0)];
+    sprite.move_next(alloc::rc::Rc::clone(&sprite).animate_throw(path));
+    for _ in 0..20 {
+        rig.show.step(20.0);
+    }
+    let trail = sprite.trail.get().unwrap();
+    assert_eq!(trail.tick(), Motion::Moving);
+    sprite.take_off();
+    for _ in 0..80 {
+        rig.show.step(20.0);
+    }
+    assert_eq!(trail.tick(), Motion::Still);
 }

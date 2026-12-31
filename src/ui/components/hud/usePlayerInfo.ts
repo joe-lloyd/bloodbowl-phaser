@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Player } from "../../../types/Player";
+import { InjuryType, type Player, PlayerStatus } from "../../../types/Player";
 import type { SidelineCrewInfo } from "../../../game/presentation/sidelineStaff";
 import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "../../../types/events";
@@ -8,9 +8,12 @@ import { DiceWatch } from "../../../game/presentation/diceWatch";
 import { useEventBus } from "../../hooks/useEventBus";
 
 export type StatusView = Pick<Player, "status" | "injuries">;
+const OFF_PITCH_INJURIES = new Set<InjuryType>([InjuryType.MISS_NEXT_GAME, InjuryType.BADLY_HURT]);
+const isCasualty = ({ status }: Player) => status === PlayerStatus.INJURED || status === PlayerStatus.DEAD;
+
 const statusView = (player: Player): StatusView => ({
   status: player.status,
-  injuries: [...player.injuries],
+  injuries: player.injuries.filter((injury) => isCasualty(player) || !OFF_PITCH_INJURIES.has(injury)),
 });
 
 export function useInfoSubjects(eventBus: EventBus, phone: boolean) {

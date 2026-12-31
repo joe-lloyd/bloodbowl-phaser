@@ -1,7 +1,7 @@
 use alloc::{format, rc::Rc, string::String, vec::Vec};
 
 use domain::{
-    events::{Event, PassAttempted, PlayerMoved},
+    events::{BallKicked, Event, PassAttempted, PlayerMoved},
     square::Square,
     state::words::Status,
 };
@@ -96,4 +96,32 @@ fn a_pass_leaves_the_hand_flies_in_an_arc_and_is_reported_when_it_lands() {
     let told = game.rig.told();
     let heard = |words: &str| told.iter().filter(|told| *told == words).count();
     assert_eq!([heard("cue throw"), heard("shown pass")], [1, 1]);
+}
+
+#[test]
+fn a_scorer_gives_up_the_ball_when_the_pitch_is_cleared_and_the_next_kick_shows_it() {
+    let game = Game::with_ball_at((5, 3));
+    let scorer = game.rig.players.sprite(player(0)).unwrap();
+    game.rig.show.tell(&run());
+    game.watch((40, 50.0));
+    assert!(scorer.is_marked_as_carrier());
+
+    game.rig.change(|game| game.balls[0].at = None);
+    game.rig.show.tell(&Event::RefreshBoard);
+    game.rig.show.step(50.0);
+    assert!(!scorer.is_marked_as_carrier());
+    assert!(game.ball.pose().is_none());
+
+    game.rig.show.tell(&Event::BallKicked(BallKicked {
+        player: player(1),
+        target_x: 6,
+        target_y: 4,
+        direction: 1,
+        distance: 1,
+        final_x: 7,
+        final_y: 4,
+        is_touchback: false,
+    }));
+    game.rig.show.step(50.0);
+    assert!(game.ball.pose().is_some());
 }

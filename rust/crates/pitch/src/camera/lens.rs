@@ -69,6 +69,25 @@ impl Lens {
             .set_scroll(Point::new(scroll.x + step.x, scroll.y + step.y));
     }
 
+    fn offset_of(&self, at: Point) -> Point {
+        let (size, zoom) = (self.size(), self.zoom());
+        Point::new(
+            (at.x - size.width / 2.0) / zoom,
+            (at.y - size.height / 2.0) / zoom,
+        )
+    }
+
+    pub(super) fn world_at(&self, at: Point) -> Point {
+        let (middle, away) = (self.eye.midpoint(), self.offset_of(at));
+        Point::new(middle.x + away.x, middle.y + away.y)
+    }
+
+    pub(super) fn show_at(&self, at: Point, world: Point) {
+        let away = self.offset_of(at);
+        self.eye
+            .centre_on(Point::new(world.x - away.x, world.y - away.y));
+    }
+
     pub(super) fn follow(&self, node: Node, lerp: f64) {
         self.eye.follow(node, lerp);
     }

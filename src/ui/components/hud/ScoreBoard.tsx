@@ -43,9 +43,7 @@ function readScoreView(): ScoreView | null {
     seated.length === 4 ? SEATS[seatOf(gs.getSeating(), id).index] : null;
   const { spend } = state.turn;
   const rotation: Rotation = state.turn.isHalf2 ? -1 : 1;
-  const rows = Object.keys(state.score)
-    .map((teamId) => gs.getTeam(teamId))
-    .filter((t): t is NonNullable<typeof t> => t != null)
+  const rows = seated
     .map((team) => ({
       id: team.id,
       name: team.name,

@@ -119,8 +119,9 @@ impl PlayerSprite {
         let this = Rc::clone(&self);
         let flight = Tween::count(0.0, 1.0).duration(THROW_MS);
         let flight = flight.on_update(move |share| this.show_tumble(&tumble, share));
-        self.stage().tween(flight).await?;
+        let flown = self.stage().tween(flight).await;
         trail.end_flight();
+        flown?;
         self.stage().set_rotation(self.figure, 0.0);
         self.stage().set_position(self.figure, 0.0, 0.0);
         self.set_flying(false);

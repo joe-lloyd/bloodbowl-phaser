@@ -23,17 +23,12 @@ function readStrip() {
   return {
     weather: weatherSummary(state.weather),
     gameType: gameTypeLabel(state),
-    teams: Object.keys(state.score).flatMap((id) => {
-      const team = gs.getTeam(id);
-      return team
-        ? {
-              id,
-              name: team.name,
-              spent: id === state.activeTeamId ? spent : null,
-              effects: driveEffectText(state, team),
-            }
-        : [];
-    }),
+    teams: gs.getTeams().map((team) => ({
+      id: team.id,
+      name: team.name,
+      spent: team.id === state.activeTeamId ? spent : null,
+      effects: driveEffectText(state, team),
+    })),
   };
 }
 
