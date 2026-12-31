@@ -510,13 +510,12 @@ fn a_stupid_thrower_picks_the_team_mate_and_the_square_before_he_rolls() {
 }
 
 #[test]
-fn a_block_picks_its_target_before_the_roll() {
+fn a_press_on_a_rival_picks_the_block_target_before_the_roll() {
     let hands = Hands::on(&[(OURS, (5, 5)), (THEIRS, (6, 5)), FAR], |game| {
         learn(game, 0, Skill::BoneHead);
         game.dice = Dice::new(seed_for(&[6]));
     });
-    hands.act(0, Action::Block);
-    assert_eq!(hands.stages(), ["Before acting: Bone Head 2+"]);
+    hands.press((5, 5));
     hands.press((6, 5));
     assert_eq!(hands.deeds(), Vec::<&str>::new());
     confirm(&hands);

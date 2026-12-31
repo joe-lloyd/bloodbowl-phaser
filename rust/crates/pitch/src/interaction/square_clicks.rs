@@ -169,7 +169,6 @@ impl Interaction {
         if !self.passes_gates(player, Action::Block).await {
             return false;
         }
-        self.undeclared.set(None);
         let is_declared = self.declare(DeclareAction::of(player, Action::Block));
         if !is_declared {
             self.notify("This player cannot Block (down players must Blitz).");

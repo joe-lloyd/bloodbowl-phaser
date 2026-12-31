@@ -24,7 +24,7 @@ import { getSkill, SkillType } from "../../src/types/Skills";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { activationRolling } from "../../src/game/rules/awaitingDeclaration";
 import { loaded, settle } from "./recorder";
-import { readHandsLine, readProbeSave } from "./probe-recording";
+import { readHandsLine, readProbeSave, readTrace } from "./probe-recording";
 
 interface Square {
   x: number;
@@ -580,6 +580,14 @@ interface Asked {
   full: boolean;
 }
 
+interface SavedProbe {
+  save: unknown;
+  file: string;
+  place: number;
+  full: boolean;
+  lines: string[];
+}
+
 interface AppendBoardProbe {
   game: HeadlessGame;
   file: string;
@@ -614,10 +622,15 @@ async function probe(save: unknown, seed: string) {
   return board;
 }
 
+const seedOf = (file: string, place: number) => `${path.basename(file)}-${String(place)}`;
+
 async function appendBoardProbe({ game, file, place, full, lines }: AppendBoardProbe): Promise<number> {
-  const seed = `${path.basename(file)}-${String(place)}`;
-  const save = boardOf(game, seed, lines.length % 2 === 1);
-  const board = await probe(save, seed);
+  const save = boardOf(game, seedOf(file, place), lines.length % 2 === 1);
+  return probeSave({ save, file, place, full, lines });
+}
+
+async function probeSave({ save, file, place, full, lines }: SavedProbe): Promise<number> {
+  const board = await probe(save, seedOf(file, place));
   const picture = new Picture();
   const pictures = board.logs.map((log) => picture.after(log));
   lines.push(JSON.stringify({
@@ -655,17 +668,31 @@ async function probeMatch(file: string, { out, every, full }: Asked): Promise<[n
   return [lines.length, inputs];
 }
 
+async function probeAgain(file: string, { out, full }: Asked): Promise<[number, number]> {
+  const traces = gunzipSync(fs.readFileSync(file)).toString("utf8").trimEnd().split("\n");
+  const lines: string[] = [];
+  let inputs = 0;
+  for (const text of traces) {
+    const { at: place, save } = readTrace(text);
+    inputs += await probeSave({ save, file, place, full, lines });
+  }
+  fs.writeFileSync(path.join(out, path.basename(file)), gzipSync(`${lines.join("\n")}\n`));
+  return [lines.length, inputs];
+}
+
+const OPTIONS = new Set(["--full", "--again"]);
 const full = process.argv.includes("--full");
-const [out, every, ...files] = process.argv.slice(2).filter((word) => word !== "--full");
+const probeFile = process.argv.includes("--again") ? probeAgain : probeMatch;
+const [out, every, ...files] = process.argv.slice(2).filter((word) => !OPTIONS.has(word));
 if (!out || files.length === 0) {
-  console.error("Usage: tsx scripts/rust-parity/probe-hands.ts <out folder> <every nth command> [--full] <recording.jsonl.gz>...");
+  console.error("Usage: tsx scripts/rust-parity/probe-hands.ts <out folder> <every nth command> [--full] <recording.jsonl.gz>...\n       tsx scripts/rust-parity/probe-hands.ts <out folder> 1 --again [--full] <trace.jsonl.gz>...");
   process.exitCode = 2;
 } else {
   fs.mkdirSync(out, { recursive: true });
   for (const name of ["log", "warn", "error"] as const) console[name] = () => undefined;
   process.on("unhandledRejection", () => undefined);
   for (const file of files) {
-    const [boards, inputs] = await probeMatch(file, { out, every: Number(every), full });
+    const [boards, inputs] = await probeFile(file, { out, every: Number(every), full });
     process.stdout.write(`${path.basename(file)}: ${String(boards)} boards, ${String(inputs)} inputs\n`);
   }
 }

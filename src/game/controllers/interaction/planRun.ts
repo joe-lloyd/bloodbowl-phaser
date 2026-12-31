@@ -94,7 +94,7 @@ function stopPlan(c: GameplayInteractionController, playerId: string, why: strin
   publishPlan(c);
 }
 
-async function declarePlanned(c: GameplayInteractionController, playerId: string): Promise<boolean> {
+export async function declarePlanned(c: GameplayInteractionController, playerId: string): Promise<boolean> {
   const planned = c.undeclared;
   c.undeclared = null;
   if (!planned) return true;
