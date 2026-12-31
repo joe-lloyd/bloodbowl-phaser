@@ -58,6 +58,7 @@ env:
     /public/sprites/bloodbowl/hobgoblin*/**/portrait/motion.layer
     /public/sprites/bloodbowl/mesmer/**/portrait/motion.layer
     /public/sprites/bloodbowl/norse_raider/**/portrait/motion.layer
+    /public/sprites/bloodbowl/old_world_alliance_*/**/portrait/motion.layer
     /public/sprites/bloodbowl/pestigor/**/portrait/motion.layer
     /public/sprites/bloodbowl/rotspawn/**/portrait/motion.layer
     /public/sprites/bloodbowl/rotter/**/portrait/motion.layer
