@@ -55,15 +55,21 @@ impl FanThrower {
 
     pub(super) async fn fetch(self: Rc<Self>) -> Result<(), Stopped> {
         let ended = self.play(&self.came.fan.fetch);
+        let turn = self.acts.get();
         if let Some(grabs) = self.came.fan.grabs {
             self.came.show.stage().wait(grabs).await;
-            if let Some(hand) = self.hand() {
-                let at = self.came.show.stage().position(self.actor);
-                self.came.ball.hop_to_hand(at, hand).await;
-                self.has_ball.set(true);
-            }
+            self.pick_up(turn).await;
         }
         ended.await
+    }
+
+    async fn pick_up(&self, turn: u32) {
+        let Some(hand) = self.hand().filter(|_| self.acts.get() == turn) else {
+            return;
+        };
+        let at = self.came.show.stage().position(self.actor);
+        self.came.ball.hop_to_hand(at, hand).await;
+        self.has_ball.set(self.acts.get() == turn);
     }
 
     fn hand(&self) -> Option<Point> {

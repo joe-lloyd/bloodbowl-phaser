@@ -67,8 +67,15 @@ pub struct WallHit {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RicochetFlight {
-    Landed { landing: Square, hits: Vec<WallHit> },
-    Crowd { last_in: Square, hits: Vec<WallHit> },
+    Landed {
+        landing: Square,
+        hits: Vec<WallHit>,
+    },
+    Crowd {
+        last_in: Square,
+        exit: Square,
+        hits: Vec<WallHit>,
+    },
 }
 
 const MAX_RICOCHETS: usize = 12;
@@ -117,7 +124,11 @@ pub fn ricochet_flight(m: &mut Match, from: Square, wall: Square) -> Flow<Ricoch
         }
         let exit = last_in.plus(dir);
         if edge_crossed(&m.format, exit) == PitchEdge::Crowd {
-            return Ok(RicochetFlight::Crowd { last_in, hits });
+            return Ok(RicochetFlight::Crowd {
+                last_in,
+                exit,
+                hits,
+            });
         }
         at = last_in;
         hit_wall = exit;

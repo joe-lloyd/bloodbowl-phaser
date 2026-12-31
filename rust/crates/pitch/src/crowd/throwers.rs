@@ -29,6 +29,7 @@ pub(crate) struct CrowdThrowers {
 }
 
 struct Catch {
+    turn: usize,
     ball: Rc<BallSprite>,
     fan: &'static Fan,
     from: Square,
@@ -62,13 +63,19 @@ impl CrowdThrowers {
 
     fn take(self: &Rc<Self>, taken: &CrowdTakesBall) {
         let (this, id) = (Rc::clone(self), taken.presentation.clone());
-        let caught = self.ball.crowd_beside(taken.from).map(|into| Catch {
+        let format = self.show.seen().format;
+        let exit = taken.exit.filter(|exit| !is_on_pitch(&format, *exit));
+        let into = exit.or_else(|| self.ball.crowd_beside(taken.from));
+        let fan = self.next();
+        let turn = self.turn.get().wrapping_add(1);
+        self.turn.set(turn);
+        let caught = into.map(|into| Catch {
+            turn,
             ball: self.ball.leave_pitch(into),
-            fan: self.next(),
+            fan,
             from: taken.from,
             into,
         });
-        self.turn.set(self.turn.get().wrapping_add(1));
         self.show.stage().spawn(async move {
             let result = match caught {
                 Some(caught) => this.fetch(caught).await,
@@ -80,8 +87,13 @@ impl CrowdThrowers {
         });
     }
 
+    fn still_wants(&self, turn: usize, ball: &Rc<BallSprite>) -> bool {
+        self.turn.get() == turn && self.ball.is_in_crowd(ball)
+    }
+
     async fn fetch(&self, caught: Catch) -> Result<(), Stopped> {
         let Catch {
+            turn,
             ball,
             fan,
             from,
@@ -89,6 +101,9 @@ impl CrowdThrowers {
         } = caught;
         self.show.playback().dice().landed().await;
         ball.settled().await;
+        if !self.still_wants(turn, &ball) {
+            return Ok(());
+        }
         let format = self.show.seen().format;
         let side = Side::of(format.layout, from, into);
         if ball.carrier().is_some() || is_on_pitch(&format, pixel_to_grid(ball.position())) {
@@ -98,7 +113,8 @@ impl CrowdThrowers {
         let mut ready = [fan, &GOBLIN]
             .into_iter()
             .filter_map(|fan| Some((fan, stage.texture(&fan.key())?)));
-        let Some((fan, texture)) = ready.next() else {
+        let wanted = ready.next().filter(|_| self.still_wants(turn, &ball));
+        let Some((fan, texture)) = wanted else {
             return Ok(());
         };
         self.camera.keep_in_view(&side.edges(from));

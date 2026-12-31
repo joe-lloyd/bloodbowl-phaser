@@ -81,6 +81,7 @@ record!(KickoffSequenceCompleted {
 
 record!(CrowdTakesBall {
     from: Square = "from",
+    exit: Option<Square> = "exit" as maybe,
     presentation: String = "presentationId"
 });
 

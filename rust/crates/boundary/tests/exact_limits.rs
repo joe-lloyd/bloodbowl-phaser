@@ -348,6 +348,43 @@ fn the_crowd_is_shown_taking_the_ball_before_every_throw_and_the_record_stays_as
     assert!(flights.iter().any(|seen| seen.len() > 4));
 }
 
+fn pickups_after_a_wall(save: &Match, seed: i64) -> Option<usize> {
+    let mut engine = Engine::new(save.clone());
+    engine.game.voice = Voice::Showing;
+    engine.game.dice = Dice::new(seed);
+    let flight = ThrowIn {
+        ball: 0,
+        toward: Some(Square::new(-1, 0)),
+        is_kickoff: false,
+    };
+    if throw_in(&mut engine.game, Square::new(0, 0), flight).is_err() {
+        return Some(0);
+    }
+    let mut lies = Some(Square::new(-1, 0));
+    let mut pickups = 0;
+    for shot in engine.take_shots() {
+        match shot.said {
+            Said::Event(Event::CrowdTakesBall(taken)) => {
+                if taken.exit != lies.take() {
+                    return None;
+                }
+                pickups += 1;
+            }
+            Said::Event(Event::BallFlight(flight)) => lies = Some(flight.to),
+            Said::Event(Event::PassFumbled(bounce)) => lies = Some(bounce.bounce_position),
+            Said::Event(_) | Said::Beat(_) => {}
+        }
+    }
+    Some(pickups)
+}
+
+#[test]
+fn every_ball_that_comes_off_a_wall_into_the_crowd_is_shown_flying_there() {
+    let save = start("street-bowl-7000.jsonl.gz").unwrap();
+    let pickups = (1..300).map(|seed| pickups_after_a_wall(&save, seed).unwrap());
+    assert!(pickups.max().unwrap() > 1);
+}
+
 #[test]
 fn a_new_activation_can_face_the_crowd_again() {
     let mut game = start("street-bowl-7000.jsonl.gz").unwrap();

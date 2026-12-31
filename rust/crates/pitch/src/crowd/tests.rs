@@ -1,8 +1,9 @@
-use alloc::{collections::BTreeSet, rc::Rc, string::String, vec::Vec};
+use alloc::{collections::BTreeSet, format, rc::Rc, string::String, vec::Vec};
 
 use domain::{
     events::{BallFlight, CrowdTakesBall, Event, Fumbler, PassFumbled, PlayerPushedIntoCrowd},
     square::Square,
+    state::turn::BallSlot,
     variants::Format,
 };
 
@@ -216,10 +217,11 @@ impl Stand {
     fn take(&self, from: Square, id: &str) {
         self.rig.show.tell(&Event::CrowdTakesBall(CrowdTakesBall {
             from,
+            exit: None,
             presentation: id.into(),
         }));
         self.run(150);
-        assert!(self.is_told(&alloc::format!("shown {id}")));
+        assert!(self.is_told(&format!("shown {id}")));
     }
 }
 
@@ -275,4 +277,58 @@ fn a_ball_that_bounces_out_is_picked_up_where_it_landed() {
     let (held, _) = stand.ball.pose().unwrap();
     let square = pixel_to_grid(held);
     assert!(square.y < 0 && (4..=6).contains(&square.x), "{square:?}");
+}
+
+#[test]
+fn a_reconnected_coach_sees_the_ball_where_it_was_thrown_and_nobody_left_behind() {
+    let stand = Stand::with_a_carrier_pushed_out();
+    let stage = stand.rig.show.stage();
+    stand.run(100);
+    let people = stage.children(stage.world()).len();
+    let (from, landing) = (Square::new(5, 0), Square::new(7, 4));
+    for (id, to) in [("out", Square::new(-1, 3)), ("back", landing)] {
+        stand.rig.show.tell(&Event::CrowdTakesBall(CrowdTakesBall {
+            from,
+            exit: None,
+            presentation: format!("taken {id}"),
+        }));
+        if to == landing {
+            stand.rig.change(|game| game.balls[0].at = Some(landing));
+        }
+        stand.fly((from, to), id);
+    }
+    let end = *stand.run(400).last().unwrap();
+    assert_eq!(pixel_to_grid(end), landing);
+    assert_eq!(stage.children(stage.world()).len(), people);
+}
+
+#[test]
+fn the_ball_that_went_out_is_fetched_and_the_other_stays_on_its_square() {
+    let stand = Stand::with_a_loose_ball();
+    let (out, other) = (Square::new(4, -1), Square::new(6, 0));
+    stand.rig.change(|game| {
+        let second = BallSlot {
+            at: Some(other),
+            ..game.balls[0]
+        };
+        game.balls.push(second);
+        game.balls[0].at = Some(Square::new(4, 0));
+    });
+    stand.run(5);
+    stand.rig.show.tell(&Event::PassFumbled(PassFumbled {
+        player: Fumbler::Bounce,
+        position: Square::new(4, 0),
+        bounce_position: out,
+        presentation_id: None,
+    }));
+    stand.rig.watch((60, 20.0), String::new);
+    stand.rig.change(|game| game.balls[0].at = None);
+    stand.rig.show.tell(&Event::CrowdTakesBall(CrowdTakesBall {
+        from: Square::new(5, 0),
+        exit: Some(out),
+        presentation: "taken".into(),
+    }));
+    stand.run(150);
+    let (stays, _) = stand.ball.pose().unwrap();
+    assert_eq!(pixel_to_grid(stays), other);
 }

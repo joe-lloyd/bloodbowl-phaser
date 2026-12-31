@@ -290,7 +290,8 @@ impl Flights {
 
     fn taking_off(&self, flight: &BallFlight) -> Option<Rc<BallSprite>> {
         if !self.comes_back(flight) {
-            return self.ball.in_crowd();
+            let near = flight.via.first().copied().or(flight.from);
+            return Some(self.ball.leave_pitch(near.unwrap_or(flight.to)));
         }
         self.ball.back_on_pitch();
         if flight.kind == "drop" {

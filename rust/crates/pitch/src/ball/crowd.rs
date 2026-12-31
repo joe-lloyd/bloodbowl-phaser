@@ -85,6 +85,10 @@ impl Ball {
         ball
     }
 
+    pub(crate) fn is_in_crowd(&self, ball: &Rc<BallSprite>) -> bool {
+        self.in_crowd().is_some_and(|held| Rc::ptr_eq(&held, ball))
+    }
+
     pub(crate) fn hand_to_crowd(&self, thrower: Rc<dyn Thrower>) {
         self.stands.thrower.replace(Some(thrower));
     }
