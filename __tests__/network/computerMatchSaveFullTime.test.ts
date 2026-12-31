@@ -28,7 +28,7 @@ async function advance(
   rng: ReturnType<typeof createCoachRng>
 ): Promise<SaveRun> {
   const sinceReload = run.sinceReload + (await humanStep(run.live, rng));
-  if (sinceReload < 25) return { ...run, sinceReload };
+  if (sinceReload < 25 || isFullTime()) return { ...run, sinceReload };
 
   await whenEngineQuiet();
   await ms(100);
