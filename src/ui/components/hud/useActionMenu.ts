@@ -37,6 +37,12 @@ export function actingSide(
   return acts ? state.turn.teamId : null;
 }
 
+export function hasFinished(player: Player): boolean {
+  if (!MatchRegistry.isInitialized()) return false;
+  const { gameService } = MatchRegistry.getInstance();
+  return gameService.getState().activePlayer?.id !== player.id && gameService.hasPlayerActed(player.id);
+}
+
 export function leavesBall(player: Player | null): boolean {
   if (!player || !MatchRegistry.isInitialized()) return false;
   const gs = MatchRegistry.getInstance().gameService;
