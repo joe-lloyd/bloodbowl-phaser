@@ -8,6 +8,7 @@ pub mod board;
 pub mod board_input;
 pub mod callouts;
 pub mod camera;
+mod crowd;
 pub mod dugouts;
 pub mod figures;
 pub mod freeze;

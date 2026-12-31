@@ -31,7 +31,7 @@ use crate::{
 };
 
 pub struct Players {
-    pub(super) show: Show,
+    pub(crate) show: Show,
     pub(super) pitch: Rc<Pitch>,
     pub(super) cast: Rc<Cast>,
     pub(crate) in_crowd: RefCell<BTreeMap<PlayerId, PlayerPushedIntoCrowd>>,

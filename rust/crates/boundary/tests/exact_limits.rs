@@ -5,9 +5,9 @@ use domain::{
     commands::DeploymentRole,
     dice::Dice,
     engine::Engine,
-    events::RouteRollKind,
+    events::{Event, RouteRollKind},
     game::{Match, Voice},
-    managers::dump_off::dump_off_target,
+    managers::{ball_manager::throw_in, dump_off::dump_off_target},
     reel::{Beat, Said},
     restore::restore,
     rules::{
@@ -26,6 +26,7 @@ use domain::{
     skills::contexts::CatchOrigin,
     square::Square,
     state::{
+        moves::ThrowIn,
         player::Player,
         words::{MatchType, Status, Venue, Weather},
     },
@@ -301,6 +302,84 @@ fn presentation_waits_are_ordered_and_bound_to_the_latest_shown_action() {
             Said::Beat(Beat::Coach { id: next }),
         ]
     );
+}
+
+fn shown(engine: &mut Engine) -> Vec<(String, bool)> {
+    let mut seen = Vec::new();
+    for shot in engine.take_shots() {
+        let is_off = shot.game.balls.iter().all(|ball| ball.at.is_none());
+        match shot.said {
+            Said::Event(Event::CrowdTakesBall(taken)) => seen.push((taken.presentation, is_off)),
+            Said::Event(Event::BallFlight(flight)) => seen.push((flight.presentation, is_off)),
+            Said::Beat(Beat::Shown { id, .. }) => seen.push((id, is_off)),
+            Said::Event(_) | Said::Beat(_) => {}
+        }
+    }
+    seen
+}
+
+fn after_throw_in(save: &Match, seed: i64, (from, toward): (Square, Option<Square>)) -> Engine {
+    let mut engine = Engine::new(save.clone());
+    engine.game.voice = Voice::Showing;
+    engine.game.dice = Dice::new(seed);
+    let flight = ThrowIn {
+        ball: 0,
+        toward,
+        is_kickoff: false,
+    };
+    let is_open = throw_in(&mut engine.game, from, flight).is_err();
+    assert!(!is_open || toward.is_some());
+    engine
+}
+
+fn thrown_in(save: &Match, seed: i64) -> Option<Vec<(String, bool)>> {
+    let mut engine = after_throw_in(save, seed, (Square::new(1, 0), None));
+    let mut told = engine.game.log.iter().map(Event::name);
+    (!told.any(|name| name == "crowdTakesBall")).then(|| shown(&mut engine))
+}
+
+#[test]
+fn the_crowd_is_shown_taking_the_ball_before_every_throw_and_the_record_stays_as_it_was() {
+    let save = start("sevens-7000.jsonl.gz").unwrap();
+    let flights = (1..40).map(|seed| thrown_in(&save, seed).unwrap());
+    let flights: Vec<_> = flights.collect();
+    for seen in &flights {
+        let moments = seen.chunks(2).count();
+        assert!(moments >= 2 && moments.is_multiple_of(2));
+        for (place, moment) in seen.chunks(2).enumerate() {
+            assert_eq!(moment[0].0, moment[1].0);
+            assert_eq!(moment[0].1, place + 1 < moments);
+        }
+    }
+    assert!(flights.iter().any(|seen| seen.len() > 4));
+}
+
+fn pickups_after_a_wall(save: &Match, seed: i64) -> Option<usize> {
+    let exit = Some(Square::new(-1, 0));
+    let mut engine = after_throw_in(save, seed, (Square::new(0, 0), exit));
+    let mut lies = exit;
+    let mut pickups = 0;
+    for shot in engine.take_shots() {
+        match shot.said {
+            Said::Event(Event::CrowdTakesBall(taken)) => {
+                if taken.exit != lies.take() {
+                    return None;
+                }
+                pickups += 1;
+            }
+            Said::Event(Event::BallFlight(flight)) => lies = Some(flight.to),
+            Said::Event(Event::PassFumbled(bounce)) => lies = Some(bounce.bounce_position),
+            Said::Event(_) | Said::Beat(_) => {}
+        }
+    }
+    Some(pickups)
+}
+
+#[test]
+fn every_ball_that_comes_off_a_wall_into_the_crowd_is_shown_flying_there() {
+    let save = start("street-bowl-7000.jsonl.gz").unwrap();
+    let pickups = (1..300).map(|seed| pickups_after_a_wall(&save, seed).unwrap());
+    assert!(pickups.max().unwrap() > 1);
 }
 
 #[test]

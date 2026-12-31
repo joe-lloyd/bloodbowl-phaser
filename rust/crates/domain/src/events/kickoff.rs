@@ -79,6 +79,12 @@ record!(KickoffSequenceCompleted {
     is_touchback: bool = "isTouchback"
 });
 
+record!(CrowdTakesBall {
+    from: Square = "from",
+    exit: Option<Square> = "exit" as maybe,
+    presentation: String = "presentationId"
+});
+
 record!(BallFlight {
     kind: String = "kind", from: Option<Square> = "from", via: Vec<Square> = "via", to: Square = "to",
     presentation: String = "presentationId",

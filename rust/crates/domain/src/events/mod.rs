@@ -30,10 +30,11 @@ pub use block::{
     VeteranRerollBlock,
 };
 pub use kickoff::{
-    BallFlight, DriveEffectExpired, DriveEffectGranted, KickoffAirbornePositionChanged,
-    KickoffBallLanding, KickoffEventStepResolved, KickoffEventStepStarted,
-    KickoffSequenceCompleted, KickoffTableReady, KickoffTableRolled, KickoffTurnEnded,
-    KickoffTurnStarted, PresentationAcknowledged, PuntDeclared, TouchbackAwarded, WeatherReady,
+    BallFlight, CrowdTakesBall, DriveEffectExpired, DriveEffectGranted,
+    KickoffAirbornePositionChanged, KickoffBallLanding, KickoffEventStepResolved,
+    KickoffEventStepStarted, KickoffSequenceCompleted, KickoffTableReady, KickoffTableRolled,
+    KickoffTurnEnded, KickoffTurnStarted, PresentationAcknowledged, PuntDeclared, TouchbackAwarded,
+    WeatherReady,
 };
 pub use match_events::{
     ActionModeChanged, ActionMustBeRedeclared, ActionResolved, ActivationRollPassed,
@@ -193,6 +194,7 @@ events! {
         PlayerFellIntoPit(PlayerFellIntoPit) = "playerFellIntoPit",
         PlayerClimbedOutOfPit(PlayerClimbedOutOfPit) = "playerClimbedOutOfPit",
         BallHitWall(BallHitWall) = "ballHitWall",
+        CrowdTakesBall(CrowdTakesBall) = "crowdTakesBall",
         BallFlight(BallFlight) = "ballFlight",
         BallThrownIn(BallThrownIn) = "ballThrownIn",
         DriveEnded(DriveEnded) = "driveEnded",

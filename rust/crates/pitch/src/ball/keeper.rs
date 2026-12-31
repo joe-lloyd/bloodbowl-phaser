@@ -1,5 +1,4 @@
 use alloc::{boxed::Box, rc::Rc, vec::Vec};
-use core::cell::RefCell;
 
 use domain::{
     game::Match,
@@ -9,7 +8,10 @@ use domain::{
     state::words::Status,
 };
 
-use super::sprite::{BallSprite, CARRIED_HEIGHT};
+use super::{
+    sprite::{BallSprite, CARRIED_HEIGHT},
+    stands::{Slot, Stands},
+};
 use crate::{
     ground::Pitch,
     playback::Drawing,
@@ -18,14 +20,13 @@ use crate::{
     stage::{Node, Point},
 };
 
-type Slot = RefCell<Option<Rc<BallSprite>>>;
-
 pub struct Ball {
     pub(super) show: Show,
     pub(super) pitch: Rc<Pitch>,
     pub(super) players: Rc<Players>,
-    first: Slot,
-    spare: Slot,
+    pub(super) first: Slot,
+    pub(super) spare: Slot,
+    pub(super) stands: Stands,
 }
 
 #[derive(Clone, Copy)]
@@ -58,6 +59,7 @@ impl Ball {
             players: Rc::clone(players),
             first: Slot::default(),
             spare: Slot::default(),
+            stands: Stands::default(),
         })
     }
 
@@ -69,19 +71,22 @@ impl Ball {
         self.spare.borrow().clone()
     }
 
-    fn sprites(&self) -> impl Iterator<Item = Rc<BallSprite>> {
-        [self.sprite(), self.spare_sprite()].into_iter().flatten()
+    pub(super) fn sprites(&self) -> impl Iterator<Item = Rc<BallSprite>> {
+        [self.sprite(), self.spare_sprite(), self.in_crowd()]
+            .into_iter()
+            .flatten()
     }
 
     #[must_use]
     pub fn pose(&self) -> Option<(Point, f64)> {
-        let ball = self.sprite()?;
+        let ball = self.sprite().or_else(|| self.in_crowd())?;
         ball.is_active().then(|| (ball.position(), ball.height()))
     }
 
     #[must_use]
     pub fn node(&self) -> Option<Node> {
-        self.sprite().map(|sprite| sprite.node())
+        let ball = self.sprite().or_else(|| self.in_crowd());
+        ball.map(|sprite| sprite.node())
     }
 
     pub(super) fn tick(&self) -> Motion {
@@ -165,7 +170,7 @@ impl Ball {
         self.bring_nearest_forward(self.pitch.get_pixel_position(first.square));
     }
 
-    fn mark_carriers(&self) {
+    pub(super) fn mark_carriers(&self) {
         let carriers = self.sprites().filter_map(|sprite| sprite.carrier());
         let carriers: Vec<PlayerId> = carriers.map(|carrier| carrier.id()).collect();
         self.players.mark_carriers(&carriers);
@@ -269,7 +274,11 @@ impl Ball {
     }
 
     pub(super) fn reconcile(self: &Rc<Self>) {
-        let shown = shown_balls(&self.show.seen());
+        let game = self.show.seen();
+        let shown = shown_balls(&game);
+        if shown.len() == game.balls.len() {
+            self.back_on_pitch();
+        }
         let (first, second) = (shown.first().copied(), shown.get(1).copied());
         if let Some(first) = first.filter(|_| second.is_some()) {
             self.pair_sprites(first);
