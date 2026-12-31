@@ -30,6 +30,10 @@ jobs:
         with:
           sparse-checkout: rust
           persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Install Kani
         run: |
           tools="$HOME/.cache/rust-project-tools/kani-verifier@0.69.0"
