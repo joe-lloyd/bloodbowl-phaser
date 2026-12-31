@@ -2065,9 +2065,6 @@
     }
   },
   "src/game/managers/TurnManager.ts": {
-    "complexity": {
-      "count": 1
-    },
     "house/layers": {
       "count": 3
     },
