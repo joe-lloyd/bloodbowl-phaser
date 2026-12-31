@@ -1,5 +1,5 @@
 use std::{
-    io::{self, Read as _},
+    io::{self, BufRead, Read as _, Write},
     process::ExitCode,
     rc::Rc,
     time::Instant,
@@ -326,5 +326,45 @@ pub(crate) fn run() -> ExitCode {
             say(&error);
             ExitCode::FAILURE
         }
+    }
+}
+
+fn serve(input: impl BufRead, mut output: impl Write) -> io::Result<()> {
+    for line in input.lines() {
+        let reply = parse(&line?)
+            .and_then(|json| simulate(&json))
+            .unwrap_or_else(|error| {
+                Json::Record(Record::from([("error".into(), Json::Text(error))]))
+            });
+        writeln!(output, "{}", canonical(&reply))?;
+        output.flush()?;
+    }
+    Ok(())
+}
+
+pub(crate) fn stream() -> ExitCode {
+    match serve(io::stdin().lock(), io::stdout().lock()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(_) => ExitCode::FAILURE,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse, serve};
+
+    #[test]
+    fn one_error_reply_per_bad_request() -> Result<(), String> {
+        let mut replies = Vec::new();
+        serve(b"bad\n{}\n".as_slice(), &mut replies).map_err(|error| error.to_string())?;
+        let text = String::from_utf8(replies).map_err(|error| error.to_string())?;
+        let mut lines = text.lines();
+        let bad = parse(lines.next().ok_or("no syntax error")?)?;
+        let empty = parse(lines.next().ok_or("no opening error")?)?;
+        assert!(bad.get("error").is_some());
+        assert_ne!(bad, empty);
+        assert!(empty.get("error").is_some());
+        assert!(lines.next().is_none());
+        Ok(())
     }
 }

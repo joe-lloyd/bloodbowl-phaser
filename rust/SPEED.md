@@ -73,6 +73,12 @@ Run `node --import tsx scripts/rust-parity/simulation.mjs` from the project root
 
 The local simulation commands build a locked release of `sim`. Rust plays each match once from the starting teams and format or a saved opening, plus initial purchases. The report carries commands, labels, events, player stats, rule findings and a final snapshot. TypeScript converts those results to the existing recording format and checks the order of decisions. For training fixtures, Rust also records the board before a roll and the relevant player positions when it happens. The scorer uses those values with the existing roll-worth model.
 
+Each batch worker reuses one native process. The single-request command
+`sim simulate` still reads a JSON document to EOF. With `sim simulate --stream`,
+send one JSON object per line. Each line starts a fresh match with its own seed,
+coaches and budget. A rejected request returns an object with an `error` string
+and the worker continues with the next line. Close stdin to stop the worker.
+
 Detailed catalogue studies use a separate Rust report. It adds player positions and skill conditions before relevant commands, plus injury records at full time. Both saved traces matched TypeScript, including the observations, player losses and all 1,462 commands. Run `node --import tsx scripts/rust-parity/study.mjs` to repeat the comparison.
 
 When both coaches use the native simulator, a supplied game provides the opening state. It stays at that position. Read the recording or use `onNativeStudy` and `onNativeRolls` to observe play. Custom JavaScript coaches and the hosted Jev coach keep their existing execution path. Set `BB_SIM_ENGINE=typescript` to run a reference game.

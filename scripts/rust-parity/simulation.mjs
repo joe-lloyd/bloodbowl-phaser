@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
+import { simulate } from "../../src/boundary/nativeSimulator.ts";
 import { quietEngine } from "../../src/boundary/simulationLog.ts";
 import { makeCoach, simulationCoach } from "../../src/simulation/commands/shared.ts";
 import { createSimGame, runMatch } from "../../src/simulation/runMatch.ts";
@@ -85,7 +86,14 @@ async function compare(label, run) {
   process.stdout.write(JSON.stringify(summary) + "\n");
 }
 
-await timed("rust", () => fixture("planner", "sevens", 7001));
+const warm = await timed("rust", () => fixture("planner", "sevens", 7001));
+const [first, , last] = await Promise.all([
+  fixture("planner", "sevens", 7001),
+  assert.rejects(simulate({}), /Rust simulation failed/),
+  fixture("random", "sevens", 7002),
+]);
+assert.deepEqual(first, warm.result);
+assert.deepEqual(last, await fixture("random", "sevens", 7002));
 await checkObserver();
 for (const type of ["sevens", "gutter-bowl", "street-bowl", "beach-bowl"]) {
   await compare(type, () => fixture("planner", type, 7000));

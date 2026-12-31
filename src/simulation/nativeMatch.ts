@@ -43,8 +43,8 @@ export function nativeMatch(plan: Plan) {
   const home = seats.get(plan.coaches[0]);
   const away = seats.get(plan.coaches[1]);
   if (!home || home.run !== away?.run) return null;
-  return (opening: SimulatorOpening | SimulatorStart, budget: Budget) => {
-    const { choices, report } = home.run({
+  return async (opening: SimulatorOpening | SimulatorStart, budget: Budget) => {
+    const { choices, report } = await home.run({
       report: reportMode(plan),
       ...opening,
       seed: budget.coachSeed,

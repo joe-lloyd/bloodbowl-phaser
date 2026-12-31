@@ -13,6 +13,7 @@ import type { HeadlessCommand, PendingDecision } from "../headless/protocol";
 import type { MatchSave } from "../headless/serialization";
 import { cargoEnvironment } from "./cargo";
 import { parseJson } from "./json";
+import { simulatorProcess } from "./simulatorProcess";
 
 const environment = z.object({
   BB_SIM_ENGINE: z.enum(["rust", "typescript"]).optional(),
@@ -126,7 +127,7 @@ type Request = (SimulatorOpening | SimulatorStart) & {
   coaches: [SimulationSeat, SimulationSeat];
 };
 
-const binary: { built?: string } = {};
+const binary: { built?: string; worker?: ReturnType<typeof simulatorProcess> } = {};
 
 export function simulatorWorkerArgs(): string[] {
   return simulatorEnvironment().BB_SIM_ENGINE === "typescript" ? [] : [simulator()];
@@ -152,16 +153,12 @@ function simulator(): string {
   return binary.built;
 }
 
-export function simulate(request: Request) {
-  const result = spawnSync(simulator(), ["simulate"], {
-    input: JSON.stringify(request),
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    const exit = result.signal ?? `exit ${String(result.status)}`;
-    throw new Error(`Rust simulation failed (${exit}). ${result.stderr || result.stdout}`);
-  }
-  return parseJson(result.stdout, reply);
+const response = z.union([reply, z.object({ error: z.string() })]);
+
+export async function simulate(request: Request) {
+  const input = JSON.stringify(request);
+  if (!binary.worker?.running()) binary.worker = simulatorProcess(simulator());
+  const result = parseJson(await binary.worker.send(input), response);
+  if ("error" in result) throw new Error(`Rust simulation failed. ${result.error}`);
+  return result;
 }

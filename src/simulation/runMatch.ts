@@ -506,7 +506,7 @@ export async function runMatch(spec: MatchSpec): Promise<MatchRecording> {
   const run = nativeMatch(spec);
   if (run) {
     const start = nativeOpening(spec);
-    const played = run(start.opening, { coachSeed, maxCommands, inventory: start.inventory });
+    const played = await run(start.opening, { coachSeed, maxCommands, inventory: start.inventory });
     return complete(spec, start.format, nativePlayed(start.teams, played.report, played.choices));
   }
   const game = spec.game ?? createSimGame(spec.seed, spec.rosters, rerolls, SIM_LINEUP, spec.gameType);
