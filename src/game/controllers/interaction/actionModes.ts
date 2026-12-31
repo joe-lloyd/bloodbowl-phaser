@@ -23,7 +23,7 @@ import { activationGates } from "../../skills";
 import type { ActivationGate } from "../../skills/SkillRule";
 import { declarationOptions, plansBeforeDeclaring } from "./plan";
 import { publishPlan } from "./planSummary";
-import { declarePlanned } from "./planRun";
+import { declarePlanned } from "./declarePlanned";
 
 function stepsFor(
   c: GameplayInteractionController,

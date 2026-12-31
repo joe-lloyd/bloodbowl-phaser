@@ -1,4 +1,3 @@
-import { settleActivationRoll } from "./activationRoll";
 import { errorText } from "../../../ui/errorText";
 import { GameEventNames } from "@/types/events";
 import { getActiveOnlineMatch } from "@/network/OnlineMatch";
@@ -7,7 +6,6 @@ import {
   type FinishKind,
   type PlanFinish,
   currentFinish,
-  declarationOptions,
   finishKey,
   needsContact,
   plannedActor,
@@ -22,6 +20,7 @@ import { handoffTargetRefusalReason } from "../../rules/handoff";
 import { isThrowTeammateInRange } from "../../rules/throwTeammate";
 import { planProblem, publishPlan } from "./planSummary";
 import { cancelAction } from "./actionModes";
+import { declarePlanned, stopPlan } from "./declarePlanned";
 import { previewAim, previewSquare } from "./previews";
 import { afterMove, paintPlannedRoute, refreshPlayerVisualization, walkRoute } from "./routes";
 import { adjacentTo } from "./squares";
@@ -76,44 +75,6 @@ export function pickFinish(c: GameplayInteractionController, pick: FinishPick): 
   c.finish = { ...finish, pick };
   previewSquare(c, finish.x, finish.y);
   publishPlan(c);
-}
-
-function stopPlan(c: GameplayInteractionController, playerId: string, why: string): void {
-  c.eventBus.emit(GameEventNames.UI_Notification, why);
-  c.clearWaypoints();
-  c.pitch.clearPath();
-  const acting =
-    c.selectedPlayerId === playerId &&
-    c.gameService.canActivate(playerId) &&
-    !c.gameService.hasPlayerActed(playerId);
-  if (!acting) {
-    c.deselectPlayer();
-    return;
-  }
-  refreshPlayerVisualization(c, playerId);
-  publishPlan(c);
-}
-
-export async function declarePlanned(c: GameplayInteractionController, playerId: string): Promise<boolean> {
-  const planned = c.undeclared;
-  c.undeclared = null;
-  if (!planned) return true;
-  const declared = c.gameService.declareAction({
-    playerId,
-    action: planned.action,
-    ...(planned.blockReplacement && { blockReplacement: planned.blockReplacement }),
-    ...declarationOptions(planned),
-  });
-  if (!declared) {
-    stopPlan(c, playerId, `Cannot declare ${planned.action} now.`);
-    return false;
-  }
-  if (await settleActivationRoll(c, playerId, planned.action)) {
-    publishPlan(c);
-    return true;
-  }
-  stopPlan(c, playerId, "The activation roll changed the plan.");
-  return false;
 }
 
 async function standPlanned(c: GameplayInteractionController, playerId: string): Promise<boolean> {
