@@ -1,3 +1,4 @@
+import { simulationCoach } from "../../../src/simulation/commands/shared";
 import { getStandardRosterNames } from "../../../src/data/RosterTemplates";
 import { createPlannerCoach } from "../../../src/simulation/ai/planner";
 import { BUDGETS, type SearchBudget, createSearchCoach, withoutDeadline } from "../../../src/simulation/ai/search";
@@ -53,6 +54,13 @@ const coachFor = (coach: CoverageCoach): Coach =>
     ? createPlannerCoach()
     : createSearchCoach({ budget: hardAt(coach.samples) });
 
+function twoTeamCoach(coach: CoverageCoach): Coach {
+  const settings = coach.level === "planner"
+    ? coach
+    : { level: coach.level, shape: { samples: coach.samples } };
+  return simulationCoach(coachFor(coach), settings);
+}
+
 type DevelopedTeam = (roster: RosterName, seed: number) => Team;
 
 function developedTeams(gameType: GameType): DevelopedTeam {
@@ -86,7 +94,7 @@ async function twoTeamMatch({ gameType, coach, developed }: TwoTeamMatch, seed: 
   const recording = await runMatch({
     seed,
     rosters,
-    coaches: [coachFor(coach), coachFor(coach)],
+    coaches: [twoTeamCoach(coach), twoTeamCoach(coach)],
     gameType,
     ...(developed && {
       game: developedGame(gameType, seed, [developed(rosters[0], seed), developed(rosters[1], seed)]),

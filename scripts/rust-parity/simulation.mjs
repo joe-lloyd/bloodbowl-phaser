@@ -6,6 +6,7 @@ import { makeCoach, simulationCoach } from "../../src/simulation/commands/shared
 import { createSimGame, runMatch } from "../../src/simulation/runMatch.ts";
 import { createPlannerCoach } from "../../src/simulation/ai/planner.ts";
 import { parseWeightFile } from "../../src/simulation/ai/weights.ts";
+import { coverageMatches } from "../coach/action-coverage/play.ts";
 import { candidateFor } from "../coach/policy-study/candidate.ts";
 import { createStopwatch } from "../coach/quick-test/stopwatch.ts";
 import { weightsIn } from "../coach/quick-test/weightFile.ts";
@@ -99,6 +100,8 @@ for (const type of ["sevens", "gutter-bowl", "street-bowl", "beach-bowl"]) {
   await compare(type, () => fixture("planner", type, 7000));
 }
 for (const name of ["random", "heuristic"]) await compare(name, () => fixture(name, "sevens", 7000));
+const developed = coverageMatches("gutter-bowl", { coach: { level: "planner" }, teams: "developed", held: "pitch" });
+await compare("developed team action and skill counts", () => developed(7));
 await compare("four mirrored planner games", sample);
 for (const type of ["gutter-bowl", "street-bowl", "beach-bowl"]) {
   await compare(type + " mirrored games", () => sample(type));
