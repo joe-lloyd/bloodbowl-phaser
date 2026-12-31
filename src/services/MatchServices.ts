@@ -1,3 +1,4 @@
+import type { ActionMenu, MenuRequest } from "./actionMenu";
 import type { IGameService } from "./interfaces/IGameService";
 import type { IEventBus } from "./EventBus";
 import type { IRNGService } from "./rng/RNGService";
@@ -46,6 +47,7 @@ export interface MatchServices {
   readonly rngService: Pick<IRNGService, "rollDie" | "getInitialSeed">;
   readonly matchStats: MatchStats;
   readonly rerolls: Pick<ReturnType<IGameService["getRerollArbiter"]>, "nextTeamReroll" | "teamRerollsLeftFor">;
+  actionMenu(request: MenuRequest): ActionMenu;
   whenIdle(): Promise<void>;
 }
 

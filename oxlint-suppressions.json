@@ -4550,11 +4550,6 @@
       "count": 3
     }
   },
-  "src/ui/components/hud/useActionMenu.ts": {
-    "no-implicit-coercion": {
-      "count": 1
-    }
-  },
   "src/ui/components/hud/usePlayerInfo.ts": {
     "no-implicit-coercion": {
       "count": 2

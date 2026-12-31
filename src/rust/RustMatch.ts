@@ -1,3 +1,4 @@
+import { readActionMenu } from "../boundary/actionMenu";
 import {
   asEventData,
   readChanges,
@@ -167,6 +168,7 @@ export class RustMatch {
     return MatchRegistry.bind({
       eventBus: bus,
       gameService: this.service,
+      actionMenu: ({ player }) => readActionMenu(host.actionMenu(player.id)),
       rngService: { getInitialSeed: () => this.seed, rollDie: (sides) => host.rollAward(sides) },
       matchStats,
       whenIdle: () => host.caughtUp(),
