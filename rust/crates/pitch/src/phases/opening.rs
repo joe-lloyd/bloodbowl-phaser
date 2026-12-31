@@ -127,9 +127,25 @@ impl Opening {
             self.introduce(away, "Away").await;
         }
         self.weather_read().await;
+        self.finish_pregame_choices().await;
         self.is_intro.set(false);
         self.show.begin_match();
         self.start_coin_flip();
+    }
+
+    async fn finish_pregame_choices(&self) {
+        while self.show.live().pending.is_some() {
+            let answered = Moment::new();
+            let done = answered.clone();
+            let listener = self.show.listen_while(Rank::Handlers, move |event| {
+                if matches!(event, Event::DecisionResolved(_)) {
+                    done.fire();
+                }
+            });
+            answered.await;
+            drop(listener);
+            self.show.playback().caught_up().await;
+        }
     }
 
     fn pause(&self, ms: f64) -> Moment {
