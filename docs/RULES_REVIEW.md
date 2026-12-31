@@ -55,7 +55,7 @@ change follows the 2025 rulebook text.
 | Movement | Every action with a Move shares one movement phase: walk, Rush, Dodge, Jump, Stand Up and carry. It covers Move, Blitz, Pass, Hand-off, Foul, Secure the Ball, Throw and Kick Team-mate, Punt and Hypnotic Gaze. The engine refuses movement in any other declared action. Stand Up is part of Move, not an action. Standing to Block with Jump Up is the one exception. |
 | Movement | A Rooted or Chomped player is offered no Move, Jump or squares. |
 | Secure the Ball | A plain 2+ roll, with no Sure Hands re-roll. |
-| Match flow | Stunned players turn over at the end of their own team's turn. |
+| Match flow | Stunned players turn over to Prone at the start of their own team's turn and count as activated for it (owner's ruling, 31 December 2026). |
 | Blocking | Frenzy's second block follows a Stand Firm. It costs no movement on a Blitz, so it never needs a Rush (owner's ruling, 30 December 2026). Stand Firm and Sidestep work during a chain push. Pile Driver is optional and works on a Blitz. |
 | Armour | Mighty Blow and Claws apply only to Block knockdowns. Stab, Chainsaw and Projectile Vomit respect Iron Hard Skin and the other armour skills. Chainsaw's +3 against its owner applies only after a knockdown or fall. |
 | Skills | A failed Bloodlust bites an adjacent Thrall, or causes a turnover and Distracted. Hypnotic Gaze can be re-rolled. The Leader re-roll survives a KO and is saved and synced. |

@@ -43,7 +43,11 @@ export function canActivate(parts: GameParts, playerId: string): boolean {
   return (
     activationValidator.canActivate(player, parts.state.turn) &&
     !missesThisTurn(player, parts.state, parts.state.turn.turnNumber) &&
-    !actFirstBlocks(parts.state, player, team.players)
+    !actFirstBlocks(
+      { state: parts.state, turnedOver: (id) => parts.turnManager.hasTurnedOver(id) },
+      player,
+      team.players
+    )
   );
 }
 

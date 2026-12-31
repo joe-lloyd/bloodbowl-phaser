@@ -24,7 +24,9 @@ fn is_able_to_act(player: &Player) -> bool {
 
 #[must_use]
 pub fn act_first_blocks(m: &Match, player: &Player) -> bool {
-    if !m.turn.activated.is_empty()
+    let turned_over = m.turns.stunned_at_start.as_deref().unwrap_or_default();
+    let has_acted = |player: &PlayerId| !turned_over.contains(player);
+    if m.turn.activated.iter().any(has_acted)
         || m.active.is_some()
         || has_potion_effect(m, player.id, PotionEffect::ActFirst)
     {
@@ -33,6 +35,7 @@ pub fn act_first_blocks(m: &Match, player: &Player) -> bool {
     m.squad(player.team).any(|mate| {
         mate.id != player.id
             && is_able_to_act(mate)
+            && !turned_over.contains(&mate.id)
             && has_potion_effect(m, mate.id, PotionEffect::ActFirst)
     })
 }

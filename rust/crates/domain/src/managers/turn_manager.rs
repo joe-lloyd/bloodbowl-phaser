@@ -131,14 +131,17 @@ pub fn start_turn(m: &mut Match, team: TeamId) -> Flow {
     announce_phase(m, Phase::Play)?;
     m.turns.counts.add(team, 1);
     let number = get_turn_number(m, team);
+    let stunned = stunned_on_pitch(m, team);
     let turn = Turn {
         team: Some(team),
         number,
+        activated: stunned.clone(),
         ..unspent_turn(&m.turn)
     };
     replace_turn(m, turn);
-    m.turns.stunned_at_start = Some(stunned_on_pitch(m, team));
+    m.turns.stunned_at_start = Some(stunned);
     m.emit(Event::TurnStarted(turn_started(&m.turn, team)))?;
+    turn_stunned_over(m, team)?;
     announce_turn_start(m, team)
 }
 
@@ -202,7 +205,7 @@ pub fn end_turn(m: &mut Match) -> Flow {
     let Some(team) = m.active_team else {
         return Ok(());
     };
-    turn_stunned_over(m, team)?;
+    m.turns.stunned_at_start = Some(Vec::new());
     m.emit(Event::TurnEnded(TurnEnded { team }))?;
     handle_turn_ending(m, team)?;
     if turn_end_hazards(m, team)? {
@@ -213,15 +216,7 @@ pub fn end_turn(m: &mut Match) -> Flow {
 }
 
 fn turn_stunned_over(m: &mut Match, team: TeamId) -> Flow {
-    let stunned = m
-        .turns
-        .stunned_at_start
-        .replace(Vec::new())
-        .unwrap_or_default();
-    for player in stunned_on_pitch(m, team)
-        .into_iter()
-        .filter(|player| stunned.contains(player))
-    {
+    for player in stunned_on_pitch(m, team) {
         m.player_mut(player)?.status = Status::Prone;
         m.emit_status(player)?;
     }

@@ -22,17 +22,18 @@ const ableToAct = (player: Player) =>
     player.status === PlayerStatus.PRONE);
 
 export function actFirstBlocks(
-  state: GameState,
+  { state, turnedOver }: { state: GameState; turnedOver: (playerId: string) => boolean },
   player: Player,
   teammates: readonly Player[]
 ): boolean {
-  if (state.turn.activatedPlayerIds.size > 0 || state.activePlayer)
+  if ([...state.turn.activatedPlayerIds].some((id) => !turnedOver(id)) || state.activePlayer)
     return false;
   if (hasPotionEffect(state, player.id, "act-first")) return false;
   return teammates.some(
     (mate) =>
       mate.id !== player.id &&
       ableToAct(mate) &&
+      !turnedOver(mate.id) &&
       hasPotionEffect(state, mate.id, "act-first")
   );
 }

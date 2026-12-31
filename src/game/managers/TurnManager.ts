@@ -69,6 +69,9 @@ const activatePlayers = (team: Team) => {
   }
 };
 
+const stunnedOnPitch = (team: Team) =>
+  team.players.filter((p) => p.status === PlayerStatus.STUNNED && p.gridPosition);
+
 export class TurnManager {
   private handoverPending = false;
 
@@ -128,6 +131,22 @@ export class TurnManager {
     this.turnoverInProgress = snapshot.turnoverInProgress;
     this.stunnedAtTurnStart = [...(snapshot.stunnedAtTurnStart ?? [])];
     this.rotation = snapshot.rotation ?? 1;
+    this.turnSavedStunnedOver();
+  }
+
+  private turnSavedStunnedOver(): void {
+    if (this.state.phase !== GamePhase.PLAY) return;
+    const { activatedPlayerIds } = this.state.turn;
+    for (const player of everyone(this.seating)) {
+      if (!this.stunnedAtTurnStart.includes(player.id) || activatedPlayerIds.has(player.id)) continue;
+      if (player.status !== PlayerStatus.STUNNED) continue;
+      player.status = PlayerStatus.PRONE;
+      activatedPlayerIds.add(player.id);
+    }
+  }
+
+  public hasTurnedOver(playerId: string): boolean {
+    return this.stunnedAtTurnStart.includes(playerId);
   }
 
   public startGame(kickingTeamId: string): void {
@@ -174,18 +193,21 @@ export class TurnManager {
     this.turnCounts[teamId] = (this.turnCounts[teamId] || 0) + 1;
     const currentTurn = this.turnCounts[teamId];
 
+    const activeTeam = seatOf(this.seating, teamId).team;
+    this.stunnedAtTurnStart = stunnedOnPitch(activeTeam).map(({ id }) => id);
     this.state.turn = {
       ...unspentTurn(this.state.turn),
       teamId,
       turnNumber: currentTurn,
+      activatedPlayerIds: new Set(this.stunnedAtTurnStart),
     };
 
-    const activeTeam = seatOf(this.seating, teamId).team;
-    this.stunnedAtTurnStart = activeTeam.players
-      .filter((p) => p.status === PlayerStatus.STUNNED && p.gridPosition)
-      .map((p) => p.id);
-
     this.eventBus.emit(GameEventNames.TurnStarted, this.state.turn);
+
+    for (const player of stunnedOnPitch(activeTeam)) {
+      player.status = PlayerStatus.PRONE;
+      this.eventBus.emit(GameEventNames.PlayerStatusChanged, player);
+    }
 
     this.announceTurnStart(activeTeam.name, currentTurn);
   }
@@ -250,17 +272,6 @@ export class TurnManager {
     const currentTeamId = this.state.activeTeamId;
     if (!currentTeamId) return;
 
-    const endingTeam = seatOf(this.seating, currentTeamId).team;
-    for (const player of endingTeam.players) {
-      if (!(this.stunnedAtTurnStart.includes(player.id) &&
-        player.status === PlayerStatus.STUNNED &&
-        player.gridPosition)) {
-        continue;
-      }
-
-      player.status = PlayerStatus.PRONE;
-      this.eventBus.emit(GameEventNames.PlayerStatusChanged, player);
-    }
     this.stunnedAtTurnStart = [];
     this.eventBus.emit(GameEventNames.TurnEnded, { teamId: currentTeamId });
 

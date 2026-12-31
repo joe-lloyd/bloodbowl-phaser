@@ -43,7 +43,7 @@ function playing(team1Roster: RosterName, team1: PlayerPlacement[], dice: number
 }
 
 describe("End Turn pressed while an action is still being settled", () => {
-  it("waits for a Foul, so a player it Stuns turns over at the end of his next turn", async () => {
+  it("waits for a Foul, so a player it Stuns turns over at the start of his next turn", async () => {
     const { game, service, turns, players } = playing(
       RosterName.HUMAN,
       [{ playerIndex: 0, x: 10, y: 5 }],
@@ -58,11 +58,8 @@ describe("End Turn pressed while an action is still being settled", () => {
     await vi.waitFor(() => {
       expect(turns).toEqual(["team2"]);
     });
-    expect(victim.status).toBe(PlayerStatus.STUNNED);
-
-    service.endTurn();
-    expect(turns).toEqual(["team2", "team1"]);
     expect(victim.status).toBe(PlayerStatus.PRONE);
+    expect(service.canActivate(victim.id)).toBe(false);
   });
 
   it("waits for a Bloodlust bite, and leaves the other coach their whole turn", async () => {
