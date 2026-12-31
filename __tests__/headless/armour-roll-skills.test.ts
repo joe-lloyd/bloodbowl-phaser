@@ -51,6 +51,15 @@ const BREATHE_FIRE_SEED = 30;
 
 const POW_SEED = 150;
 
+async function powBlock({ run, attacker, target }: Pick<ReturnType<typeof session>, "run" | "attacker" | "target">) {
+  const { id: attackerId } = fixtureValue(attacker);
+  await run({ type: "declare-action", playerId: attackerId, action: "block" });
+  await run({ type: "block", attackerId, defenderId: fixtureValue(target).id });
+  await run({ type: "choose-block-result", index: 0 });
+  await run({ type: "choose-push-direction", x: 12, y: 5 });
+  await run({ type: "choose-follow-up", followUp: false });
+}
+
 describe("Mighty Blow and Claws", () => {
   it("stay out of a knockdown that is not a Block Action", async () => {
     const { run, dice, skills, attacker, target } = session(
@@ -100,19 +109,7 @@ describe("Mighty Blow and Claws", () => {
         POW_SEED
       );
 
-      await run({
-        type: "declare-action",
-        playerId: fixtureValue(attacker).id,
-        action: "block",
-      });
-      await run({
-        type: "block",
-        attackerId: fixtureValue(attacker).id,
-        defenderId: fixtureValue(target).id,
-      });
-      await run({ type: "choose-block-result", index: 0 });
-      await run({ type: "choose-push-direction", x: 12, y: 5 });
-      await run({ type: "choose-follow-up", followUp: false });
+      await powBlock({ run, attacker, target });
 
       expect(dice()).toEqual([
         "Rolled 1 block dice: pow",
@@ -135,12 +132,7 @@ describe("Mighty Blow and Claws", () => {
       scenario({ skills: [SkillType.MIGHTY_BLOW] }, { stats: { AV: 11 } }),
       POW_SEED
     );
-    const { id: attackerId } = fixtureValue(attacker);
-    await run({ type: "declare-action", playerId: attackerId, action: "block" });
-    await run({ type: "block", attackerId, defenderId: fixtureValue(target).id });
-    await run({ type: "choose-block-result", index: 0 });
-    await run({ type: "choose-push-direction", x: 12, y: 5 });
-    await run({ type: "choose-follow-up", followUp: false });
+    await powBlock({ run, attacker, target });
 
     expect(dice().at(-1)).toBe("Armour Roll (Human Lineman #1): 3 + 6 = 9");
     expect(skills()).toEqual([]);
