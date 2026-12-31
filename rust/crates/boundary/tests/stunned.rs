@@ -19,10 +19,13 @@ use domain::{
 const TEAM: TeamId = TeamId::FIRST;
 
 fn board(statuses: [Status; 3]) -> Result<(Match, [PlayerId; 3]), String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../recordings/street-bowl-7000.jsonl.gz");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../recordings/street-bowl-7000.jsonl.gz");
     let mut game = restore(&read_recording(&path)?.save, rulebook())?;
     let squad: Vec<PlayerId> = game.squad(TEAM).map(|player| player.id).collect();
-    let chosen = *squad.first_chunk::<3>().ok_or("a team of fewer than three")?;
+    let chosen = *squad
+        .first_chunk::<3>()
+        .ok_or("a team of fewer than three")?;
     for (row, (id, status)) in (1..).zip(chosen.into_iter().zip(statuses)) {
         let player = game.player_mut(id).map_err(|_| "no such player")?;
         player.at = Some(Square::new(8, row));
