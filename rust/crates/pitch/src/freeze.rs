@@ -84,7 +84,11 @@ impl Freeze {
     fn listen_to_blocks(self: &Rc<Self>) {
         let show = &self.show;
         let this = Rc::clone(self);
-        on!(show, Freeze, Event::BlockDialog(_) => this.hold(PREVIEW));
+        on!(show, Freeze, Event::BlockDialog(_) => {
+            if !this.choices.borrow().contains(&BLOCK_DICE) {
+                this.hold(PREVIEW);
+            }
+        });
         let this = Rc::clone(self);
         on!(show, Freeze, Event::RollBlockDice(_) => this.answered(PREVIEW));
         let this = Rc::clone(self);
