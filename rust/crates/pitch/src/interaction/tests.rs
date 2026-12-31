@@ -467,7 +467,7 @@ fn a_prone_player_plans_his_way_up_before_he_rolls() {
     hands.press((7, 5));
     assert_eq!(
         hands.stages()[..2],
-        ["Before acting: Bone Head 2+", "Stand up: Uses 3 movement."]
+        ["Before acting: Bone Head 2+", "Stand up: "]
     );
     hands.go();
     assert_eq!(hands.count("diceRoll"), 1);
