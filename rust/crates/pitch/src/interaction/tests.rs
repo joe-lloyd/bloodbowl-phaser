@@ -474,8 +474,7 @@ fn a_prone_player_plans_his_way_up_before_he_rolls() {
     assert_eq!(hands.place_of(0), Some(at((7, 5))));
 }
 
-#[test]
-fn a_stupid_thrower_picks_the_team_mate_and_the_square_before_he_rolls() {
+fn stupid_thrower() -> Hands {
     let hands = Hands::on(&[(OURS, (5, 5)), (OURS, (5, 6)), FAR], |game| {
         learn(game, 0, Skill::ReallyStupid);
         learn(game, 0, Skill::ThrowTeamMate);
@@ -483,6 +482,24 @@ fn a_stupid_thrower_picks_the_team_mate_and_the_square_before_he_rolls() {
         game.dice = Dice::new(seed_for(&[6]));
     });
     seat(&hands, Company::Computer);
+    hands
+}
+
+#[test]
+fn a_thrower_who_rolls_first_can_still_pick_the_team_mate_afterwards() {
+    let hands = stupid_thrower();
+    hands.act(0, Action::ThrowTeamMate);
+    hands.go();
+    assert_eq!(hands.deeds(), ["declare-action"]);
+    hands.press((5, 6));
+    hands.press((8, 5));
+    hands.go();
+    assert_eq!(hands.deeds(), ["throw-teammate"]);
+}
+
+#[test]
+fn a_stupid_thrower_picks_the_team_mate_and_the_square_before_he_rolls() {
+    let hands = stupid_thrower();
     hands.act(0, Action::ThrowTeamMate);
     hands.press((5, 6));
     hands.press((8, 5));

@@ -35,7 +35,6 @@ test("Play a turn on a phone: plan a walk and a Throw Team-mate, see the arrow, 
 
   await tapPlayer(page, app, "team1:0");
   await app.hud.actionButton("throwTeamMate").click();
-  await app.hud.rollNegatraitIfAsked("team1:0");
   await tap(page, app, { x: 12, y: 5 });
   await tapPlayer(page, app, "team1:3");
   await expect(page.getByTestId("action-step-throw")).toHaveAttribute("data-active", "true");
