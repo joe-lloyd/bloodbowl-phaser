@@ -22,7 +22,7 @@ it("leaves the frogs and Kroxigors of other teams as they were", () => {
     "Slann Blitzer": "slann_blitzer",
     Kroxigor: "kroxigor",
   });
-  expect(SECRET_POSITION_MODELS["Skink"]).toMatchObject({ Kroxigor: "kroxigor" });
+  expect(SECRET_POSITION_MODELS["Skink"]).toMatchObject({ Kroxigor: "secret_skink_kroxigor" });
 });
 
 it.each([
