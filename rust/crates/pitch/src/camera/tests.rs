@@ -20,6 +20,7 @@ use super::{Answer, CameraController, Reason, TouchController, TouchTargets, inp
 use crate::{
     ground::Grounds,
     headless::{NoFiles, NoLetters},
+    maths::whole,
     show::{Device, Loupe, Panels, Rank, ScreenRect, Setting, Show, Surround},
     stage::{Point, PointerInput, Press, Rect, Size, Stage},
 };
@@ -523,6 +524,31 @@ fn assert_pointer_wheel_zoom() {
     let moved = (before.x - rig.centre().x) * rig.zoom();
     assert_eq!(format!("{moved:.3}"), "60.000");
     assert_eq!(format!("{:.9}", zoom_factor(100.0)), "0.904837418");
+}
+
+fn after_zooming_in_and_out(from: Point) -> [i64; 2] {
+    let rig = Rig::new(&DESK);
+    let camera = rig.show.stage().camera();
+    camera.set_rounding(true);
+    camera.centre_on(from);
+    rig.pass(100.0);
+    let before = rig.centre();
+    let hand = [at(200.0, 100.0), at(203.0, 98.0)];
+    for turn in 0..60 {
+        let factor = zoom_factor(if turn % 6 < 3 { 150.0 } else { -150.0 });
+        rig.camera.zoom_at(hand[turn % 2], factor);
+        rig.pass(TICK);
+    }
+    let after = rig.centre();
+    [after.x - before.x, after.y - before.y].map(|drift| whole(drift.abs()).into())
+}
+
+#[test]
+fn quick_zooming_in_and_out_leaves_the_camera_where_it_was() {
+    for from in [at(500.0, 400.0), at(-9500.0, -9600.0)] {
+        let drift = after_zooming_in_and_out(from);
+        assert!(drift.iter().all(|drift| *drift <= 1), "{drift:?}");
+    }
 }
 
 #[derive(Default)]

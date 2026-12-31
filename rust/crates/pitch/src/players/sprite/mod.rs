@@ -365,12 +365,12 @@ impl PlayerSprite {
     pub fn tick(&self, delta: f64) -> Motion {
         let act = &self.act;
         act.clock.set(act.clock.get() + delta);
+        let trail = self.trail.get().map(|trail| trail.tick());
+        let is_fading = trail == Some(Motion::Moving);
         let landing = self.check_landing();
+        let landing = motion_if(is_fading || landing == Motion::Moving);
         if !self.is_visible() {
             return landing;
-        }
-        if let Some(trail) = self.trail.get() {
-            trail.tick();
         }
         self.take_new_picture();
         let clip = act.clip.get();
@@ -383,7 +383,11 @@ impl PlayerSprite {
             act.held.set(Some(pose));
         }
         self.stage().set_depth(self.node, self.depth_now());
-        if self.has_picture() { motion } else { landing }
+        if self.has_picture() && !is_fading {
+            motion
+        } else {
+            landing
+        }
     }
 
     pub fn destroy(&self) {

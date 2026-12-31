@@ -20,7 +20,7 @@ use super::{
 use crate::{
     ground::Grounds,
     iso::grid_to_pixel,
-    maths::{floor, whole},
+    maths::{floor, hypot, whole},
     show::{Panels, ScreenRect, Show},
     stage::{Ease, Glide, Node, Playing, Point, Rect, Size},
 };
@@ -39,6 +39,7 @@ const INTRO_SHARE: f64 = 0.72;
 const LEAST_ZOOM_SHARE: f64 = 0.8;
 const SAME_ZOOM: f64 = 0.001;
 const MOST_ZOOM: f64 = 4.0;
+const GRIP_SLACK_PX: f64 = 8.0;
 const WHOLE_PITCH: Border = Border {
     pad: 1.06,
     top_inset: 96.0,
@@ -95,6 +96,13 @@ pub struct CameraController {
     held_zoom: Cell<Option<f64>>,
     size: Cell<Size>,
     min_zoom: Cell<f64>,
+    grip: Cell<Option<Grip>>,
+}
+
+#[derive(Clone, Copy)]
+struct Grip {
+    at: Point,
+    world: Point,
 }
 
 fn milliseconds(duration: f64) -> Json {
@@ -133,6 +141,7 @@ impl CameraController {
             has_coach_zoomed: Cell::default(),
             held_zoom: Cell::default(),
             min_zoom: Cell::new(f64::INFINITY),
+            grip: Cell::default(),
         });
         camera.bind_input();
         camera.snap(camera.overview_framing());
@@ -214,6 +223,7 @@ impl CameraController {
     }
 
     pub(super) fn cancel_camera_work(&self, work: Work) {
+        self.grip.set(None);
         if let Some(handoff) = self.handoff.take() {
             handoff.stop();
         }
@@ -445,19 +455,31 @@ impl CameraController {
         }
     }
 
+    fn grip_at(&self, at: Point) -> Grip {
+        let held = self.grip.get();
+        let is_near = |grip: &Grip| hypot(grip.at.x - at.x, grip.at.y - at.y) <= GRIP_SLACK_PX;
+        held.filter(is_near).unwrap_or_else(|| Grip {
+            at,
+            world: self.lens.world_at(at),
+        })
+    }
+
     pub fn zoom_at(&self, at: Point, factor: f64) {
+        self.pinch(at, Point::default(), factor);
+    }
+
+    pub fn pinch(&self, from: Point, step: Point, factor: f64) {
+        let grip = self.grip_at(from);
         self.take_over();
         self.has_coach_zoomed.set(true);
-        let (least, size, before) = (self.least_zoom(), self.lens.size(), self.lens.zoom());
-        let zoom = (before * factor)
+        let least = self.least_zoom();
+        let zoom = (self.lens.zoom() * factor)
             .max(least)
             .min((least * 1.2).max(MOST_ZOOM));
-        let shift = 1.0 / before - 1.0 / zoom;
-        self.lens.scroll_by(Point::new(
-            (at.x - size.width / 2.0) * shift,
-            (at.y - size.height / 2.0) * shift,
-        ));
         self.lens.set_zoom(zoom);
+        let at = Point::new(grip.at.x + step.x, grip.at.y + step.y);
+        self.lens.show_at(at, grip.world);
+        self.grip.set(Some(Grip { at, ..grip }));
     }
 
     pub fn zoom_on(&self, point: Point, factor: f64) {

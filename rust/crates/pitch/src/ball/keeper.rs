@@ -241,7 +241,7 @@ impl Ball {
             this.forget(&lost);
             marks();
         });
-        Some(ball)
+        ball.is_active().then_some(ball)
     }
 
     fn may_hold(&self, ball: Option<&Rc<BallSprite>>, carrier: &Rc<PlayerSprite>) -> bool {

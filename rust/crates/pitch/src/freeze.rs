@@ -1,7 +1,11 @@
 use alloc::{rc::Rc, vec::Vec};
 use core::cell::{Cell, RefCell};
 
-use domain::events::{Event, NetworkCommandRejected};
+use domain::{
+    events::{Event, NetworkCommandRejected},
+    rules::decision_owner::decision_owner,
+    state::questions::{Pending, Question},
+};
 
 use crate::{
     show::{Show, on},
@@ -78,13 +82,23 @@ impl Freeze {
             }
         });
         let this = Rc::clone(self);
-        on!(show, Freeze, Event::DecisionRequested(question) => this.hold(question.word()));
+        on!(show, Freeze, Event::DecisionRequested(question) => {
+            if this.stops_for(question) {
+                this.hold(question.word());
+            }
+        });
         let this = Rc::clone(self);
         on!(show, Freeze, Event::DecisionResolved(answer) => this.answered(&answer.kind));
         let this = Rc::clone(self);
         on!(show, Freeze, Event::RequestConfirmation(_) => this.hold(CONFIRM));
         let this = Rc::clone(self);
         on!(show, Freeze, Event::ConfirmationResult(_) => this.answered(CONFIRM));
+    }
+
+    fn stops_for(&self, question: &Question) -> bool {
+        let owner = decision_owner(&self.show.seen(), &Pending::from(question.clone()));
+        let is_ours = owner.is_none_or(|team| self.show.viewer().coaches(team));
+        is_ours || BLOCK_CHOICES.contains(&question.word())
     }
 
     fn listen_to_blocks(self: &Rc<Self>) {
@@ -203,10 +217,18 @@ impl Freeze {
 
 #[cfg(test)]
 mod tests {
-    use domain::events::{DiceInAir, Event};
+    use domain::{
+        events::{DiceInAir, Event},
+        ids::TeamId,
+        skill::Skill,
+        state::questions::{Question, ReactionQuestion},
+    };
 
     use super::{Dice, Freeze, REROLL};
-    use crate::rig::{Art2d, Rig};
+    use crate::{
+        rig::{Art2d, Rig},
+        show::{Company, Viewer},
+    };
 
     fn tray(landed_through: i32) -> Event {
         Event::DiceInAir(DiceInAir {
@@ -214,6 +236,32 @@ mod tests {
             thrown: 2,
             landed_through,
         })
+    }
+
+    fn speed_while_asking(chooser: TeamId) -> f64 {
+        let rig = Rig::new(&[(0, (8, 5)), (1, (7, 5))], Art2d::Whole);
+        rig.show.set_viewer(Viewer {
+            company: Company::Online,
+            team: Some(TeamId::FIRST),
+        });
+        let _freeze = Freeze::new(&rig.show);
+        let question = ReactionQuestion {
+            chooser,
+            ..ReactionQuestion::of(&rig.show.live().players[0], Skill::Bloodlust, "Move?".into())
+        };
+        let asked = Question::Reaction(question);
+        rig.show.tell(&Event::DecisionRequested(asked));
+        rig.show.step(500.0);
+        rig.show.step(500.0);
+        rig.show.stage().speed()
+    }
+
+    #[test]
+    fn the_pitch_stops_for_our_own_question_and_lives_on_during_the_other_coachs() {
+        assert_eq!(
+            [TeamId::FIRST, TeamId::SECOND].map(speed_while_asking),
+            [0.0, 1.0]
+        );
     }
 
     #[test]
