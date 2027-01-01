@@ -145,14 +145,17 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
   return same ? [] : [`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`];
 }
 
-function checkDodge(dir: string, base: LayerData): string[] {
-  const packed = load(path.join(dir, `dodge${LAYER_FILE}`));
-  const names = Object.entries({ ...DODGE_CLIPS, ...PUSH_CLIPS }).flatMap(([clip, count]) =>
+const KICK_FILE = `kick${LAYER_FILE}`;
+const KICK_CLIPS = { kick: 7 };
+
+function checkMoves(file: string, clips: Record<string, number>, base: LayerData): string[] {
+  const packed = load(file);
+  const names = Object.entries(clips).flatMap(([clip, count]) =>
     manifest.directions.flatMap((facing) => Array.from({ length: count }, (_, i) => `${clip}/${facing}/${String(i)}`))
   );
   const frames = packed.layer.frames;
   if (Object.keys(frames).length !== names.length || names.some((name) => !frames[name])) {
-    return [`${packed.file}: expected all dodge, swing, spill, barge and stagger frames in each facing`];
+    return [`${packed.file}: expected all ${Object.keys(clips).join(", ")} frames in each facing`];
   }
   return smoothPixels(packed, base.palette?.colors.length);
 }
@@ -168,7 +171,8 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   const heroNames = Object.keys(heroMotion.layer.frames).sort(byCodeUnit);
   return [
     ...smoothPixels(base),
-    ...checkDodge(dir, base.layer),
+    ...checkMoves(path.join(dir, `dodge${LAYER_FILE}`), { ...DODGE_CLIPS, ...PUSH_CLIPS }, base.layer),
+    ...(existsSync(path.join(dir, KICK_FILE)) ? checkMoves(path.join(dir, KICK_FILE), KICK_CLIPS, base.layer) : []),
     ...smoothPixels(heroMotion),
     ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
     ...samePortrait(hero, heroMotion, STILL),
@@ -235,10 +239,12 @@ function filesOnDisk(dir: string): string[] {
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
 }
 
+const isKick = (file: string) => file.endsWith(`/${KICK_FILE}`);
+
 function checkFiles(dir: string, art: LayeredModel | undefined): string[] {
   const expected = art ? expectedFiles(art) : new Set<string>();
   const found = new Set(filesOnDisk(dir));
-  const stray = [...found].filter((file) => !expected.has(file)).map((file) => `${dir}/${file}: not a layer the manifest lists`);
+  const stray = [...found].filter((file) => !expected.has(file) && !isKick(file)).map((file) => `${dir}/${file}: not a layer the manifest lists`);
   const missing = [...expected].filter((file) => !found.has(file)).map((file) => `${dir}/${file}: missing`);
   return [...stray, ...missing];
 }

@@ -12,12 +12,13 @@ galleries. The export scripts live outside this repository. Their
 `HANDOFF.md` explains how to run them. The manifest marks these models
 with `"palette": "smooth"`.
 
-Each smooth body has six files in `public/sprites/bloodbowl/<model>/layered/<body>/`.
+Each smooth body has six files, and most have a seventh, in `public/sprites/bloodbowl/<model>/layered/<body>/`.
 
 | File | Frames | Used by |
 | --- | --- | --- |
 | `base.layer` | 78 idle, 20 run, 16 block, 18 pass, 16 fall and 21 cheer frames per facing | The match |
 | `dodge.layer` | 6 dodge, 5 swing, 8 forward fall (`spill`), 6 barge and 6 stagger frames per facing | Matches with motion enabled |
+| `kick.layer` | 7 `kick` frames per facing. Only bodies on two standard legs have one; the others tilt | A foul, in matches with motion enabled |
 | `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
 | `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
 | `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |

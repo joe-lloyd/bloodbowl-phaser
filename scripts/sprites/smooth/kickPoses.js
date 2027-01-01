@@ -17,6 +17,26 @@ const kickSteps = [
   { from: 98, face: 104, pitch: -4, twist: 8, arms: OUT, legs: [[0, 12], [-46, 8, -10]] },
 ];
 
+const strictSkeleton = skeleton;
+
+function bestLeg(rig, side) {
+  const loose = range(3, rig.meta.bones - 2).flatMap((i) => {
+    const hip = sharedPivot(rig, 0, i);
+    const ankle = sharedPivot(rig, i + 1, i + 2);
+    const off = Math.abs(hip[1]) + Math.abs(hip[0] - ankle[0]) + Math.abs(ankle[1]);
+    const isLeg = hip[0] * side > 2 && Math.abs(hip[2]) < 18 && ankle[2] < hip[2] - 12 && off < 3;
+    return isLeg ? [{ i, off }] : [];
+  });
+  return loose.sort((a, b) => a.off - b.off)[0]?.i;
+}
+
+skeleton = function looseSkeleton(rig) {
+  const found = strictSkeleton(rig);
+  if (found.legs.length === 2) return found;
+  const legs = [-1, 1].map((side) => bestLeg(rig, side)).filter((leg) => leg !== undefined);
+  return { ...found, legs: legs.sort((a, b) => a - b) };
+};
+
 function kickPoses(rig) {
   const bodyRig = mapSkeleton(rig);
   if (!onOwnFeet(rig, bodyRig)) return [];

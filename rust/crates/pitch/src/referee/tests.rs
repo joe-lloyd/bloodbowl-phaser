@@ -160,6 +160,7 @@ fn an_insulted_referee_has_the_coach_and_the_player_dragged_away() {
     let fouler = rig.players.sprite(player(0)).unwrap();
     assert!(!fouler.is_visible());
     assert!((rig.show.stage().alpha(fouler.node()) - 1.0).abs() < 1e-9);
+    assert_eq!(people(&rig), before + 2, "the referee and the bag");
     seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
     rig.watch((100, 20.0), String::new);
     assert_eq!(people(&rig), before);

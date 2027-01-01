@@ -504,7 +504,7 @@ impl CameraController {
 
     #[must_use]
     pub fn close_up(self: &Rc<Self>, squares: &[Square], duration: f64) -> bool {
-        if self.holds_close() || self.is_manual.get() {
+        if self.keeps_coach_zoom() || self.is_manual.get() {
             self.keep_in_view(squares);
             return false;
         }
