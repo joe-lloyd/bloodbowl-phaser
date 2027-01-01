@@ -16,12 +16,18 @@ use crate::{
     match_camera::{MatchCamera, Scene},
     phases::Phases,
     players::Players,
+    referee::Referee,
     show::Show,
     walls::Walls,
 };
 
 const fn is_new(game: &Match) -> bool {
     game.turn.number == 0 && matches!(game.phase, Phase::Setup | Phase::SandboxIdle)
+}
+
+fn install_bystanders(players: &Rc<Players>, ball: &Rc<Ball>, camera: &Rc<CameraController>) {
+    crowd::install(players, ball, camera);
+    Referee::install(players, camera);
 }
 
 async fn open(show: Show, scenery: Rc<Scenery>, camera: Rc<CameraController>) {
@@ -65,7 +71,7 @@ impl Board {
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
-        crowd::install(&players, &ball, &camera);
+        install_bystanders(&players, &ball, &camera);
         Callouts::install(show, &players, &camera);
         Phases::install(show);
         MatchCamera::follow(

@@ -198,9 +198,18 @@ impl CrewRoom {
     }
 
     pub(crate) async fn load(show: Show, key: String, path: String) -> Result<(), Missing> {
+        let sheet = (format!("{path}.json"), format!("{path}.png"));
+        Self::load_sheet(show, key, sheet).await
+    }
+
+    pub(crate) async fn load_sheet(
+        show: Show,
+        key: String,
+        (atlas, picture): (String, String),
+    ) -> Result<(), Missing> {
         let files = show.files();
-        let atlas = files.json(&format!("{path}.json"));
-        let picture = files.picture(&format!("{path}.png"), Filter::Linear);
+        let atlas = files.json(&atlas);
+        let picture = files.picture(&picture, Filter::Linear);
         let (atlas, page) = (atlas.await?, picture.await?);
         show.stage().add_texture(&key, texture_of(&atlas, page));
         Ok(())

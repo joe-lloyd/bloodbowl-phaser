@@ -29,7 +29,7 @@ words!(RefereeVerdict { Swayed = "swayed", Bribed = "bribed", SentOff = "sent-of
 
 words!(CameraState { Neutral = "neutral", Active = "active" });
 
-words!(PitchCue { Contact = "contact", Land = "land", Throw = "throw", LongThrow = "longThrow", Bounce = "bounce" });
+words!(PitchCue { Contact = "contact", Land = "land", Throw = "throw", LongThrow = "longThrow", Bounce = "bounce", Whistle = "whistle" });
 
 wire_words!(
     PointsReason,

@@ -39,6 +39,7 @@ const INTRO_SHARE: f64 = 0.72;
 const LEAST_ZOOM_SHARE: f64 = 0.8;
 const SAME_ZOOM: f64 = 0.001;
 const MOST_ZOOM: f64 = 4.0;
+const CLOSE_UP_ZOOM: f64 = 1.1;
 const GRIP_SLACK_PX: f64 = 8.0;
 const WHOLE_PITCH: Border = Border {
     pad: 1.06,
@@ -499,6 +500,17 @@ impl CameraController {
         let close = || self.lens.zoom().max(close_zoom(self.lens.screen().height));
         let held = self.held_zoom.get().unwrap_or_else(close);
         self.held_zoom.set(Some(held));
+    }
+
+    #[must_use]
+    pub fn close_up(self: &Rc<Self>, squares: &[Square], duration: f64) -> bool {
+        if self.holds_close() || self.is_manual.get() {
+            self.keep_in_view(squares);
+            return false;
+        }
+        self.held_zoom.set(Some(CLOSE_UP_ZOOM));
+        self.fit_squares(squares, duration);
+        true
     }
 
     pub(super) fn zoom_to_hold(&self) -> f64 {

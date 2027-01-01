@@ -23,6 +23,7 @@ mod pad;
 pub mod phases;
 pub mod playback;
 pub mod players;
+mod referee;
 pub mod show;
 pub mod stage;
 pub mod tasks;

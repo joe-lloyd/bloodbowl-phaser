@@ -19,7 +19,7 @@ const PITCH_RESULTS = new Set<SoundName>([
 ]);
 
 const PITCH_SOUNDS = {
-  contact: "blockImpact", land: "knockdown", longThrow: "pass", bounce: "fumble",
+  contact: "blockImpact", land: "knockdown", longThrow: "pass", bounce: "fumble", whistle: "foul",
 } as const;
 
 const PRIORITY_LOCK_MS = 600;
