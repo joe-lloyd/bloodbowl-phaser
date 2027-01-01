@@ -12,6 +12,7 @@ import { boardDrawn } from "../../../game/presentation/screenSettled";
 import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
+import { frameRiot, isRiot, readyRiot, riotMode, riotSize, rioterOf, rioterSpot } from "../../dice/riotTest";
 import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
 type RollEvent = GameEventMap[typeof GameEventNames.DiceRoll];
 
@@ -46,6 +47,8 @@ export interface Queued {
   chosen?: number;
 
   after?: Promise<unknown>;
+
+  rioters?: { name: string; teamId: string; value: number }[];
 }
 export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
 
@@ -55,6 +58,8 @@ function countResult(item: Queued): boolean {
 
 function joinsThrow(waiting: Queued, next: Queued): boolean {
   if (waiting.block || next.block || next.after) return false;
+  if (isRiot(next.rollType) && isRiot(waiting.rollType))
+    return (riotSize > 7 || waiting.teamId === next.teamId) && trayValues(waiting).length < riotSize;
   if (waiting.rolls[0].team.key !== next.rolls[0].team.key) return false;
   if (trayValues(waiting).length + trayValues(next).length > MAX_DICE_PER_THROW) return false;
   return rolledTogether(waiting.rollType, next.rollType);
@@ -86,6 +91,7 @@ export class DiceTrayController {
     this.setCurrent = setCurrent;
   }
   start(): void {
+    void readyRiot();
     this.eventBus.on(GameEventNames.PhaseChanged, this.onPhase);
     this.eventBus.on(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.on(GameEventNames.BlockDiceRolled, this.onBlockRolled);
@@ -168,6 +174,7 @@ export class DiceTrayController {
 
   private async throwWhenStill(next: Queued, round: number): Promise<void> {
     this.shown = next;
+    await frameRiot(next.rollType);
     const release = diceTakeOff();
     try {
       await pitchStopped();
@@ -254,6 +261,7 @@ export class DiceTrayController {
       total: event.total,
       teamName: teamName(team.key),
       settled: false,
+      ...(isRiot(event.rollType) && { title: "Riot! A 6 is Stunned", result: Number(event.total) === 6 ? `${rioterOf(event.rollType)} Stunned` : "Nobody is Stunned", rioters: [{ name: rioterOf(event.rollType), teamId: event.teamId ?? "", value: event.total }] }),
       ...(isWalkRoll(event.rollType) && { after: boardDrawn(this.eventBus) }),
     });
   };
@@ -344,9 +352,10 @@ export class DiceTrayController {
       const host = this.host.current;
       if (!host)
         throw new Error("Dice tray was removed before its renderer loaded");
-      const handle = scene.playRoll(host, next.rolls, {
-        sound: !soundSettings.get().muted,
-      });
+      const sound = !soundSettings.get().muted;
+      const handle = isRiot(next.rollType) && riotMode === "pitch"
+        ? (await import("../../dice/pitchDice")).throwOnPitch((next.rioters ?? []).map((r, i) => ({ roll: next.rolls[i]!, value: r.value, at: rioterSpot(r.name, r.teamId)! })), sound)
+        : scene.playRoll(host, next.rolls, { sound });
       this.throwing = handle;
 
       if (this.queue.length > 0 || this.inBurst) handle.hurry();
@@ -369,6 +378,8 @@ export class DiceTrayController {
       ]).finally(() => {
         clearTimeout(timer);
       });
+      const six = trayValues(next).flatMap((v, i) => v === 6 ? [i] : []);
+      if (isRiot(next.rollType)) handle.markAll?.(six);
       if (next.chosen !== undefined)
         handle.mark(next.chosen >= 0 ? next.chosen : null);
     } catch (error) {
@@ -401,15 +412,19 @@ export class DiceTrayController {
     });
   }
 
+  private onPitch(next: Queued): boolean {
+    return riotMode === "pitch" && isRiot(next.rollType);
+  }
+
   private beginRoll(next: Queued): void {
     this.playing = true;
-    this.setCurrent(next);
+    if (!this.onPitch(next)) this.setCurrent(next);
     this.throwStage(next, "thrown");
   }
   private settleRoll(next: Queued): void {
     next.settled = true;
     this.reportInAir();
-    this.setCurrent({ ...next });
+    if (!this.onPitch(next)) this.setCurrent({ ...next });
     this.throwStage(next, "landed");
     this.inBurst = this.queue.length > 0;
   }
@@ -428,6 +443,14 @@ export class DiceTrayController {
     }
   }
   private mergeThrow(waiting: Queued, item: Queued): void {
+    if (isRiot(item.rollType)) {
+      waiting.rolls = [...waiting.rolls, ...item.rolls];
+      waiting.rioters = [...(waiting.rioters ?? []), ...(item.rioters ?? [])];
+      waiting.title = "Riot! A 6 is Stunned";
+      const hit = waiting.rioters.filter((r) => r.value === 6).map((r) => r.name);
+      waiting.result = hit.length > 0 ? `${hit.join(", ")} Stunned` : "Nobody is Stunned";
+      return;
+    }
     waiting.rolls = [...waiting.rolls, ...item.rolls];
     waiting.title = `${waiting.title} · ${item.title}`;
     waiting.result = `${waiting.result} · ${item.result}`;

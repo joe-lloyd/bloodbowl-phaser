@@ -1,4 +1,4 @@
-use alloc::format;
+use alloc::{format, string::ToString as _, vec::Vec};
 
 use crate::{
     events::{CasualtyCause, Event, InjuryResult, PlayerCasualtyInflicted},
@@ -71,24 +71,42 @@ fn falling_roof_tiles(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     Ok(())
 }
 
+pub static RIOT_BATCH: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(1);
+
+fn riot_batches(m: &Match, ctx: &ResolverContext, size: usize) -> Vec<Vec<PlayerId>> {
+    let everyone = everyone_on_pitch(m, ctx);
+    if size >= 14 {
+        return Vec::from([everyone]);
+    }
+    let first = m.player(everyone[0]).map(|p| p.team).ok();
+    let (a, b): (Vec<_>, Vec<_>) = everyone
+        .into_iter()
+        .partition(|&p| m.player(p).map(|q| q.team).ok() == first);
+    [a, b]
+        .iter()
+        .flat_map(|side| side.chunks(size).map(<[PlayerId]>::to_vec))
+        .collect()
+}
+
 fn gutter_riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    for player in everyone_on_pitch(m, ctx) {
-        let rioter = m.player(player)?;
-        let team = rioter.team;
-        let reason = format!("Riot!: D6 for {}, a 6 is Stunned", rioter.name());
-        let roll = m.roll_d6(&reason, Some(team))?;
-        dice_shown(m);
-        if roll != 6 {
-            continue;
+    let size = RIOT_BATCH.load(core::sync::atomic::Ordering::Relaxed);
+    for batch in riot_batches(m, ctx, size) {
+        let mut hit = Vec::new();
+        for player in batch {
+            let rioter = m.player(player)?;
+            let team = rioter.team;
+            let reason = format!("Riot!: D6 for {}, a 6 is Stunned", rioter.name());
+            if m.roll_d6(&reason, Some(team))? == 6 {
+                hit.push((player, team));
+            }
         }
-        place_prone_and_stunned(m, player)?;
-        ctx.grant(
-            team,
-            format!(
-                "{} is Placed Prone and Stunned by the riot",
-                m.player(player)?.name()
-            ),
-        );
+        dice_shown(m);
+        for (player, team) in hit {
+            place_prone_and_stunned(m, player)?;
+            let name = m.player(player)?.name().to_string();
+            let told = if size == 1 { "is Placed Prone and Stunned by the riot" } else { "is Stunned" };
+            ctx.grant(team, format!("{name} {told}"));
+        }
     }
     Ok(())
 }

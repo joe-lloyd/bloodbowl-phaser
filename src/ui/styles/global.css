@@ -452,3 +452,6 @@
 .block-skill[data-active="false"] { @apply border-hud-edge bg-transparent text-hud-dim; }
 .block-pick { @apply border-hud-edge bg-black/30 py-1.5 text-hud-lg text-hud-bone; }
 .block-pick.resolved { @apply border-hud-gold/60 bg-hud-gold/10 text-hud-gold; }
+
+.phone-dice[data-many="team"] { width: 264px; }
+.phone-dice[data-many="all"] { width: min(372px, calc(100vw - var(--edge-left) - var(--edge-right))); }

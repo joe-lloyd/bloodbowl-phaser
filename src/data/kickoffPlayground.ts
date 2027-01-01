@@ -83,7 +83,7 @@ export function playgroundEvent(
     label: event,
     group,
     coach:
-      kickoffEventOwner(event, "kicking", "receiving") === "kicking"
+      !INTERACTIVE_KICKOFF_EVENTS.has(event) || kickoffEventOwner(event, "kicking", "receiving") === "kicking"
         ? "kicking"
         : "receiving",
     format,
@@ -93,7 +93,6 @@ export function playgroundEvent(
 export const PLAYGROUND_EVENTS: readonly PlaygroundEvent[] = TABLE_IDS.flatMap(
   (table) =>
     Object.values(KICKOFF_TABLES[table])
-      .filter((event) => INTERACTIVE_KICKOFF_EVENTS.has(event))
       .map((event) => playgroundEvent(table, event))
 );
 

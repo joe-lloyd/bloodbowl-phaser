@@ -90,12 +90,12 @@ impl Host {
 
     #[wasm_bindgen(js_name = framePlay)]
     pub fn frame_play(&self, ends: &[i32]) {
-        let &[x, y, to_x, to_y] = ends else { return };
+        let squares: Vec<Square> = ends.as_chunks::<2>().0.iter().map(|&[x, y]| Square::of(x, y)).collect();
         if let Some(window) = self.window.get() {
             window
                 .board
                 .camera
-                .fit_squares(&[Square::of(x, y), Square::of(to_x, to_y)], 1.0);
+                .fit_squares(&squares, if squares.len() > 2 { 450.0 } else { 1.0 });
             self.frames.wake();
         }
     }

@@ -40,6 +40,11 @@ export function readTrajectory(data: Float64Array, count: number): Throw {
     }
     frames.push(frame);
   }
+  if (count > 3) {
+    const end2 = frames.at(-1)!;
+    const moving = frames.findLastIndex((f) => f.some((d, i) => d.some((v, k) => Math.abs(v - end2[i]![k]!) > 0.02)));
+    frames.length = Math.min(frames.length, moving + 8);
+  }
   return { frames, impacts, ups: [...data.subarray(end)] };
 }
 

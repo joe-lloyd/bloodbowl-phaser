@@ -26,10 +26,13 @@ fn bounce(speed: f64) -> f64 {
 impl<'a> Body<'a> {
     pub(super) fn launch(shape: &'a Solid, (index, count): (u8, u8), dice: &mut Dice) -> Self {
         let mut sample = || f64::from(dice.bits()) / 4_294_967_296.0 - 0.5;
+        let far = count > 7 && index % 2 == 1;
+        let way = if far { -1.0 } else { 1.0 };
+        let (index, count) = if count > 7 { (index / 2, count / 2) } else { (index, count) };
         let height = 2.2 + f64::from(index) * 1.1;
         let across = (f64::from(index) - f64::from(count - 1) * 0.5) * 1.3;
-        let centre = Vector(-3.1, height, (across + sample()).clamp(-1.3, 1.3));
-        let velocity = Vector(8.0 + sample() * 4.0, -1.0 + sample() * 2.0, sample() * 4.0);
+        let centre = Vector(-3.1 * way, height, (across + sample()).clamp(-1.3, 1.3));
+        let velocity = Vector((8.0 + sample() * 4.0) * way, -1.0 + sample() * 2.0, sample() * 4.0);
         let spin = Vector(sample(), sample(), sample()) * 30.0;
         let rotation = Rotation::new(Vector(sample(), sample(), sample()), sample());
         Self {

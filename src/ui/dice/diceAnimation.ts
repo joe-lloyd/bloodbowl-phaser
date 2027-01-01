@@ -148,11 +148,17 @@ class DiceAnimation implements Control {
 
   private placeResults(): void {
     const count = this.dice.length;
-    const spot = resultSpot(this.stage, { width: count * SPREAD, height: 1 });
+    const rows = count > 6 ? 2 : 1;
+    const columns = Math.ceil(count / rows);
+    const spot = resultSpot(this.stage, { width: columns * SPREAD, height: rows === 1 ? 1 : 1.55 });
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.stage.camera.quaternion);
     for (const [index, { lifted }] of this.dice.entries()) {
+      const row = Math.floor(index / columns);
+      const wide = row === rows - 1 ? count - row * columns : columns;
       lifted.position
         .copy(spot)
-        .add(new THREE.Vector3((index - (count - 1) / 2) * SPREAD, 0, 0));
+        .add(new THREE.Vector3(((index % columns) - (wide - 1) / 2) * SPREAD, 0, 0))
+        .addScaledVector(up, ((rows - 1) / 2 - row) * 1.25);
     }
   }
 
@@ -186,6 +192,12 @@ class DiceAnimation implements Control {
 
   mark(index: number | null): void {
     this.markedIndex = index;
+  }
+
+  private all: number[] | null = null;
+
+  markAll(indexes: number[]): void {
+    this.all = indexes;
   }
 
   hurry(): void {
@@ -264,7 +276,7 @@ class DiceAnimation implements Control {
         lifted.quaternion,
         ease
       );
-      easePick(die, pickOf(this.markedIndex, index));
+      easePick(die, this.all ? (this.all.includes(index) ? "chosen" : "passed") : pickOf(this.markedIndex, index));
     }
   }
 

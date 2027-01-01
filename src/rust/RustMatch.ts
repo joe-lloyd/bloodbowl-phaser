@@ -119,7 +119,7 @@ export class RustMatch {
   constructor(options: { hosts: RustHosts; start: RustMatchStart; eventBus: HostEventBus }) {
     const { hosts, start, eventBus } = options;
     this.start = start;
-    this.seed = start.save?.rng.initialSeed ?? start.onlineSave?.rng.initialSeed ?? start.seed ?? newSeed();
+    this.seed = start.save?.rng.initialSeed ?? start.onlineSave?.rng.initialSeed ?? start.seed ?? (Number(new URLSearchParams(location.search).get("seed")) || newSeed());
     this.eventBus = eventBus;
     this.teams = start.teams;
     this.computer = start.computer;

@@ -103,6 +103,11 @@ impl Host {
         self.awards.borrow_mut().die(sides)
     }
 
+    #[wasm_bindgen(js_name = riotBatch)]
+    pub fn riot_batch(size: u32) {
+        domain::kickoff::gutter_bowl_resolvers::RIOT_BATCH.store(size as usize, core::sync::atomic::Ordering::Relaxed);
+    }
+
     #[wasm_bindgen(js_name = throwTray)]
     #[must_use]
     pub fn throw_tray(sides: &[u8], seed: u32) -> Option<Vec<f64>> {

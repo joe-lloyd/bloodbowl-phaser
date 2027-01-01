@@ -52,6 +52,8 @@ export interface DiceThrow {
 
   mark(index: number | null): void;
 
+  markAll?(indexes: number[]): void;
+
   stop(): void;
 
   hurry(): void;
@@ -59,7 +61,7 @@ export interface DiceThrow {
   still(): string | null;
 }
 
-type Control = Pick<DiceThrow, "mark" | "stop" | "hurry"> & {
+type Control = Pick<DiceThrow, "mark" | "stop" | "hurry" | "markAll"> & {
   still?: () => string | null;
 };
 
@@ -129,6 +131,7 @@ function throwRoll(
       marked = index;
       control?.mark(index);
     },
+    markAll: (indexes) => control?.markAll?.(indexes),
     stop: () => {
       stopped = true;
       control?.stop();
