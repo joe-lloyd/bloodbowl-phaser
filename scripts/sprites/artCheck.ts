@@ -147,6 +147,20 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
 
 const KICK_FILE = `kick${LAYER_FILE}`;
 const KICK_CLIPS = { kick: 7 };
+const KICK_LIST = "rust/data/kicks.txt";
+const kickers = new Set(
+  readFileSync(path.join(ROOT, KICK_LIST), "utf8").trim().split("\n").flatMap((line) => {
+    const [model, ...bodies] = line.split(" ");
+    return bodies.map((body) => path.join(model ?? "", "layered", body));
+  })
+);
+
+function checkKick(dir: string, base: LayerData): string[] {
+  const file = path.join(dir, KICK_FILE);
+  const isListed = kickers.has(path.relative(SPRITES, dir));
+  if (existsSync(file) !== isListed) return [`${file}: ${isListed ? "missing, but listed" : "not listed"} in ${KICK_LIST}`];
+  return isListed ? checkMoves(file, KICK_CLIPS, base) : [];
+}
 
 const holdsItsSize = (file: string) => (readFileSync(file)[4] ?? 0) >> 5 > 0;
 
@@ -175,7 +189,7 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   return [
     ...smoothPixels(base),
     ...checkMoves(path.join(dir, `dodge${LAYER_FILE}`), { ...DODGE_CLIPS, ...PUSH_CLIPS }, base.layer),
-    ...(existsSync(path.join(dir, KICK_FILE)) ? checkMoves(path.join(dir, KICK_FILE), KICK_CLIPS, base.layer) : []),
+    ...checkKick(dir, base.layer),
     ...smoothPixels(heroMotion),
     ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
     ...samePortrait(hero, heroMotion, STILL),

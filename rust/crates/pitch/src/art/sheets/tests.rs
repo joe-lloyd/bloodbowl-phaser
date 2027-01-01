@@ -70,9 +70,6 @@ impl Files for Shelf {
         if is_failing {
             self.failures.update(|left| left - 1);
         }
-        if path.ends_with("kick.layer") {
-            return Box::pin(async { Ok(Rc::from(b"<!doctype html>".as_slice())) });
-        }
         let is_found =
             !is_failing && !path.ends_with("dodge.layer") && (self.has_stand || !is_stand);
         let found = is_found.then(|| packed(DISC).into()).ok_or(Missing);
@@ -109,6 +106,7 @@ fn sheet() -> Sheet {
         frame: 32.0,
         density: 2.0,
         names: vec!["idle/s/0".into(), "idle/s/1".into(), "fall/s/0".into()],
+        has_kick: false,
     }
 }
 
@@ -152,13 +150,28 @@ fn a_look_stands_at_once_and_gets_its_animations_later() {
     easel.stage.step(1.0);
     assert_eq!(shown(&easel, "idle/s/1"), "20 at 0,0");
     let asked = shelf.asked.take().join(" ");
-    assert_eq!(asked, "/stand.layer /base.layer /dodge.layer /kick.layer");
+    assert_eq!(asked, "/stand.layer /base.layer /dodge.layer");
     (0..399).for_each(|_| easel.stage.step(10.0));
     assert_eq!(shelf.asked.take(), Vec::<String>::new());
     (0..3).for_each(|_| easel.stage.step(10.0));
     let asked = shelf.asked.take().join(" ");
-    assert_eq!(asked, "/base.layer /dodge.layer /kick.layer");
+    assert_eq!(asked, "/base.layer /dodge.layer");
     assert_eq!(shown(&easel, "idle/s/0"), "20 at 0,0");
+}
+
+#[test]
+fn a_look_asks_for_its_kick_only_when_it_has_one_and_may_move() {
+    let still = Device {
+        has_reduced_motion: true,
+        ..PHONE
+    };
+    let kicker = Sheet {
+        has_kick: true,
+        ..sheet()
+    };
+    assert_eq!(sheet().moves(PHONE), ["dodge"]);
+    assert_eq!(kicker.moves(PHONE), ["dodge", "kick"]);
+    assert_eq!(kicker.moves(still).len(), 0);
 }
 
 #[test]
@@ -178,9 +191,7 @@ fn a_failed_worker_gives_the_look_back_to_the_local_painter() {
         [PaintJob {
             look: r#"{"size":32,"eighths":8,"primary":9109504,"secondary":65280}"#.to_string(),
             files: vec![format!("{FOLDER}/base.layer")],
-            extras: ["dodge", "kick"]
-                .map(|moves| format!("{FOLDER}/{moves}.layer"))
-                .into(),
+            extras: vec![format!("{FOLDER}/dodge.layer")],
         }]
     );
     assert_eq!(shown(&easel, "idle/s/0"), "32 at 3,5");

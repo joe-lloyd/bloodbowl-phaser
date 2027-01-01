@@ -7,7 +7,6 @@ use super::{
     unpack::Unpacker,
 };
 
-const ZSTANDARD: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
 const HEADER: usize = 4;
 const CUT_SHORT: Flaw = Flaw("The layer cannot be unpacked");
 const MALFORMED: Flaw = Flaw("The layer has a malformed index");
@@ -121,11 +120,6 @@ fn index(text: &[u8]) -> Option<Index> {
         Some(())
     })?;
     reader.is_done().then_some(index)
-}
-
-#[must_use]
-pub fn is_packed(file: &[u8]) -> bool {
-    file.starts_with(&ZSTANDARD)
 }
 
 impl Layer {
