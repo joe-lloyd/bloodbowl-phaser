@@ -12,16 +12,14 @@ import { ReactionDialog } from "../../../src/ui/components/hud/ReactionDialog";
 import { SentOffCard } from "../../../src/ui/components/hud/SentOffCard";
 import { mountInto, unmountFrom } from "../../utils/reactMount";
 
+const eventBus = new EventBus();
+const [home, away] = new HeadlessGame({ seed: 1 }).ctx.teams;
+const playerId = fixtureValue(home.players[0]).id;
 let container: HTMLDivElement;
 let root: Root;
-let eventBus: EventBus;
-let playerId: string;
 
 beforeEach(() => {
-  const game = new HeadlessGame({ seed: 1 });
-  eventBus = new EventBus();
-  ServiceContainer.initialize({ eventBus, teams: [game.ctx.teams[0], game.ctx.teams[1]] });
-  playerId = fixtureValue(game.ctx.teams[0].players[0]).id;
+  ServiceContainer.initialize({ eventBus, teams: [home, away] });
   ({ container, root } = mountInto());
   act(() => {
     root.render(
