@@ -212,6 +212,7 @@ const SPOTS_BY_PREFIX = [
   ["slann_frog_", TZEENTCHD_SPOTS],
   ["slann_kroxigor", TZEENTCHD_SPOTS],
   ["slann_lineman", TZEENTCHD_SPOTS],
+  ["slayer", TZEENTCHD_SPOTS],
   ["giant_slayer", TZEENTCHD_SPOTS],
   ["doom_seeker", TZEENTCHD_SPOTS],
   ["cave_squig", SKRYRE_SPOTS],
