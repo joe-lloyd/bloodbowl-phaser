@@ -58,6 +58,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Hung",
   "Isha",
   "Kingdom of Ind",
+  "Kurnous",
   "Lahmian",
   "Lumbria",
   "Lybaras",
@@ -75,6 +76,7 @@ const SMOOTH_SECRET_ROSTERS: ReadonlySet<string> = new Set([
   "Treemen",
   "Undead Pirate",
   "Von Carstein",
+  "Were",
   "Zoat",
 ]);
 const POSITIONS: Readonly<Record<string, Readonly<Record<string, string>>>> = manifest.positions;
