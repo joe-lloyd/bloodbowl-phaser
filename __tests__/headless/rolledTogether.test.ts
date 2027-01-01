@@ -4,6 +4,8 @@ import { KickoffController } from "../../src/game/controllers/KickoffController"
 import { BallMovementController } from "../../src/game/controllers/BallMovementController";
 import type { HeadlessGame } from "../../src/headless/HeadlessGame";
 import { ROLLED_TOGETHER } from "../../src/ui/components/hud/diceTrayData";
+import { SkillType } from "../../src/types/Skills";
+import { throwTeamMate } from "../utils/declared-actions";
 import { SEVENS, STREET, bounceFrom, forceDice, pitchGame } from "../utils/pitchGame";
 
 const rollTypes = (game: HeadlessGame): string[] => {
@@ -40,10 +42,26 @@ const ricochet = async (): Promise<string[]> => {
   return types;
 };
 
+const swoop = async (): Promise<string[]> => {
+  const { game } = pitchGame({
+    format: SEVENS,
+    team1: [
+      { playerIndex: 0, x: 4, y: 5, skills: [SkillType.THROW_TEAM_MATE] },
+      { playerIndex: 1, x: 5, y: 5, skills: [SkillType.RIGHT_STUFF, SkillType.SWOOP] },
+    ],
+    team2: [{ playerIndex: 0, x: 16, y: 9 }],
+  });
+  const types = rollTypes(game);
+  forceDice(game.ctx.rng, [6, 3, 2, 6]);
+  await throwTeamMate(game, { x: 8, y: 5 }, "east");
+  return types;
+};
+
 const CASES = [
   { pair: ["Kickoff Deviate Direction", "Kickoff Deviate Distance"], play: deviate },
   { pair: ["Throw-in Direction", "Throw-in Distance"], play: throwIn },
   { pair: ["Wall Ricochet Direction", "Wall Ricochet Distance"], play: ricochet },
+  { pair: ["Swoop Direction", "Swoop Distance"], play: swoop },
 ] as const;
 
 describe("rolls the dice tray throws together", () => {

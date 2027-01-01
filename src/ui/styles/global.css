@@ -295,14 +295,14 @@
 .phone-dice {
   left: var(--edge-left);
   top: calc(var(--edge-top) + 80px);
-  width: 176px;
+  width: 236px;
 }
 .phone-dice[data-width="wide"] {
   width: 264px;
 }
 .phone-dice[data-width="full"] {
   width: min(372px, calc(100vw - var(--edge-left) - var(--edge-right)));
-  .phone-dice-box { height: 108px; }
+  .dice-box-throw > :first-child { height: 108px; }
 }
 .phone-card {
   --card-top: calc(var(--edge-top) + 52px);
@@ -369,12 +369,12 @@
     top: calc(var(--edge-top) + 300px);
   }
   .phone-hud [data-testid="announcement"] {
-    top: calc(var(--edge-top) + 276px);
+    top: calc(var(--edge-top) + 304px);
   }
   .phone-hud:has([data-testid="announcement"]):has(.phone-dice:not([data-dice="empty"])) .phone-notice-bar {
     top: calc(var(--edge-top) + 180px);
-    left: calc(50vw + 92px);
-    max-width: calc(100vw - 200px);
+    left: calc(50vw + 122px);
+    max-width: calc(100vw - 264px);
   }
 }
 

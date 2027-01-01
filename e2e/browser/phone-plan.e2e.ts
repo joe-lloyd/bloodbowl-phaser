@@ -48,7 +48,7 @@ test("Play a turn on a phone: plan a walk and a Throw Team-mate, see the arrow, 
   await shot(page, "ttm-planned");
 
   await page.getByTestId("action-plan-go").click();
-  await expect(page.getByText(/^Throw Team-mate \(Ogre Blocker #1\)/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("dice-title")).toHaveText(/^(?:Throw|Wobbly)$/, { timeout: 20_000 });
   expect(await app.pitch.squareOf("team1:0")).toEqual({ x: 12, y: 5 });
   await shot(page, "ttm-thrown");
 });

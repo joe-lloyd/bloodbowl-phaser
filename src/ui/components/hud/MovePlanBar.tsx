@@ -1,3 +1,4 @@
+import { DiceWatch } from "../../../game/presentation/diceWatch";
 import { PitchNotice } from "../componentWarehouse/HudBanner";
 import { kickoffTurnOf } from "../../../game/kickoff/kickRecord";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -88,6 +89,8 @@ function MoveHint({ children }: { children: ReactNode }) {
 }
 
 const NOTICE_MS = 2500;
+const IN_DICE_BOX =
+  /^(?:Action Declared:|Armour Roll for|Armour Holds|ARMOUR BROKEN|Injury Roll for|STUNNED!|KNOCKED OUT!|CASUALTY!|(?:Catch|Pickup) (?:Test:|Successful!|Failed!)|Accurate Pass!|Ball secured!|Failed to secure the ball!)| (?:lands safely|throws .+)!$/;
 
 export function PhoneNotice({ eventBus }: { eventBus: IEventBus }) {
   const [text, setText] = useState<string | null>(null);
@@ -99,13 +102,14 @@ export function PhoneNotice({ eventBus }: { eventBus: IEventBus }) {
     []
   );
   useEventBus(eventBus, GameEventNames.UI_Notification, (notice) => {
-    const inDiceTray = notice === "Armour Holds." || notice === "ARMOUR BROKEN!";
-    if (inDiceTray) return;
-    setText(notice);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setText(null);
-    }, NOTICE_MS);
+    if (IN_DICE_BOX.test(notice)) return;
+    void DiceWatch.shared(eventBus).landed().then(() => {
+      setText(notice);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        setText(null);
+      }, NOTICE_MS);
+    });
   });
   if (!text) return null;
   return (

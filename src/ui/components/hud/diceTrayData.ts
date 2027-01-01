@@ -41,6 +41,7 @@ export const ROLLED_TOGETHER: readonly (readonly [string, string])[] = [
   ["Kickoff Deviate Direction", "Kickoff Deviate Distance"],
   ["Throw-in Direction", "Throw-in Distance"],
   ["Wall Ricochet Direction", "Wall Ricochet Distance"],
+  ["Swoop Direction", "Swoop Distance"],
 ];
 
 export function rolledTogether(first: string | undefined, then: string | undefined): boolean {
