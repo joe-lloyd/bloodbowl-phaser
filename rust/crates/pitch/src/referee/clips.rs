@@ -18,22 +18,21 @@ pub(super) struct Clip {
     plays: Plays,
 }
 
-pub(super) const fn once(name: &'static str, frames: u32, frame_ms: f64) -> Clip {
+const fn clip(name: &'static str, (frames, frame_ms): (u32, f64), plays: Plays) -> Clip {
     Clip {
         name,
         frames,
         frame_ms,
-        plays: Plays::Once,
+        plays,
     }
 }
 
+pub(super) const fn once(name: &'static str, frames: u32, frame_ms: f64) -> Clip {
+    clip(name, (frames, frame_ms), Plays::Once)
+}
+
 pub(super) const fn round(name: &'static str, frames: u32, frame_ms: f64) -> Clip {
-    Clip {
-        name,
-        frames,
-        frame_ms,
-        plays: Plays::Round,
-    }
+    clip(name, (frames, frame_ms), Plays::Round)
 }
 
 impl Clip {
