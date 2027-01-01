@@ -13,7 +13,7 @@ export function DiceTray({ eventBus }: { eventBus: EventBus }) {
   const [view, setView] = useState(NO_DICE);
   const phone = useMediaQuery(PHONE_QUERY);
   useWarmDice();
-  useWarmFigures(phone ? FIGURE.phone : FIGURE.desktop);
+  useWarmFigures(eventBus, phone ? FIGURE.phone : FIGURE.desktop);
   useEffect(() => {
     const controller = new DiceTrayController(eventBus, host, (item) => {
       setView((before) => nextView(before, item));

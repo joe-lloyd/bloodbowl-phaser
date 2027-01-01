@@ -15,8 +15,13 @@ async function centreOf(page: Page) {
 
 test("Play a turn: a block stays clear of the dice tray and the coach can pan while the dice wait", async ({ page }) => {
   const app = new GameApp(page);
+  const figures: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/portrait/hero.layer")) figures.push(request.url());
+  });
   await app.sandbox.open({ scenario: "block-injury-casualty", seed: 102 });
   await app.pitch.waitForCameraToSettle();
+  await expect.poll(() => figures.length, { message: "the figures load before any roll" }).toBeGreaterThan(0);
   await app.hud.declareAction("team2:0", "block");
   await app.pitch.clickPlayer("team1:3");
   await expect(app.hud.blockDiceDialog()).toBeVisible();
