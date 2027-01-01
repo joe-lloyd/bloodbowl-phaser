@@ -49,7 +49,7 @@ describe("Argue the Call", () => {
       expect(fixtureValue(fouler).gridPosition).toEqual({ x: 10, y: 5 });
       expect(response.snapshot.activeTeamId).toBe("team2");
       expect(
-        response.events.filter((event) => event.name === GameEventNames.Turnover)
+        response.events.filter((event) => event.name === GameEventNames.UI_Turnover)
       ).toMatchObject([{ data: { reason: "Seen Fouling" } }]);
     }
   );
