@@ -1,3 +1,4 @@
+import { defaultAnswer } from "../../src/network/decisionTimeouts";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -88,6 +89,10 @@ describe("Argue the Call", () => {
       skill: "Argue the Call",
     });
     expect(playerBoxOf(fouler)).toBe("pitch");
+    expect(defaultAnswer(fixtureValue(spotted.pendingDecision))).toEqual({
+      type: "use-reaction",
+      accept: true,
+    });
 
     const response = await argueTheCall(game, spotted, false);
     const steps = response.events
