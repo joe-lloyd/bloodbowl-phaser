@@ -148,7 +148,10 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
 const KICK_FILE = `kick${LAYER_FILE}`;
 const KICK_CLIPS = { kick: 7 };
 
+const holdsItsSize = (file: string) => (readFileSync(file)[4] ?? 0) >> 5 > 0;
+
 function checkMoves(file: string, clips: Record<string, number>, base: LayerData): string[] {
+  if (!holdsItsSize(file)) return [`${file}: packed without its size, so the game cannot unpack it`];
   const packed = load(file);
   const names = Object.entries(clips).flatMap(([clip, count]) =>
     manifest.directions.flatMap((facing) => Array.from({ length: count }, (_, i) => `${clip}/${facing}/${String(i)}`))
