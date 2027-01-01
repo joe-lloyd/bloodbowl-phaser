@@ -44,6 +44,11 @@ describe("dice thrown together for both teams", () => {
     expect(sharedText("Riot!", rolls)).toMatchObject({ result, struck });
   });
 
+  it("marks no die that only picks a player", () => {
+    const rolls = [6, 7, 8].map((value) => roll("Pitch Invasion: D16 picks which Orcs player", value));
+    expect(sharedText("Pitch Invasion", rolls)).toMatchObject({ result: "Picks a player", struck: [] });
+  });
+
   it("names who the pony trampled", () => {
     const rolls = [roll("Stray Pony: Dodge (Grim)", 2, true), roll("Stray Pony: Dodge (Bork)", 5)];
     expect(sharedText("Stray Pony", rolls)).toMatchObject({ result: "Trampled: Grim", struck: [0] });

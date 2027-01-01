@@ -42,7 +42,7 @@ function readDodge({ rollType, failed }: SharedRoll) {
 
 function readRoll({ rollType, value }: SharedRoll) {
   const [, plus = "", name = "", stakes = ""] = ROLLED.exec(rollType) ?? [];
-  const [, low = "7", high = low, fate] = STRUCK.exec(stakes) ?? [];
+  const [, low = "0", high = low, fate] = STRUCK.exec(stakes) ?? [];
   return { name, score: String(value) + plus.replaceAll(" ", ""), stakes, fate, isStruck: isBetween(value, low, high) };
 }
 
