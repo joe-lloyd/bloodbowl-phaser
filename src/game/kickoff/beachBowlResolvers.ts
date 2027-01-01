@@ -23,7 +23,7 @@ import {
   movePlayers,
   noteBothTeams,
   playersInWideZone,
-  randomPitchPlayer,
+  randomPitchPlayers,
   randomWideZone,
   rollOff,
 } from "./kickoffDice";
@@ -147,9 +147,8 @@ async function resolveJellyfish(
     { label: "Jellyfish!?", modifierOf: () => 0, pick: "lowest", stakes: "lower roll is stung" },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of stung) {
-    const player = await randomPitchPlayer(deps, team, "Jellyfish!?");
-    if (!player) continue;
+  const players = await randomPitchPlayers(deps, stung, "Jellyfish!?");
+  for (const { team, player } of players) {
     grantEffect(ctx.outcome, team.id, `${player.playerName} is stung and makes an Injury roll`);
     knockDownPlayer(deps.eventBus, player);
     await deps.flowManager.runToRest(new InjuryOperation(player.id, { cause: "special" }));

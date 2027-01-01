@@ -20,12 +20,12 @@ import {
   everyoneOnPitch,
   noteBothTeams,
   placeProne,
-  placeProneAndStunned,
   playersInWideZone,
-  randomPitchPlayer,
+  randomPitchPlayers,
   randomWideZone,
   rollOff,
   shoveBack,
+  stunPlayers,
   team1IdOf,
 } from "./kickoffDice";
 import { lineOfScrimmagePlayers, withinTwoOfObstacle } from "./kickoffShoves";
@@ -89,25 +89,22 @@ async function resolveFallingRoofTiles(
 }
 
 async function resolveGutterRiot(
-  { diceController, diceShown, eventBus }: ResolverDeps,
+  deps: ResolverDeps,
   ctx: KickoffEventResolverContext
 ): Promise<void> {
-  for (const player of everyoneOnPitch(ctx)) {
-    const roll = diceController.rollD6(`Riot!: D6 for ${player.playerName}, a 6 is Stunned`, player.teamId);
-    await diceShown();
-    if (roll !== 6) continue;
-    placeProneAndStunned(eventBus, player);
-    grantEffect(ctx.outcome, player.teamId, `${player.playerName} is Placed Prone and Stunned by the riot`);
-  }
+  const hit = everyoneOnPitch(ctx).filter(
+    (player) => deps.diceController.rollD6(`Riot!: D6 for ${player.playerName}, a 6 is Stunned`, player.teamId) === 6
+  );
+  await deps.diceShown();
+  stunPlayers(deps, ctx, hit);
 }
 
 async function resolveWashingLine(
   deps: ResolverDeps,
   ctx: KickoffEventResolverContext
 ): Promise<void> {
-  for (const team of [ctx.kickingTeam, ctx.receivingTeam]) {
-    const player = await randomPitchPlayer(deps, team, "Rogue Washing Line");
-    if (!player) continue;
+  const tangled = await randomPitchPlayers(deps, [ctx.kickingTeam, ctx.receivingTeam], "Rogue Washing Line");
+  for (const { team, player } of tangled) {
     const modifiers = getDriveEffects(deps.state).playerModifiers;
     modifiers[player.id] = {
       ...modifiers[player.id],
@@ -132,9 +129,8 @@ async function resolveFuriousNeighbour(
     },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of losers) {
-    const player = await randomPitchPlayer(deps, team, "Furious Neighbour");
-    if (!player) continue;
+  const hit = await randomPitchPlayers(deps, losers, "Furious Neighbour");
+  for (const { team, player } of hit) {
     movePlayerToBox(player, { box: "ko" }, deps.eventBus);
     grantEffect(ctx.outcome, team.id, `${player.playerName} is knocked out by a flower pot`);
   }
@@ -144,17 +140,18 @@ async function resolveGuardsAreComing(
   deps: ResolverDeps,
   ctx: KickoffEventResolverContext
 ): Promise<void> {
-  for (const team of [ctx.kickingTeam, ctx.receivingTeam]) {
-    const player = await randomPitchPlayer(deps, team, "The Guards Are Coming!");
-    if (!player) continue;
-    const roll = deps.diceController.rollD6(`The Guards Are Coming!: D6 for ${player.playerName}, 1-2 is arrested`, team.id);
-    await deps.diceShown();
-    if (roll > 2) {
-      grantEffect(ctx.outcome, team.id, `${player.playerName} slips away from the Guards`);
-      continue;
-    }
-    movePlayerToBox(player, { box: "sent-off" }, deps.eventBus);
-    grantEffect(ctx.outcome, team.id, `${player.playerName} is arrested for the rest of the game`);
+  const event = "The Guards Are Coming!";
+  const targets = await randomPitchPlayers(deps, [ctx.kickingTeam, ctx.receivingTeam], event);
+  const caught = targets.map(({ team, player }) => ({
+    team,
+    player,
+    arrested: deps.diceController.rollD6(`${event}: D6 for ${player.playerName}, 1-2 is arrested`, team.id) <= 2,
+  }));
+  await deps.diceShown();
+  for (const { team, player, arrested } of caught) {
+    if (arrested) movePlayerToBox(player, { box: "sent-off" }, deps.eventBus);
+    const fate = arrested ? "is arrested for the rest of the game" : "slips away from the Guards";
+    grantEffect(ctx.outcome, team.id, `${player.playerName} ${fate}`);
   }
 }
 
@@ -167,10 +164,10 @@ async function resolveTentacledTerror(
     { label: "Tentacled Terror", modifierOf: () => 0, pick: "lowest", stakes: "lower roll loses a player to the tentacles" },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of losers) {
-    const player = await randomPitchPlayer(deps, team, "Tentacled Terror");
-    if (player) await becomeCasualty(deps, player);
-    if (player) grantEffect(ctx.outcome, team.id, `${player.playerName} is dragged into the sewer`);
+  const dragged = await randomPitchPlayers(deps, losers, "Tentacled Terror");
+  for (const { team, player } of dragged) {
+    await becomeCasualty(deps, player);
+    grantEffect(ctx.outcome, team.id, `${player.playerName} is dragged into the sewer`);
   }
 }
 
@@ -204,12 +201,8 @@ async function resolveBats(
     { label: "Bats!", modifierOf: () => 0, pick: "lowest", stakes: "lower roll has a player Stunned" },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of losers) {
-    const player = await randomPitchPlayer(deps, team, "Bats!");
-    if (!player) continue;
-    placeProneAndStunned(deps.eventBus, player);
-    grantEffect(ctx.outcome, team.id, `${player.playerName} is Placed Prone and Stunned by bats`);
-  }
+  const stunned = await randomPitchPlayers(deps, losers, "Bats!");
+  stunPlayers(deps, ctx, stunned.map(({ player }) => player));
 }
 
 function resolveFreshSewage(deps: ResolverDeps, ctx: KickoffEventResolverContext): void {

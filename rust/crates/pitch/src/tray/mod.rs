@@ -8,6 +8,8 @@ use body::Body;
 use domain::dice::Dice;
 use shape::Solid;
 
+const ATTEMPTS: u8 = 40;
+
 fn step(bodies: &mut [Body<'_>]) -> bool {
     for body in &mut *bodies {
         body.advance();
@@ -55,14 +57,14 @@ fn attempt(shapes: &[Solid], count: u8, dice: &mut Dice) -> Option<Vec<f64>> {
 pub fn tumble(sides: &[u8], seed: u32) -> Option<Vec<f64>> {
     let count = u8::try_from(sides.len())
         .ok()
-        .filter(|n| (1..=12).contains(n))?;
+        .filter(|n| (1..=14).contains(n))?;
     let shapes: Vec<_> = sides
         .iter()
         .copied()
         .map(Solid::new)
         .collect::<Option<_>>()?;
     let mut dice = Dice::new(i64::from(seed));
-    (0..12).find_map(|_| attempt(&shapes, count, &mut dice))
+    (0..ATTEMPTS).find_map(|_| attempt(&shapes, count, &mut dice))
 }
 
 #[cfg(test)]

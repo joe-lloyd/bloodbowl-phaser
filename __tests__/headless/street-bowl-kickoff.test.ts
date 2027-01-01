@@ -82,7 +82,7 @@ describe("Street Bowl kick-off table", () => {
     const { game, result } = await variantKick({
       format: STREET,
       setup: STRAY_PONY_SETUP,
-      dice: [1, 3, 3, 1, 1, 1, 6, 6, 6],
+      dice: [1, 3, 3, 1, 6, 6, 6, 1, 1],
     });
 
     expect(result.event).toBe(KickoffEvent.STRAY_PONY);

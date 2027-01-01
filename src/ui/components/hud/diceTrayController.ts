@@ -12,6 +12,7 @@ import { boardDrawn } from "../../../game/presentation/screenSettled";
 import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
+import { isSharedThrow, sharedEvent, sharedText, type SharedRoll } from "./sharedThrow";
 import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
 type RollEvent = GameEventMap[typeof GameEventNames.DiceRoll];
 
@@ -20,6 +21,7 @@ const QUEUED_HOLD_MS = 700;
 const MAX_QUEUE = 5;
 const CHOSEN_MS = 1200;
 const MAX_DICE_PER_THROW = 6;
+const MAX_SHARED_DICE = 14;
 export interface Queued {
   rolls: [DiceRoll, ...DiceRoll[]];
 
@@ -46,6 +48,8 @@ export interface Queued {
   chosen?: number;
 
   after?: Promise<unknown>;
+
+  shared?: { event: string; rolls: SharedRoll[]; struck: number[] };
 }
 export const trayValues = (item: Queued): number[] => item.rolls.flatMap((roll) => roll.values);
 
@@ -55,10 +59,27 @@ function countResult(item: Queued): boolean {
 
 function joinsThrow(waiting: Queued, next: Queued): boolean {
   if (waiting.block || next.block || next.after) return false;
+  if (isSharedThrow(waiting.rollType, next.rollType))
+    return trayValues(waiting).length + trayValues(next).length <= MAX_SHARED_DICE;
   if (waiting.rolls[0].team.key !== next.rolls[0].team.key) return false;
   if (trayValues(waiting).length + trayValues(next).length > MAX_DICE_PER_THROW) return false;
   return rolledTogether(waiting.rollType, next.rollType);
 }
+function told(event: string, rolls: SharedRoll[]): Pick<Queued, "shared" | "title" | "result"> {
+  const { title, result, struck } = sharedText(event, rolls);
+  return { title, result, shared: { event, rolls, struck } };
+}
+
+function markResult(handle: DiceThrow, { shared, chosen }: Queued): void {
+  if (shared && shared.struck.length > 0) handle.strike(shared.struck);
+  if (chosen !== undefined) handle.mark(chosen >= 0 ? chosen : null);
+}
+
+function shareOne(shared: string, { rollType, teamId, total, resultState }: RollEvent) {
+  const roll = { rollType, value: total, failed: resultState === "failure", ...(teamId !== undefined && { teamId }) };
+  return told(shared, [roll]);
+}
+
 function isOpeningWeather({ rollType }: RollEvent): boolean {
   return (
     rollType === WEATHER_ROLL &&
@@ -245,6 +266,7 @@ export class DiceTrayController {
     if (!dice || dice.kind === "block" || !team) return;
 
     if (event.rollType === KICKOFF_TABLE_ROLL || isOpeningWeather(event)) return;
+    const shared = sharedEvent(event.rollType);
     this.enqueue({
       rolls: [{ ...dice, team }],
       title: event.rollType,
@@ -254,6 +276,7 @@ export class DiceTrayController {
       total: event.total,
       teamName: teamName(team.key),
       settled: false,
+      ...(shared !== undefined && shareOne(shared, event)),
       ...(isWalkRoll(event.rollType) && { after: boardDrawn(this.eventBus) }),
     });
   };
@@ -369,8 +392,7 @@ export class DiceTrayController {
       ]).finally(() => {
         clearTimeout(timer);
       });
-      if (next.chosen !== undefined)
-        handle.mark(next.chosen >= 0 ? next.chosen : null);
+      markResult(handle, next);
     } catch (error) {
       console.warn("[DiceTray] could not show a roll", error);
       this.throwing = null;
@@ -429,6 +451,10 @@ export class DiceTrayController {
   }
   private mergeThrow(waiting: Queued, item: Queued): void {
     waiting.rolls = [...waiting.rolls, ...item.rolls];
+    if (waiting.shared && item.shared) {
+      Object.assign(waiting, told(waiting.shared.event, [...waiting.shared.rolls, ...item.shared.rolls]));
+      return;
+    }
     waiting.title = `${waiting.title} · ${item.title}`;
     waiting.result = `${waiting.result} · ${item.result}`;
   }

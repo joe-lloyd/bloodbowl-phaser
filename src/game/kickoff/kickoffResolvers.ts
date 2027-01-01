@@ -17,9 +17,9 @@ import {
   type ResolverDeps,
   grantDriveReroll,
   noteBothTeams,
-  placeProneAndStunned,
-  randomPitchPlayer,
+  randomPitchPlayers,
   rollOff,
+  stunPlayers,
   cheerleadersOf,
 } from "./kickoffDice";
 import { streetBowlResolvers } from "./streetBowlResolvers";
@@ -218,14 +218,14 @@ async function resolveDodgySnack(
     },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of afflicted) {
-    const player = await randomPitchPlayer(deps, team, "Dodgy Snack");
-    if (!player) continue;
-    const roll = diceController.rollD6(
-      `Dodgy Snack: D6 for ${player.playerName}, a 1 sends them to the Reserves`,
-      team.id
-    );
-    await diceShown();
+  const eaters = await randomPitchPlayers(deps, afflicted, "Dodgy Snack");
+  const eaten = eaters.map(({ team, player }) => ({
+    team,
+    player,
+    roll: diceController.rollD6(`Dodgy Snack: D6 for ${player.playerName}, a 1 sends them to the Reserves`, team.id),
+  }));
+  await diceShown();
+  for (const { team, player, roll } of eaten) {
     if (roll === 1) {
       getDriveEffects(state).playerModifiers[player.id] = {
         confinedToReserves: true,
@@ -263,7 +263,6 @@ async function resolvePitchInvasion(
   deps: ResolverDeps,
   ctx: KickoffEventResolverContext
 ): Promise<void> {
-  const { eventBus } = deps;
   const afflicted = await rollOff(
     deps,
     {
@@ -275,16 +274,8 @@ async function resolvePitchInvasion(
     },
     [ctx.kickingTeam, ctx.receivingTeam]
   );
-  for (const team of afflicted) {
-    const player = await randomPitchPlayer(deps, team, "Pitch Invasion");
-    if (!player) continue;
-    placeProneAndStunned(eventBus, player);
-    grantEffect(
-      ctx.outcome,
-      team.id,
-      `${player.playerName} is Placed Prone and Stunned by the crowd`
-    );
-  }
+  const stunned = await randomPitchPlayers(deps, afflicted, "Pitch Invasion");
+  stunPlayers(deps, ctx, stunned.map(({ player }) => player));
 }
 
 function removeFromPitch(eventBus: IEventBus, player: Player): void {

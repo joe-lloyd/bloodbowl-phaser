@@ -1,4 +1,4 @@
-use alloc::format;
+use alloc::{format, vec::Vec};
 
 use crate::{
     events::{CasualtyCause, Event, InjuryResult, PlayerCasualtyInflicted},
@@ -8,9 +8,8 @@ use crate::{
         drive_effects::{add_drive_condition, get_drive_effects},
         kickoff_dice::{
             Resolver, ResolverContext, RollOffModifier, RollOffRule, dice_shown, everyone_on_pitch,
-            note_both_teams, place_prone, place_prone_and_stunned, players_in_wide_zone,
-            random_pitch_player, random_wide_zone, roll_off, shove_back, special_armour,
-            stun_a_loser,
+            note_both_teams, place_prone, players_in_wide_zone, random_pitch_players,
+            random_wide_zone, roll_off, shove_back, special_armour, stun_a_loser, stun_players,
         },
         kickoff_shoves::{line_of_scrimmage_players, within_two_of_obstacle},
         street_bowl_resolvers::grant_potions,
@@ -72,32 +71,21 @@ fn falling_roof_tiles(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn gutter_riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
+    let mut hit = Vec::new();
     for player in everyone_on_pitch(m, ctx) {
         let rioter = m.player(player)?;
         let team = rioter.team;
         let reason = format!("Riot!: D6 for {}, a 6 is Stunned", rioter.name());
-        let roll = m.roll_d6(&reason, Some(team))?;
-        dice_shown(m);
-        if roll != 6 {
-            continue;
+        if m.roll_d6(&reason, Some(team))? == 6 {
+            hit.push((team, player));
         }
-        place_prone_and_stunned(m, player)?;
-        ctx.grant(
-            team,
-            format!(
-                "{} is Placed Prone and Stunned by the riot",
-                m.player(player)?.name()
-            ),
-        );
     }
-    Ok(())
+    dice_shown(m);
+    stun_players(m, ctx, &hit)
 }
 
 fn rogue_washing_line(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    for team in ctx.sides.both() {
-        let Some(player) = random_pitch_player(m, team, "Rogue Washing Line")? else {
-            continue;
-        };
+    for (team, player) in random_pitch_players(m, &ctx.sides.both(), "Rogue Washing Line")? {
         let next_turn = get_turn_number(m, team).saturating_add(1);
         if let Some(modifiers) = get_drive_effects(m).modifiers.or_default(player) {
             modifiers.misses_turn = Some(next_turn);
@@ -116,10 +104,8 @@ fn rogue_washing_line(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 fn furious_neighbour(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let rule = RollOffRule::lowest("Furious Neighbour", "lower total has a player KO'd")
         .plus(RollOffModifier::DedicatedFans);
-    for team in roll_off(m, &rule, ctx.sides)? {
-        let Some(player) = random_pitch_player(m, team, "Furious Neighbour")? else {
-            continue;
-        };
+    let losers = roll_off(m, &rule, ctx.sides)?;
+    for (team, player) in random_pitch_players(m, &losers, "Furious Neighbour")? {
         move_player_to_box(m, player, PlayerDestination::Ko)?;
         ctx.grant(
             team,
@@ -133,22 +119,22 @@ fn furious_neighbour(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 }
 
 fn guards_are_coming(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    for team in ctx.sides.both() {
-        let Some(player) = random_pitch_player(m, team, "The Guards Are Coming!")? else {
-            continue;
-        };
+    let event = "The Guards Are Coming!";
+    let mut caught = Vec::new();
+    for (team, player) in random_pitch_players(m, &ctx.sides.both(), event)? {
         let name = m.player(player)?.name();
-        let reason = format!("The Guards Are Coming!: D6 for {name}, 1-2 is arrested");
-        let slips = format!("{name} slips away from the Guards");
-        let arrested = format!("{name} is arrested for the rest of the game");
-        let roll = m.roll_d6(&reason, Some(team))?;
-        dice_shown(m);
-        if roll > 2 {
-            ctx.grant(team, slips);
-            continue;
+        let reason = format!("{event}: D6 for {name}, 1-2 is arrested");
+        caught.push((team, player, m.roll_d6(&reason, Some(team))? <= 2));
+    }
+    dice_shown(m);
+    for (team, player, is_arrested) in caught {
+        let name = m.player(player)?.name();
+        if is_arrested {
+            ctx.grant(team, format!("{name} is arrested for the rest of the game"));
+            move_player_to_box(m, player, PlayerDestination::SentOff)?;
+        } else {
+            ctx.grant(team, format!("{name} slips away from the Guards"));
         }
-        move_player_to_box(m, player, PlayerDestination::SentOff)?;
-        ctx.grant(team, arrested);
     }
     Ok(())
 }
@@ -176,14 +162,13 @@ fn tentacled_terror(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         "Tentacled Terror",
         "lower roll loses a player to the tentacles",
     );
-    for team in roll_off(m, &rule, ctx.sides)? {
-        if let Some(player) = random_pitch_player(m, team, "Tentacled Terror")? {
-            become_casualty(m, player)?;
-            ctx.grant(
-                team,
-                format!("{} is dragged into the sewer", m.player(player)?.name()),
-            );
-        }
+    let losers = roll_off(m, &rule, ctx.sides)?;
+    for (team, player) in random_pitch_players(m, &losers, "Tentacled Terror")? {
+        become_casualty(m, player)?;
+        ctx.grant(
+            team,
+            format!("{} is dragged into the sewer", m.player(player)?.name()),
+        );
     }
     Ok(())
 }
@@ -199,7 +184,7 @@ fn sudden_stink(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 
 fn bats(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let rule = RollOffRule::lowest("Bats!", "lower roll has a player Stunned");
-    stun_a_loser(m, ctx, (rule, "bats"))
+    stun_a_loser(m, ctx, &rule)
 }
 
 fn fresh_sewage(m: &mut Match, ctx: &mut ResolverContext) -> Flow {

@@ -11,7 +11,7 @@ use crate::{
     kickoff::{
         drive_effects::get_drive_effects,
         drive_hazards::heatwave_casualties,
-        kickoff_dice::{RandomPlayers, on_pitch, random_players},
+        kickoff_dice::{Draw, draw_players, on_pitch},
     },
     operations::secret_weapons_after_drive::secret_weapons_after_drive,
     reel::Beat,
@@ -135,21 +135,17 @@ fn drive_end_faints(m: &mut Match) -> Flow<Vec<PlayerId>> {
 
 fn sweltering_heat(m: &mut Match) -> Flow<Vec<PlayerId>> {
     let count = m.roll_d3("Sweltering Heat", None)?;
-    let mut fainted = Vec::new();
+    let count = usize::try_from(count).unwrap_or(0);
+    let mut draws = Vec::new();
     for team in m.team_ids() {
-        let reason = format!("Sweltering Heat — {}", m.team(team)?.name());
-        let pool = on_pitch(m, team);
-        fainted.extend(random_players(
-            m,
-            pool,
-            RandomPlayers {
-                reason: &reason,
-                team,
-                count,
-            },
-        )?);
+        draws.push(Draw {
+            reason: format!("Sweltering Heat — {}", m.team(team)?.name()),
+            team: Some(team),
+            pool: on_pitch(m, team),
+            count,
+        });
     }
-    Ok(fainted)
+    Ok(draw_players(m, &draws)?.into_iter().flatten().collect())
 }
 
 pub fn ko_recovery(m: &mut Match) -> Flow {

@@ -35,7 +35,15 @@ fn check_motion(frames: &[f64]) {
 
 #[test]
 fn every_kind_and_a_mixed_tray_land_on_a_readable_face() {
-    for sides in [&[6][..], &[8], &[16], &[6, 6, 6], &[6, 8, 16]] {
+    for sides in [
+        &[6][..],
+        &[8],
+        &[16],
+        &[6, 6, 6],
+        &[6, 8, 16],
+        &[6; 14],
+        &[16; 12],
+    ] {
         for seed in 0..24 {
             assert_eq!(check_throw(sides, seed), Ok(()));
         }

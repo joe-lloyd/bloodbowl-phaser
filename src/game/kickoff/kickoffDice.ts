@@ -16,6 +16,7 @@ import { type WideZone, getDriveEffects } from "./driveEffects";
 import { namedWideZone } from "./ballConditions";
 import { type PitchMove, ownEndZoneStep, shoveChain } from "./kickoffShoves";
 import { activeLayout } from "../variants/activeMatch";
+import { drawPlayers } from "./drawPlayers";
 import { inducementCount } from "../inducements/inventory";
 import { Inducement } from "@/types/Inducements";
 
@@ -68,64 +69,68 @@ export const everyoneOnPitch = (ctx: KickoffEventResolverContext): Player[] =>
 
 type RollOffDeps = Pick<ResolverDeps, "diceController" | "eventBus" | "diceShown">;
 
-async function rollTeam(
-  { diceController, eventBus, diceShown }: RollOffDeps,
+interface TeamRoll {
+  team: Team;
+  roll: number;
+  modifier: number;
+  total: number;
+}
+
+function rollTeam(
+  { diceController }: RollOffDeps,
   { label, modifierName, modifierOf, stakes }: RollOffRule,
   team: Team
-): Promise<{ team: Team; total: number }> {
+): TeamRoll {
   const modifier = modifierOf(team);
   const adds = modifierName && modifier > 0 ? ` + ${String(modifier)} ${modifierName}` : "";
   const roll = diceController.rollD6(`${label}: D6${adds} for ${team.name}, ${stakes}`, team.id);
-  await diceShown();
-  const total = Math.min(6, roll + modifier);
+  return { team, roll, modifier, total: Math.min(6, roll + modifier) };
+}
+
+function logTeamRoll({ eventBus }: RollOffDeps, label: string, rolled: TeamRoll): void {
+  const { team, roll, modifier, total } = rolled;
   const capped = roll + modifier > total ? ", a D6 never goes above 6" : "";
   eventBus.emit(GameEventNames.UI_GameLog, `${label} — ${team.name}: D6 ${String(roll)} + ${String(modifier)} = ${String(total)}${capped}`);
-  return { team, total };
 }
 
 export async function rollOff(deps: RollOffDeps, rule: RollOffRule, teams: [Team, Team]): Promise<Team[]> {
-  const a = await rollTeam(deps, rule, teams[0]);
-  const b = await rollTeam(deps, rule, teams[1]);
+  const a = rollTeam(deps, rule, teams[0]);
+  const b = rollTeam(deps, rule, teams[1]);
+  await deps.diceShown();
+  logTeamRoll(deps, rule.label, a);
+  logTeamRoll(deps, rule.label, b);
   if (a.total === b.total) return [a.team, b.team];
   const aWins = rule.pick === "highest" ? a.total > b.total : a.total < b.total;
   return [aWins ? a.team : b.team];
 }
 
-export async function randomPlayers(
-  { diceController, diceShown }: ResolverDeps,
-  team: Team,
-  { event, count, from }: { event: string; count: number; from?: Player[] }
-): Promise<Player[]> {
-  const pool = [...(from ?? onPitch(team))];
-  const picked: Player[] = [];
-  while (picked.length < count && pool.length > 0) {
-    const acceptedRange = Math.floor(16 / pool.length) * pool.length;
-    let roll: number;
-    do {
-      roll = diceController.rollD16(
-        `${event}: D16 picks which ${team.name} player`,
-        team.id
-      );
-      await diceShown();
-    } while (roll > acceptedRange);
-    picked.push(...pool.splice((roll - 1) % pool.length, 1));
-  }
-  return picked;
-}
+export const picksWhich = (event: string, team: Team) => `${event}: D16 picks which ${team.name} player`;
 
-export async function randomPitchPlayer(
+export async function randomPitchPlayers(
   deps: ResolverDeps,
-  team: Team,
+  teams: readonly Team[],
   event: string
-): Promise<Player | undefined> {
-  const [player] = await randomPlayers(deps, team, { event, count: 1 });
-  return player;
+): Promise<{ team: Team; player: Player }[]> {
+  const draws = teams.map((team) => ({ reason: picksWhich(event, team), teamId: team.id, pool: onPitch(team), count: 1 }));
+  const picks = await drawPlayers(deps, draws);
+  return teams.flatMap((team, index) => (picks[index] ?? []).map((player) => ({ team, player })));
 }
 
-export function placeProneAndStunned(eventBus: IEventBus, player: Player): void {
+function placeProneAndStunned(eventBus: IEventBus, player: Player): void {
   player.status = PlayerStatus.STUNNED;
   eventBus.emit(GameEventNames.PlayerKnockedDown, { playerId: player.id });
   eventBus.emit(GameEventNames.PlayerStatusChanged, player);
+}
+
+export function stunPlayers(
+  { eventBus }: ResolverDeps,
+  ctx: KickoffEventResolverContext,
+  players: readonly Player[]
+): void {
+  for (const player of players) {
+    placeProneAndStunned(eventBus, player);
+    grantEffect(ctx.outcome, player.teamId, `${player.playerName} is Stunned`);
+  }
 }
 
 export function placeProne(eventBus: IEventBus, player: Player): void {

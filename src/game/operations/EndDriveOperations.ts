@@ -1,4 +1,5 @@
 import { heatwaveCasualties } from "../kickoff/driveHazards";
+import { drawPlayers } from "../kickoff/drawPlayers";
 import type { IGameService } from "../../services/interfaces/IGameService";
 import {
   whenMomentsComplete,
@@ -118,7 +119,7 @@ export class ClearPitchOperation extends GameOperation {
     const players = activeTeamFirst(gameService);
     await secretWeaponsAfterDrive(context, players);
 
-    const fainted = this.anotherDrive ? driveEndFaints(gameService) : [];
+    const fainted = this.anotherDrive ? await driveEndFaints(gameService) : [];
 
     if (this.anotherDrive) youDopeCollapse(context);
 
@@ -139,7 +140,7 @@ export class ClearPitchOperation extends GameOperation {
   }
 }
 
-function driveEndFaints(gameService: IGameService): Player[] {
+async function driveEndFaints(gameService: IGameService): Promise<Player[]> {
   const dice = gameService.getDiceController();
   const teams = gameService.getTeams();
   const weather = gameService.getState().weather;
@@ -148,21 +149,16 @@ function driveEndFaints(gameService: IGameService): Player[] {
   return heatwaveCasualties(teams.flatMap((team) => team.players), dice);
 }
 
-function swelteringHeat(teams: readonly Team[], dice: DiceController): Player[] {
-  const count = dice.rollD3("Sweltering Heat");
-  return teams.flatMap((team) => {
-    const pool = team.players.filter((p) => !!p.gridPosition);
-    const picked: Player[] = [];
-    while (picked.length < count && pool.length > 0) {
-      const accepted = Math.floor(16 / pool.length) * pool.length;
-      let roll: number;
-      do {
-        roll = dice.rollD16(`Sweltering Heat — ${team.name}`, team.id);
-      } while (roll > accepted);
-      picked.push(...pool.splice((roll - 1) % pool.length, 1));
-    }
-    return picked;
-  });
+async function swelteringHeat(teams: readonly Team[], diceController: DiceController): Promise<Player[]> {
+  const count = diceController.rollD3("Sweltering Heat");
+  const draws = teams.map((team) => ({
+    reason: `Sweltering Heat — ${team.name}`,
+    teamId: team.id,
+    pool: team.players.filter((player) => !!player.gridPosition),
+    count,
+  }));
+  const picks = await drawPlayers({ diceController, diceShown: () => Promise.resolve() }, draws);
+  return picks.flat();
 }
 
 export class KORecoveryOperation extends GameOperation {
