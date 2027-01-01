@@ -7,11 +7,10 @@ use crate::{
     kickoff::{
         guards_block::{GuardOutcome, chosen_guard_outcome, guard_dice},
         kickoff_dice::{
-            D16Pick, LoggedEffect, RandomPlayers, Resolver, ResolverContext, RollOffModifier,
-            RollOffRule, dice_shown, everyone_on_pitch, knock_down_with_armour, on_pitch,
-            pick_on_d16, picks_which, place_prone_and_stunned, players_in_wide_zone,
-            random_pitch_player, random_players, random_wide_zone, roll_off, shove_back,
-            tell_drive_effect,
+            Draw, LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule,
+            dice_shown, draw_players, everyone_on_pitch, knock_down_with_armour, on_pitch,
+            picks_which, players_in_wide_zone, random_pitch_players, random_wide_zone, roll_off,
+            shove_back, stun_players, tell_drive_effect,
         },
         kickoff_shoves::line_of_scrimmage_players,
     },
@@ -60,35 +59,27 @@ fn loose_masonry(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 
 fn riot(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let rule = RollOffRule::lowest("Riot", "lower roll has D3 players Stunned");
+    let mut draws = Vec::new();
     for team in roll_off(m, &rule, ctx.sides)? {
         let reason = format!("Riot: D3 {} players", m.team(team)?.name());
         let count = m.roll_d3(&reason, Some(team))?;
-        dice_shown(m);
-        let reason = picks_which(m, "Riot", team)?;
-        let pool = on_pitch(m, team);
-        for player in random_players(
-            m,
-            pool,
-            RandomPlayers {
-                reason: &reason,
-                team,
-                count,
-            },
-        )? {
-            place_prone_and_stunned(m, player)?;
-            ctx.grant(
-                team,
-                format!(
-                    "{} is Placed Prone and Stunned by the riot",
-                    m.player(player)?.name()
-                ),
-            );
-        }
+        draws.push(Draw {
+            reason: picks_which(m, "Riot", team)?,
+            team: Some(team),
+            pool: on_pitch(m, team),
+            count: usize::try_from(count).unwrap_or(0),
+        });
+    }
+    dice_shown(m);
+    let picks = draw_players(m, &draws)?;
+    for player in picks.into_iter().flatten() {
+        let team = m.player(player)?.team;
+        stun_players(m, ctx, &[(team, player)])?;
     }
     Ok(())
 }
 
-fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow {
+fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow<bool> {
     let dodger = m.player(player)?;
     let (team, target, name) = (
         dodger.team,
@@ -97,7 +88,7 @@ fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flo
     );
     if dodger.stats.st >= PONY_AVOIDS_STRENGTH {
         ctx.grant(team, format!("the pony goes round {name}"));
-        return Ok(());
+        return Ok(true);
     }
     let dodge = m.roll_skill_check(Check {
         reason: "Stray Pony: Dodge",
@@ -106,20 +97,28 @@ fn pony_dodge(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flo
         player: Some(&name),
         team: Some(team),
     })?;
-    dice_shown(m);
-    if dodge.success {
-        return Ok(());
-    }
-    ctx.grant(team, format!("{name} is trampled by the pony"));
-    knock_down_with_armour(m, player, TRAMPLED_ARMOUR)
+    Ok(dodge.success)
 }
 
 fn stray_pony(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let everyone = everyone_on_pitch(m, ctx);
+    let mut shoved = Vec::new();
     for player in line_of_scrimmage_players(m, &everyone) {
         if shove_back(m, ctx, player)? {
-            pony_dodge(m, ctx, player)?;
+            shoved.push(player);
         }
+    }
+    let mut trampled = Vec::new();
+    for player in shoved {
+        if !pony_dodge(m, ctx, player)? {
+            trampled.push(player);
+        }
+    }
+    dice_shown(m);
+    for player in trampled {
+        let hit = m.player(player)?;
+        ctx.grant(hit.team, format!("{} is trampled by the pony", hit.name()));
+        knock_down_with_armour(m, player, TRAMPLED_ARMOUR)?;
     }
     Ok(())
 }
@@ -131,7 +130,7 @@ fn throw_a_bomb(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
         ctx.grant(ctx.sides.kicking, "the bomb is a dud");
         return Ok(());
     };
-    let Some(victim) = random_pitch_player(m, team, "Throw a Bomb")? else {
+    let Some(&(_, victim)) = random_pitch_players(m, &[team], "Throw a Bomb")?.first() else {
         return Ok(());
     };
     let hit = m.player(victim)?;
@@ -145,35 +144,34 @@ fn throw_a_bomb(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     m.run_to_rest(move |m| bomb_blast(m, BombBlast { square }))
 }
 
-fn slowest_player(m: &mut Match, team: TeamId) -> Flow<Option<PlayerId>> {
-    let players = on_pitch(m, team);
-    let pace = |player: &PlayerId| m.find(*player).map(|player| player.stats.ma);
-    let slowest = players.iter().filter_map(pace).min();
-    let tied: Vec<PlayerId> = players
-        .iter()
-        .copied()
-        .filter(|player| pace(player) == slowest)
-        .collect();
-    if tied.len() <= 1 {
-        return Ok(tied.first().copied());
-    }
-    let reason = picks_which(m, "Guards!", team)?;
-    pick_on_d16(
-        m,
-        &tied,
-        D16Pick {
-            reason: &reason,
+fn slowest_players(m: &mut Match, teams: &[TeamId]) -> Flow<Vec<PlayerId>> {
+    let mut draws = Vec::new();
+    for &team in teams {
+        let players = on_pitch(m, team);
+        let pace = |player: &PlayerId| m.find(*player).map(|player| player.stats.ma);
+        let slowest = players.iter().filter_map(pace).min();
+        let pool: Vec<PlayerId> = players
+            .iter()
+            .copied()
+            .filter(|player| pace(player) == slowest)
+            .collect();
+        draws.push(Draw {
+            reason: picks_which(m, "Guards!", team)?,
             team: Some(team),
-        },
-    )
+            count: 1,
+            pool,
+        });
+    }
+    let (certain, tied): (Vec<Draw>, Vec<Draw>) =
+        draws.into_iter().partition(|draw| draw.pool.len() <= 1);
+    let picks = draw_players(m, &tied)?;
+    let certain = certain.into_iter().flat_map(|draw| draw.pool);
+    Ok(certain.chain(picks.into_iter().flatten()).collect())
 }
 
-fn guards_block(m: &mut Match, ctx: &mut ResolverContext, target: PlayerId) -> Flow {
+fn guards_block(m: &mut Match, ctx: &mut ResolverContext, blocked: &Blocked) -> Flow {
+    let Blocked { target, outcome } = *blocked;
     let team = m.player(target)?.team;
-    let dice = guard_dice(m.player(target)?.stats.st.into());
-    let faces = m.roll_block_dice(dice.count, Some(team))?;
-    dice_shown(m);
-    let outcome = chosen_guard_outcome(&faces, m.player(target)?, dice.chooser);
     let name = String::from(m.player(target)?.name());
     let effect = match outcome {
         GuardOutcome::Pushed => {
@@ -190,11 +188,23 @@ fn guards_block(m: &mut Match, ctx: &mut ResolverContext, target: PlayerId) -> F
     Ok(())
 }
 
+struct Blocked {
+    target: PlayerId,
+    outcome: GuardOutcome,
+}
+
 fn guards(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
-    for team in ctx.sides.both() {
-        if let Some(target) = slowest_player(m, team)? {
-            guards_block(m, ctx, target)?;
-        }
+    let mut blocks = Vec::new();
+    for target in slowest_players(m, &ctx.sides.both())? {
+        let hit = m.player(target)?;
+        let (team, dice) = (hit.team, guard_dice(hit.stats.st.into()));
+        let faces = m.roll_block_dice(dice.count, Some(team))?;
+        let outcome = chosen_guard_outcome(&faces, m.player(target)?, dice.chooser);
+        blocks.push(Blocked { target, outcome });
+    }
+    dice_shown(m);
+    for blocked in &blocks {
+        guards_block(m, ctx, blocked)?;
     }
     Ok(())
 }

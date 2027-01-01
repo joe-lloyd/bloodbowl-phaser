@@ -31,9 +31,9 @@ export function addPickOutline(mesh: THREE.Mesh): THREE.Mesh {
   return outline;
 }
 
-export function pickOf(marked: number | null, index: number): Pick {
+export function pickOf(marked: readonly number[] | null, index: number): Pick {
   if (marked === null) return "open";
-  return marked === index ? "chosen" : "passed";
+  return marked.includes(index) ? "chosen" : "passed";
 }
 
 const eased = (from: number, to: number) => from + (to - from) * EASE;

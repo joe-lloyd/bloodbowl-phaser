@@ -3,7 +3,7 @@ import type { EventBus } from "../../../services/EventBus";
 import { FlatDice } from "./BlockTray";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
-import { diceTrayStage, showingBlock } from "./diceTrayStage";
+import { diceTrayStage, showingBlock, trayColor } from "./diceTrayStage";
 import { PhoneDice } from "./PhoneDice";
 import { DiceTrayController, type Queued } from "./diceTrayController";
 import { useWarmDice } from "./useWarmDice";
@@ -30,9 +30,7 @@ function DiceTrayView({
   host: RefObject<HTMLDivElement | null>;
   eventBus: EventBus;
 }) {
-  const color = current
-    ? "#" + current.rolls[0].team.primary.toString(16).padStart(6, "0")
-    : undefined;
+  const color = current ? trayColor(current) : undefined;
   const phone = useMediaQuery(PHONE_QUERY);
   if (phone)
     return (
@@ -86,7 +84,7 @@ function DiceTrayHeader({
             style={{ backgroundColor: color }}
           />
         )}
-        {current?.teamName}
+        {current?.shared?.event ?? current?.teamName}
       </span>
       <span
         className={`line-clamp-2 text-right font-hud-label text-hud-sm font-semibold uppercase tracking-[0.05em] ${

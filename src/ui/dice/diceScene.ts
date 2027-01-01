@@ -52,6 +52,8 @@ export interface DiceThrow {
 
   mark(index: number | null): void;
 
+  strike(indexes: readonly number[]): void;
+
   stop(): void;
 
   hurry(): void;
@@ -60,6 +62,7 @@ export interface DiceThrow {
 }
 
 type Control = Pick<DiceThrow, "mark" | "stop" | "hurry"> & {
+  strike?: (indexes: readonly number[]) => void;
   still?: () => string | null;
 };
 
@@ -129,6 +132,7 @@ function throwRoll(
       marked = index;
       control?.mark(index);
     },
+    strike: (indexes) => control?.strike?.(indexes),
     stop: () => {
       stopped = true;
       control?.stop();

@@ -132,7 +132,20 @@ pub(crate) fn dice_shown(m: &mut Match) {
     m.wait(STEP_READ_MS);
 }
 
-fn roll_team(m: &mut Match, rule: &RollOffRule, team: TeamId) -> Flow<i32> {
+#[derive(Clone, Copy, Debug)]
+struct TeamRoll {
+    team: TeamId,
+    roll: i32,
+    modifier: i32,
+}
+
+impl TeamRoll {
+    fn total(self) -> i32 {
+        self.roll.saturating_add(self.modifier).min(6)
+    }
+}
+
+fn roll_team(m: &mut Match, rule: &RollOffRule, team: TeamId) -> Flow<TeamRoll> {
     let modifier = modifier_of(m, rule.modifier, team)?;
     let name = Arc::clone(&m.team(team)?.card.name);
     let RollOffRule { label, stakes, .. } = rule;
@@ -145,23 +158,34 @@ fn roll_team(m: &mut Match, rule: &RollOffRule, team: TeamId) -> Flow<i32> {
         &format!("{label}: D6{adds} for {name}, {stakes}"),
         Some(team),
     )?;
-    dice_shown(m);
-    let sum = roll.saturating_add(modifier);
-    let total = sum.min(6);
-    let capped = if sum > total {
+    Ok(TeamRoll {
+        team,
+        roll,
+        modifier,
+    })
+}
+
+fn log_team_roll(m: &mut Match, rule: &RollOffRule, rolled: TeamRoll) -> Flow {
+    let (roll, modifier, total) = (rolled.roll, rolled.modifier, rolled.total());
+    let name = Arc::clone(&m.team(rolled.team)?.card.name);
+    let capped = if roll.saturating_add(modifier) > total {
         ", a D6 never goes above 6"
     } else {
         ""
     };
     m.emit(Event::GameLog(format!(
-        "{label} — {name}: D6 {roll} + {modifier} = {total}{capped}"
-    )))?;
-    Ok(total)
+        "{} — {name}: D6 {roll} + {modifier} = {total}{capped}",
+        rule.label
+    )))
 }
 
 pub(crate) fn roll_off(m: &mut Match, rule: &RollOffRule, sides: Sides) -> Flow<Vec<TeamId>> {
     let kicking = roll_team(m, rule, sides.kicking)?;
     let receiving = roll_team(m, rule, sides.receiving)?;
+    dice_shown(m);
+    log_team_roll(m, rule, kicking)?;
+    log_team_roll(m, rule, receiving)?;
+    let (kicking, receiving) = (kicking.total(), receiving.total());
     if kicking == receiving {
         return Ok(sides.both().to_vec());
     }
@@ -173,69 +197,68 @@ pub(crate) fn roll_off(m: &mut Match, rule: &RollOffRule, sides: Sides) -> Flow<
     }]))
 }
 
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct D16Pick<'a> {
-    pub(crate) reason: &'a str,
+#[derive(Clone, Debug)]
+pub(crate) struct Draw {
+    pub(crate) reason: String,
     pub(crate) team: Option<TeamId>,
+    pub(crate) pool: Vec<PlayerId>,
+    pub(crate) count: usize,
 }
 
-pub(crate) fn pick_on_d16(
-    m: &mut Match,
-    pool: &[PlayerId],
-    pick: D16Pick,
-) -> Flow<Option<PlayerId>> {
-    if pool.is_empty() {
-        return Ok(None);
+struct Slot {
+    draw: usize,
+    accepted: usize,
+    roll: usize,
+}
+
+fn slots_of(draws: &[Draw]) -> Vec<Slot> {
+    let of_draw = |(draw, drawn): (usize, &Draw)| {
+        let sizes = (1..=drawn.pool.len()).rev().take(drawn.count);
+        sizes.map(move |size| Slot {
+            draw,
+            accepted: D16.saturating_sub(D16.checked_rem(size).unwrap_or(0)),
+            roll: 0,
+        })
+    };
+    draws.iter().enumerate().flat_map(of_draw).collect()
+}
+
+fn roll_slots(m: &mut Match, draws: &[Draw], slots: &mut [Slot]) -> Flow<bool> {
+    let mut is_settled = true;
+    for slot in slots.iter_mut().filter(|slot| slot.roll == 0) {
+        let Some(Draw { reason, team, .. }) = draws.get(slot.draw) else {
+            continue;
+        };
+        let roll = usize::try_from(m.roll_d16(reason, *team)?).unwrap_or(1);
+        if roll <= slot.accepted {
+            slot.roll = roll;
+        } else {
+            is_settled = false;
+        }
     }
-    let accepted = D16
-        .checked_rem(pool.len())
-        .map_or(0, |rest| D16.saturating_sub(rest));
-    loop {
-        let roll = usize::try_from(m.roll_d16(pick.reason, pick.team)?).unwrap_or(0);
+    Ok(is_settled)
+}
+
+pub(crate) fn draw_players(m: &mut Match, draws: &[Draw]) -> Flow<Vec<Vec<PlayerId>>> {
+    let mut slots = slots_of(draws);
+    let mut is_settled = slots.is_empty();
+    while !is_settled {
+        is_settled = roll_slots(m, draws, &mut slots)?;
         if m.phase == Phase::Kickoff {
             dice_shown(m);
         }
-        if roll <= accepted || accepted == 0 {
-            return Ok(pool.iter().copied().cycle().nth(roll.saturating_sub(1)));
-        }
     }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct RandomPlayers<'a> {
-    pub(crate) reason: &'a str,
-    pub(crate) team: TeamId,
-    pub(crate) count: i32,
-}
-
-pub(crate) fn random_players(
-    m: &mut Match,
-    from: Vec<PlayerId>,
-    args: RandomPlayers,
-) -> Flow<Vec<PlayerId>> {
-    let RandomPlayers {
-        reason,
-        team,
-        count,
-    } = args;
-    let mut pool = from;
-    let mut picked = Vec::new();
-    for _ in 0..count {
-        let Some(player) = pick_on_d16(
-            m,
-            &pool,
-            D16Pick {
-                reason,
-                team: Some(team),
-            },
-        )?
-        else {
-            break;
-        };
-        pool.retain(|other| *other != player);
-        picked.push(player);
-    }
-    Ok(picked)
+    let picks = draws.iter().enumerate().map(|(draw, Draw { pool, .. })| {
+        let mut pool = pool.clone();
+        let rolls = slots.iter().filter(|slot| slot.draw == draw);
+        rolls
+            .map(|slot| {
+                let place = slot.roll.saturating_sub(1).checked_rem(pool.len());
+                pool.remove(place.unwrap_or(0))
+            })
+            .collect()
+    });
+    Ok(picks.collect())
 }
 
 pub(crate) fn picks_which(m: &Match, event: &str, team: TeamId) -> Flow<String> {
@@ -245,21 +268,25 @@ pub(crate) fn picks_which(m: &Match, event: &str, team: TeamId) -> Flow<String> 
     ))
 }
 
-pub(crate) fn random_pitch_player(
+pub(crate) fn random_pitch_players(
     m: &mut Match,
-    team: TeamId,
+    teams: &[TeamId],
     event: &str,
-) -> Flow<Option<PlayerId>> {
-    let reason = picks_which(m, event, team)?;
-    let pool = on_pitch(m, team);
-    pick_on_d16(
-        m,
-        &pool,
-        D16Pick {
-            reason: &reason,
+) -> Flow<Vec<(TeamId, PlayerId)>> {
+    let mut draws = Vec::new();
+    for &team in teams {
+        draws.push(Draw {
+            reason: picks_which(m, event, team)?,
             team: Some(team),
-        },
-    )
+            pool: on_pitch(m, team),
+            count: 1,
+        });
+    }
+    let picks = draw_players(m, &draws)?;
+    let by_team = teams.iter().zip(picks);
+    Ok(by_team
+        .filter_map(|(&team, picked)| Some((team, *picked.first()?)))
+        .collect())
 }
 
 pub(crate) fn place_prone_and_stunned(m: &mut Match, player: PlayerId) -> Flow {
@@ -424,25 +451,20 @@ pub(crate) fn shove_back(m: &mut Match, ctx: &ResolverContext, player: PlayerId)
     Ok(true)
 }
 
-type StunnedLoser = (RollOffRule, &'static str);
-
-pub(crate) fn stun_a_loser(
+pub(crate) fn stun_players(
     m: &mut Match,
     ctx: &mut ResolverContext,
-    (rule, by): StunnedLoser,
+    players: &[(TeamId, PlayerId)],
 ) -> Flow {
-    for team in roll_off(m, &rule, ctx.sides)? {
-        let Some(player) = random_pitch_player(m, team, rule.label)? else {
-            continue;
-        };
+    for &(team, player) in players {
         place_prone_and_stunned(m, player)?;
-        ctx.grant(
-            team,
-            format!(
-                "{} is Placed Prone and Stunned by {by}",
-                m.player(player)?.name()
-            ),
-        );
+        ctx.grant(team, format!("{} is Stunned", m.player(player)?.name()));
     }
     Ok(())
+}
+
+pub(crate) fn stun_a_loser(m: &mut Match, ctx: &mut ResolverContext, rule: &RollOffRule) -> Flow {
+    let losers = roll_off(m, rule, ctx.sides)?;
+    let stunned = random_pitch_players(m, &losers, rule.label)?;
+    stun_players(m, ctx, &stunned)
 }

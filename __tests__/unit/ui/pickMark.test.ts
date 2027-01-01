@@ -13,7 +13,7 @@ function die() {
   return { face, mesh, outline: addPickOutline(mesh) };
 }
 
-function settle(dice: MarkedDie[], marked: number | null): void {
+function settle(dice: MarkedDie[], marked: number[] | null): void {
   for (let frame = 0; frame < 80; frame++)
     for (const [index, each] of dice.entries())
       easePick(each, pickOf(marked, index));
@@ -22,7 +22,7 @@ function settle(dice: MarkedDie[], marked: number | null): void {
 describe("the picked block die", () => {
   it("grows inside a gold outline while the other dice shrink and darken", () => {
     const [passed, chosen] = [die(), die()];
-    settle([passed, chosen], 1);
+    settle([passed, chosen], [1]);
 
     expect(chosen.outline.visible).toBe(true);
     expect(chosen.mesh.scale.x).toBeCloseTo(1.08, 3);

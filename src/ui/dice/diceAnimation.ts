@@ -16,8 +16,9 @@ import {
 import { indexed } from "./diceValues";
 import { addPickOutline, easePick, pickOf } from "./pickMark";
 import type { Stage } from "./diceStage";
+import { resultRows } from "./resultRows";
 
-type Control = Pick<DiceThrow, "mark" | "stop" | "hurry" | "still">;
+type Control = Pick<DiceThrow, "mark" | "strike" | "stop" | "hurry" | "still">;
 type Pose = Pick<THREE.Object3D, "position" | "quaternion">;
 
 function snapshot(mesh: THREE.Mesh): Pose {
@@ -28,6 +29,9 @@ function snapshot(mesh: THREE.Mesh): Pose {
 }
 
 const SPREAD = 1.35;
+const ROW_GAP = 1.25;
+const TWO_ROWS = 1.55;
+const LONGEST_TUMBLE = 100;
 
 interface ThrownDie {
   roll: DiceRoll;
@@ -68,6 +72,7 @@ function createDice(input: {
       mesh,
       outline: addPickOutline(mesh),
       kind: roll.kind,
+      team: roll.team.key,
       labels,
       lifted: { position, quaternion: new THREE.Quaternion() },
       settled: snapshot(mesh),
@@ -84,7 +89,7 @@ class DiceAnimation implements Control {
   private readonly dice;
   private readonly raycaster = new THREE.Raycaster();
   private running = true;
-  private markedIndex: number | null = null;
+  private marked: readonly number[] | null = null;
   private liftedAt: number | null = null;
   private rate = 1;
   private tumbleMs = 0;
@@ -102,6 +107,7 @@ class DiceAnimation implements Control {
     this.input = input;
     this.thrown = thrownDice(input.rolls);
     this.sim = input.simulation;
+    this.rate = Math.max(1, this.sim.frames.length / LONGEST_TUMBLE);
     this.stage = createStage(input.host);
     this.dice = createDice({
       thrown: this.thrown,
@@ -147,13 +153,17 @@ class DiceAnimation implements Control {
   }
 
   private placeResults(): void {
-    const count = this.dice.length;
-    const spot = resultSpot(this.stage, { width: count * SPREAD, height: 1 });
-    for (const [index, { lifted }] of this.dice.entries()) {
-      lifted.position
-        .copy(spot)
-        .add(new THREE.Vector3((index - (count - 1) / 2) * SPREAD, 0, 0));
-    }
+    const rows = resultRows(this.dice.map(({ team }) => team));
+    const columns = Math.max(...rows.map(({ length }) => length));
+    const height = rows.length === 1 ? 1 : TWO_ROWS;
+    const spot = resultSpot(this.stage, { width: columns * SPREAD, height });
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.stage.camera.quaternion);
+    for (const [row, dice] of rows.entries())
+      for (const [column, index] of dice.entries())
+        indexed(this.dice, index)
+          .lifted.position.copy(spot)
+          .add(new THREE.Vector3((column - (dice.length - 1) / 2) * SPREAD, 0, 0))
+          .addScaledVector(up, ((rows.length - 1) / 2 - row) * ROW_GAP);
   }
 
   private showResult(): void {
@@ -185,7 +195,11 @@ class DiceAnimation implements Control {
   }
 
   mark(index: number | null): void {
-    this.markedIndex = index;
+    this.marked = index === null ? null : [index];
+  }
+
+  strike(indexes: readonly number[]): void {
+    this.marked = indexes;
   }
 
   hurry(): void {
@@ -264,7 +278,7 @@ class DiceAnimation implements Control {
         lifted.quaternion,
         ease
       );
-      easePick(die, pickOf(this.markedIndex, index));
+      easePick(die, pickOf(this.marked, index));
     }
   }
 

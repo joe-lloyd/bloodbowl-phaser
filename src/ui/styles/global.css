@@ -297,6 +297,13 @@
   top: calc(var(--edge-top) + 80px);
   width: 176px;
 }
+.phone-dice[data-width="wide"] {
+  width: 264px;
+}
+.phone-dice[data-width="full"] {
+  width: min(372px, calc(100vw - var(--edge-left) - var(--edge-right)));
+  .phone-dice-box { height: 108px; }
+}
 .phone-card {
   --card-top: calc(var(--edge-top) + 52px);
   left: var(--edge-left);

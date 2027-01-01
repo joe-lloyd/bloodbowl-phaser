@@ -1,6 +1,7 @@
 use alloc::{
     format,
     string::{String, ToString},
+    vec::Vec,
 };
 
 use crate::{
@@ -13,7 +14,7 @@ use crate::{
         gutter_bowl_resolvers::GUTTER_BOWL_RESOLVERS,
         kickoff_dice::{
             LoggedEffect, Resolver, ResolverContext, RollOffModifier, RollOffRule, dice_shown,
-            grant_drive_reroll, note_both_teams, note_turn_markers, random_pitch_player,
+            grant_drive_reroll, note_both_teams, note_turn_markers, random_pitch_players,
             reroll_for_only_winner, roll_off, stun_a_loser, tell_drive_effect,
         },
         street_bowl_resolvers::STREET_BOWL_RESOLVERS,
@@ -161,14 +162,16 @@ fn send_to_reserves(m: &mut Match, player: PlayerId) -> Flow {
     m.emit(Event::PlayerRemoved(player))
 }
 
-fn eat_snack(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow {
+#[derive(Clone, Copy)]
+struct Eaten {
+    player: PlayerId,
+    roll: i32,
+}
+
+fn eat_snack(m: &mut Match, ctx: &mut ResolverContext, eaten: Eaten) -> Flow {
+    let Eaten { player, roll } = eaten;
     let team = m.player(player)?.team;
     let name = String::from(m.player(player)?.name());
-    let roll = m.roll_d6(
-        &format!("Dodgy Snack: D6 for {name}, a 1 sends them to the Reserves"),
-        Some(team),
-    )?;
-    dice_shown(m);
     let detail = if roll == 1 {
         get_drive_effects(m).modifiers.set(
             player,
@@ -209,10 +212,17 @@ fn eat_snack(m: &mut Match, ctx: &mut ResolverContext, player: PlayerId) -> Flow
 
 fn dodgy_snack(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let rule = RollOffRule::lowest("Dodgy Snack", "lower roll eats the snack");
-    for team in roll_off(m, &rule, ctx.sides)? {
-        if let Some(player) = random_pitch_player(m, team, "Dodgy Snack")? {
-            eat_snack(m, ctx, player)?;
-        }
+    let losers = roll_off(m, &rule, ctx.sides)?;
+    let mut eaten = Vec::new();
+    for (team, player) in random_pitch_players(m, &losers, "Dodgy Snack")? {
+        let name = m.player(player)?.name();
+        let reason = format!("Dodgy Snack: D6 for {name}, a 1 sends them to the Reserves");
+        let roll = m.roll_d6(&reason, Some(team))?;
+        eaten.push(Eaten { player, roll });
+    }
+    dice_shown(m);
+    for snack in eaten {
+        eat_snack(m, ctx, snack)?;
     }
     Ok(())
 }
@@ -220,7 +230,7 @@ fn dodgy_snack(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
 fn pitch_invasion(m: &mut Match, ctx: &mut ResolverContext) -> Flow {
     let rule = RollOffRule::lowest("Pitch Invasion", "lower total has a player Stunned")
         .plus(RollOffModifier::DedicatedFans);
-    stun_a_loser(m, ctx, (rule, "the crowd"))
+    stun_a_loser(m, ctx, &rule)
 }
 
 static SEVENS_RESOLVERS: [(KickoffEvent, Resolver); 7] = [

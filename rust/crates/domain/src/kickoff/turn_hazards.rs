@@ -1,4 +1,4 @@
-use alloc::{format, string::String, vec::Vec};
+use alloc::{format, vec::Vec};
 
 use crate::{
     events::{CasualtyCause, Event},
@@ -6,7 +6,7 @@ use crate::{
     ids::PlayerId,
     kickoff::{
         drive_hazards::rats_can_strike,
-        kickoff_dice::{D16Pick, pick_on_d16},
+        kickoff_dice::{Draw, draw_players},
     },
     operations::{
         armour_operation::{Armour, armour},
@@ -57,15 +57,14 @@ fn standing_on_pitch(m: &Match) -> Vec<PlayerId> {
 }
 
 fn random_standing(m: &mut Match, standing: &[PlayerId]) -> Flow<Option<PlayerId>> {
-    let reason: String = format!("{}: D16 picks the player", m.weather);
-    pick_on_d16(
-        m,
-        standing,
-        D16Pick {
-            reason: &reason,
-            team: None,
-        },
-    )
+    let draw = Draw {
+        reason: format!("{}: D16 picks the player", m.weather),
+        team: None,
+        pool: standing.to_vec(),
+        count: 1,
+    };
+    let picks = draw_players(m, &[draw])?;
+    Ok(picks.into_iter().flatten().next())
 }
 
 fn stormy_night(m: &mut Match, standing: &[PlayerId]) -> Flow {

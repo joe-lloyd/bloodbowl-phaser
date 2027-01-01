@@ -127,7 +127,30 @@ const DODGE: Roll = {
   resultState: "success",
 };
 
+const shared = (rolls: readonly { rollType: string; total: number; away?: boolean }[]) => (fx: MatchFixture): void => {
+  every(5000, () => {
+    for (const { rollType, total, away } of rolls)
+      fx.bus.emit(GameEventNames.DiceRoll, {
+        rollType, diceType: "1d6", value: total, total, description: "", resultState: "none",
+        teamId: away ? fx.team2.id : fx.team1.id,
+      });
+  });
+};
+
+const RIOT = [4, 1, 4, 6, 6, 2, 4, 5, 3, 6, 3, 3, 1, 3].map((total, index) => ({
+  rollType: `Riot!: D6 for ${index < 7 ? "Goblin" : "Lineman"} #${String((index % 7) + 1)}, a 6 is Stunned`,
+  total,
+  away: index >= 7,
+}));
+
+const SNACK = [
+  { rollType: "Dodgy Snack: D6 for Home Orcs, lower roll eats the snack", total: 2 },
+  { rollType: "Dodgy Snack: D6 for Away Humans, lower roll eats the snack", total: 5, away: true },
+];
+
 const TRAY_ROWS: MatchRow[] = [
+  { id: "tray-riot", title: "Riot: 14 dice for both teams", open: shared(RIOT) },
+  { id: "tray-snack", title: "Dodgy Snack: one die for each team", open: shared(SNACK) },
   { id: "tray-d6", title: "One D6, a success", open: repeat(DODGE) },
   {
     id: "tray-d6-fail",
