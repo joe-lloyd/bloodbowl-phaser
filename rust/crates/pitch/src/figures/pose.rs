@@ -10,6 +10,7 @@ domain::words!(Clip {
     Idle = "idle",
     Pass = "pass",
     Run = "run",
+    RunBall = "run_ball",
     Dodge = "dodge",
     Swing = "swing",
     Spill = "spill",
@@ -32,6 +33,7 @@ impl Clip {
             Self::Cheer
             | Self::Idle
             | Self::Run
+            | Self::RunBall
             | Self::Dodge
             | Self::Swing
             | Self::Spill

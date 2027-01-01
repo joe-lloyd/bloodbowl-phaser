@@ -203,15 +203,18 @@ impl PlayerSprite {
         ))
     }
 
-    #[cfg(test)]
     pub(crate) fn is_marked_as_carrier(&self) -> bool {
         self.stage().is_visible(self.markers.carrier_badge)
     }
 
     pub fn set_carrying_ball(&self, is_carrying: bool) {
+        let changed = self.is_marked_as_carrier() != is_carrying;
         self.stage().set_visible(self.rings.carrier, is_carrying);
         self.stage()
             .set_visible(self.markers.carrier_badge, is_carrying);
+        if changed && let Some(pose) = self.act.shown.get() {
+            self.show_pose(pose);
+        }
     }
 
     pub fn highlight(&self, color: u32) {

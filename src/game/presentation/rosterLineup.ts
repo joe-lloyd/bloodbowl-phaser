@@ -94,6 +94,15 @@ export function catalogueLineup(name: string): RosterLineupArt | null {
     const warrior = "eonir_kithband";
     return { models: [warrior, "eonir_treekin", "eonir_strider", warrior, warrior, warrior, warrior], colors: SECRET_COLORS };
   }
+  if (name === "Flesh Golem") {
+    const zombie = "tailor_zombie";
+    const female = { body: "f" };
+    return {
+      models: [zombie, "tailor_flesh_golem", "giant_hand", "patchwork_man", zombie, zombie, zombie],
+      appearances: [undefined, undefined, undefined, undefined, female, undefined, female],
+      colors: SECRET_COLORS,
+    };
+  }
   if (name === "Malal") {
     const renegade = "malal_renegade";
     const female = { body: "f" };

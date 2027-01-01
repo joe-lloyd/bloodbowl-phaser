@@ -348,3 +348,26 @@ fn the_trail_of_a_player_thrown_off_the_pitch_fades_away() {
     }
     assert_eq!(trail.tick(), Motion::Still);
 }
+
+#[test]
+fn possession_switches_the_shown_run_and_grip_without_restarting_it() {
+    use crate::figures::{Clip, Facing, Pose};
+
+    let rig = Rig::new(&[(0, (5, 3))], Art2d::CarryRun);
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let sample = || sprite.act.shown.get().unwrap().name();
+    sprite.show_pose(Pose::new(Clip::Run, Facing::E, 7));
+    assert_eq!(sample(), "run/e/7");
+    sprite.set_carrying_ball(true);
+    assert_eq!(sample(), "run_ball/e/7");
+    assert_eq!(sprite.hand(Point::default()), Point::new(-8.0, -15.0));
+    sprite.set_carrying_ball(false);
+    assert_eq!(sample(), "run/e/7");
+    assert_eq!(sprite.hand(Point::default()), Point::new(12.0, -30.0));
+    sprite.set_carrying_ball(true);
+    sprite.show_pose(Pose::new(Clip::Run, Facing::E, 8));
+    assert_eq!(sample(), "run/e/8");
+    assert_eq!(sprite.hand(Point::default()), Point::new(12.0, -30.0));
+    sprite.show_pose(Pose::new(Clip::Pass, Facing::E, 8));
+    assert_eq!(sample(), "pass/e/8");
+}

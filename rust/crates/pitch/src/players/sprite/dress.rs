@@ -64,8 +64,8 @@ impl PlayerSprite {
         self.body.replace(Some(body));
         self.head_y.set(head_y);
         self.markers.move_to_head(stage, head_y);
-        if let Some(pose) = self.act.shown.get() {
-            self.draw_pose(pose);
+        if let Some(pose) = self.act.shown.take() {
+            self.show_pose(pose);
         }
     }
 
@@ -106,9 +106,25 @@ impl PlayerSprite {
     }
 
     pub(super) fn show_pose(&self, pose: Pose) {
+        let pose = self.run_variant(pose);
         if self.act.shown.replace(Some(pose)) != Some(pose) {
             self.draw_pose(pose);
         }
+    }
+
+    fn run_variant(&self, pose: Pose) -> Pose {
+        if !matches!(pose.clip, Clip::Run | Clip::RunBall) {
+            return pose;
+        }
+        let carry = Pose::new(Clip::RunBall, pose.facing, pose.index);
+        if self.art.count(Clip::RunBall) > pose.index
+            && self.is_marked_as_carrier()
+            && let Some(Body::Picture(_, texture)) = &*self.body.borrow()
+            && self.stage().frame_info(*texture, &carry.name()).is_some()
+        {
+            return carry;
+        }
+        Pose::new(Clip::Run, pose.facing, pose.index)
     }
 
     fn draw_pose(&self, pose: Pose) {

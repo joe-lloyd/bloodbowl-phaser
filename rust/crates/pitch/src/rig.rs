@@ -62,6 +62,7 @@ impl Files for Shelf {
 pub(crate) enum Art2d {
     Whole,
     WithoutExtras,
+    CarryRun,
 }
 
 pub(crate) type Spot = (usize, (i8, i8));
@@ -166,6 +167,16 @@ fn load(model: &str) -> Option<Figure> {
     })
 }
 
+fn with_carry(model: &str) -> Option<Figure> {
+    let mut figure = load(model)?;
+    figure.counts.insert(Clip::RunBall, 20);
+    figure.grips.insert(
+        (Clip::RunBall, Facing::E),
+        vec![Point::new(-8.0, -15.0); 20],
+    );
+    Some(figure)
+}
+
 fn sheet(stage: &Stage, extras: Art2d) -> TextureInfo {
     let page = stage.new_page((8, 8), Filter::Linear);
     let frame = |name: String| FrameInfo {
@@ -174,6 +185,9 @@ fn sheet(stage: &Stage, extras: Art2d) -> TextureInfo {
         ..FrameInfo::whole(&name, Rect::new(Point::default(), Size::new(8.0, 8.0)))
     };
     let mut names = Figure::default().match_frame_names();
+    if extras == Art2d::CarryRun {
+        names.push(Pose::new(Clip::RunBall, Facing::E, 7).name());
+    }
     for (clip, count) in EXTRA_CLIPS {
         for facing in Facing::ALL {
             let poses = (0..count).map(|index| Pose::new(clip, facing, index).name());
@@ -195,7 +209,12 @@ impl Rig {
             files: Rc::new(Shelf(stage)),
             seed: 1,
         });
-        show.set_figures(Figures::new(Positions::new(), load));
+        let loader = if extras == Art2d::CarryRun {
+            with_carry
+        } else {
+            load
+        };
+        show.set_figures(Figures::new(Positions::new(), loader));
         let art = Art::new(&show);
         let pitch = Pitch::new(&show);
         let players = Players::new(&show, &art, &pitch);

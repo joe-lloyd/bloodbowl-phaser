@@ -114,7 +114,7 @@ pub struct PlayerSprite {
 
 const fn base_fps(clip: Clip) -> f64 {
     match clip {
-        Clip::Run => 12.0,
+        Clip::Run | Clip::RunBall => 12.0,
         Clip::Fall | Clip::Pass => 14.0,
         Clip::Cheer => 10.0,
         Clip::Block => 16.0,
