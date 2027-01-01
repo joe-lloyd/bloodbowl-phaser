@@ -61,6 +61,12 @@ const SEVENS_ROLLS_FOR_RESULT = new Set<KickoffEvent>([
   KickoffEvent.PITCH_INVASION,
 ]);
 
+const REROLL_CONTESTS: ReadonlySet<KickoffEvent> = new Set([
+  KickoffEvent.BRILLIANT_COACHING,
+  KickoffEvent.CHEERING_FANS,
+  KickoffEvent.SAMBA,
+]);
+
 const isSevensEvent = (event: KickoffEvent): event is SevensKickoffEvent =>
   Object.hasOwn(summary, event);
 
@@ -101,9 +107,9 @@ export function kickoffOutcomeLine(
     return outcome.perTeam[kicking.id]?.[0] ?? null;
   }
   if (lines.length > 0) return lines.join(" · ");
-  return outcome.event === KickoffEvent.BRILLIANT_COACHING
+  return REROLL_CONTESTS.has(outcome.event)
     ? "A tie: nobody gains a re-roll."
-    : "Nobody on the pitch to take it.";
+    : "Nobody is affected.";
 }
 
 export function kickoffEventSummary(event: KickoffEvent): string {

@@ -15,7 +15,7 @@ import { isStandableSquare } from "../../rules/pitchSquares";
 
 function pickRefusal(step: KickoffEventStepState, player: Player): string {
   return step.selectedPlayerIds.length >= step.selectionLimit
-    ? `${step.event}: ${String(step.selectionLimit)} picked already. Click a picked player to drop them.`
+    ? `${step.event}: ${String(step.selectionLimit)} picked already. Choose a picked player again to drop them.`
     : `${step.event}: ${player.playerName} cannot be picked.`;
 }
 
@@ -56,7 +56,7 @@ function stepTo(
     GameEventNames.UI_Notification,
     mover
       ? `${step.event}: choose one adjacent empty pitch square.`
-      : `${step.event}: click one of the picked players first.`
+      : `${step.event}: choose one of the picked players first.`
   );
 }
 

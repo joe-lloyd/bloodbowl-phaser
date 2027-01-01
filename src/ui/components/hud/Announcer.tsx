@@ -123,7 +123,7 @@ export const Announcer: React.FC<AnnouncerProps> = ({
     <div
       data-testid="announcement"
       data-kind={announcement.kind}
-      className="absolute inset-x-0 top-[18%] phone:landscape:top-[96px] phone:portrait:top-[160px] flex justify-center pointer-events-none select-none z-40"
+      className="absolute inset-x-0 top-[18%] phone:landscape:top-[96px] flex justify-center pointer-events-none select-none z-40"
     >
       <div
         style={{

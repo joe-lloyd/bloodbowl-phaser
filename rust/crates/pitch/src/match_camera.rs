@@ -6,11 +6,12 @@ use domain::{
     game::Match,
     ids::{PlayerId, TeamId},
     json::Json,
-    kickoff::kickoff_turn::is_turn_running,
+    kickoff::{kick_record::kickoff_turn_of, kickoff_turn::is_turn_running},
     managers::movement_manager::get_available_movements,
     rules::{pass_range::range_value, throw_teammate::short_throw_aims},
     square::Square,
     state::{
+        kick::KickoffPlay,
         player::Player,
         questions::{InterceptionQuestion, Pending, Question},
         words::{Action, Phase, Status},
@@ -90,8 +91,12 @@ fn milliseconds(duration: Option<&Json>) -> f64 {
         .map_or(RESET_MS, f64::from)
 }
 
-fn asks_for_kickoff_event(game: &Match) -> bool {
-    matches!(game.pending, Some(Pending::KickoffEvent(_)))
+fn is_in_kickoff_step(game: &Match) -> bool {
+    matches!(game.pending, Some(Pending::KickoffEvent(_))) || steps_one_square(game)
+}
+
+fn steps_one_square(game: &Match) -> bool {
+    kickoff_turn_of(game).is_some_and(|turn| matches!(turn.play, KickoffPlay::OneSquare(_)))
 }
 
 impl MatchCamera {
@@ -186,7 +191,8 @@ impl MatchCamera {
         });
         let this = Rc::clone(self);
         on!(show, CameraFollow, Event::PlayerMoved(moved) => {
-            if !this.is_setting_up() && !this.is_choosing_interceptor.get() {
+            let is_busy = this.is_setting_up() || this.is_choosing_interceptor.get();
+            if !is_busy && !steps_one_square(&this.show.seen()) {
                 this.frame_reach(moved.player, moved.to, OPENING_MOVE_MS);
             }
         });
@@ -198,7 +204,7 @@ impl MatchCamera {
         let Some(square) = player.at.filter(|_| !is_busy) else {
             return;
         };
-        if asks_for_kickoff_event(&game) {
+        if is_in_kickoff_step(&game) {
             return;
         }
         self.scene.camera.release();

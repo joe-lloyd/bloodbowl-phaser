@@ -29,7 +29,7 @@ export function kickoffTodo(step: KickoffEventStepState): KickoffTodo {
       `Choose up to ${String(limit)} ringed ${limit === 1 ? "player" : "players"}`,
       `Press Start ${step.event}`,
       oneSquare
-        ? "Click each one, then a green square"
+        ? "Choose each one, then a green square"
         : "Play each one, in any order",
       `Press End ${step.event} to stop early`,
     ],

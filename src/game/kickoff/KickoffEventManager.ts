@@ -44,7 +44,7 @@ import {
   kickoffEventForRoll,
   kickoffEventMeaning,
 } from "./kickoffTables";
-import { type KickoffTurnStart, kickoffTurnPlay, mayReselect } from "./kickoffTurn";
+import { type KickoffTurnStart, kickoffTurnPlay, runningKickoffStep } from "./kickoffTurn";
 import {
   type KickoffChoice,
   type KickoffRehearsal,
@@ -297,23 +297,7 @@ export class KickoffEventManager {
 
   public getStep(): KickoffEventStepState | null {
     const choice = kickoffChoiceOf(this.state);
-    return choice ? choosingStep(choice) : this.playingStep();
-  }
-
-  private playingStep(): KickoffEventStepState | null {
-    const turn = kickoffTurnOf(this.state);
-    if (!turn) return null;
-    const { teamId, activatedPlayerIds } = this.state.turn;
-    return {
-      event: turn.event,
-      teamId,
-      selectionLimit: turn.selectionLimit,
-      selectedPlayerIds: [...turn.playerIds],
-      movedPlayerIds: turn.playerIds.filter((id) => activatedPlayerIds.has(id)),
-      awaitingPlacement: [],
-      stage: "play",
-      canReselect: mayReselect(this.state),
-    };
+    return choice ? choosingStep(choice) : runningKickoffStep(this.state);
   }
 
   private chooseFrom(kick: KickRecord, choice: KickoffChoice): void {
@@ -460,7 +444,7 @@ export class KickoffEventManager {
   }
 
   public reselect(): boolean {
-    const playing = this.playingStep();
+    const playing = runningKickoffStep(this.state);
     const { kick } = this.state;
     if (!kick || !playing?.canReselect) return false;
     this.callbacks.closeTurn();

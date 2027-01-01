@@ -19,6 +19,7 @@ import { GameEventNames } from "../types/events";
 import { type BlockReplacement } from "../types/BlockReplacement";
 import { type IEventBus } from "../services/EventBus";
 import type { KickoffEventStepState } from "../game/kickoff/KickoffEventManager";
+import { runningKickoffStep } from "../game/kickoff/kickoffTurn";
 import type { MoveStep } from "../headless/protocol";
 
 type Dispatch = (command: HeadlessCommand) => Promise<CommandResponse>;
@@ -194,7 +195,7 @@ export abstract class MatchCommands {
   getKickoffEventStep(): KickoffEventStepState | null {
     const pending = this.pendingDecision();
     if (pending?.type !== "kickoff-event")
-      return this.currentKickoffStep?.() ?? this.kickoffStepInFlight;
+      return this.currentKickoffStep?.() ?? runningKickoffStep(this.getState()) ?? this.kickoffStepInFlight;
     return {
       event: pending.event,
       teamId: pending.chooserTeamId,
