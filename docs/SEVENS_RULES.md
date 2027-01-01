@@ -230,6 +230,7 @@ What each L3 inducement does in the engine, from the 2025 rulebook pages
   spent before bought ones. The May 2026 FAQ says a team that cannot Argue
   the Call goes straight to Bribes. In Sevens the coach is never ejected
   (M6), so every Sent-off can be argued and that case does not arise.
+  When the match is over, a Secret Weapon is not Sent-off any more.
 - A Wandering Apothecary or a Plague Doctor is one more Apothecary use,
   spent after the team's own Apothecary.
 - A Mortuary Assistant or a Plague Doctor re-rolls one failed

@@ -1,6 +1,7 @@
 import { GameEventNames } from "../../types/events";
 import { InjuryType, type Player, PlayerStatus } from "../../types/Player";
 import { SkillType, hasSkill } from "../../types/Skills";
+import { GamePhase } from "../../types/GameState";
 import { type FlowContext } from "../core/GameFlowManager";
 import { movePlayerToBox } from "../rules/playerLocation";
 import { activeRules } from "../variants/activeMatch";
@@ -128,6 +129,7 @@ async function applyAfterDriveRule(
 ): Promise<void> {
   switch (rule) {
     case "referee":
+      if (context.gameService.getPhase() === GamePhase.GAME_OVER) return;
       secretWeaponLog(
         context,
         player,
