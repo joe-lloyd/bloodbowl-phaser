@@ -23,7 +23,7 @@ const briberyArgueReroll: ScenarioCase = {
     "A Goblin Lineman is spotted fouling a Prone Human, and the Argue the " +
     "Call roll is a 1. Bribery and Corruption re-rolls it once per game.",
   capability: "fouling",
-  interactions: ["protocol-command:foul"],
+  interactions: ["protocol-command:foul", "protocol-command:use-reaction"],
   setup: playSetup({
     team1Roster: RosterName.GOBLIN,
     team2Roster: RosterName.HUMAN,
@@ -39,6 +39,7 @@ const briberyArgueReroll: ScenarioCase = {
       { type: "foul", playerId: "team1:1", x: 11, y: 5 },
       "foul the Prone Human"
     ),
+    step({ type: "use-reaction", accept: true }, "argue the call"),
   ],
   layers: ["engine"],
   interactive: true,

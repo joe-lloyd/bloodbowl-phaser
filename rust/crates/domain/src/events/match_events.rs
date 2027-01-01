@@ -167,15 +167,16 @@ record!(ActivationRollPassed {
     skill: String = "skill"
 });
 
-record!(RefereeCalled {
+record!(RefereeScene {
     player: PlayerId = "playerId",
     team: TeamId = "teamId",
-    cause: RefereeCause = "cause"
+    cause: RefereeCause = "cause",
+    presentation_id: String = "presentationId",
 });
 
 record!(RefereeArgued {
     player: PlayerId = "playerId", team: TeamId = "teamId", cause: RefereeCause = "cause",
-    rolls: Vec<i32> = "rolls", swayed: bool = "swayed",
+    rolls: Vec<i32> = "rolls", swayed: bool = "swayed", presentation_id: String = "presentationId",
 });
 
 record!(RefereeBribed {
@@ -184,6 +185,7 @@ record!(RefereeBribed {
     cause: RefereeCause = "cause",
     roll: i32 = "roll",
     works: bool = "works",
+    presentation_id: String = "presentationId",
 });
 
 record!(RefereeOutcome {
@@ -195,11 +197,27 @@ record!(RefereeOutcome {
 });
 
 tagged!(RefereeCall by "step" {
-    Called(RefereeCalled) = "called",
+    Called(RefereeScene) = "called",
+    Arguing(RefereeScene) = "arguing",
     Argued(RefereeArgued) = "argued",
+    Bribing(RefereeScene) = "bribing",
     Bribed(RefereeBribed) = "bribed",
     Outcome(RefereeOutcome) = "outcome",
 });
+
+impl RefereeCall {
+    #[must_use]
+    pub fn presentation_id(&self) -> &str {
+        match self {
+            Self::Called(scene) | Self::Arguing(scene) | Self::Bribing(scene) => {
+                &scene.presentation_id
+            }
+            Self::Argued(argued) => &argued.presentation_id,
+            Self::Bribed(bribed) => &bribed.presentation_id,
+            Self::Outcome(outcome) => &outcome.presentation_id,
+        }
+    }
+}
 
 record!(RerollUsed {
     player: PlayerId = "playerId", source: RerollSource = "source", roll_kind: String = "rollKind",

@@ -16,7 +16,7 @@ use crate::{
     skill::Skill,
     state::{
         player::Player,
-        words::{Injury, Status},
+        words::{Injury, Phase, Status},
     },
     variants::SecretWeapons,
 };
@@ -117,6 +117,9 @@ fn one_drive(m: &mut Match, player: PlayerId) -> Flow {
 }
 
 fn referee(m: &mut Match, player: PlayerId) -> Flow {
+    if m.phase == Phase::GameOver {
+        return Ok(());
+    }
     secret_weapon_log(m, player, "Secret Weapon: Sent-off at the end of the Drive")?;
     resolve_send_off(m, player, RefereeCause::SecretWeapon).map(|_| ())
 }

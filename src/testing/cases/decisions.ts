@@ -89,6 +89,7 @@ const bribeForFouler: ScenarioCase = {
       { type: "foul", playerId: "team1:0", x: 11, y: 5 },
       "foul the Prone Orc"
     ),
+    step({ type: "use-reaction", accept: true }, "argue the call"),
     step({ type: "use-reaction", accept: true }, "use the Bribe"),
   ],
   layers: ["engine"],
@@ -118,7 +119,7 @@ const bribeForFouler: ScenarioCase = {
     },
     {
       id: "bribe-pocketed",
-      name: "The referee pockets the Bribe",
+      name: "The Bribe insults the referee",
       seed: 51,
       expectedOutcome: "the argument fails, the Bribe rolls a 1: Sent-off",
       checkpoints: [
@@ -128,7 +129,7 @@ const bribeForFouler: ScenarioCase = {
           assert(observed) {
             checkpointAssert(
               playerIn(observed, "team1:0").status === PlayerStatus.REMOVED,
-              "a pocketed Bribe still Sends-off the fouler"
+              "a refused Bribe still Sends-off the fouler"
             );
             checkpointAssert(
               turnedOver(observed),
@@ -148,7 +149,7 @@ const bribeForFouler: ScenarioCase = {
           .filter((event) => event.name === GameEventNames.RefereeCall)
           .map((event) => (event.data as { step: string }).step);
         checkpointAssert(
-          steps.join(',') === "called,argued,bribed,outcome",
+          steps.join(',') === "called,arguing,argued,bribing,bribed,outcome",
           `the card must hear every step, heard ${steps.join(',')}`
         );
         checkpointAssert(

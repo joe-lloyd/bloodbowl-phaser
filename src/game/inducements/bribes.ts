@@ -24,14 +24,12 @@ function spendBribe(state: GameState, teamId: string): void {
   spendInducement(state, teamId, Inducement.BRIBE);
 }
 
-export async function offerBribe(
+export async function wantsToBribe(
   gameService: IGameService,
-  eventBus: IEventBus,
   player: Player
-): Promise<{ roll: number; works: boolean } | null> {
-  const state = gameService.getState();
-  const held = bribesLeft(state, player.teamId);
-  if (held <= 0) return null;
+): Promise<boolean> {
+  const held = bribesLeft(gameService.getState(), player.teamId);
+  if (held <= 0) return false;
 
   const answer = await gameService.getDecisionService().request({
     type: "reaction",
@@ -40,9 +38,15 @@ export async function offerBribe(
     skill: BRIBE_DECISION,
     prompt: `${player.playerName} is being Sent-off. Use a Bribe (${String(held)} left)? A 2+ keeps them on the pitch.`,
   });
-  if (!("accept" in answer) || !answer.accept) return null;
+  return "accept" in answer && answer.accept;
+}
 
-  spendBribe(state, player.teamId);
+export function payBribe(
+  gameService: IGameService,
+  eventBus: IEventBus,
+  player: Player
+): { roll: number; works: boolean } {
+  spendBribe(gameService.getState(), player.teamId);
   const roll = gameService
     .getDiceController()
     .rollD6(`Bribe (${player.playerName})`, player.teamId);
@@ -51,7 +55,7 @@ export async function offerBribe(
     GameEventNames.UI_Notification,
     works
       ? `Bribe accepted (${String(roll)}): ${player.playerName} stays on the pitch.`
-      : `The referee pockets the Bribe (${String(roll)}): ${player.playerName} is Sent-off anyway.`
+      : `The Bribe insults the referee (${String(roll)}): ${player.playerName} is Sent-off anyway.`
   );
   return { roll, works };
 }

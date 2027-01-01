@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describe, it, expect } from "vitest";
 import { PlayerStatus } from "../../../src/types/Player";
 import { type GameType } from "../../../src/game/variants/gameTypes";
+import { argueTheCall } from "../../utils/turnActions";
 import { duel, session } from "./harness";
 
 async function foul(gameType: GameType, dice: number[]) {
@@ -15,7 +16,8 @@ async function foul(gameType: GameType, dice: number[]) {
     playerId: s.player(1).id,
     action: "foul",
   });
-  await s.run({ type: "foul", playerId: s.player(1).id, x: 11, y: 3 });
+  const spotted = await s.run({ type: "foul", playerId: s.player(1).id, x: 11, y: 3 });
+  await argueTheCall(s.game, spotted);
   const turnovers = () =>
     s.dataOf("ui:turnover", z.object({ reason: z.string() })).map((t) => t.reason);
   const foulArmour = () =>

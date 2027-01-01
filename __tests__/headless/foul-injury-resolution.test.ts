@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { argueTheCall } from "../utils/turnActions";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -61,12 +62,13 @@ async function runFoul(id: string, seed: number) {
     playerId: fixtureValue(fouler).id,
     action: "foul",
   });
-  const response = await game.execute({
+  const spotted = await game.execute({
     type: "foul",
     playerId: fixtureValue(fouler).id,
     x: 11,
     y: 5,
   });
+  const response = await argueTheCall(game, spotted);
 
   return { game, fouler, target, response };
 }

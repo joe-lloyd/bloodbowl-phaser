@@ -1,3 +1,4 @@
+import { ARGUE_DECISION } from "../game/operations/refereeCall";
 import {
   type HeadlessCommand,
   type PendingDecision,
@@ -62,6 +63,8 @@ function inducementDefault(
     : null;
 }
 
+const ACCEPTED_BY_DEFAULT: ReadonlySet<string> = new Set([SkillType.FEND, ARGUE_DECISION]);
+
 const fixedAnswers: Partial<Record<PendingDecision["type"], HeadlessCommand>> = {
   reroll: { type: "use-reroll", accept: false },
   interception: { type: "choose-interception" },
@@ -75,7 +78,7 @@ export function defaultAnswer(pending: PendingDecision): HeadlessCommand | null 
   const fixed = fixedAnswers[pending.type];
   if (fixed) return { ...fixed };
   if (pending.type === "reaction")
-    return { type: "use-reaction", accept: pending.skill === SkillType.FEND };
+    return { type: "use-reaction", accept: ACCEPTED_BY_DEFAULT.has(pending.skill) };
   if (pending.type === "bite-target") {
     const target = pending.targetIds[0];
     return pending.purpose === "squig-block" && target

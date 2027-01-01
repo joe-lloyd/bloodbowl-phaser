@@ -1,17 +1,20 @@
 import { describe, it, expect } from "vitest";
 import { ClearPitchOperation } from "../../../src/game/operations/EndDriveOperations";
 import { InjuryType, PlayerStatus } from "../../../src/types/Player";
+import { GamePhase } from "../../../src/types/GameState";
 import { SkillType } from "../../../src/types/Skills";
 import { playerBoxOf } from "../../../src/game/rules/playerLocation";
 import { type GameType } from "../../../src/game/variants/gameTypes";
+import { runUntilDecision } from "../../utils/turnActions";
 import { ADVANCED_LEAGUE, type League, duel, inLeague, session } from "./harness";
 
-async function endDrive(
-  gameType: GameType,
-  dice: number[],
-  { skills = [], league }: { skills?: SkillType[]; league?: League } = {}
-) {
-  const s = inLeague(
+interface Weapon {
+  skills?: SkillType[];
+  league?: League;
+}
+
+const drive = (gameType: GameType, dice: number[], { skills = [], league }: Weapon = {}) =>
+  inLeague(
     session(
       gameType,
       duel([{ skills: [SkillType.SECRET_WEAPON, ...skills] }], [{}]),
@@ -19,6 +22,9 @@ async function endDrive(
     ),
     league
   );
+
+async function endDrive(gameType: GameType, dice: number[], weapon?: Weapon) {
+  const s = drive(gameType, dice, weapon);
   await s.game.ctx.gameService.flowManager.runToRest(
     new ClearPitchOperation("touchdown", "team2", true)
   );
@@ -91,8 +97,21 @@ describe("BB-M10: a Beach Bowl Secret Weapon plays one drive", () => {
 
 describe("Sevens Secret Weapons", () => {
   it("are still Sent-off by the referee, with Argue the Call", async () => {
-    const s = await endDrive("sevens", [1]);
+    const s = drive("sevens", [1]);
+    await runUntilDecision(s.game, new ClearPitchOperation("touchdown", "team2", true));
+    await s.run({ type: "use-reaction", accept: true });
     expect(s.player(1).status).toBe(PlayerStatus.REMOVED);
     expect(s.rolls()).toEqual(["Argue the Call: 1"]);
+  });
+
+  it("are left alone when the touchdown ended the match, so nothing holds up the results", async () => {
+    const s = drive("sevens", [1]);
+    s.game.ctx.gameService.getState().phase = GamePhase.GAME_OVER;
+    await s.game.ctx.gameService.flowManager.runToRest(
+      new ClearPitchOperation("touchdown", "team2", false)
+    );
+    expect(s.game.pendingDecision()).toBeNull();
+    expect(s.player(1).status).not.toBe(PlayerStatus.REMOVED);
+    expect(s.rolls()).toEqual([]);
   });
 });

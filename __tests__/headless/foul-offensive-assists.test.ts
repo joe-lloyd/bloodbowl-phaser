@@ -7,6 +7,7 @@ import { PlayerStatus } from "../../src/types/Player";
 import { SkillType } from "../../src/types/Skills";
 import { type PlayerPlacement } from "../../src/types/Scenario";
 import { forceDice } from "../utils/test-helpers";
+import { argueTheCall } from "../utils/turnActions";
 
 function foulGame(
   assisters: Omit<PlayerPlacement, "playerIndex">[],
@@ -110,7 +111,7 @@ describe("a Foul's Offensive Assists are the fouling coach's choice", () => {
     forceDice(game.ctx.rng, [4, 4, 1, 2]);
     await startFoul();
 
-    await game.execute({ type: "choose-foul-assists", count: 2 });
+    await argueTheCall(game, await game.execute({ type: "choose-foul-assists", count: 2 }));
 
     expect(armourRolls).toEqual([
       `Foul Armour Roll (${fixtureValue(target).playerName}): 4 + 4 +2 = 10 (AV 10+)`,

@@ -291,7 +291,7 @@ describe("action plan review fixes", () => {
       [{ playerIndex: 0, x: 10, y: 5, skills: [SkillType.BONE_HEAD] }],
       [{ playerIndex: 0, x: 11, y: 5, status: PlayerStatus.PRONE }]
     );
-    forceDice(game.ctx.rng, [6, 1, 1]);
+    forceDice(game.ctx.rng, [6, 1, 2]);
     act(0, "blitz");
     await controller.onSquareClicked(11, 5);
 

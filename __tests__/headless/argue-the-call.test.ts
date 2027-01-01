@@ -1,3 +1,4 @@
+import { defaultAnswer } from "../../src/network/decisionTimeouts";
 import { fixtureValue } from "../../src/testing/fixtureValue";
 import { describe, it, expect } from "vitest";
 import { HeadlessGame } from "../../src/headless/HeadlessGame";
@@ -10,7 +11,7 @@ import {
   diceRollTotals,
   forceDice,
 } from "../utils/test-helpers";
-import { declareFoul } from "../utils/turnActions";
+import { argueTheCall, declareFoul } from "../utils/turnActions";
 import { RosterName } from "../../src/types/Team";
 
 const scenario: Scenario = {
@@ -48,6 +49,9 @@ describe("Argue the Call", () => {
       expect(fixtureValue(fouler).status).toBe(PlayerStatus.ACTIVE);
       expect(fixtureValue(fouler).gridPosition).toEqual({ x: 10, y: 5 });
       expect(response.snapshot.activeTeamId).toBe("team2");
+      expect(
+        response.events.filter((event) => event.name === GameEventNames.UI_Turnover)
+      ).toMatchObject([{ data: { reason: "Seen Fouling" } }]);
     }
   );
 
@@ -66,9 +70,38 @@ describe("Argue the Call", () => {
         .map((e) => e.data)
     ).toMatchObject([
       { ...call, step: "called" },
+      { ...call, step: "arguing" },
       { ...call, step: "argued", rolls: [3], swayed: false },
       { ...call, step: "outcome", result: "sent-off" },
     ]);
+  });
+
+  it("waits for the coach after the red card, and rolls nothing when they accept it", async () => {
+    const game = new HeadlessGame({ scenario, seed: 1 });
+    forceDice(game.ctx.rng, [1, 1, 6]);
+    const fouler = fixtureValue(game.ctx.teams[0].players[0]);
+
+    const spotted = await declareFoul(game, fouler.id, { x: 11, y: 5 });
+    expect(spotted.pendingDecision).toMatchObject({
+      type: "reaction",
+      playerId: fouler.id,
+      chooserTeamId: "team1",
+      skill: "Argue the Call",
+    });
+    expect(playerBoxOf(fouler)).toBe("pitch");
+    expect(defaultAnswer(fixtureValue(spotted.pendingDecision))).toEqual({
+      type: "use-reaction",
+      accept: true,
+    });
+
+    const response = await argueTheCall(game, spotted, false);
+    const steps = response.events
+      .filter((event) => event.name === GameEventNames.RefereeCall)
+      .map((event) => event.data);
+    expect(steps).toMatchObject([{ step: "called" }, { step: "outcome", result: "sent-off" }]);
+    expect(diceRollTotals(response.events, (type) => type.startsWith("Argue"))).toEqual([]);
+    expect(playerBoxOf(fouler)).toBe("sent-off");
+    expect(response.snapshot.activeTeamId).toBe("team2");
   });
 
   it("never ejects the coach: a later Send-off is argued again", async () => {
@@ -144,7 +177,8 @@ async function foulWith(
 ) {
   forceDice(game.ctx.rng, [1, 1, ...argue]);
   const fouler = game.ctx.teams[0].players[playerIndex];
-  const response = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
+  const spotted = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
+  const response = await argueTheCall(game, spotted);
   const argueRolls = diceRollTotals(response.events, (rollType) =>
     rollType.startsWith("Argue the Call")
   );

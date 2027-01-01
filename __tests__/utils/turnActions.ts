@@ -5,7 +5,9 @@ import { type GameSnapshot } from "../../src/headless/serialization";
 import { GameEventNames } from "../../src/types/events";
 import { GamePhase } from "../../src/types/GameState";
 import { fixtureValue } from "../../src/testing/fixtureValue";
-import { foulAddingAllAssists } from "./test-helpers";
+import { ARGUE_DECISION } from "../../src/game/operations/refereeCall";
+import { type GameOperation } from "../../src/game/core/GameOperation";
+import { foulAddingAllAssists, settleUntil } from "./test-helpers";
 
 export async function declareFoul(
   game: HeadlessGame,
@@ -14,6 +16,23 @@ export async function declareFoul(
 ) {
   await game.execute({ type: "declare-action", playerId, action: "foul" });
   return foulAddingAllAssists(game, { type: "foul", playerId, x, y });
+}
+
+export async function argueTheCall(
+  game: HeadlessGame,
+  response: CommandResponse,
+  accept = true
+): Promise<CommandResponse> {
+  const pending = response.pendingDecision;
+  if (pending?.type !== "reaction" || pending.skill !== ARGUE_DECISION)
+    return response;
+  const reply = await game.execute({ type: "use-reaction", accept });
+  return { ...reply, events: [...response.events, ...reply.events] };
+}
+
+export async function runUntilDecision(game: HeadlessGame, op: GameOperation) {
+  game.ctx.gameService.flowManager.add(op, true);
+  await settleUntil(() => game.pendingDecision() !== null);
 }
 
 async function declareAndMove(
