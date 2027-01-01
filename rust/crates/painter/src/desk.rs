@@ -3,6 +3,7 @@ use wasm_bindgen::{JsCast as _, JsValue, closure::Closure, prelude::wasm_bindgen
 use web_sys::{DedicatedWorkerGlobalScope, MessageEvent, Response};
 
 use crate::look::paint;
+use pitch::art::paint::is_packed;
 
 type Reply = (Array, Array);
 
@@ -28,6 +29,10 @@ fn fetches(scope: &DedicatedWorkerGlobalScope, paths: &JsValue) -> Result<Vec<Pr
         .collect()
 }
 
+fn is_layer(file: &Uint8Array) -> bool {
+    is_packed(&file.subarray(0, 4).to_vec())
+}
+
 fn held() -> Result<f64, JsValue> {
     let memory: WebAssembly::Memory = wasm_bindgen::memory().dyn_into()?;
     let buffer: js_sys::ArrayBuffer = memory.buffer().dyn_into()?;
@@ -43,7 +48,8 @@ async fn painted(scope: &DedicatedWorkerGlobalScope, job: &JsValue) -> Result<Re
         packed.push(bytes_of(file).await?);
     }
     for extra in extras {
-        packed.extend(bytes_of(extra).await);
+        let extra = bytes_of(extra).await;
+        packed.extend(extra.into_iter().filter(is_layer));
     }
     let painted = paint(&look, packed)?;
     let (pages, buffers) = (Array::new(), Array::new());

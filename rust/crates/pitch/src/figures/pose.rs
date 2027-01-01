@@ -15,6 +15,7 @@ domain::words!(Clip {
     Spill = "spill",
     Barge = "barge",
     Stagger = "stagger",
+    Kick = "kick",
 });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +37,8 @@ impl Clip {
             | Self::Swing
             | Self::Spill
             | Self::Barge
-            | Self::Stagger => false,
+            | Self::Stagger
+            | Self::Kick => false,
         }
     }
 }

@@ -7,7 +7,7 @@ use alloc::{
 
 use crate::{
     controllers::foul_controller::analyze_foul,
-    events::{CasualtyCause, Event, RerollUsed, SkillTriggered},
+    events::{CasualtyCause, Event, FoulKick, RerollUsed, SkillTriggered},
     game::{Flow, Match},
     ids::PlayerId,
     inducements::match_inducements::{
@@ -464,7 +464,18 @@ pub fn foul(m: &mut Match, op: Foul) -> Flow {
     if sand_stops_foul(m, fouler, target)? {
         return Ok(());
     }
+    show_kick(m, Pair { fouler, target });
     resolve_foul(m, Pair { fouler, target }, (grudge, helped))
+}
+
+fn show_kick(m: &mut Match, Pair { fouler, target }: Pair) {
+    let presentation = format!("foul-kick-{}-{}", m.presentations, fouler.place());
+    let kick = FoulKick {
+        player: fouler,
+        target,
+        presentation: presentation.clone(),
+    };
+    m.show_only(Event::FoulKick(kick), presentation);
 }
 
 fn resolve_foul(m: &mut Match, pair: Pair, (grudge, helped): (Grudge, Helped)) -> Flow {

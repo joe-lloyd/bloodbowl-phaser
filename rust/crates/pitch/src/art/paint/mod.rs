@@ -23,6 +23,6 @@ pub use atlas::Atlas;
 pub use flaw::Flaw;
 pub use ink::Colours;
 pub use job::Job;
-pub use layer::{Depth, Layer};
+pub use layer::{Depth, Layer, is_packed};
 pub use piece::Piece;
 pub use smooth::{Edges, Scale, SmoothLook};

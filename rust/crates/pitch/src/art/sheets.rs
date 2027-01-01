@@ -8,7 +8,7 @@ use core::{
 };
 
 use super::{
-    paint::{Atlas, Colours, Depth, Edges, Flaw, Job, Layer, Piece, Scale, SmoothLook},
+    paint::{Atlas, Colours, Depth, Edges, Flaw, Job, Layer, Piece, Scale, SmoothLook, is_packed},
     palettes::classic_palette,
     scale::{Load, texture_scale},
     stand::Lying,
@@ -20,6 +20,7 @@ use crate::{
 };
 
 const SPRITES: &str = "/sprites/bloodbowl";
+const MOVES: [&str; 2] = ["dodge", "kick"];
 const TRIES: u32 = 3;
 const RETRY_MS: f64 = 4000.0;
 const BYTES: usize = 4;
@@ -99,7 +100,7 @@ impl Sheet {
         }
     }
 
-    fn smooth_job(&self, scale: Scale, moves: Option<&str>) -> PaintJob {
+    fn smooth_job(&self, scale: Scale, moves: &[&str]) -> PaintJob {
         let Kit { primary, secondary } = self.kit;
         let (size, eighths) = (self.size(), scale.eighths());
         PaintJob {
@@ -107,7 +108,7 @@ impl Sheet {
                 r#"{{"size":{size},"eighths":{eighths},"primary":{primary},"secondary":{secondary}}}"#
             ),
             files: vec![self.path("base")],
-            extras: moves.into_iter().map(|moves| self.path(moves)).collect(),
+            extras: moves.iter().map(|moves| self.path(moves)).collect(),
         }
     }
 
@@ -312,7 +313,7 @@ impl Easel {
         let moves = !self.device.get().has_reduced_motion;
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
-            None => (sheet.smooth_job(scale, moves.then_some("dodge")), scale),
+            None => (sheet.smooth_job(scale, if moves { &MOVES } else { &[] }), scale),
         };
         let painted = if let Some(worker) = self.files.paint(&job)
             && let Ok(painted) = worker.await
@@ -330,7 +331,7 @@ impl Easel {
         let files = together(job.files.iter().map(read)).await;
         let extras = together(job.extras.iter().map(read)).await;
         let mut packed = files.into_iter().collect::<Result<Vec<_>, Missing>>()?;
-        packed.extend(extras.into_iter().flatten());
+        packed.extend(extras.into_iter().flatten().filter(|file| is_packed(file)));
         let look = Job::read(&job.look).map_err(missing)?;
         let depth = look.depth(packed.len());
         let layers = packed.into_iter().map(|file| Layer::open(&file, depth));

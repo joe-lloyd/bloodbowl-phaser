@@ -219,6 +219,12 @@ impl RefereeCall {
     }
 }
 
+record!(FoulKick {
+    player: PlayerId = "playerId",
+    target: PlayerId = "targetId",
+    presentation: String = "presentationId",
+});
+
 record!(RerollUsed {
     player: PlayerId = "playerId", source: RerollSource = "source", roll_kind: String = "rollKind",
     skill: Option<String> = "skill" as maybe, before: Json = "before", after: Json = "after",

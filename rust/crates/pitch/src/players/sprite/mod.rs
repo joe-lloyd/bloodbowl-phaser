@@ -2,6 +2,7 @@ mod air;
 mod body;
 mod deeds;
 mod dress;
+mod kicks;
 mod pushes;
 mod status;
 mod steps;
@@ -118,7 +119,13 @@ const fn base_fps(clip: Clip) -> f64 {
         Clip::Fall | Clip::Pass => 14.0,
         Clip::Cheer => 10.0,
         Clip::Block => 16.0,
-        Clip::Idle | Clip::Dodge | Clip::Swing | Clip::Spill | Clip::Barge | Clip::Stagger => 0.0,
+        Clip::Idle
+        | Clip::Dodge
+        | Clip::Swing
+        | Clip::Spill
+        | Clip::Barge
+        | Clip::Stagger
+        | Clip::Kick => 0.0,
     }
 }
 
