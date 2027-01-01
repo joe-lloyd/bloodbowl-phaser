@@ -7,6 +7,8 @@ use crate::{
     operations::referee_call::resolve_send_off,
 };
 
+const SEEN_FOULING: &str = "Seen Fouling";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SendOff {
     pub player: PlayerId,
@@ -21,6 +23,7 @@ pub fn send_off(m: &mut Match, op: SendOff) -> Flow {
     m.emit(Event::Notification(text))?;
     match resolve_send_off(m, op.player, RefereeCause::Foul)? {
         RefereeVerdict::Bribed => Ok(()),
-        RefereeVerdict::Swayed | RefereeVerdict::SentOff => m.trigger_turnover(op.reason),
+        RefereeVerdict::Swayed => m.trigger_turnover(SEEN_FOULING),
+        RefereeVerdict::SentOff => m.trigger_turnover(op.reason),
     }
 }
