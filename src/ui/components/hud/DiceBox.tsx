@@ -37,6 +37,7 @@ function Figure({ player, size }: { player: Player; size: number }) {
         colors={kitOf(gameService.getTeams(), team.id)}
         appearance={appearanceOf(player, roster)}
         size={size}
+        head
       />
     </div>
   );

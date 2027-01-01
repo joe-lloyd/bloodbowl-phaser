@@ -61,6 +61,8 @@ interface PlayerPortraitProps {
   animate?: boolean;
 
   appearance?: PlayerAppearance | undefined;
+
+  head?: boolean;
 }
 
 export function PlayerPortrait(props: PlayerPortraitProps) {
@@ -75,6 +77,7 @@ export function PlayerPortrait(props: PlayerPortraitProps) {
       size={props.size ?? 56}
       animate={props.animate ?? false}
       wholePixels={props.wholePixels ?? false}
+      head={props.head ?? false}
     />
   );
 }

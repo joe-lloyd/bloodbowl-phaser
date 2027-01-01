@@ -54,9 +54,18 @@
 .dice-box [data-mark="made"] { color: var(--made); }
 .dice-box [data-mark="missed"] { color: var(--missed); }
 
-.dice-box[data-figure="true"] { --figure: 70px; }
+.dice-box[data-figure="true"] { --figure: 74px; }
 .dice-box-figure { grid-area: figure; position: relative; }
-.dice-box-figure canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); max-width: none; filter: drop-shadow(0 3px 4px #0009); }
+.dice-box-figure canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(transparent, #000 14%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, #000 78%, transparent), linear-gradient(transparent, #000 14%);
+  mask-composite: intersect;
+}
 
 .dice-box-throw { grid-area: throw; position: relative; }
 .dice-box-throw > :first-child { width: 100%; height: 76px; }
@@ -114,7 +123,7 @@
 .desk-dice .dice-box-heading p { font-size: 28px; }
 .desk-dice .dice-box-heading strong { font-size: 38px; gap: 8px; }
 .desk-dice .dice-box-heading small { font-size: 16px; }
-.desk-dice[data-figure="true"] { --figure: 140px; }
+.desk-dice[data-figure="true"] { --figure: 156px; }
 .desk-dice .dice-box-throw > :first-child { height: 168px; }
 .desk-dice .dice-box-failed { left: 8px; bottom: 22px; width: 38px; height: 38px; font-size: 26px; }
 .desk-dice .dice-box-again { right: 18px; padding-inline: 16px; }
