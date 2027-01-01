@@ -9,10 +9,10 @@ import { PlayerPortrait } from "../common/PlayerPortrait";
 import type { DiceView, Mark, Step } from "./actionSteps";
 import { FlatDice } from "./BlockTray";
 import { diceTrayStage, showingBlock, trayColors, trayWidth } from "./diceTrayStage";
+import { FIGURE } from "./useWarmFigures";
 import "./diceBox.css";
 
 const COLUMNS = { phone: 5, desktop: 7 };
-const FIGURE = { phone: 86, desktop: 172 };
 
 function Sign({ mark }: { mark: Mark }) {
   if (mark === "none") return null;

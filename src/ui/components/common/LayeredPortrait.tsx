@@ -8,6 +8,7 @@ import { PortraitCanvas } from "./portraitCanvas";
 import {
   drawSheetFrame,
   loadPortraitSheet,
+  portraitRequest,
   sheetKey,
   useFrameClock,
   useLatched,
@@ -27,7 +28,6 @@ interface LayeredPortraitProps {
 }
 
 const MARGIN = 4;
-const HERO_FROM_PX = 160;
 
 function sheetSide(sheet: PortraitSheet): number {
   const { box } = sheet;
@@ -85,8 +85,7 @@ export function LayeredPortrait(props: LayeredPortraitProps) {
   const [hover, setHover] = useState(false);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const moving = (animate || hover) && !reduced;
-  const backing = Math.max(1, Math.round(props.size * deviceRenderScale()));
-  const sheet = usePortrait({ model, appearance, colors, facing: "se", hero: backing >= HERO_FROM_PX }, moving);
+  const sheet = usePortrait(portraitRequest({ model, appearance, colors }, props.size), moving);
   const shown = shownSize(sheet, props);
 
   useEffect(() => {

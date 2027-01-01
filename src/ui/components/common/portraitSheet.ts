@@ -1,3 +1,4 @@
+import { deviceRenderScale } from "../../../game/presentation/screenPixels";
 import { useEffect, useRef, useState } from "react";
 import { pageCanvas } from "../../../game/presentation/layered/atlasCanvas";
 import {
@@ -65,6 +66,12 @@ export function loadPortraitSheet(request: SheetRequest, motion: boolean): Promi
   return loadLookAtlas({ model: request.model, appearance: request.appearance, colors: request.colors, view }).then((atlas) =>
     toSheet(atlas, request)
   );
+}
+
+const HERO_FROM_PX = 160;
+
+export function portraitRequest(look: Pick<SheetRequest, "model" | "appearance" | "colors">, size: number): SheetRequest {
+  return { ...look, facing: "se", hero: Math.round(size * deviceRenderScale()) >= HERO_FROM_PX };
 }
 
 export function sheetKey(request: SheetRequest): string {
