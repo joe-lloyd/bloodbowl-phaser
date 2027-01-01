@@ -313,7 +313,10 @@ impl Easel {
         let moves = !self.device.get().has_reduced_motion;
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
-            None => (sheet.smooth_job(scale, if moves { &MOVES } else { &[] }), scale),
+            None => (
+                sheet.smooth_job(scale, if moves { &MOVES } else { &[] }),
+                scale,
+            ),
         };
         let painted = if let Some(worker) = self.files.paint(&job)
             && let Ok(painted) = worker.await
