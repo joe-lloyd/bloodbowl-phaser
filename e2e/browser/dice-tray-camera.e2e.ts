@@ -55,4 +55,10 @@ test("Play a turn: a block stays clear of the dice tray and the coach can pan wh
   await page.keyboard.up("ArrowRight");
   await page.screenshot({ path: test.info().outputPath("panned.png") });
   expect(await page.evaluate(`(${PITCH_SCENE}).paused()`)).toBe(true);
+
+  const dice = page.getByTestId("dice-tray-dice");
+  await expect(dice).toHaveCSS("pointer-events", "auto");
+  await app.hud.chooseBlockDie(0);
+  await expect(tray).toHaveAttribute("data-dice", "empty", { timeout: 20_000 });
+  await expect(dice).toHaveCSS("pointer-events", "none");
 });

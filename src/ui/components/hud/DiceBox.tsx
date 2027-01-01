@@ -110,12 +110,13 @@ interface DiceBoxProps {
 }
 
 function Throw({ view, host, eventBus }: DiceBoxProps) {
-  const { item, steps } = view;
-  const [failed, ...others] = (steps.at(-1)?.tries ?? []).slice(0, -1).reverse();
+  const item = view.open ? view.item : null;
+  const failed = view.steps.at(-1)?.tries.at(-2)?.value;
+  const isPickable = showingBlock(item) === true;
   return (
     <div className="dice-box-throw">
-      <div ref={host} data-testid="dice-tray-dice" className={showingBlock(item) ? "pointer-events-auto" : ""} />
-      {failed?.value && <span className="dice-box-failed" data-tries={others.length + 1}>{failed.value}</span>}
+      <div ref={host} data-testid="dice-tray-dice" className={isPickable ? "pointer-events-auto" : ""} />
+      {failed && <span className="dice-box-failed">{failed}</span>}
       {item?.settled && item.failed !== undefined && <FlatDice roll={item} eventBus={eventBus} color={trayColors(item)[0] ?? ""} />}
     </div>
   );

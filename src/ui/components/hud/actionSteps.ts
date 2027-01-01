@@ -89,21 +89,34 @@ function freshStep(item: Queued): Step {
   return { ...words, id: idOf(item), title, need, player: item.player, tries: [{ seq: item.seq, value, mark }] };
 }
 
-function isAgain(last: Step | undefined, item: Queued): last is Step {
-  if (last?.id !== idOf(item)) return false;
+function isAgain(last: Step, item: Queued): boolean {
+  if (last.id !== idOf(item)) return false;
   const before = last.tries.at(-1);
   return item.block ? before?.value === "" : before?.mark === "missed" || /re-roll/i.test(item.rollType ?? "");
 }
 
+const isGate = ({ id }: Step) => /^(?:Loner|Pro) \(/.test(id);
+
+function triedBefore(steps: Step[], item: Queued): { at: number; tries: Try[] } | undefined {
+  const at = steps.findLastIndex((step) => !isGate(step));
+  const last = steps[at];
+  if (!last || !isAgain(last, item)) return undefined;
+  const isSameDice = item.block && steps.slice(at + 1).some(({ tries }) => tries.at(-1)?.mark === "missed");
+  return { at, tries: isSameDice ? last.tries.slice(0, -1) : last.tries };
+}
+
+const withTries = (step: Step, before: Try[]): Step => {
+  const [first = step.tries[0], ...rest] = [...before, ...step.tries];
+  return { ...step, tries: [first, ...rest] };
+};
+
 function withRoll(steps: Step[], item: Queued): Step[] {
   const step = freshStep(item);
   const last = steps.at(-1);
-  const earlier = steps.slice(0, -1);
-  const isSame = last?.tries.at(-1)?.seq === item.seq;
-  if (!last || (!isSame && !isAgain(last, item))) return [...steps, step];
-  const before = isSame ? last.tries.slice(0, -1) : last.tries;
-  const [first, ...rest] = [...before, ...step.tries];
-  return [...earlier, { ...step, tries: [first ?? step.tries[0], ...rest] }];
+  if (last?.tries.at(-1)?.seq === item.seq) return [...steps.slice(0, -1), withTries(step, last.tries.slice(0, -1))];
+  const before = triedBefore(steps, item);
+  if (!before) return [...steps, step];
+  return [...steps.filter((_step, index) => index !== before.at), withTries(step, before.tries)];
 }
 
 export function nextView(view: DiceView, item: Queued | null): DiceView {

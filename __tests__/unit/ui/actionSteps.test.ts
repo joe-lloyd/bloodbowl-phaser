@@ -99,6 +99,18 @@ describe("the steps of one action in the dice box", () => {
     expect(told(played([block({ chosen: 0 }), block({ chosen: 1 })]))).toHaveLength(2);
   });
 
+  it("still marks a re-roll that a Loner roll comes before", () => {
+    const view = played([needs("Bone Head (Ogre)", 1, 2), needs("Loner (Ogre)", 5, 4), needs("Bone Head (Ogre)", 4, 2)]);
+    expect(told(view)).toEqual(["Loner | Loner | 5 made", "Bone | Bone head | 1 missed, 4 made"]);
+  });
+
+  it("does not call the same block dice a re-roll when Loner fails", () => {
+    expect(told(played([block({}), needs("Loner (Ogre)", 2, 4), block({ chosen: 1 })]))).toEqual([
+      "Loner | Loner | 2 missed",
+      "Block | POW! | Pow none",
+    ]);
+  });
+
   it("takes the armour's own verdict and number", () => {
     const view = played([
       roll("Armour Roll (Grim)", { values: [5, 4], need: "9+", verdict: { title: "Broken", value: "10", mark: "missed" } }),

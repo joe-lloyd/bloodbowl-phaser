@@ -286,21 +286,22 @@ export class DiceTrayController {
   };
 
   private onArmour = (data: GameEventMap[typeof GameEventNames.ArmorRolled]) => {
-    this.decide(data.rollType, { need: `${String(data.armor)}+`, verdict: armourVerdict(data) });
+    this.decide(data, { need: `${String(data.armor)}+`, verdict: armourVerdict(data) });
   };
 
   private onInjury = (data: GameEventMap[typeof GameEventNames.InjuryRolled]) => {
-    this.decide(data.rollType, { verdict: injuryVerdict(data) });
+    this.decide(data, { verdict: injuryVerdict(data) });
   };
 
-  private decide(rollType: string, decided: Pick<Queued, "need" | "verdict">): void {
+  private decide({ rollType, playerId }: { rollType: string; playerId: string }, decided: Pick<Queued, "need" | "verdict">): void {
     const open = [this.shown, ...this.queue].filter(
       (item): item is Queued => item?.rollType === rollType && !item.verdict
     );
     const kept = open.pop();
     for (const item of open) item.state = "failure";
     if (!kept) return;
-    Object.assign(kept, decided);
+    const player = MatchRegistry.getInstance().gameService.getPlayerById(playerId);
+    Object.assign(kept, decided, player && { player });
     if (this.shown === kept) this.setCurrent({ ...kept });
   }
 

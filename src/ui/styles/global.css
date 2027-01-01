@@ -369,12 +369,12 @@
     top: calc(var(--edge-top) + 300px);
   }
   .phone-hud [data-testid="announcement"] {
-    top: calc(var(--edge-top) + 276px);
+    top: calc(var(--edge-top) + 304px);
   }
   .phone-hud:has([data-testid="announcement"]):has(.phone-dice:not([data-dice="empty"])) .phone-notice-bar {
     top: calc(var(--edge-top) + 180px);
-    left: calc(50vw + 92px);
-    max-width: calc(100vw - 200px);
+    left: calc(50vw + 122px);
+    max-width: calc(100vw - 264px);
   }
 }
 
