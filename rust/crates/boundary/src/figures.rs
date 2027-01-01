@@ -200,7 +200,7 @@ mod tests {
     fn a_model_knows_which_of_its_bodies_can_kick() {
         let figures = figures();
         assert_eq!(figures.figure("human_lineman").kicks, ["f", "m"]);
-        assert!(figures.figure("bull_centaur").kicks.is_empty());
+        assert_eq!(figures.figure("bull_centaur").kicks.len(), 0);
     }
 
     #[test]
