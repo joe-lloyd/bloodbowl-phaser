@@ -190,6 +190,8 @@ const SPOTS_BY_PREFIX = [
   ["elementalwater_", TZEENTCHD_SPOTS],
   ["ethereal_", TZEENTCHD_SPOTS],
   ["gnoblar_", TZEENTCHD_SPOTS],
+  ["manbiter", TZEENTCHD_SPOTS],
+  ["maneater", TZEENTCHD_SPOTS],
   ["ind_", WIDE_SPOTS],
   ["isha_", TZEENTCHD_SPOTS],
   ["khorned_", KHORNED_SPOTS],
