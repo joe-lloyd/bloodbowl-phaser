@@ -8,7 +8,7 @@ mod official;
 mod spots;
 
 use alloc::{borrow::ToOwned as _, rc::Rc, vec::Vec};
-use core::cell::RefCell;
+use core::cell::{Cell, RefCell};
 
 use domain::events::{Event, RefereeCall, RefereeScene};
 
@@ -41,6 +41,7 @@ pub(crate) struct Referee {
     court: RefCell<Option<Rc<Court>>>,
     loaded: RefCell<Option<Moment>>,
     next: RefCell<Moment>,
+    is_close_up: Cell<bool>,
 }
 
 fn id_of(call: &RefereeCall) -> &str {
@@ -64,6 +65,7 @@ impl Referee {
             court: RefCell::default(),
             loaded: RefCell::default(),
             next: RefCell::default(),
+            is_close_up: Cell::default(),
         });
         let this = Rc::clone(&referee);
         on!(show, Handlers, Event::RefereeCall(call) => this.hear(call));
@@ -99,8 +101,17 @@ impl Referee {
         }
     }
 
+    fn step_back(&self) -> bool {
+        let was_close_up = self.is_close_up.replace(false);
+        if was_close_up {
+            self.camera.let_go_of_zoom();
+        }
+        was_close_up
+    }
+
     fn clear(&self) {
         self.next.take().fire();
+        self.step_back();
         if let Some(court) = self.court.take() {
             court.clear();
         }
@@ -136,6 +147,9 @@ impl Referee {
             RefereeCall::Bribed(_) => court.punch().await,
             RefereeCall::Outcome(_) => {
                 self.court.take();
+                if self.step_back() {
+                    self.camera.fit_squares(&court.squares(), CLOSER_MS);
+                }
                 court.close();
                 Ok(())
             }
@@ -152,6 +166,7 @@ impl Referee {
     }
 
     async fn call(&self, scene: &RefereeScene) -> Moved {
+        self.step_back();
         if let Some(last) = self.court.take() {
             last.clear();
         }
@@ -164,7 +179,8 @@ impl Referee {
             return Ok(());
         };
         let spots = Spots::find(player.position(), self.middle(), &self.others(&player));
-        self.camera.fit_squares(&spots.squares(), CLOSER_MS);
+        let is_close_up = self.camera.close_up(&spots.squares(), CLOSER_MS);
+        self.is_close_up.set(is_close_up);
         let court = Court::open(&self.show, texture, (player, scene.team, spots));
         self.court.replace(Some(Rc::clone(&court)));
         court.show_red_card().await

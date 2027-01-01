@@ -138,10 +138,14 @@ fn each_question_waits_for_its_scene_and_everyone_leaves_after_it() {
     ];
     for (call, id, range) in steps {
         let seconds = seconds_shown(&rig, (call, id));
+        let is_close = rig.show.stage().camera().zoom() > 1.0;
+        assert_eq!(is_close, id != "outcome" || seconds < 0.1, "{id}");
         assert!(range.contains(&seconds), "{id} took {seconds}");
     }
     rig.watch((100, 20.0), String::new);
     assert_eq!(people(&rig), before);
+    let camera = rig.show.stage().camera();
+    assert!(camera.zoom() < 1.0, "{}", camera.zoom());
     assert!(rig.players.sprite(player(0)).unwrap().is_visible());
 }
 

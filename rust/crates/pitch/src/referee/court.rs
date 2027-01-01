@@ -4,6 +4,7 @@ use core::cell::{Cell, RefCell};
 use domain::{
     events::{Event, PitchCue},
     ids::TeamId,
+    square::Square,
 };
 
 use super::{
@@ -76,6 +77,10 @@ impl Court {
             coach: RefCell::default(),
             bag: Cell::default(),
         })
+    }
+
+    pub(super) fn squares(&self) -> [Square; 3] {
+        self.spots.squares()
     }
 
     async fn beat(&self, ms: f64) {
