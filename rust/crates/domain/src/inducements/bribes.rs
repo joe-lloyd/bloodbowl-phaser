@@ -72,7 +72,7 @@ pub fn pay_bribe(m: &mut Match, player: PlayerId) -> Flow<Bribe> {
     m.emit(Event::Notification(if works {
         format!("Bribe accepted ({roll}): {name} stays on the pitch.")
     } else {
-        format!("The referee pockets the Bribe ({roll}): {name} is Sent-off anyway.")
+        format!("The Bribe insults the referee ({roll}): {name} is Sent-off anyway.")
     }))?;
     Ok(Bribe { roll, works })
 }

@@ -29,6 +29,7 @@ const KEY: &str = "referee";
 const ATLAS: &str = "/sprites/referee/send-off.json";
 const PICTURE: &str = "/sprites/referee/send-off.webp";
 const FOUL_ROLL: &str = "Foul Armour Roll";
+const CLOSER_MS: f64 = 500.0;
 const LONGEST_LOAD_MS: f64 = 3000.0;
 
 type Moved = Result<(), Stopped>;
@@ -163,7 +164,7 @@ impl Referee {
             return Ok(());
         };
         let spots = Spots::find(player.position(), self.middle(), &self.others(&player));
-        self.camera.keep_in_view(&spots.squares());
+        self.camera.fit_squares(&spots.squares(), CLOSER_MS);
         let court = Court::open(&self.show, texture, (player, scene.team, spots));
         self.court.replace(Some(Rc::clone(&court)));
         court.show_red_card().await

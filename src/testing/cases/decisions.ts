@@ -119,7 +119,7 @@ const bribeForFouler: ScenarioCase = {
     },
     {
       id: "bribe-pocketed",
-      name: "The referee pockets the Bribe",
+      name: "The Bribe insults the referee",
       seed: 51,
       expectedOutcome: "the argument fails, the Bribe rolls a 1: Sent-off",
       checkpoints: [
@@ -129,7 +129,7 @@ const bribeForFouler: ScenarioCase = {
           assert(observed) {
             checkpointAssert(
               playerIn(observed, "team1:0").status === PlayerStatus.REMOVED,
-              "a pocketed Bribe still Sends-off the fouler"
+              "a refused Bribe still Sends-off the fouler"
             );
             checkpointAssert(
               turnedOver(observed),

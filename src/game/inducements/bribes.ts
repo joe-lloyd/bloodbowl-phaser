@@ -55,7 +55,7 @@ export function payBribe(
     GameEventNames.UI_Notification,
     works
       ? `Bribe accepted (${String(roll)}): ${player.playerName} stays on the pitch.`
-      : `The referee pockets the Bribe (${String(roll)}): ${player.playerName} is Sent-off anyway.`
+      : `The Bribe insults the referee (${String(roll)}): ${player.playerName} is Sent-off anyway.`
   );
   return { roll, works };
 }

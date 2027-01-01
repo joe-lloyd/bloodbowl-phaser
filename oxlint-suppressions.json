@@ -2486,11 +2486,6 @@
       "count": 1
     }
   },
-  "src/game/operations/refereeCall.ts": {
-    "max-statements": {
-      "count": 1
-    }
-  },
   "src/game/persistence/DiceLog.ts": {
     "house/layers": {
       "count": 3
@@ -4474,26 +4469,6 @@
   },
   "src/ui/components/hud/ScoreBoard.tsx": {
     "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/ui/components/hud/SentOffCard.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "typescript/no-unnecessary-condition": {
-      "count": 2
-    },
-    "typescript/prefer-nullish-coalescing": {
       "count": 1
     }
   },
