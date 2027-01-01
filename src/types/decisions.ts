@@ -45,7 +45,7 @@ export interface ScatterChoice {
   step: number;
 }
 
-export interface ReactionDecisionRequest {
+interface ReactionDecisionRequest {
   type: "reaction";
 
   playerId: string;
