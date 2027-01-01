@@ -62,7 +62,7 @@ type Sockets = Readonly<Record<string, readonly number[]>>;
 export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "barrow_simulacra", "barrow_wicker_man",
   "chaos_imp_seesaw",
-  "jackal_runner",
+  "golden_host", "jackal_runner", "mahrak_blitz_ra", "mahrak_skeleton_lineman",
   "kurnous_bear", "kurnous_boar", "kurnous_kurnocervus", "kurnous_wild_hunter", "kurnous_wolf",
   "malaldae_drone", "malaldae_harvester",
   "slaanesh_slave", "slaanesh_warrior", "slaangor",

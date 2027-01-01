@@ -194,6 +194,8 @@ const SPOTS_BY_PREFIX = [
   ["khorned_", KHORNED_SPOTS],
   ["kurnous_", TZEENTCHD_SPOTS],
   ["lybaras_", TZEENTCHD_SPOTS],
+  ["mahrak_", TZEENTCHD_SPOTS],
+  ["golden_host", TZEENTCHD_SPOTS],
   ["jackal_runner", TZEENTCHD_SPOTS],
   ["malal_beast", TZEENTCHD_SPOTS],
   ["malal_renegade", TZEENTCHD_SPOTS],
