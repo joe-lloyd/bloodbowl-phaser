@@ -11,14 +11,14 @@ import { GameEventNames } from "../../../types/events";
 import { whenIdle } from "../../whenIdle";
 import { loadPortraitSheet, portraitRequest } from "../common/portraitSheet";
 
-export const FIGURE = { phone: 86, desktop: 172 };
+export const FIGURE = { phone: 80, desktop: 172 };
 
 async function warmFigure(player: Player, { team, size }: { team: Team; size: number }): Promise<void> {
   const roster = player.artRoster ?? team.rosterName;
   const model = modelFor(roster, artPositionOf(player));
   if (!layeredArt(model)) return;
   const colors = kitOf(MatchRegistry.getInstance().gameService.getTeams(), team.id);
-  await loadPortraitSheet(portraitRequest({ model, appearance: appearanceOf(player, roster), colors }, size), false);
+  await loadPortraitSheet(portraitRequest({ model, appearance: appearanceOf(player, roster), colors }, size * 2), false);
 }
 
 const idle = () =>
