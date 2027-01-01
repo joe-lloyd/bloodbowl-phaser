@@ -10,6 +10,7 @@ import { PlayerStatus, type Player } from "../types/Player";
 import { RosterName } from "../types/Team";
 import type { Scenario } from "../types/Scenario";
 import { offerApothecary } from "../game/inducements/apothecary";
+import { wantsToBribe } from "../game/inducements/bribes";
 import { CastSportsWizardOperation } from "../game/inducements/sportsWizard";
 import { BloodlustBiteOperation } from "../game/operations/BloodlustBiteOperation";
 import { SendOffOperation } from "../game/operations/SendOffOperation";
@@ -134,12 +135,16 @@ const learn =
     player.skills.push(...skills.map((skill) => getSkill(skill)));
   };
 
+const sentOff: Opener = (fx) => {
+  void new SendOffOperation(fx.player(1, 0).id, "Sent off").execute(
+    fx.services.gameService.getFlowContext()
+  );
+};
+
 const bribeOffered: Opener = (fx) => {
   const { gameService } = fx.services;
   gameService.getState().bribes = { [fx.team1.id]: 1 };
-  void new SendOffOperation(fx.player(1, 0).id, "Sent off").execute(
-    gameService.getFlowContext()
-  );
+  void wantsToBribe(gameService, fx.player(1, 0));
 };
 
 const near = (fx: MatchFixture, team: 1 | 2) =>
@@ -339,14 +344,7 @@ const FOUL_ROWS = playRows("Fouls and injuries", [
   {
     id: "sent-off",
     title: "Sent off, before arguing",
-    open: (fx) => {
-      fx.bus.emit(GameEventNames.RefereeCall, {
-        step: "called",
-        playerId: fx.player(1, 0).id,
-        teamId: fx.team1.id,
-        cause: "foul",
-      });
-    },
+    open: sentOff,
   },
   {
     id: "sent-off-bribe",

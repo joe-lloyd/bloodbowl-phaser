@@ -5,6 +5,7 @@ import { SCENARIOS } from "../../src/data/scenarios";
 import { Inducement, PrayerToNuffle } from "../../src/types/Inducements";
 import { SkillType, hasSkill } from "../../src/types/Skills";
 import { forceDice } from "../utils/test-helpers";
+import { argueTheCall } from "../utils/turnActions";
 import { bought, commit } from "../utils/inducement-helpers";
 import { type Scenario } from "../../src/types/Scenario";
 import { GamePhase, SubPhase } from "../../src/types/GameState";
@@ -165,12 +166,13 @@ async function foulWithOrWithoutScrutiny(withScrutiny: boolean) {
     playerId: fixtureValue(fouler).id,
     action: "foul",
   });
-  await game.execute({
+  const spotted = await game.execute({
     type: "foul",
     playerId: fixtureValue(fouler).id,
     x: 11,
     y: 8,
   });
+  await argueTheCall(game, spotted);
   return fixtureValue(fouler);
 }
 

@@ -1,5 +1,6 @@
 use domain::{
     inducements::bribes::BRIBE_DECISION,
+    operations::referee_call::ARGUE_DECISION,
     state::{
         inducements::{Inducement, Measure},
         player::Player,
@@ -132,6 +133,9 @@ pub fn one_off_reaction(
     let is_for = |word: &str| pending.skill == word;
     if is_for(Inducement::Sawbones.word()) || is_for(BRIBE_DECISION) {
         return healing_reaction(c, pending);
+    }
+    if is_for(ARGUE_DECISION) {
+        return Some(true);
     }
     if is_for(Measure::GrudgeMatch.word()) {
         return grudge_match(c, pending, planned);

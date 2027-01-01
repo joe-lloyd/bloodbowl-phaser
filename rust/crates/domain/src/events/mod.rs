@@ -43,8 +43,8 @@ pub use match_events::{
     DriveEnded, FollowUpData, GameStateChanged, MvpAwarded, PhaseChanged, PitchCue,
     PlacementInvalid, PlayerMoved, PlayerMovedInAction, PlayerPlaced, PlayerSelected,
     PlayerStepHeld, PlayerStepStarted, PlayerStoodUp, PlayersSwapped, PointsAwarded, PointsReason,
-    PushedBy, RazzleDazzleSecondAction, RefereeArgued, RefereeBribed, RefereeCall, RefereeCalled,
-    RefereeCause, RefereeOutcome, RefereeVerdict, RerollUsed, Rolled, SetupConcessionOffered,
+    PushedBy, RazzleDazzleSecondAction, RefereeArgued, RefereeBribed, RefereeCall, RefereeCause,
+    RefereeOutcome, RefereeScene, RefereeVerdict, RerollUsed, Rolled, SetupConcessionOffered,
     SetupConcessionResolved, SkillOutcome, SkillTriggered, Touchdown, TurnDataUpdated, TurnEnded,
     TurnStarted, Turnover,
 };

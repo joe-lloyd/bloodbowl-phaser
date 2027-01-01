@@ -215,8 +215,9 @@ export type RefereeCallStep = {
   teamId: string;
 
   cause: "foul" | "secret-weapon";
+  presentationId: string;
 } & (
-  | { step: "called" }
+  | { step: "called" | "arguing" | "bribing" }
   | {
       step: "argued";
 
@@ -227,7 +228,6 @@ export type RefereeCallStep = {
   | {
       step: "outcome";
       result: "swayed" | "bribed" | "sent-off";
-      presentationId: string;
     }
 );
 

@@ -195,6 +195,12 @@ export async function answerDialog(
     }
     return true;
   }
+  const sentOff = page.getByTestId("sent-off-yes");
+  if (await visible(sentOff)) {
+    await sentOff.click().catch(() => {});
+    log(`${String(i)} sent off: yes`);
+    return true;
+  }
   if (await visible(app.hud.reactionDialog())) {
     await app.hud.answerReaction(true).catch(() => {});
     log(`${String(i)} reaction yes`);

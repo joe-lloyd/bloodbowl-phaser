@@ -2,7 +2,7 @@ use alloc::{rc::Rc, vec::Vec};
 use core::cell::Cell;
 
 use domain::{
-    events::{Event, RefereeCall},
+    events::Event,
     ids::{PlayerId, TeamId},
     state::words::SubPhase,
 };
@@ -52,8 +52,8 @@ impl Dugouts {
             Event::PhaseChanged(_) | Event::GameStateRestored(_) => this.follow_placement()
         );
         let this = dugouts;
-        on!(show, Callouts, Event::RefereeCall(RefereeCall::Outcome(call)) => {
-            this.show.acknowledge(&call.presentation_id);
+        on!(show, Callouts, Event::RefereeCall(call) => {
+            this.show.acknowledge(call.presentation_id());
         });
     }
 

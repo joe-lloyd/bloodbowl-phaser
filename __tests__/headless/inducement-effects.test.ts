@@ -13,12 +13,15 @@ import { type Player, PlayerStatus } from "../../src/types/Player";
 import { movePlayerToBox } from "../../src/game/rules/playerLocation";
 import { teamRerollsLeft } from "../../src/game/teamRerolls";
 import { SkillType, getSkill, hasSkill } from "../../src/types/Skills";
-import type { GameOperation } from "../../src/game/core/GameOperation";
 import { ClearPitchOperation } from "../../src/game/operations/EndDriveOperations";
 import { InjuryOperation } from "../../src/game/operations/InjuryOperation";
 import { RosterName } from "../../src/types/Team";
-import { besideProneSetup, forceDice } from "../utils/test-helpers";
-import { declareFoul } from "../utils/turnActions";
+import { besideProneSetup, forceDice, settleUntil } from "../utils/test-helpers";
+import {
+  argueTheCall,
+  declareFoul,
+  runUntilDecision,
+} from "../utils/turnActions";
 import { kickoffSetup } from "../utils/kickoffSetup";
 import { bribesLeft } from "../../src/game/inducements/bribes";
 
@@ -49,17 +52,6 @@ async function induce(game: HeadlessGame, lines: InducementSelectionLine[]) {
   await game.execute({ type: "confirm-inducements", teamId: "team1" });
   await game.execute({ type: "confirm-inducements", teamId: "team2" });
   game.ctx.teams[1].rerolls -= 30;
-}
-
-async function settleUntil(done: () => boolean) {
-  for (let i = 0; i < 50 && !done(); i++) {
-    await new Promise((resolve) => setImmediate(resolve));
-  }
-}
-
-async function runUntilDecision(game: HeadlessGame, op: GameOperation) {
-  game.ctx.gameService.flowManager.add(op, true);
-  await settleUntil(() => game.pendingDecision() !== null);
 }
 
 async function kick(game: HeadlessGame, dice: number[]) {
@@ -143,8 +135,8 @@ describe("Blitzer's Best Kegs", () => {
 async function spottedFoul(game: HeadlessGame, laterDice: number[] = []) {
   forceDice(game.ctx.rng, [1, 1, 1, ...laterDice]);
   const fouler = game.ctx.teams[0].players[0];
-  const response = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
-  return { fouler, response };
+  const spotted = await declareFoul(game, fixtureValue(fouler).id, { x: 11, y: 5 });
+  return { fouler, response: await argueTheCall(game, spotted) };
 }
 
 async function bribedWithSecretWeapon() {
@@ -186,6 +178,7 @@ describe("Bribes", () => {
         .filter((e) => e.name === GameEventNames.RefereeCall)
         .map((e) => e.data)
     ).toMatchObject([
+      { step: "bribing" },
       {
         step: "bribed",
         roll: 2,
@@ -253,6 +246,7 @@ describe("Bribes", () => {
       game,
       new ClearPitchOperation("touchdown", "team1", true)
     );
+    await game.execute({ type: "use-reaction", accept: true });
     expect(game.pendingDecision()).toMatchObject({
       type: "reaction",
       playerId: fixtureValue(weapon).id,
@@ -272,6 +266,7 @@ describe("Bribes", () => {
       game,
       new ClearPitchOperation("touchdown", "team1", true)
     );
+    await game.execute({ type: "use-reaction", accept: true });
 
     expect(game.pendingDecision()).toBeNull();
     expect(fixtureValue(weapon).status).toBe(PlayerStatus.RESERVE);

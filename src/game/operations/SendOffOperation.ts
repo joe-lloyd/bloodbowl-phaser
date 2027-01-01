@@ -26,7 +26,8 @@ export class SendOffOperation extends GameOperation {
       `REFEREE SPOTTED IT! ${player.playerName} is being sent off!`
     );
 
-    if ((await resolveSendOff(context, player, "foul")) === "bribed") return;
-    gameService.triggerTurnover(this.reason);
+    const result = await resolveSendOff(context, player, "foul");
+    if (result === "bribed") return;
+    gameService.triggerTurnover(result === "swayed" ? "Seen Fouling" : this.reason);
   }
 }
