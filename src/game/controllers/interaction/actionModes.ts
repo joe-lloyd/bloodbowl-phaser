@@ -23,6 +23,7 @@ import { activationGates } from "../../skills";
 import type { ActivationGate } from "../../skills/SkillRule";
 import { declarationOptions, plansBeforeDeclaring } from "./plan";
 import { publishPlan } from "./planSummary";
+import { declarePlanned } from "./declarePlanned";
 
 function stepsFor(
   c: GameplayInteractionController,
@@ -82,6 +83,7 @@ function planWithoutDeclaring(
 ): boolean {
   const deferrable =
     !data.razzleDazzle &&
+    data.half !== "standup" &&
     plansBeforeDeclaring(data.action, blockReplacement) &&
     defersGates(c, data.playerId, data.action);
   if (!deferrable) return false;
@@ -90,6 +92,7 @@ function planWithoutDeclaring(
     blockReplacement,
     razzleDazzle: false,
     ...(data.against !== undefined && { against: data.against }),
+    ...(data.teamMateMode !== undefined && { teamMateMode: data.teamMateMode }),
   };
   enterActionMode({ c, playerId: data.playerId, action: data.action, blockReplacement });
   publishPlan(c);
@@ -155,6 +158,7 @@ function declareNow(
 }
 
 async function standUpStep(c: GameplayInteractionController, playerId: string): Promise<void> {
+  if (!(await declarePlanned(c, playerId))) return;
   const action = c.currentActionMode;
   try {
     if (action && c.rollingActivation() && !(await settleActivationRoll(c, playerId, action))) return;
@@ -421,8 +425,7 @@ export function defersGates(
   playerId: string,
   action: ActionType
 ): boolean {
-  const prone = c.gameService.getPlayerById(playerId)?.status === PlayerStatus.PRONE;
-  return !c.gameService.runsCommandsLater && !prone && pendingGates(c, playerId, action).length > 0;
+  return !c.gameService.runsCommandsLater && pendingGates(c, playerId, action).length > 0;
 }
 
 export function askGates(

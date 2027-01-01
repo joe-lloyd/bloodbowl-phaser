@@ -168,15 +168,19 @@ impl Interaction {
         self.publish_plan();
     }
 
-    async fn declare_planned(&self, player: PlayerId) -> bool {
+    pub(super) async fn declare_planned(&self, player: PlayerId) -> bool {
         let Some(planned) = self.undeclared.take() else {
             return true;
         };
-        let is_declared = self.declare(DeclareAction {
+        let declaration = Command::DeclareAction(DeclareAction {
             against: planned.against,
+            team_mate_mode: planned.team_mate_mode,
             ..DeclareAction::of(player, planned.action)
         });
-        if !is_declared {
+        self.is_busy.set(true);
+        let declared = self.run(&declaration).await;
+        self.is_busy.set(false);
+        if declared.is_err() {
             self.stop_plan(player, format!("Cannot declare {} now.", planned.action));
             return false;
         }

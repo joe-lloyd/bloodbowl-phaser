@@ -39,6 +39,7 @@ export interface PlannedDeclaration {
   blockReplacement: BlockReplacement | null;
   razzleDazzle: boolean;
   against?: string;
+  teamMateMode?: TeamMateMode;
 }
 
 export function declarationOptions(choice: {
@@ -60,7 +61,7 @@ export const PLANNED_MOVE: PlannedDeclaration = {
   razzleDazzle: false,
 };
 
-const PLANNED_ACTIONS = new Set<ActionType>(["move", "blitz", "pass", "handoff", "foul"]);
+const PLANNED_ACTIONS = new Set<ActionType>(["move", "blitz", "pass", "handoff", "foul", "throwTeamMate"]);
 
 export function plansBeforeDeclaring(action: ActionType, blockReplacement: BlockReplacement | null): boolean {
   return PLANNED_ACTIONS.has(action) && blockReplacement === null;

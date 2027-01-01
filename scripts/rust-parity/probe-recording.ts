@@ -12,6 +12,12 @@ const handsLineSchema = z.looseObject({
   do: z.unknown().optional(),
 });
 
+const traceSchema = z.looseObject({ at: z.number(), save: z.unknown() });
+
+export function readTrace(text: string) {
+  return parseJson(text, traceSchema);
+}
+
 export function readProbeSave(text: string) {
   return parseJson(text, startSchema).save;
 }

@@ -65,7 +65,6 @@ for (const { size, touch, use } of SIZES) {
       const { app, press, openPlan } = await open(page, touch, { scenario: "swoop-template", seed: 5, outcome: "swoop-applies" });
       await press(await app.pitch.squareOf("team1:0"));
       await app.hud.actionButton("throwTeamMate").click();
-      await app.hud.rollNegatraitIfAsked("team1:0");
       await press(await app.pitch.squareOf("team1:3"));
       await expect(page.getByTestId("action-step-throw")).toHaveAttribute("data-active", "true");
       await press({ x: 14, y: 5 });
@@ -98,7 +97,6 @@ test.describe("desktop", () => {
     await shot(page, "kick-menu");
 
     await app.hud.actionButton("throwTeamMate-kick").click();
-    await app.hud.rollNegatraitIfAsked("team1:0");
     await expect(page.getByTestId("action-step-throw")).toContainText("Kick Team-mate");
     await press(await app.pitch.squareOf("team1:3"));
     await expect(page.getByTestId("action-step-throw")).toHaveAttribute("data-active", "true");

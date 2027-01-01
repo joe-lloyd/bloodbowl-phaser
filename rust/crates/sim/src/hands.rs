@@ -697,6 +697,6 @@ mod tests {
             compare_file(Path::new(input), &mut tally).unwrap();
         }
         assert_eq!((tally.boards, tally.raced, tally.different), (6, 0, 0));
-        assert_eq!(tally.exact + tally.settled + tally.asked, 1768);
+        assert_eq!(tally.exact + tally.settled + tally.asked, 1965);
     }
 }

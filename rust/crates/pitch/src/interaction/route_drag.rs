@@ -1,12 +1,10 @@
-use alloc::rc::Rc;
-
 use domain::state::words::Action;
 
 use super::{controller::Interaction, state::PLANNED_MOVE};
 use crate::{camera::Answer, iso::pixel_to_grid, stage::Point};
 
 impl Interaction {
-    pub fn start_route_drag(self: &Rc<Self>, at: Point) -> Answer {
+    pub fn start_route_drag(&self, at: Point) -> Answer {
         if !self.show.playback().is_caught_up() {
             return Answer::Declined;
         }
@@ -19,20 +17,10 @@ impl Interaction {
         if self.selected.get() != Some(owner) {
             return Answer::Declined;
         }
-        if self.undeclared.get().is_some() || self.pending_gates(owner, Action::Move).is_empty() {
-            return Answer::Taken;
-        }
-        if self.defers_gates(owner, Action::Move) {
+        if self.undeclared.get().is_none() && self.defers_gates(owner, Action::Move) {
             self.undeclared.set(Some(PLANNED_MOVE));
-            return Answer::Taken;
         }
-        let this = Rc::clone(self);
-        self.spawn(async move {
-            if this.passes_gates(owner, Action::Move).await {
-                this.declare_move_if_none(owner, None);
-            }
-        });
-        Answer::Declined
+        Answer::Taken
     }
 
     pub fn drag_route_to(&self, at: Point) {
