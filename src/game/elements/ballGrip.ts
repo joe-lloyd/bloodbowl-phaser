@@ -1,5 +1,6 @@
 import barrow from "./barrowGrips.json";
 import chaosImp from "./chaosImpGrips.json";
+import golem from "./golemGrips.json";
 import kurnous from "./kurnousGrips.json";
 import mahrak from "./mahrakGrips.json";
 import malaldae from "./malaldaeGrips.json";
@@ -65,6 +66,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "golden_host", "jackal_runner", "mahrak_blitz_ra", "mahrak_skeleton_lineman",
   "kurnous_bear", "kurnous_boar", "kurnous_kurnocervus", "kurnous_wild_hunter", "kurnous_wolf",
   "malaldae_drone", "malaldae_harvester",
+  "patchwork_man",
   "slaanesh_slave", "slaanesh_warrior", "slaangor",
   "were_bear", "were_wolf", "werecat",
   "bhagar_bone_giant", "bhagar_bone_giant_catcher", ...Object.keys(career), "clan_mordkin_warp_runners", "dryad_oak", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
@@ -93,6 +95,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
 const GRIPS: Readonly<Record<string, Sockets>> = {
   ...barrow,
   ...chaosImp,
+  ...golem,
   ...kurnous,
   ...mahrak,
   ...malaldae,
