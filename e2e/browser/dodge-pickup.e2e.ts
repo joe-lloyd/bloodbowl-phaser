@@ -27,7 +27,7 @@ test("Play a turn: dodge onto the ball, re-roll the pickup and carry it another 
   await app.pitch.clickSquare(ball);
   await page.getByTestId("action-plan-go").tap();
   await page.getByTestId("reroll-use-skill").tap();
-  await expect(app.hud.rerollDialog()).toContainText(/failed the pickup/i);
+  await expect(app.hud.rerollDialog()).toContainText(/re-roll pick-up/i);
   const runner = await app.bridge.resolveRef("team1:0");
   const position = () => page.evaluate((id) => {
     const pose = globalThis.__rustMatch?.host.playerPose(id);

@@ -13,6 +13,9 @@ import { isWalkRoll } from "../../../game/presentation/walkRolls";
 import { KICKOFF_TABLE_ROLL } from "../../../game/kickoff/kickoffEvents";
 import { WEATHER_ROLL } from "./weatherThrow";
 import { isSharedThrow, sharedEvent, sharedText, type SharedRoll } from "./sharedThrow";
+import type { Player } from "../../../types/Player";
+import { ActionChain, rollingPlayer, type Trigger } from "./rollingPlayer";
+import { armourVerdict, injuryVerdict, type Verdict } from "./rollVerdict";
 import { toDice, teamLook, BLOCK_VALUE, rolledTogether } from "./diceTrayData";
 type RollEvent = GameEventMap[typeof GameEventNames.DiceRoll];
 
@@ -28,7 +31,6 @@ export interface Queued {
   title: string;
 
   result: string;
-  teamName: string;
   settled: boolean;
 
   seq: number;
@@ -48,6 +50,16 @@ export interface Queued {
   chosen?: number;
 
   after?: Promise<unknown>;
+
+  state?: string;
+
+  need?: string;
+
+  player?: Player;
+
+  chain?: string;
+
+  verdict?: Verdict;
 
   shared?: { event: string; rolls: SharedRoll[]; struck: number[] };
 }
@@ -86,10 +98,11 @@ function isOpeningWeather({ rollType }: RollEvent): boolean {
     MatchRegistry.getInstance().gameService.getPhase() === GamePhase.SETUP
   );
 }
-function teamName(teamId: string): string {
-  return MatchRegistry.isInitialized()
-    ? (MatchRegistry.getInstance().gameService.getTeam(teamId)?.name ?? "")
-    : "";
+function thrownHere(event: RollEvent): DiceRoll | null {
+  if (event.rollType === KICKOFF_TABLE_ROLL || isOpeningWeather(event)) return null;
+  const dice = toDice(event);
+  const team = teamLook(event.teamId);
+  return dice && team && dice.kind !== "block" ? { ...dice, team } : null;
 }
 export class DiceTrayController {
   private queue: Queued[] = [];
@@ -110,6 +123,9 @@ export class DiceTrayController {
     this.eventBus.on(GameEventNames.PhaseChanged, this.onPhase);
     this.eventBus.on(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.on(GameEventNames.BlockDiceRolled, this.onBlockRolled);
+    this.eventBus.on(GameEventNames.ArmorRolled, this.onArmour);
+    this.eventBus.on(GameEventNames.InjuryRolled, this.onInjury);
+    this.eventBus.on(GameEventNames.SkillTriggered, this.onTrigger);
     this.eventBus.on(GameEventNames.DecisionResolved, this.onResolved);
     this.eventBus.on(GameEventNames.UI_BlockResultSelected, this.onPicked);
     this.eventBus.on(GameEventNames.UI_BlockRollCancelled, this.onCancelled);
@@ -118,6 +134,9 @@ export class DiceTrayController {
     this.eventBus.off(GameEventNames.PhaseChanged, this.onPhase);
     this.eventBus.off(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.off(GameEventNames.BlockDiceRolled, this.onBlockRolled);
+    this.eventBus.off(GameEventNames.ArmorRolled, this.onArmour);
+    this.eventBus.off(GameEventNames.InjuryRolled, this.onInjury);
+    this.eventBus.off(GameEventNames.SkillTriggered, this.onTrigger);
     this.eventBus.off(GameEventNames.DecisionResolved, this.onResolved);
     this.eventBus.off(GameEventNames.UI_BlockResultSelected, this.onPicked);
     this.eventBus.off(GameEventNames.UI_BlockRollCancelled, this.onCancelled);
@@ -259,24 +278,51 @@ export class DiceTrayController {
     this.reportInAir();
   };
 
+  private readonly chain = new ActionChain();
+  private trigger: Trigger | null = null;
+
+  private onTrigger = (trigger: Trigger) => {
+    this.trigger = trigger;
+  };
+
+  private onArmour = (data: GameEventMap[typeof GameEventNames.ArmorRolled]) => {
+    this.decide(data.rollType, { need: `${String(data.armor)}+`, verdict: armourVerdict(data) });
+  };
+
+  private onInjury = (data: GameEventMap[typeof GameEventNames.InjuryRolled]) => {
+    this.decide(data.rollType, { verdict: injuryVerdict(data) });
+  };
+
+  private decide(rollType: string, decided: Pick<Queued, "need" | "verdict">): void {
+    const open = [this.shown, ...this.queue].filter(
+      (item): item is Queued => item?.rollType === rollType && !item.verdict
+    );
+    const kept = open.pop();
+    for (const item of open) item.state = "failure";
+    if (!kept) return;
+    Object.assign(kept, decided);
+    if (this.shown === kept) this.setCurrent({ ...kept });
+  }
+
+  private actionOf(player: Player | undefined): Pick<Queued, "player" | "chain"> {
+    const chain = this.chain.current();
+    return { ...(player && { player }), ...(chain !== undefined && { chain }) };
+  }
+
   private onRoll = (event: RollEvent) => {
-    const dice = toDice(event);
-    const team = teamLook(event.teamId);
-
-    if (!dice || dice.kind === "block" || !team) return;
-
-    if (event.rollType === KICKOFF_TABLE_ROLL || isOpeningWeather(event)) return;
+    const dice = thrownHere(event);
+    if (!dice) return;
     const shared = sharedEvent(event.rollType);
     this.enqueue({
-      rolls: [{ ...dice, team }],
+      rolls: [dice],
       title: event.rollType,
       result: event.description || event.rollType,
       rollType: event.rollType,
       ...(event.teamId !== undefined && { teamId: event.teamId }),
       total: event.total,
-      teamName: teamName(team.key),
       settled: false,
-      ...(shared !== undefined && shareOne(shared, event)),
+      state: event.resultState ?? "none",
+      ...(shared === undefined ? this.actionOf(rollingPlayer(event, this.trigger)) : shareOne(shared, event)),
       ...(isWalkRoll(event.rollType) && { after: boardDrawn(this.eventBus) }),
     });
   };
@@ -299,8 +345,8 @@ export class DiceTrayController {
         rolls: [{ kind: "block", values, team }],
         title: `Block: ${String(faces.length)} ${faces.length === 1 ? "die" : "dice"}`,
         result: payload.results.map((r) => r.label).join(" · "),
-        teamName: teamName(team.key),
         settled: false,
+        ...this.actionOf(attacker),
         block: faces,
         labels: payload.results.map((r) => r.label),
       },
@@ -425,7 +471,7 @@ export class DiceTrayController {
 
   private beginRoll(next: Queued): void {
     this.playing = true;
-    this.setCurrent(next);
+    this.setCurrent({ ...next });
     this.throwStage(next, "thrown");
   }
   private settleRoll(next: Queued): void {

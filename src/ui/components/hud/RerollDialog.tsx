@@ -1,5 +1,6 @@
 import { useLandedDecision } from "../../hooks/useDecisionRequest";
 import { DecisionTeam } from "./DecisionTeam";
+import { wordsOf } from "./rollWords";
 import type { TeamRerollKind } from "../../../game/skills/RerollArbiter";
 import type React from "react";
 import type { EventBus } from "../../../services/EventBus";
@@ -26,6 +27,8 @@ const keepRerollWhole = (label: string) => (
   </span>
 );
 
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
 interface RerollDialogProps {
   eventBus: EventBus;
 }
@@ -49,7 +52,6 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
   const container = MatchRegistry.isInitialized()
     ? MatchRegistry.getInstance()
     : null;
-  const player = container?.gameService.getPlayerById(request.playerId);
 
   const arbiter = container?.rerolls;
   const teamReroll = arbiter?.nextTeamReroll(request.chooserTeamId) ?? null;
@@ -78,7 +80,7 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
       placement="dock"
       eyebrow={<DecisionTeam teamId={request.chooserTeamId} />}
       testId="reroll-dialog"
-      title="Re-roll?"
+      title={`Re-roll ${wordsOf(request.rollName ?? capital(request.rollKind)).title}?`}
       actions={
         <DialogActions stack>
           {offered.map((source, index) => {
@@ -133,10 +135,6 @@ export const RerollDialog: React.FC<RerollDialogProps> = ({ eventBus }) => {
         </DialogActions>
       }
     >
-      <p>
-        {player?.playerName ?? "Player"} failed the{" "}
-        {request.rollName ?? request.rollKind} roll.
-      </p>
       <p data-testid="reroll-odds" className="reroll-result">
         <span>Rolled <strong>{request.roll}</strong></span>
         {request.needed !== undefined && (

@@ -11,12 +11,9 @@ export function showingBlock(current: Queued | null) {
   return current?.block && current.settled;
 }
 
-const BOTH_TEAMS = "#e3b448";
-
-export function trayColor(current: Queued): string {
-  const [first, ...others] = current.rolls;
-  const isMixed = others.some(({ team }) => team.key !== first.team.key);
-  return isMixed ? BOTH_TEAMS : "#" + first.team.primary.toString(16).padStart(6, "0");
+export function trayColors(current: Queued): string[] {
+  const colors = new Map(current.rolls.map(({ team }) => [team.key, `#${team.primary.toString(16).padStart(6, "0")}`]));
+  return [...colors.values()];
 }
 
 export function trayWidth(current: Queued | null): "wide" | "full" | undefined {

@@ -4431,9 +4431,6 @@
     }
   },
   "src/ui/components/hud/RerollDialog.tsx": {
-    "complexity": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     }
@@ -4534,11 +4531,6 @@
       "count": 2
     },
     "react/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/ui/components/hud/rollBannerState.ts": {
-    "no-implicit-coercion": {
       "count": 1
     }
   },

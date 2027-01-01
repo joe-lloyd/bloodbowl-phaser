@@ -25,7 +25,6 @@ import { GameEventNames } from "../../../types/events";
 
 import { CoinFlipOverlay } from "./CoinFlipOverlay";
 import { WeatherOverlay } from "./WeatherOverlay";
-import { RollBanner } from "./RollBanner";
 import { KickoffTableDialog } from "./KickoffTableDialog";
 import { SetupControls } from "./SetupControls";
 import { TargetRollPreview } from "./RollPreviews";
@@ -361,7 +360,6 @@ export const GameHUD: React.FC<GameHUDProps> = ({
   const takeovers = (
     <>
       <DiceTray eventBus={eventBus} />
-      {!phone && <RollBanner eventBus={eventBus} />}
 
       <WeatherOverlay eventBus={eventBus} />
       {turnData.phase === GamePhase.KICKOFF && <KickAimHint eventBus={eventBus} phone={phone} />}
