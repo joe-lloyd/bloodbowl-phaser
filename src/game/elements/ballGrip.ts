@@ -7,6 +7,7 @@ import mahrak from "./mahrakGrips.json";
 import malaldae from "./malaldaeGrips.json";
 import slaanesh from "./slaaneshGrips.json";
 import slayer from "./slayerGrips.json";
+import tinkers from "./tinkerGrips.json";
 import were from "./wereGrips.json";
 import bhagar from "./bhagarGrips.json";
 import career from "./careerGrips.json";
@@ -68,6 +69,7 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "giant_hand", "patchwork_man", "tailor_flesh_golem", "tailor_zombie",
   "giant_slayer", "slayer", "slayer_lineman", "slayer_runner",
   "gnoblar_fighter", "gnoblar_piggyback", "gnoblar_trapper", "manbiter", "maneater",
+  "gnome_runner",
   "golden_host", "jackal_runner", "mahrak_blitz_ra", "mahrak_skeleton_lineman",
   "kurnous_bear", "kurnous_boar", "kurnous_kurnocervus", "kurnous_wild_hunter", "kurnous_wolf",
   "malaldae_drone", "malaldae_harvester",
@@ -106,6 +108,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...malaldae,
   ...slaanesh,
   ...slayer,
+  ...tinkers,
   ...were,
   ...bhagar,
   ...career,
