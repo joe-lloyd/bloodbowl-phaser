@@ -18,7 +18,8 @@ pub(crate) enum KickPose {
 pub(crate) fn kick_pose(elapsed: f64) -> KickPose {
     let swung = elapsed - RUN_UP_MS;
     if !(0.0..SWUNG_MS).contains(&swung) {
-        return KickPose::Running(index_of(elapsed / STRIDE_MS));
+        let stepped = elapsed.min(KICK_MS - elapsed).max(0.0);
+        return KickPose::Running(index_of(stepped / STRIDE_MS));
     }
     let begun = POSES_AT.iter().filter(|at| **at <= swung).count();
     KickPose::Kicking(u32::try_from(begun.saturating_sub(1)).unwrap_or(0))
@@ -50,6 +51,7 @@ mod tests {
         assert_eq!(kick_pose(0.0), KickPose::Running(0));
         assert_eq!(kick_pose(KICK_CONTACT_MS), KickPose::Kicking(3));
         assert_eq!(kick_pose(KICK_MS - 221.0), KickPose::Kicking(6));
-        assert!(matches!(kick_pose(KICK_MS - 10.0), KickPose::Running(_)));
+        assert_eq!(kick_pose(KICK_MS - 90.0), KickPose::Running(3));
+        assert_eq!(kick_pose(KICK_MS), KickPose::Running(0));
     }
 }
