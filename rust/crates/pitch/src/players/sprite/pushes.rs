@@ -163,6 +163,12 @@ impl PlayerSprite {
         Ok(())
     }
 
+    pub async fn knock_over(self: Rc<Self>, to: Point) -> Moved {
+        self.stagger(to, Fall::Felled).await?;
+        self.act.held.set(None);
+        Ok(())
+    }
+
     async fn stagger(self: &Rc<Self>, to: Point, fall: Fall) -> Moved {
         let from = self.position();
         if fall != Fall::Lying {

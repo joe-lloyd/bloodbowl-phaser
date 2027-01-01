@@ -177,7 +177,7 @@ const USES = [
     const kept = await event.locator("option:checked").innerText();
     if (!kept.includes("Quick Snap")) throw new Error(`it shows ${kept}`);
   }, "text=Restart"],
-  ["sent-off-bribe", press(/Use a Bribe/i), testId("sent-off-outcome")],
+  ["sent-off-bribe", press(/^Bribe$/i), null, testId("sent-off-card")],
   ["foul-assists", press(/\+1/), null, testId("foul-assists-dialog")],
   ["setup-ready", press(/Confirm setup/i), null, testId("setup-controls")],
   ["setup-incomplete", press(/^Load/i), "text=/confirm setup/i"],
