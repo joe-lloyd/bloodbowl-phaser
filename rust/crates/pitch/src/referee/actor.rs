@@ -179,6 +179,8 @@ impl Actor {
 
     pub(super) fn leave(&self) {
         self.turn.set(self.turn.get().wrapping_add(1));
-        self.show.stage().destroy(self.node);
+        if self.show.stage().is_alive(self.node) {
+            self.show.stage().destroy(self.node);
+        }
     }
 }

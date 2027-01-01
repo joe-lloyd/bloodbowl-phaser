@@ -1,0 +1,265 @@
+amazon_eagle f
+amazon_jaguar f
+amazon_piranha f
+amazon_python f
+anointed_blitzer x
+anointed_thrower x
+araby_bedouin_lineman f m
+araby_bedouin_thrower f m
+araby_dervisher f m
+araby_eunuch_guard f m
+araby_sheikh f m
+assassin f m
+avelorn_handmaiden f m
+avelorn_linewoman f m
+avelorn_sister f m
+barrow_guardian m
+barrow_simulacra m
+barrow_skeleton_lineman m
+barrow_wicker_man m
+beastman m
+beastmen_bestigor f m
+beastmen_bullgor m
+beastmen_gor m
+beastmen_ungor m
+berserker f m
+bhagar_skeleton_lineman m
+bhagar_throw_ra x
+big_un m
+black_ark_corsair f m
+black_ark_doom_reaver f m
+black_ark_dreadblade f m
+black_ark_kraken_helm m
+black_dwarf_blitzer m
+black_dwarf_kicker m
+black_dwarf_lineman m
+black_dwarf_mutant m
+black_dwarf_thrower m
+black_orc m
+black_orc_troll m
+bloater m
+blood_dragon_grave_guard m
+blood_dragon_thrall f m
+blood_dragon_vampire f m
+blood_dragon_zombie f m
+bloodseeker f m
+bodyguard f m
+border_princes_brawler f m
+border_princes_lineman f m
+border_princes_ogre f m
+border_princes_rogue f m
+border_princes_runner f m
+bret_catcher f m
+bret_squire f m
+bret_thrower f m
+cathay_celestial_dragon_guard f m
+cathay_crane_runner f m
+cathay_foo_statue m
+cathay_jade_lineman f m
+centigor_bullgor m
+centigor_ungor m
+chameleon_skink m
+chaos_chosen f m
+chaos_dwarf m
+chaos_dwarf_minotaur m
+chaos_ogre m
+chaos_renegade_chaos_ogre m
+chaos_renegade_chaos_troll m
+chaos_renegade_minotaur m
+chaos_renegade_rat_ogre f m
+chaos_troll m
+clan_eshin_assassin m
+clan_eshin_clan_rat f m
+clan_eshin_gutter_runner f m
+clan_eshin_night_runner m
+clan_mordkin_bonefodder f m
+clan_mordkin_bonehides f m
+clan_mors_clan_rat f m
+clan_mors_clan_rat_kicker f m
+clan_mors_red_guard m
+clan_mors_storm_vermin f m
+clan_moulder_armoured_rat_ogre m
+clan_moulder_rat_ogre m
+clan_moulder_skaven_slave f m
+clan_moulder_throtling m
+clan_pestilens_plague_carrier m
+clan_pestilens_plague_censer_bearer m
+clan_pestilens_plague_monk f m
+clan_pestilens_plague_priest f m
+clan_skryre_clan_rats f m
+clan_skryre_doom_flayer f m
+clan_skryre_jezzail f m
+clan_skryre_mecha_vermin m
+clan_skryre_poison_wind_globadiers m
+clan_skryre_warp_grinder m
+daemonsmith_blunderbuss m
+daemonsmith_harridan f
+daemonsmith_lineman m
+daemonsmith_smith m
+danse_dancer m
+danse_enchanted m
+danse_skeleton m
+danse_zombie f m
+dark_elf_witch_elf f
+de_blitzer f m
+de_lineman f m
+de_runner f m
+doom_diver f m
+dryad_oak m
+dryad_willow m
+dustgoblin_goblin f m
+dustgoblin_morbid m
+dwarf_blitzer f m
+dwarf_lineman f m
+dwarf_runner f m
+eightpeaks_bronzefist f m
+eightpeaks_flinthand f m
+eightpeaks_ironfinger f m
+eightpeaks_longbeard f m
+flamesmith m
+flesh_golem m
+ghoul f m
+gnoblar m
+gnome_beastmaster f m
+gnome_illusionist f m
+gnome_lineman f m
+gnome_treeman m
+goblin_bruiser f m
+goblin_lineman f m
+goblin_troll m
+goblin_underworld f m
+grail_knight f m
+gutter_runner f m
+halfling_catcher f m
+halfling_hefty f m
+halfling_hopeful f m
+he_blitzer f m
+he_catcher f m
+he_dragon_prince f m
+he_lineman f m
+he_phoenix_warrior f m
+he_thrower f m
+he_white_lion f m
+hobgoblin m
+hobgoblin_stabba m
+human_blitzer f m
+human_catcher f m
+human_halfling_hopeful f m
+human_lineman f m
+human_thrower f m
+imperial_lineman f m
+imperial_nobility_ogre f m
+imperial_thrower f m
+khorned_cultist m
+khorngor f m
+kroxigor m
+malaldae_drone m
+malaldae_harvester m
+malaldae_reaver m
+manann_cultist f m
+manann_initiate f m
+manann_marine f m
+manann_sailor_priest f m
+marauder f m
+minotaur m
+morr_black_guard f m
+morr_cultist f m
+morr_doomsayer f m
+morr_vampire_hunter f m
+mummy m
+myrmidia_eagle_runner f m
+myrmidia_lineman f m
+myrmidia_templar_blocker f m
+myrmidia_vanguard_blitzer f m
+necromantic_horror_ghoul f m
+necromantic_horror_zombie f m
+night_goblin_goblin_lineman f m
+night_goblin_ooligan f m
+night_goblin_troll m
+noble_blitzer f m
+norse_raider f m
+ogre f m
+ogre_blocker f m
+ogre_runt f m
+old_world_alliance_dwarf_blitzer f m
+old_world_alliance_dwarf_lineman f m
+old_world_alliance_dwarf_runner f m
+old_world_alliance_halfling_hopeful f m
+old_world_alliance_human_blitzer f m
+old_world_alliance_human_catcher f m
+old_world_alliance_human_lineman f m
+old_world_alliance_human_thrower f m
+old_world_alliance_ogre m
+old_world_alliance_treeman m
+old_world_alliance_troll_slayer f m
+ooligan f m
+orc_blitzer m
+orc_goblin_lineman f m
+orc_lineman m
+orc_thrower m
+pestigor f m
+ranald_cultist f m
+ranald_deceiver f m
+ranald_gamester f m
+ranald_protector f m
+ranald_rogue f m
+rat_ogre m
+rat_ogre_mutant m
+renegade_dark_elf f m
+renegade_goblin f m
+renegade_lineman f m
+renegade_orc m
+renegade_skaven f m
+renegade_thrower f m
+rotter f m
+saurus m
+skaven_blitzer f m
+skaven_lineman f m
+skaven_thrower f m
+skeleton m
+skink m
+slaaneshd_cultist f
+slaaneshd_daemonette f
+slaaneshd_keeper_of_secrets m
+snotling x
+snotling_troll m
+snotling_underworld x
+taal_druid f m
+taal_horned_hunter m
+taal_longshank f m
+thrall f m
+tk_skeleton x
+tomb_guardian m
+treeman m
+treeman_loren f m
+troll m
+troll_slayer f m
+ulfwerener m
+ulric_teutogen_guard f m
+ulric_warrior f m
+ulric_warrior_priest m
+ulric_wolf_kin m
+underworld_denizens_gutter_runner f m
+underworld_denizens_skaven_blitzer f m
+underworld_denizens_skaven_lineman f m
+underworld_denizens_skaven_thrower f m
+union_blitzer f m
+union_catcher f m
+union_lineman f m
+union_thrower f m
+valkyrie f
+vampire_blitzer f m
+vampire_runner f m
+vampire_thrower f m
+vargheist m
+wardancer f m
+we_catcher f m
+we_lineman f m
+we_thrower f m
+werewolf m
+wight m
+witch_elf f
+witch_novice f
+witch_priestess f
+yhetee m
+zombie f m

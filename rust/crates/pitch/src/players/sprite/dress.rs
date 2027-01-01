@@ -34,6 +34,7 @@ impl PlayerSprite {
     pub fn sheet(&self) -> Sheet {
         let look = self.look.clone();
         Sheet {
+            has_kick: self.art.kicks.contains(&look.body),
             key: self.key.clone(),
             model: look.model,
             body: look.body,

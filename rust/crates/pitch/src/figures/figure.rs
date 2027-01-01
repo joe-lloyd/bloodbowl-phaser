@@ -46,6 +46,7 @@ pub struct Figure {
     pub has_pass_grip: bool,
     pub grips: Sockets,
     pub female_grips: Option<Sockets>,
+    pub kicks: Vec<String>,
 }
 
 impl Default for Figure {
@@ -69,6 +70,7 @@ impl Default for Figure {
             has_pass_grip: false,
             grips: Sockets::new(),
             female_grips: None,
+            kicks: Vec::new(),
         }
     }
 }

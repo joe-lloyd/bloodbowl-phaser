@@ -3,7 +3,7 @@ use core::cell::RefCell;
 
 use domain::{
     events::{
-        BlockRollData, Event, FollowUpPrompt, PitchCue, PlayerKnockedDown, PlayerMoved,
+        BlockRollData, Event, FollowUpPrompt, FoulKick, PitchCue, PlayerKnockedDown, PlayerMoved,
         PlayerPushedIntoCrowd, PlayerStepStarted, PlayerThrowGesture, PushedBy,
     },
     ids::PlayerId,
@@ -105,6 +105,8 @@ impl Actions {
         act!(actions, Event::PlayerStepStarted(step) => start_step(step));
         act!(actions, Event::PlayerStepHeld(step) => hold_step(step.player));
         act!(actions, Event::PlayerThrowGesture(gesture) => show_gesture(gesture));
+        let this = Rc::clone(actions);
+        on!(actions.show, Handlers, Event::FoulKick(kick) => this.kick_player_down(kick));
         act!(actions, Event::BlockDiceKept(kept) => throw_block(kept));
         act!(actions, Event::PlayerPushedIntoCrowd(push) => push_into_crowd(push));
         act!(actions, Event::PlayerKnockedDown(fallen) => knock_down(fallen));
@@ -466,6 +468,24 @@ impl Actions {
         if let Some(sprite) = self.sprite(player) {
             sprite.animate_kick_gesture(f64::from(direction));
         }
+    }
+
+    fn kick_player_down(&self, kick: &FoulKick) {
+        let (show, id) = (self.show.clone(), kick.presentation.clone());
+        let pair = self.sprite(kick.player).zip(self.sprite(kick.target));
+        let pair = pair.filter(|_| !show.device().has_reduced_motion);
+        self.show.stage().spawn(async move {
+            if let Some((fouler, victim)) = pair {
+                show.playback().dice().landed().await;
+                fouler.motion().await;
+                let (contact, kicked) = fouler.foul_kick(victim.position());
+                contact.await;
+                show.tell(&Event::PitchCue(PitchCue::Contact));
+                victim.jolt(fouler.position());
+                kicked.await.unwrap_or_default();
+            }
+            show.acknowledge(&id);
+        });
     }
 
     fn throw_block(&self, kept: &BlockRollData) {

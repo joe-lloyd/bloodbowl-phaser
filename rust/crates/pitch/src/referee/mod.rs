@@ -28,7 +28,6 @@ use spots::Spots;
 const KEY: &str = "referee";
 const ATLAS: &str = "/sprites/referee/send-off.json";
 const PICTURE: &str = "/sprites/referee/send-off.webp";
-const FOUL_ROLL: &str = "Foul Armour Roll";
 const CLOSER_MS: f64 = 500.0;
 const LONGEST_LOAD_MS: f64 = 3000.0;
 
@@ -59,11 +58,7 @@ impl Referee {
         let this = Rc::clone(&referee);
         on!(show, Handlers, Event::RefereeCall(call) => this.hear(call));
         let this = Rc::clone(&referee);
-        on!(show, Handlers, Event::DiceRoll(roll) => {
-            if roll.roll_type.starts_with(FOUL_ROLL) {
-                this.art_soon();
-            }
-        });
+        on!(show, Handlers, Event::FoulKick(_) => this.art_soon());
         on!(show, Handlers, Event::GameStateRestored(_) => referee.clear());
     }
 

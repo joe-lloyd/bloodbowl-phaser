@@ -35,6 +35,7 @@ pub struct Sheet {
     pub frame: f64,
     pub density: f64,
     pub names: Vec<String>,
+    pub has_kick: bool,
 }
 
 pub(super) struct Easel {
@@ -99,7 +100,15 @@ impl Sheet {
         }
     }
 
-    fn smooth_job(&self, scale: Scale, moves: Option<&str>) -> PaintJob {
+    fn moves(&self, device: Device) -> &'static [&'static str] {
+        match (device.has_reduced_motion, self.has_kick) {
+            (true, _) => &[],
+            (false, false) => &["dodge"],
+            (false, true) => &["dodge", "kick"],
+        }
+    }
+
+    fn smooth_job(&self, scale: Scale, moves: &[&str]) -> PaintJob {
         let Kit { primary, secondary } = self.kit;
         let (size, eighths) = (self.size(), scale.eighths());
         PaintJob {
@@ -107,7 +116,7 @@ impl Sheet {
                 r#"{{"size":{size},"eighths":{eighths},"primary":{primary},"secondary":{secondary}}}"#
             ),
             files: vec![self.path("base")],
-            extras: moves.into_iter().map(|moves| self.path(moves)).collect(),
+            extras: moves.iter().map(|moves| self.path(moves)).collect(),
         }
     }
 
@@ -309,10 +318,10 @@ impl Easel {
     }
 
     async fn fill(&self, sheet: &Sheet, scale: Scale) -> Result<(), Missing> {
-        let moves = !self.device.get().has_reduced_motion;
+        let moves = sheet.moves(self.device.get());
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
-            None => (sheet.smooth_job(scale, moves.then_some("dodge")), scale),
+            None => (sheet.smooth_job(scale, moves), scale),
         };
         let painted = if let Some(worker) = self.files.paint(&job)
             && let Ok(painted) = worker.await

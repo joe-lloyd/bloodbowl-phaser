@@ -1,4 +1,4 @@
-use alloc::rc::Rc;
+use alloc::{rc::Rc, vec::Vec};
 use core::cell::{Cell, RefCell};
 
 use domain::{
@@ -45,6 +45,7 @@ pub(super) struct Court {
     referee: Rc<Actor>,
     coach: RefCell<Option<Rc<Actor>>>,
     bag: Cell<Option<Node>>,
+    goblins: RefCell<Vec<Rc<Actor>>>,
 }
 
 fn haul(from: Point, hand: Hand) -> Trip {
@@ -76,6 +77,7 @@ impl Court {
             player,
             coach: RefCell::default(),
             bag: Cell::default(),
+            goblins: RefCell::default(),
         })
     }
 
@@ -256,6 +258,7 @@ impl Court {
         self.slide_off(haul(lies, other));
         drags.await?;
         hauled.await;
+        self.send_coach_home();
         player.set_visible(false);
         stage.set_alpha(player.node(), 1.0);
         Ok(())
@@ -282,6 +285,7 @@ impl Court {
         };
         let wings = aside(grab, hand, (GOBLIN_RUN, 0.0));
         let goblin = Actor::enter(&self.show, costume, (wings, hand.other()));
+        self.goblins.borrow_mut().push(Rc::clone(&goblin));
         let dash = Trip {
             to: grab,
             ms: beat(820.0),
@@ -321,7 +325,20 @@ impl Court {
         self.dismiss(actor, goes);
     }
 
+    fn send_coach_home(&self) {
+        if let Some(coach) = self.coach.take() {
+            coach.leave();
+        }
+    }
+
+    fn send_goblins_home(&self) {
+        for goblin in self.goblins.take() {
+            goblin.leave();
+        }
+    }
+
     pub(super) fn close(&self) {
+        self.send_goblins_home();
         let stage = self.show.stage();
         self.walk_off(&self.referee, (&official::GOES, self.spots.referee_wings()));
         if let Some(coach) = self.coach.take() {
@@ -335,9 +352,8 @@ impl Court {
 
     pub(super) fn clear(&self) {
         self.referee.leave();
-        if let Some(coach) = self.coach.take() {
-            coach.leave();
-        }
+        self.send_coach_home();
+        self.send_goblins_home();
         if let Some(bag) = self.bag.take() {
             self.show.stage().destroy(bag);
         }

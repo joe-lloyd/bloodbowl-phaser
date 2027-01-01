@@ -9,6 +9,7 @@ use pitch::{
 use crate::text::parse;
 
 const FIGURES: &str = include_str!("../../../data/figures.txt");
+const KICKS: &str = include_str!("../../../data/kicks.txt");
 const POSITIONS: &str = "positions";
 
 fn lines() -> &'static BTreeMap<&'static str, &'static str> {
@@ -120,12 +121,24 @@ fn figure(json: &Json) -> Option<Figure> {
         has_pass_grip: matches!(json.get("passGrip"), Some(Json::Flag(true))),
         grips: sockets(json.get("grips")).unwrap_or_default(),
         female_grips: sockets(json.get("femaleGrips")),
+        kicks: Vec::new(),
     })
+}
+
+fn kicks_of(model: &str) -> Vec<String> {
+    let bodies = KICKS.lines().find_map(|line| {
+        let (name, bodies) = line.split_once(' ')?;
+        (name == model).then(|| bodies.split(' ').map(str::to_owned).collect())
+    });
+    bodies.unwrap_or_default()
 }
 
 fn load(model: &str) -> Option<Figure> {
     let line = lines().get(model)?;
-    figure(&parse(line).ok()?)
+    Some(Figure {
+        kicks: kicks_of(model),
+        ..figure(&parse(line).ok()?)?
+    })
 }
 
 fn positions() -> Positions {
@@ -181,6 +194,13 @@ mod tests {
             statue.ball_grip(release, None),
             Some(Point::new(2.1, -18.6))
         );
+    }
+
+    #[test]
+    fn a_model_knows_which_of_its_bodies_can_kick() {
+        let figures = figures();
+        assert_eq!(figures.figure("human_lineman").kicks, ["f", "m"]);
+        assert_eq!(figures.figure("bull_centaur").kicks.len(), 0);
     }
 
     #[test]
