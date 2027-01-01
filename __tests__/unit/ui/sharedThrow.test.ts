@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSharedThrow, sharedText } from "../../../src/ui/components/hud/sharedThrow";
+import { isSharedThrow, sharedEvent, sharedText } from "../../../src/ui/components/hud/sharedThrow";
 import { resultRows } from "../../../src/ui/dice/resultRows";
 
 const roll = (rollType: string, value: number, failed = false) => ({ rollType, value, failed });
@@ -12,6 +12,20 @@ describe("dice thrown together for both teams", () => {
     ["Dodge (Grim)", "Dodge (Grim)", false],
   ])("%s with %s: %s", (first, next, together) => {
     expect(isSharedThrow(first, next)).toBe(together);
+  });
+
+  it.each([
+    "Lost Ball: D6, 1-3 a conch shell, 4-6 a beach ball",
+    "Rousted: D6, 1-3 forward, 4-6 back",
+    "High Tide: D6 picks a Wide Zone, 1-3 top, 4-6 bottom",
+    "Monster Wave: direction",
+  ])("leaves the one die of %s with its own words", (rollType) => {
+    expect(sharedEvent(rollType)).toBeUndefined();
+  });
+
+  it("keeps a whole name that has the word for in it", () => {
+    const rolls = [roll("Dodgy Snack: D6 for Fight for Glory, lower roll eats the snack", 2)];
+    expect(sharedText("Dodgy Snack", rolls).result).toBe("Fight for Glory 2");
   });
 
   it("shows what each team rolled, with its bonus", () => {

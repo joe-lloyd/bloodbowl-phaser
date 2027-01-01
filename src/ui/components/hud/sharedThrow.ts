@@ -1,7 +1,10 @@
 import { KickoffEvent } from "../../../game/kickoff/kickoffEvents";
 
 const SHARED: ReadonlySet<string> = new Set([...Object.values(KickoffEvent), "Sweltering Heat"]);
-const STRUCK = /^(?:a )?(\d)(?:-(\d))? (?:is|sends them to the) (.+)$/;
+const STRUCK = /^(?:a )?(\d)(?:-(\d))? (?:is |sends them to the )?(.+)$/;
+const ROLLED = /: D6(?:( \+ \d+) .+?)? for (.+), ([^,]+)$/;
+const DODGED = / Dodge \((.+)\)$/;
+const PICKED = / D16 picks which .+ player$|^Sweltering Heat — /;
 
 const PICKS = "Picks a player";
 
@@ -21,7 +24,8 @@ interface SharedText {
 
 export const sharedEvent = (rollType = ""): string | undefined => {
   const label = /^(.+?)(?:: | — )/.exec(rollType)?.[1];
-  return label !== undefined && SHARED.has(label) ? label : undefined;
+  const isRead = [ROLLED, DODGED, PICKED].some((shape) => shape.test(rollType));
+  return label !== undefined && isRead && SHARED.has(label) ? label : undefined;
 };
 
 export const isSharedThrow = (first: string | undefined, next: string | undefined): boolean => {
@@ -29,12 +33,10 @@ export const isSharedThrow = (first: string | undefined, next: string | undefine
   return event !== undefined && event === sharedEvent(next);
 };
 
-const ROLLED = /: D6( \+ \d+)?(?: .+?)? for (.+), ([^,]+)$/;
-
 const isBetween = (value: number, low: string, high: string) => value >= Number(low) && value <= Number(high);
 
 function readDodge({ rollType, failed }: SharedRoll) {
-  const [, name] = / Dodge \((.+)\)$/.exec(rollType) ?? [];
+  const [, name] = DODGED.exec(rollType) ?? [];
   return name === undefined ? undefined : { name, score: "", stakes: "Dodge", fate: "Trampled", isStruck: failed };
 }
 
