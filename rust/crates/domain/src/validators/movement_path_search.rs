@@ -57,7 +57,7 @@ fn zones_of(format: &Format, opponents: &[&Player]) -> Grid<i32> {
     let mut zones = Grid::new(format, 0);
     let standing = opponents
         .iter()
-        .filter(|opponent| opponent.is(Status::Active));
+        .filter(|opponent| opponent.has_tackle_zone());
     for square in standing
         .filter_map(|opponent| opponent.at)
         .flat_map(Square::around)

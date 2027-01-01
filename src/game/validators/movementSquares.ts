@@ -1,4 +1,4 @@
-import { type Player, PlayerStatus } from "../../types/Player";
+import { type Player, hasTackleZone } from "../../types/Player";
 import { isStandableSquare } from "../rules/pitchSquares";
 
 export type MovementSquare = NonNullable<Player["gridPosition"]>;
@@ -36,7 +36,7 @@ export function movementTackleZones(
         player.gridPosition?.x === neighbor.x &&
         player.gridPosition.y === neighbor.y
     );
-    if (opponent?.status === PlayerStatus.ACTIVE) count++;
+    if (opponent && hasTackleZone(opponent)) count++;
   }
   return count;
 }
