@@ -1,6 +1,7 @@
 import barrow from "./barrowGrips.json";
 import chaosImp from "./chaosImpGrips.json";
 import kurnous from "./kurnousGrips.json";
+import mahrak from "./mahrakGrips.json";
 import malaldae from "./malaldaeGrips.json";
 import slaanesh from "./slaaneshGrips.json";
 import were from "./wereGrips.json";
@@ -61,6 +62,7 @@ type Sockets = Readonly<Record<string, readonly number[]>>;
 export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
   "barrow_simulacra", "barrow_wicker_man",
   "chaos_imp_seesaw",
+  "jackal_runner",
   "kurnous_bear", "kurnous_boar", "kurnous_kurnocervus", "kurnous_wild_hunter", "kurnous_wolf",
   "malaldae_drone", "malaldae_harvester",
   "slaanesh_slave", "slaanesh_warrior", "slaangor",
@@ -92,6 +94,7 @@ const GRIPS: Readonly<Record<string, Sockets>> = {
   ...barrow,
   ...chaosImp,
   ...kurnous,
+  ...mahrak,
   ...malaldae,
   ...slaanesh,
   ...were,
