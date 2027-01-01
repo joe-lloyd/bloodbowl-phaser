@@ -14,7 +14,7 @@ export const ARGUE_DECISION = "Argue the Call";
 
 const SCENE_TIMEOUT_MS = 10_000;
 
-export type SendOffResult = "swayed" | "bribed" | "sent-off";
+type SendOffResult = "swayed" | "bribed" | "sent-off";
 
 type Accused = Pick<RefereeCallStep, "playerId" | "teamId" | "cause">;
 

@@ -197,7 +197,7 @@ export async function answerDialog(
   }
   const sentOff = page.getByTestId("sent-off-yes");
   if (await visible(sentOff)) {
-    await sentOff.click().catch(() => {});
+    await sentOff.click();
     log(`${String(i)} sent off: yes`);
     return true;
   }
