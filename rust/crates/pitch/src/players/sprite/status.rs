@@ -186,6 +186,10 @@ impl PlayerSprite {
         Some(1000.0 * f64::from(PASS_RELEASE_FRAME) / self.fps(Clip::Pass))
     }
 
+    pub(crate) fn carries_imp_ball(&self) -> bool {
+        self.look.model == "chaos_imp_seesaw"
+    }
+
     fn grip_at(&self, pose: Pose) -> Option<Point> {
         let grip = self.art.ball_grip(pose, self.grip_body.as_deref())?;
         let (stage, figure) = (self.stage(), self.figure);

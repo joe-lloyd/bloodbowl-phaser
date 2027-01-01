@@ -288,6 +288,10 @@ impl BallSprite {
         if self.holder.take().is_some() {
             self.release();
         }
+        if carrier.as_ref().is_some_and(|p| p.carries_imp_ball()) {
+            self.stage()
+                .set_scale_xy(self.ball, 9.24 / 15.0, 6.05 / 10.0);
+        }
         if carrier.is_some() {
             self.holder.replace(carrier);
             self.stop_flight();
@@ -297,6 +301,7 @@ impl BallSprite {
     }
 
     fn release(&self) {
+        self.stage().set_scale(self.ball, 1.0);
         let (at, rest) = (self.position(), self.rest_y());
         let ball = self.stage().position(self.ball);
         self.set_position(Point::new(at.x + ball.x, at.y + ball.y - rest));

@@ -88,6 +88,16 @@ const KHORNED_SPOTS = [
   { x: 190, foot: 114, height: 68 },
 ] as const;
 
+const MALALDAE_SPOTS = [
+  { x: 110, foot: 105, height: 101 },
+  { x: 55, foot: 81, height: 64 },
+  { x: 165, foot: 81, height: 64 },
+  { x: 78, foot: 122, height: 62 },
+  { x: 142, foot: 122, height: 62 },
+  { x: 27, foot: 115, height: 58 },
+  { x: 193, foot: 115, height: 58 },
+] as const;
+
 const NURGLED_SPOTS = [
   { x: 110, foot: 108, height: 104 },
   { x: 46, foot: 84, height: 70 },
@@ -186,10 +196,12 @@ const SPOTS_BY_PREFIX = [
   ["lybaras_", TZEENTCHD_SPOTS],
   ["malal_beast", TZEENTCHD_SPOTS],
   ["malal_renegade", TZEENTCHD_SPOTS],
-  ["malaldae_", KHORNED_SPOTS],
+  ["malaldae_", MALALDAE_SPOTS],
   ["nurgled_", NURGLED_SPOTS],
   ["rasetra_", TZEENTCHD_SPOTS],
   ["savage_", TZEENTCHD_SPOTS],
+  ["slaanesh_", TZEENTCHD_SPOTS],
+  ["slaangor", TZEENTCHD_SPOTS],
   ["slaaneshd_", KHORNED_SPOTS],
   ["secret_skink_", TZEENTCHD_SPOTS],
   ["red_crested_skink", TZEENTCHD_SPOTS],
