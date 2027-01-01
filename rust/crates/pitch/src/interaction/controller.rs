@@ -68,6 +68,8 @@ pub struct Interaction {
     pub(super) is_busy: Cell<bool>,
     pub(super) news: RefCell<Moment>,
     pub(super) refusals: Cell<u32>,
+    pub(super) kickoff_rings: RefCell<Vec<PlayerId>>,
+    pub(super) has_kickoff_squares: Cell<bool>,
 }
 
 impl Interaction {
@@ -109,6 +111,8 @@ impl Interaction {
             is_busy: Cell::default(),
             news: RefCell::default(),
             refusals: Cell::default(),
+            kickoff_rings: RefCell::default(),
+            has_kickoff_squares: Cell::default(),
         });
         interaction.listen();
         let this = Rc::clone(&interaction);

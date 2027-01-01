@@ -14,7 +14,6 @@ use domain::{
     game::{Match, Voice},
     ids::PlayerId,
     json::{Json, Record},
-    kickoff::kick_record::kickoff_turn_of,
     restore::{Rulebook, restore},
     rules::{jump::RouteStep, pass_range::PassType},
     service::CALLS,
@@ -41,7 +40,6 @@ type Lines = Rc<RefCell<Vec<String>>>;
 struct Sketch {
     lines: Lines,
     names: Names,
-    is_lit: bool,
 }
 
 fn at(square: Square) -> String {
@@ -83,7 +81,7 @@ impl Sketch {
 
     fn light(&self, word: &str, player: PlayerId) {
         let name = self.names.players.get(player.place());
-        if let Some(name) = name.filter(|_| self.is_lit) {
+        if let Some(name) = name {
             self.draw(format!("{word} {name}"));
         }
     }
@@ -404,7 +402,7 @@ impl Hands {
                 library: library(),
             },
         )?;
-        let (names, is_lit) = (game.names(), kickoff_turn_of(&game).is_none());
+        let names = game.names();
         let show = Show::new(Setting {
             stage: Stage::new(Rc::new(NoLetters), Size::new(1000.0, 800.0)),
             engine: Engine::new(Match {
@@ -419,7 +417,6 @@ impl Hands {
         let sketch = || Sketch {
             lines: Rc::clone(&lines),
             names: names.clone(),
-            is_lit,
         };
         let interaction = Interaction::on(
             &show,

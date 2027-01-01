@@ -31,6 +31,7 @@ impl Interaction {
         self.listen_to_the_plan();
         self.listen_to_the_engine();
         self.listen_to_the_match();
+        self.listen_to_kickoff();
     }
 
     fn listen_to_choices(self: &Rc<Self>) {

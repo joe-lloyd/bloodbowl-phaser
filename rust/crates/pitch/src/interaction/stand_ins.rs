@@ -12,6 +12,7 @@ use domain::{
     rules::pitch_squares::is_standable_square,
     square::Square,
     state::{
+        player::Player,
         questions::Pending,
         words::{Phase, Status},
     },
@@ -19,6 +20,7 @@ use domain::{
 
 use super::{
     controller::Interaction,
+    kickoff_marks::pick_refusal,
     state::{Click, SELECTED},
 };
 use crate::{
@@ -111,6 +113,10 @@ impl Interaction {
             }
             (Pending::Touchback(_), Some(player)) => Some(Command::Touchback(Touchback { player })),
             (Pending::KickoffEvent(asked), Some(player)) => {
+                let is_theirs = |player: &Player| player.team != asked.chooser;
+                if self.show.live().find(player).is_some_and(is_theirs) {
+                    return;
+                }
                 let this = Rc::clone(self);
                 let landing = asked.landing;
                 self.spawn(async move { this.choose_kickoff_player(player, landing).await });
@@ -130,6 +136,9 @@ impl Interaction {
     async fn choose_kickoff_player(&self, player: PlayerId, landing: Option<Square>) {
         let select = Command::KickoffSelectPlayer(KickoffSelectPlayer { player });
         if self.run(&select).await.is_err() {
+            if let Some(refusal) = pick_refusal(&self.show.live(), player) {
+                self.notify(refusal);
+            }
             return;
         }
         let game = self.show.live();
@@ -145,6 +154,7 @@ impl Interaction {
                 }));
         }
         self.leave_chosen();
+        self.mark_kickoff();
     }
 
     fn kickoff_step(&self, game: &Match, click: Click, players: &[PlayerId]) {
@@ -155,14 +165,16 @@ impl Interaction {
             return self.choose_one(game, player);
         }
         let Some(player) = self.selected.get() else {
-            return self.notify("Click one of the picked players first.");
+            return self.notify_kickoff(game, "choose one of the picked players first.");
         };
         let command = Command::KickoffMovePlayer(KickoffMovePlayer {
             player,
             x: click.square.column(),
             y: click.square.row(),
         });
-        if self.show.command(&command) == Outcome::Done {
+        if matches!(self.show.command(&command), Outcome::Refused(_)) {
+            self.notify_kickoff(game, "choose one adjacent empty pitch square.");
+        } else {
             self.leave_chosen();
         }
     }

@@ -9,7 +9,6 @@ import type {
   InteractionPitch,
   InteractionScene,
 } from "../../src/game/controllers/interaction/ports";
-import { kickoffTurnOf } from "../../src/game/kickoff/kickRecord";
 import { isTurnRunning } from "../../src/game/kickoff/kickoffTurn";
 import { MovementValidator } from "../../src/game/validators/MovementValidator";
 import { activeLayout } from "../../src/game/variants/activeMatch";
@@ -39,7 +38,6 @@ type Input =
 
 interface Sketch {
   lines: string[];
-  lights: boolean;
 }
 
 const at = ({ x, y }: Square) => `${String(x)},${String(y)}`;
@@ -96,7 +94,7 @@ function sketchPitch(sketch: Sketch): InteractionPitch {
 function sceneOf(game: HeadlessGame, sketch: Sketch): InteractionScene {
   const { teams } = game.ctx;
   const light = (word: string, id: string) => {
-    if (sketch.lights) sketch.lines.push(`${word} ${id}`);
+    sketch.lines.push(`${word} ${id}`);
   };
   return {
     teams,
@@ -276,8 +274,7 @@ class Board {
     this.draw = draw;
     this.game = loaded(save);
     this.bus = this.game.ctx.eventBus;
-    const state = this.game.ctx.gameService.getState();
-    this.sketch = { lines: [], lights: kickoffTurnOf(state) === null };
+    this.sketch = { lines: [] };
     this.controller = new GameplayInteractionController({
       scene: sceneOf(this.game, this.sketch),
       gameService: this.game.ctx.gameService,

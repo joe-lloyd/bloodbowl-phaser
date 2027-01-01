@@ -124,10 +124,14 @@ pub fn kickoff_outcome_line(m: &Match, outcome: &KickoffOutcome, sides: Sides) -
     if !lines.is_empty() {
         return Some(lines.join(" · "));
     }
-    let nobody = if outcome.event == KickoffEvent::BrilliantCoaching {
+    let is_contest = matches!(
+        outcome.event,
+        KickoffEvent::BrilliantCoaching | KickoffEvent::CheeringFans | KickoffEvent::Samba
+    );
+    let nobody = if is_contest {
         "A tie: nobody gains a re-roll."
     } else {
-        "Nobody on the pitch to take it."
+        "Nobody is affected."
     };
     Some(nobody.to_string())
 }

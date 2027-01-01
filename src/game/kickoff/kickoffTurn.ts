@@ -3,6 +3,7 @@ import { GamePhase, type GameState, type TurnData } from "@/types/GameState";
 import type { Player } from "@/types/Player";
 import type { ActionType } from "@/types/events";
 import { KickoffEvent } from "./kickoffEvents";
+import type { KickoffEventStepState } from "./KickoffEventManager";
 import { kickoffTurnOf } from "./kickRecord";
 import { activeKickoffTableId } from "./kickoffTables";
 
@@ -137,4 +138,20 @@ export function mayReselect(state: GameState): boolean {
     turn.movementUsed.size === 0 &&
     running.playerIds.every((id) => !turn.activatedPlayerIds.has(id))
   );
+}
+
+export function runningKickoffStep(state: GameState): KickoffEventStepState | null {
+  const turn = kickoffTurnOf(state);
+  if (!turn) return null;
+  const { teamId, activatedPlayerIds } = state.turn;
+  return {
+    event: turn.event,
+    teamId,
+    selectionLimit: turn.selectionLimit,
+    selectedPlayerIds: [...turn.playerIds],
+    movedPlayerIds: turn.playerIds.filter((id) => activatedPlayerIds.has(id)),
+    awaitingPlacement: [],
+    stage: "play",
+    canReselect: mayReselect(state),
+  };
 }
