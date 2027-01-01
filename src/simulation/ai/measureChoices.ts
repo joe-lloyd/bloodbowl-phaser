@@ -1,5 +1,6 @@
 import { GameConfig } from "../../config/GameConfig";
 import { BRIBE_DECISION } from "../../game/inducements/bribes";
+import { ARGUE_DECISION } from "../../game/operations/refereeCall";
 import { DesperateMeasure } from "../../game/inducements/desperateMeasures";
 import { Inducement } from "../../types/Inducements";
 import type { Player } from "../../types/Player";
@@ -93,6 +94,8 @@ export function oneOffReaction(
     case Inducement.SAWBONES:
     case BRIBE_DECISION:
       return healingReaction(c, pending);
+    case ARGUE_DECISION:
+      return true;
     case DesperateMeasure.GRUDGE_MATCH:
       return grudgeMatch(c, pending, planned);
     case DesperateMeasure.SPORTS_ESPIONAGE:

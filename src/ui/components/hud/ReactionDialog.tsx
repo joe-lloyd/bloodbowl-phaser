@@ -4,6 +4,7 @@ import type React from "react";
 import type { EventBus } from "../../../services/EventBus";
 import { GameEventNames } from "@/types/events";
 import { BRIBE_DECISION } from "../../../game/inducements/bribes";
+import { ARGUE_DECISION } from "../../../game/operations/refereeCall";
 import {
   DialogActions,
   DialogShell,
@@ -17,7 +18,7 @@ interface ReactionDialogProps {
 export const ReactionDialog: React.FC<ReactionDialogProps> = ({ eventBus }) => {
   const { request, answer: settle } = useLandedDecision(eventBus, {
     type: "reaction",
-    accepts: (data) => data.skill !== BRIBE_DECISION,
+    accepts: ({ skill }) => skill !== BRIBE_DECISION && skill !== ARGUE_DECISION,
   });
 
   if (!request) return null;

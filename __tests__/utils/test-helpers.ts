@@ -26,6 +26,12 @@ export const forceDice = (
   );
 };
 
+export async function settleUntil(done: () => boolean) {
+  for (let i = 0; i < 50 && !done(); i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+}
+
 export const foulAddingAllAssists = async (
   game: HeadlessGame,
   command: Extract<HeadlessCommand, { type: "foul" }>

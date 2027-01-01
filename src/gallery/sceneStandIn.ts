@@ -135,11 +135,18 @@ function answerMoves(bus: Bus): void {
   });
 }
 
+function answerReferee(bus: Bus): void {
+  bus.on(GameEventNames.RefereeCall, ({ presentationId }) => {
+    bus.emit(GameEventNames.UI_PresentationAcknowledged, { id: presentationId });
+  });
+}
+
 export function standInForScene(fx: MatchFixture): () => void {
   const bus = scopeEventBus(fx.bus);
   const stopCommands = registerActionCommands(fx.services.gameService, bus);
   answerActionMenu(bus);
   answerMoves(bus);
+  answerReferee(bus);
   answerSetup(bus, fx);
   return () => {
     stopCommands();

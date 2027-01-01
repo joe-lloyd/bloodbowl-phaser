@@ -2,7 +2,7 @@ use alloc::{rc::Rc, vec::Vec};
 use core::cell::Cell;
 
 use domain::{
-    events::{Event, RefereeCall},
+    events::Event,
     ids::{PlayerId, TeamId},
     state::words::SubPhase,
 };
@@ -45,16 +45,12 @@ impl Dugouts {
         players.set_boxes(&boxes);
         let this = Rc::clone(&dugouts);
         on!(show, Dugouts, Event::CameraShowTeam(shown) => this.celebrate(shown.team));
-        let this = Rc::clone(&dugouts);
+        let this = dugouts;
         on!(
             show,
             Phases,
             Event::PhaseChanged(_) | Event::GameStateRestored(_) => this.follow_placement()
         );
-        let this = dugouts;
-        on!(show, Callouts, Event::RefereeCall(RefereeCall::Outcome(call)) => {
-            this.show.acknowledge(&call.presentation_id);
-        });
     }
 
     fn dugout_of(&self, team: TeamId) -> Option<&Rc<Dugout>> {

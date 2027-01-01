@@ -40,12 +40,12 @@ pub struct Bribe {
     pub works: bool,
 }
 
-pub fn offer_bribe(m: &mut Match, player: PlayerId) -> Flow<Option<Bribe>> {
+pub fn wants_to_bribe(m: &mut Match, player: PlayerId) -> Flow<bool> {
     let accused = m.player(player)?;
     let (name, team) = (accused.card.name.clone(), accused.team);
     let held = bribes_left(m, team);
     if held <= 0 {
-        return Ok(None);
+        return Ok(false);
     }
     let prompt = format!(
         "{name} is being Sent-off. Use a Bribe ({held} left)? A 2+ keeps them on the pitch."
@@ -60,9 +60,12 @@ pub fn offer_bribe(m: &mut Match, player: PlayerId) -> Flow<Option<Bribe>> {
         square: None,
         scatter: None,
     };
-    if !ask_plain_reaction(m, question)? {
-        return Ok(None);
-    }
+    ask_plain_reaction(m, question)
+}
+
+pub fn pay_bribe(m: &mut Match, player: PlayerId) -> Flow<Bribe> {
+    let accused = m.player(player)?;
+    let (name, team) = (accused.card.name.clone(), accused.team);
     spend_bribe(m, team)?;
     let roll = m.roll_d6(&format!("Bribe ({name})"), Some(team))?;
     let works = roll >= WORKS_ON;
@@ -71,5 +74,5 @@ pub fn offer_bribe(m: &mut Match, player: PlayerId) -> Flow<Option<Bribe>> {
     } else {
         format!("The referee pockets the Bribe ({roll}): {name} is Sent-off anyway.")
     }))?;
-    Ok(Some(Bribe { roll, works }))
+    Ok(Bribe { roll, works })
 }

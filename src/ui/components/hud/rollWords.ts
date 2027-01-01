@@ -32,6 +32,7 @@ const TITLES: readonly (readonly [RegExp, string, string?])[] = [
 
 const NEEDS: readonly (readonly [RegExp, string])[] = [
   [/^Always Hungry|^Bribe/, "2+"],
+  [/^Argue the Call/, "5+"],
 ];
 
 const plainName = (rollType: string) => rollType.replace(/ \(.*| [—:] .*|: .*/, "");

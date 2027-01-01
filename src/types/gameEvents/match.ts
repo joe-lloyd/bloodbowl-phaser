@@ -180,7 +180,7 @@ export interface MatchGameEvents {
   [GameEventNames.RefreshBoard]: void;
 
   [GameEventNames.UI_LoadProgress]: { progress: number };
-  [GameEventNames.UI_PitchCue]: "contact" | "land" | "throw" | "longThrow" | "bounce";
+  [GameEventNames.UI_PitchCue]: "contact" | "land" | "throw" | "longThrow" | "bounce" | "whistle";
   [GameEventNames.UI_PitchSpeaker]: string | null;
   [GameEventNames.UI_PitchReady]: { pitch: Pitch; lighting: PitchLighting };
   [GameEventNames.ScenarioLoaded]: {
@@ -215,8 +215,9 @@ export type RefereeCallStep = {
   teamId: string;
 
   cause: "foul" | "secret-weapon";
+  presentationId: string;
 } & (
-  | { step: "called" }
+  | { step: "called" | "arguing" | "bribing" }
   | {
       step: "argued";
 
@@ -227,7 +228,6 @@ export type RefereeCallStep = {
   | {
       step: "outcome";
       result: "swayed" | "bribed" | "sent-off";
-      presentationId: string;
     }
 );
 
