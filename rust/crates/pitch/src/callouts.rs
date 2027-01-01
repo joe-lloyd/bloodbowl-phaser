@@ -44,6 +44,8 @@ struct Placement {
     origin: f64,
 }
 
+pub static QUIET: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
 pub struct Callouts {
     show: Show,
     players: Rc<Players>,
@@ -183,6 +185,7 @@ impl Callouts {
         });
         let this = Rc::clone(&callouts);
         on!(show, Callouts, Event::SkillTriggered(used) => {
+            if QUIET.load(core::sync::atomic::Ordering::Relaxed) { return; }
             let motion = match used.outcome {
                 Some(SkillOutcome::Passed | SkillOutcome::Used) => Motion::Punch,
                 Some(SkillOutcome::Failed) => Motion::Drop,
@@ -192,6 +195,7 @@ impl Callouts {
         });
         let this = callouts;
         on!(show, Callouts, Event::ActivationRollPassed(roll) => {
+            if QUIET.load(core::sync::atomic::Ordering::Relaxed) { return; }
             this.call_out(roll.player, &roll.skill, Motion::Punch);
         });
     }

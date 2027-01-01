@@ -43,7 +43,9 @@ export const ROLLED_TOGETHER: readonly (readonly [string, string])[] = [
   ["Wall Ricochet Direction", "Wall Ricochet Distance"],
 ];
 
+const WORDS_ON = new URLSearchParams(globalThis.location?.search ?? "").has("words") && !globalThis.location.search.includes("words=now");
 export function rolledTogether(first: string | undefined, then: string | undefined): boolean {
+  if (WORDS_ON && first === "Swoop Direction" && then === "Swoop Distance") return true;
   return ROLLED_TOGETHER.some(([a, b]) => a === first && b === then);
 }
 

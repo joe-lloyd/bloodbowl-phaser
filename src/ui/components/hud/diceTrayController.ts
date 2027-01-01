@@ -41,6 +41,8 @@ export interface Queued {
 
   labels?: string[];
 
+  state?: string;
+
   failed?: string;
 
   endAfterMs?: number;
@@ -107,6 +109,7 @@ export class DiceTrayController {
     this.setCurrent = setCurrent;
   }
   start(): void {
+    if (new URLSearchParams(location.search).get("words") && !location.search.includes("words=now")) void import("../../../boundary/rustHost").then(async (m) => { (((await m.loadRustModule()) as any).Host).quietCallouts(); });
     this.eventBus.on(GameEventNames.PhaseChanged, this.onPhase);
     this.eventBus.on(GameEventNames.DiceRoll, this.onRoll);
     this.eventBus.on(GameEventNames.BlockDiceRolled, this.onBlockRolled);
@@ -276,6 +279,7 @@ export class DiceTrayController {
       total: event.total,
       teamName: teamName(team.key),
       settled: false,
+      ...(event.resultState && { state: event.resultState }),
       ...(shared !== undefined && shareOne(shared, event)),
       ...(isWalkRoll(event.rollType) && { after: boardDrawn(this.eventBus) }),
     });

@@ -4,6 +4,8 @@ import { FlatDice } from "./BlockTray";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PHONE_QUERY } from "../../../game/presentation/phoneLayout";
 import { diceTrayStage, showingBlock, trayColor } from "./diceTrayStage";
+import { WordsTray } from "./WordsTray";
+import { wordsMode } from "./rollWords";
 import { PhoneDice } from "./PhoneDice";
 import { DiceTrayController, type Queued } from "./diceTrayController";
 import { useWarmDice } from "./useWarmDice";
@@ -32,6 +34,7 @@ function DiceTrayView({
 }) {
   const color = current ? trayColor(current) : undefined;
   const phone = useMediaQuery(PHONE_QUERY);
+  if (wordsMode !== "now") return <WordsTray current={current} host={host} eventBus={eventBus} phone={phone} />;
   if (phone)
     return (
       <PhoneDice current={current} color={color} host={host} eventBus={eventBus} />

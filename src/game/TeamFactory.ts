@@ -136,6 +136,8 @@ export const TeamFactory = {
     };
 
     const composition = compositionFor(rosterName) ?? [];
+    if (rosterName === RosterName.GOBLIN) { hire("Trained Troll", 1); hire("Doom Diver", 1); }
+    if (rosterName === RosterName.VAMPIRE) hire("Vampire Runner", 1);
     for (const line of composition) {
       hire(line.position, line.count);
     }

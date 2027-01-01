@@ -1,0 +1,38 @@
+.words-tray { display: flex; flex-direction: column; }
+.words-tray.on-desktop { left: 50%; bottom: 16px; width: 380px; transform: translateX(-50%); }
+.words-tray.on-desktop.steps { width: 560px; }
+.words-tray.on-desktop.face { width: 460px; }
+.words-tray.on-phone { width: 196px; }
+.words-tray.on-phone.face { width: 236px; }
+.words-tray.on-phone.steps { width: min(360px, calc(100vw - 16px)); }
+.w-again { background: #ffc24a; color: #1a1408; text-align: center; font: 15px/22px Anton, sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+.on-desktop .w-again { font-size: 20px; line-height: 30px; }
+.w-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 4px 3px 10px; min-height: 36px; text-transform: uppercase; color: #f1ebdd; transition: background .12s; }
+.w-head b { font: 21px/1.15 Anton, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+.w-head em { font: 22px/30px Anton, sans-serif; font-style: normal; min-width: 46px; padding: 0 8px; text-align: center; background: #f1ebdd; color: #0c0d10; border-radius: 4px; white-space: nowrap; }
+.on-desktop .w-head { min-height: 56px; padding: 6px 8px 6px 16px; }
+.on-desktop .w-head b { font-size: 32px; }
+.on-desktop .w-head em { font-size: 32px; line-height: 44px; min-width: 70px; }
+.w-head.good { background: #2c7a39; } .w-head.bad { background: #b32a22; }
+.w-head.plain { background: #3a4150; }
+.w-body { display: flex; }
+.w-dice { position: relative; flex: 1 1 0; min-width: 0; height: 92px; background: radial-gradient(ellipse at 50% 80%, rgba(44,48,57,.7), transparent 70%); }
+.on-desktop .w-dice { height: 200px; }
+.w-old { position: absolute; left: 6px; top: 6px; display: flex; gap: 3px; }
+.w-die { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 2px; border-radius: 4px; font: normal 700 15px/1 "Barlow Condensed", sans-serif; background: #59616f; color: #fff; }
+.w-die.good { background: #2f8b3e; } .w-die.bad { background: #c2342b; }
+.w-die.rolling { background: none; border: 2px dashed #ffc24a; }
+.w-die.old { width: 28px; height: 28px; font-size: 20px; background: #7d221c; color: #ffd9d5; }
+.on-desktop .w-die.old { width: 44px; height: 44px; font-size: 30px; }
+.w-steps { list-style: none; margin: 0; padding: 4px 6px; width: 176px; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; border-left: 1px solid #2c3039; }
+.w-steps li { display: flex; justify-content: space-between; align-items: center; min-height: 22px; padding: 0 2px 0 6px; font: 600 14px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; color: #a39b8c; border-radius: 3px; }
+.w-steps li.now { background: #1f222a; color: #ffc24a; }
+.w-steps u { text-decoration: none; color: #ffc24a; margin: 0 1px 0 4px; }
+.on-phone .w-steps { padding: 3px 4px; } .on-phone .w-dice { height: auto; min-height: 92px; } .on-phone.steps .w-dice { min-height: 140px; }
+.on-phone .w-steps li { min-height: 22px; }
+.on-desktop .w-steps { width: 250px; padding: 8px; } .on-desktop .w-steps li { min-height: 30px; font-size: 19px; }
+.on-desktop .w-steps .w-die { width: 26px; height: 26px; font-size: 19px; }
+.w-face { width: 84px; flex: none; display: grid; place-items: end center; background: #0c0d10; overflow: hidden; }
+.on-desktop .w-face { width: 150px; }
+[data-words] .roll-report, [data-words] [data-testid="phone-notice"] { display: none !important; }
+[data-words] [data-testid="reroll-dialog"] p:not([data-testid="reroll-odds"]) { display: none; }

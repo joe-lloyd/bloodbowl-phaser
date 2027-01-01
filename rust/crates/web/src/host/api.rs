@@ -103,6 +103,9 @@ impl Host {
         self.awards.borrow_mut().die(sides)
     }
 
+    #[wasm_bindgen(js_name = quietCallouts)]
+    pub fn quiet_callouts() { pitch::callouts::QUIET.store(true, core::sync::atomic::Ordering::Relaxed); }
+
     #[wasm_bindgen(js_name = throwTray)]
     #[must_use]
     pub fn throw_tray(sides: &[u8], seed: u32) -> Option<Vec<f64>> {

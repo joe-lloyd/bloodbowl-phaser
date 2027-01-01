@@ -1,3 +1,4 @@
+import { WORDS } from "./diceWords";
 import { SkillType } from "../types/Skills";
 import { type Scenario } from "../types/Scenario";
 import { GamePhase, SubPhase } from "../types/GameState";
@@ -7,6 +8,7 @@ import { DesperateMeasure } from "../game/inducements/desperateMeasures";
 import { KICK_OR_THROW } from "./kickOrThrowScenario";
 
 export const SCENARIOS: Scenario[] = [
+  ...Object.values(WORDS).map(({ scenario }) => scenario),
   {
     id: "ux-block-preview",
     name: "Block roll preview",
