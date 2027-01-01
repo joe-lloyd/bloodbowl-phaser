@@ -96,6 +96,7 @@ impl Interaction {
                 | Event::SyncBoard(_)
                 | Event::GameStateRestored(_) => this.mark_kickoff()
         );
+        self.mark_kickoff();
     }
 
     fn clear_kickoff_marks(&self) {
@@ -235,14 +236,12 @@ mod tests {
                     diary.borrow_mut().push(text.clone());
                 }
             });
-            let table = Self {
+            Self {
                 rig,
                 rings,
                 interaction,
                 notes,
-            };
-            table.interaction.mark_kickoff();
-            table
+            }
         }
 
         fn wait(&self) {
