@@ -437,6 +437,21 @@ fn a_thrown_player_who_fails_to_land_plants_his_face_and_stays_down() {
 }
 
 #[test]
+fn the_ball_drops_to_the_grass_when_the_face_does() {
+    let rig = Rig::new(&[(0, (5, 5))], Art2d::Whole);
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let rest = Point::new(0.0, -25.7);
+    sprite.move_next(alloc::rc::Rc::clone(&sprite).face_plant());
+    rig.show.step(50.0);
+    rig.show.step(50.0);
+    assert_eq!(sprite.hand(rest).x, 0.0);
+    for _ in 0..5 {
+        rig.show.step(50.0);
+    }
+    assert_eq!(sprite.hand(rest), Point::new(20.0, -3.0));
+}
+
+#[test]
 fn a_body_without_the_face_plant_still_falls_forward() {
     let lines = fall_after_a_throw(Art2d::WithoutExtras);
     assert_eq!(clips(&lines)[1..], ["run", "fall"]);
