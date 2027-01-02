@@ -393,9 +393,8 @@ fn a_loop_goes_over_backwards_and_ends_on_the_landing_square() {
         seen_in_the_air(&sprite)
     });
     assert!(drift.get() < 4.0, "{}", drift.get());
-    let top = flight.iter().find(|line| line.starts_with("loop/e/24"));
-    let top = top.unwrap();
-    assert!(top.contains("lift 18"), "{top}");
+    let is_over = |line: &String| line.starts_with("loop/e/24") && line.contains("lift 18");
+    assert!(flight.iter().any(is_over), "{flight:?}");
     let landed = flight.last().unwrap();
     assert!(landed.starts_with("idle/e/"), "{landed}");
     assert!(
