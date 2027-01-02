@@ -1,3 +1,6 @@
+import barrow from "./barrowGrips.json";
+import kurnous from "./kurnousGrips.json";
+import were from "./wereGrips.json";
 import bhagar from "./bhagarGrips.json";
 import career from "./careerGrips.json";
 import clanMordkin from "./clanMordkinGrips.json";
@@ -53,6 +56,9 @@ import zoatJuven from "./zoatJuvenGrip.json";
 type Sockets = Readonly<Record<string, readonly number[]>>;
 
 export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
+  "barrow_simulacra", "barrow_wicker_man",
+  "kurnous_bear", "kurnous_boar", "kurnous_kurnocervus", "kurnous_wild_hunter", "kurnous_wolf",
+  "were_bear", "were_wolf", "werecat",
   "bhagar_bone_giant", "bhagar_bone_giant_catcher", ...Object.keys(career), "clan_mordkin_warp_runners", "dryad_oak", "dustgoblin_giant", "dustgoblin_scorpion", "dustgoblin_ushabti",
   "elementalair_earth", "elementalair_water", "elementalair_fire", "elementalair_incarnate",
   "elementalearth_earth", "elementalearth_water", "elementalearth_fire", "elementalearth_air", "elementalearth_incarnate",
@@ -77,6 +83,9 @@ export const PASS_GRIP_MODELS: ReadonlySet<string> = new Set([
 ]);
 
 const GRIPS: Readonly<Record<string, Sockets>> = {
+  ...barrow,
+  ...kurnous,
+  ...were,
   ...bhagar,
   ...career,
   ...clanMordkin,

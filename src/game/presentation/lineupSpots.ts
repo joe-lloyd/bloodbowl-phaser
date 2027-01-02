@@ -159,6 +159,7 @@ const SNAKEMEN_SPOTS = [
 ] as const;
 
 const SPOTS_BY_PREFIX = [
+  ["barrow_", WIDE_SPOTS],
   ["bhagar_", BHAGAR_SPOTS],
   ["skullback_spider", SPIDER_SPOTS],
   ["spider_hatchling", SPIDER_SPOTS],
@@ -181,6 +182,7 @@ const SPOTS_BY_PREFIX = [
   ["ind_", WIDE_SPOTS],
   ["isha_", TZEENTCHD_SPOTS],
   ["khorned_", KHORNED_SPOTS],
+  ["kurnous_", TZEENTCHD_SPOTS],
   ["lybaras_", TZEENTCHD_SPOTS],
   ["malal_beast", TZEENTCHD_SPOTS],
   ["malal_renegade", TZEENTCHD_SPOTS],
@@ -216,6 +218,8 @@ const SPOTS_BY_PREFIX = [
   ["fianna_fimm", WIDE_SPOTS],
   ["fimir_lesser_daemon", WIDE_SPOTS],
   ["fimm_warrior", WIDE_SPOTS],
+  ["werecat", TZEENTCHD_SPOTS],
+  ["were_", TZEENTCHD_SPOTS],
   ["werewolf_", WIDE_SPOTS],
   ["zoat", WIDE_SPOTS],
 ] as const;
