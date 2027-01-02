@@ -1,8 +1,12 @@
 use alloc::{rc::Rc, vec::Vec};
 use core::cell::Cell;
 
-use super::clips::Clip;
+use super::{
+    clips::{Clip, Gait},
+    route::Route,
+};
 use crate::{
+    figures::Facing,
     maths::lerp,
     players::PLAYER_DEPTH,
     show::{Kit, Show},
@@ -21,6 +25,13 @@ pub(super) enum Hand {
 }
 
 impl Hand {
+    pub(super) const fn facing(self) -> Facing {
+        match self {
+            Self::Right => Facing::Ne,
+            Self::Left => Facing::Sw,
+        }
+    }
+
     pub(super) const fn sign(self) -> f64 {
         match self {
             Self::Right => 1.0,
@@ -43,9 +54,26 @@ pub(super) enum Fade {
     None,
 }
 
+impl Fade {
+    fn alpha(self, (elapsed, ms): (f64, f64)) -> f64 {
+        let alpha = match self {
+            Self::In => elapsed / FADE_MS,
+            Self::Out => (ms - elapsed) / FADE_MS,
+            Self::None => 1.0,
+        };
+        alpha.clamp(0.0, 1.0)
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Trip {
     pub(super) to: Point,
+    pub(super) ms: f64,
+}
+
+pub(super) struct Run {
+    pub(super) gait: &'static Gait,
+    pub(super) route: Route,
     pub(super) ms: f64,
     pub(super) fade: Fade,
 }
@@ -62,6 +90,7 @@ pub(super) struct Actor {
     who: &'static str,
     node: Node,
     layers: Vec<(Node, &'static str)>,
+    hand: Hand,
     turn: Cell<u32>,
 }
 
@@ -97,10 +126,10 @@ impl Actor {
             who,
             node,
             layers: layers.collect(),
+            hand,
             turn: Cell::default(),
         });
         actor.stand_at(at);
-        actor.set_hand(hand);
         stage.set_alpha(node, 0.0);
         actor
     }
@@ -114,28 +143,66 @@ impl Actor {
         Point::new(at.x, at.y + HEAD)
     }
 
-    pub(super) fn set_hand(&self, hand: Hand) {
-        let flip = match hand {
-            Hand::Right => Flip::AsDrawn,
-            Hand::Left => Flip::Mirrored,
-        };
-        for (layer, _) in &self.layers {
-            self.show.stage().set_flip_x(*layer, flip);
-        }
-    }
-
     fn stand_at(&self, at: Point) {
         let stage = self.show.stage();
         stage.set_position(self.node, at.x, at.y);
         stage.set_depth(self.node, PLAYER_DEPTH + at.y);
     }
 
-    fn show_frame(&self, clip: &Clip, elapsed: f64) {
-        let name = clip.frame(self.who, elapsed);
+    fn set_alpha(&self, alpha: f64) {
+        self.show.stage().set_alpha(self.node, alpha);
+    }
+
+    fn draw(&self, name: &str, flip: Flip) {
+        let stage = self.show.stage();
         for (layer, prefix) in &self.layers {
-            let frame = alloc::format!("{prefix}{name}");
-            self.show.stage().set_frame(*layer, &frame);
+            stage.set_flip_x(*layer, flip);
+            stage.set_frame(*layer, &alloc::format!("{prefix}{name}"));
         }
+    }
+
+    fn show_frame(&self, clip: &Clip, elapsed: f64) {
+        let flip = match self.hand {
+            Hand::Right => Flip::AsDrawn,
+            Hand::Left => Flip::Mirrored,
+        };
+        self.draw(&clip.frame(self.who, elapsed), flip);
+    }
+
+    pub(super) fn pose(&self, gait: &Gait, (at, facing): (Point, Facing), distance: f64) {
+        let flip = if Gait::is_mirrored(facing) {
+            Flip::Mirrored
+        } else {
+            Flip::AsDrawn
+        };
+        self.stand_at(at);
+        self.draw(&gait.frame(self.who, facing, distance), flip);
+    }
+
+    fn take_turn(&self) -> u32 {
+        let turn = self.turn.get().wrapping_add(1);
+        self.turn.set(turn);
+        turn
+    }
+
+    pub(super) fn run(self: &Rc<Self>, run: Run) -> Playing {
+        let (this, turn) = (Rc::clone(self), self.take_turn());
+        let Run {
+            gait,
+            route,
+            ms,
+            fade,
+        } = run;
+        let length = route.length();
+        let count = Tween::count(0.0, ms).duration(ms);
+        self.show.stage().tween(count.on_update(move |elapsed| {
+            if this.turn.get() == turn {
+                let distance = length * elapsed / ms;
+                let step = route.step(distance);
+                this.pose(gait, (step.at, step.facing), distance);
+                this.set_alpha(fade.alpha((elapsed, ms)));
+            }
+        }))
     }
 
     pub(super) fn act(self: &Rc<Self>, clip: &'static Clip) -> Playing {
@@ -143,17 +210,15 @@ impl Actor {
         let trip = Trip {
             to,
             ms: clip.length(),
-            fade: Fade::None,
         };
         self.go(clip, trip)
     }
 
     pub(super) fn go(self: &Rc<Self>, clip: &'static Clip, trip: Trip) -> Playing {
-        let turn = self.turn.get().wrapping_add(1);
-        self.turn.set(turn);
+        let turn = self.take_turn();
         self.show_frame(clip, 0.0);
         let (this, from) = (Rc::clone(self), self.position());
-        let Trip { to, ms, fade } = trip;
+        let Trip { to, ms } = trip;
         let whole = clip.lasts(ms);
         let count = Tween::count(0.0, whole).duration(whole);
         self.show.stage().tween(count.on_update(move |elapsed| {
@@ -166,20 +231,17 @@ impl Actor {
                 lerp(from.x, to.x, share),
                 lerp(from.y, to.y, share),
             ));
-            let alpha = match fade {
-                Fade::In => elapsed / FADE_MS,
-                Fade::Out => (ms - elapsed) / FADE_MS,
-                Fade::None => 1.0,
-            };
-            this.show
-                .stage()
-                .set_alpha(this.node, alpha.clamp(0.0, 1.0));
+            this.set_alpha(1.0);
         }))
     }
 
+    pub(super) fn is_here(&self) -> bool {
+        self.show.stage().is_alive(self.node)
+    }
+
     pub(super) fn leave(&self) {
-        self.turn.set(self.turn.get().wrapping_add(1));
-        if self.show.stage().is_alive(self.node) {
+        self.take_turn();
+        if self.is_here() {
             self.show.stage().destroy(self.node);
         }
     }

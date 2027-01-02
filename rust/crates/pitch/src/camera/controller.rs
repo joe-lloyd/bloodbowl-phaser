@@ -513,6 +513,12 @@ impl CameraController {
         true
     }
 
+    pub fn wide_shot(self: &Rc<Self>, points: &[Point], duration: f64) {
+        if !self.keeps_coach_zoom() {
+            self.fit_points(points, duration);
+        }
+    }
+
     pub(super) fn zoom_to_hold(&self) -> f64 {
         let zoom = self.lens.zoom();
         let is_wanted = |held: &f64| (held - zoom).abs() >= SAME_ZOOM;

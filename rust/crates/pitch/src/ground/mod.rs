@@ -26,3 +26,4 @@ pub use path::{JumpFan, JumpLanding, RouteRoll};
 pub use pitch::{Focus, Pitch};
 pub use scenery::Scenery;
 pub use target_tile::{Leave, Tone, loose_ball_tile};
+pub(crate) use terrace::Entrance;

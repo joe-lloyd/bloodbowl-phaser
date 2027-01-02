@@ -22,9 +22,9 @@ pub(super) struct Bearing {
     length: f64,
 }
 
-pub(super) struct SidelineExit {
-    pub(super) terrain: &'static Layout,
-    pub(super) gate_x: Option<f64>,
+pub(crate) struct SidelineExit {
+    pub(crate) terrain: &'static Layout,
+    pub(crate) gate_x: Option<f64>,
 }
 
 impl Bearing {
@@ -58,18 +58,20 @@ fn world_to_board(at: Point) -> Point {
     Point::new(f64::midpoint(across, down), (down - across) / 2.0)
 }
 
+fn lanes(rows: f64, seat: Point) -> (f64, f64) {
+    if seat.y < 0.0 {
+        (-0.5, WALL_SIDE_LANE)
+    } else {
+        (rows + 0.5, rows - WALL_SIDE_LANE)
+    }
+}
+
 fn straight_corners(player: Point, seat: Point, exit: &SidelineExit) -> Vec<Point> {
     let rows = f64::from(exit.terrain.rows);
-    let is_home = seat.y < 0.0;
-    let lane = if is_home { -0.5 } else { rows + 0.5 };
+    let (lane, inside) = lanes(rows, seat);
     let outside = Point::new(seat.x, lane);
     let Some(gate) = exit.gate_x else {
         return Vec::from([Point::new(player.x, lane), outside]);
-    };
-    let inside = if is_home {
-        WALL_SIDE_LANE
-    } else {
-        rows - WALL_SIDE_LANE
     };
     Vec::from([
         Point::new(player.x, inside),
@@ -97,7 +99,7 @@ fn exit_corners(player: Point, seat: Point, exit: &SidelineExit) -> Vec<Point> {
     }
 }
 
-pub(super) fn pitch_exit_route(from: Point, to: Point, exit: &SidelineExit) -> Vec<Point> {
+pub(crate) fn pitch_exit_route(from: Point, to: Point, exit: &SidelineExit) -> Vec<Point> {
     let corners = exit_corners(world_to_board(from), world_to_board(to), exit);
     let corners = corners
         .into_iter()
@@ -110,6 +112,25 @@ pub(super) fn pitch_exit_route(from: Point, to: Point, exit: &SidelineExit) -> V
         before.is_none_or(|before| hypot(at.x - before.x, at.y - before.y) > NEARLY_THE_SAME)
     });
     route
+}
+
+pub(crate) fn pitch_entry_route(door: Point, to: Point, exit: &SidelineExit) -> Vec<Point> {
+    let (door, to) = (world_to_board(door), world_to_board(to));
+    let (lane, inside) = lanes(f64::from(exit.terrain.rows), door);
+    let gate = exit.gate_x.into_iter();
+    let gate = gate.flat_map(|gate| [Point::new(gate, lane), Point::new(gate, inside)]);
+    let mut route: Vec<Point> = [door].into_iter().chain(gate).collect();
+    let last = route.last().copied().unwrap_or(door);
+    let around = if is_segment_clear(exit.terrain, (last, to)) {
+        None
+    } else {
+        detour(exit.terrain, (last, to))
+    };
+    route.extend(around.unwrap_or_else(|| Vec::from([to])));
+    let corners = route.into_iter();
+    corners
+        .map(|corner| grid_point_to_pixel(corner.x, corner.y))
+        .collect()
 }
 
 pub(super) fn walking_steps(route: &[Point]) -> Vec<Point> {

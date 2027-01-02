@@ -1,6 +1,9 @@
 use alloc::{format, string::String};
 
-use crate::maths::{floor, whole};
+use crate::{
+    figures::{Facing, index_of},
+    maths::{floor, whole},
+};
 
 const PACE: f64 = 1.25;
 
@@ -33,6 +36,37 @@ pub(super) const fn once(name: &'static str, frames: u32, frame_ms: f64) -> Clip
 
 pub(super) const fn round(name: &'static str, frames: u32, frame_ms: f64) -> Clip {
     clip(name, (frames, frame_ms), Plays::Round)
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Gait {
+    pub(super) name: &'static str,
+    pub(super) frames: u32,
+    pub(super) stride: f64,
+}
+
+#[cfg(test)]
+pub(super) const DRAWN: [Facing; 5] = [Facing::Ne, Facing::E, Facing::N, Facing::Se, Facing::Nw];
+
+const fn across(facing: Facing) -> Facing {
+    match facing {
+        Facing::S => Facing::E,
+        Facing::Sw => Facing::Ne,
+        Facing::W => Facing::N,
+        Facing::Se | Facing::E | Facing::Ne | Facing::N | Facing::Nw => facing,
+    }
+}
+
+impl Gait {
+    pub(super) fn is_mirrored(facing: Facing) -> bool {
+        across(facing) != facing
+    }
+
+    pub(super) fn frame(&self, who: &str, facing: Facing, distance: f64) -> String {
+        let steps = index_of(distance * f64::from(self.frames) / self.stride);
+        let (facing, index) = (across(facing).word(), steps % self.frames);
+        format!("{who}/{}/{facing}/{index}", self.name)
+    }
 }
 
 impl Clip {

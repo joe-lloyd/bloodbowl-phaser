@@ -5,9 +5,17 @@ use domain::events::{
     RefereeVerdict,
 };
 
-use super::{Referee, actor::Hand, clips::Clip, coach, goblin, official, spots::Spots};
+use super::{
+    Referee,
+    actor::Hand,
+    clips::{DRAWN as WAYS, Gait},
+    coach, goblin, official,
+    route::Route,
+    spots::Spots,
+};
 use crate::{
     camera::CameraController,
+    figures::Facing,
     ground::Scenery,
     rig::{Art2d, Rig, player},
     show::Device,
@@ -16,10 +24,10 @@ use crate::{
 
 const DRAWN: &str = include_str!("../../../../data/referee-clips.txt");
 
-fn drawn(who: &str, clip: &Clip) -> Option<u32> {
+fn drawn(who: &str, clip: &str) -> Option<u32> {
     DRAWN.lines().find_map(|line| {
         let mut words = line.split_whitespace();
-        let is_it = words.next() == Some(who) && words.next() == Some(clip.name);
+        let is_it = words.next() == Some(who) && words.next() == Some(clip);
         is_it.then(|| words.next()?.parse().ok())?
     })
 }
@@ -29,13 +37,49 @@ fn every_clip_has_all_its_pictures() {
     let casts = [
         (official::WHO, official::ALL.as_slice()),
         (coach::WHO, coach::ALL.as_slice()),
-        (goblin::WHO, goblin::ALL.as_slice()),
     ];
     for (who, clips) in casts {
         for clip in clips {
-            assert_eq!(drawn(who, clip), Some(clip.frames), "{who} {}", clip.name);
+            assert_eq!(
+                drawn(who, clip.name),
+                Some(clip.frames),
+                "{who} {}",
+                clip.name
+            );
         }
     }
+}
+
+#[test]
+fn everyone_is_drawn_running_and_dragging_every_way() {
+    let gaits: [(&str, Gait); 6] = [
+        (official::WHO, official::RUN),
+        (coach::WHO, coach::RUN),
+        (coach::WHO, coach::DRAGGED),
+        (goblin::WHO, goblin::DASH),
+        (goblin::WHO, goblin::CROUCH),
+        (goblin::WHO, goblin::DRAG),
+    ];
+    for (who, gait) in gaits {
+        for way in WAYS {
+            let clip = format!("{}/{}", gait.name, way.word());
+            assert_eq!(drawn(who, &clip), Some(gait.frames), "{who} {clip}");
+        }
+    }
+    assert_eq!(coach::RUN.frame("coach", Facing::S, 23.0), "coach/run/e/2");
+    assert!(Gait::is_mirrored(Facing::S) && !Gait::is_mirrored(Facing::E));
+}
+
+#[test]
+fn a_route_is_walked_leg_by_leg_and_can_run_on() {
+    let corners = [(0.0, 0.0), (100.0, 0.0), (100.0, 50.0)].map(Point::from);
+    let route = Route::through(corners.to_vec());
+    assert!((route.length() - 200.0).abs() < 1e-9);
+    assert_eq!(route.step(50.0).at, Point::new(50.0, 0.0));
+    assert_eq!(route.step(150.0).at, Point::new(100.0, 25.0));
+    assert_eq!(route.step(900.0).at, route.end());
+    assert_eq!(route.clone().back().step(50.0).at, Point::new(100.0, 25.0));
+    assert_eq!(route.and_on(20.0).end(), Point::new(100.0, 60.0));
 }
 
 #[test]
@@ -102,7 +146,7 @@ fn stand() -> Rig {
     let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
-    Referee::install(&rig.players, &camera);
+    Referee::install(&rig.players, (&camera, &scenery));
     rig.watch((5, 20.0), String::new);
     rig
 }
@@ -129,8 +173,8 @@ fn each_question_waits_for_its_scene_and_everyone_leaves_after_it() {
     let rig = stand();
     let before = people(&rig);
     let steps = [
-        (RefereeCall::Called(scene("called")), "called", 3.0..4.0),
-        (RefereeCall::Arguing(scene("arguing")), "arguing", 2.0..3.0),
+        (RefereeCall::Called(scene("called")), "called", 3.0..5.5),
+        (RefereeCall::Arguing(scene("arguing")), "arguing", 2.0..4.5),
         (argued(false), "argued", 1.2..2.5),
         (RefereeCall::Bribing(scene("bribing")), "bribing", 1.0..2.0),
         (bribed(true), "bribed", 2.5..4.0),
@@ -142,7 +186,7 @@ fn each_question_waits_for_its_scene_and_everyone_leaves_after_it() {
         assert_eq!(is_close, id != "outcome" || seconds < 0.1, "{id}");
         assert!(range.contains(&seconds), "{id} took {seconds}");
     }
-    rig.watch((100, 20.0), String::new);
+    rig.watch((150, 20.0), String::new);
     assert_eq!(people(&rig), before);
     let camera = rig.show.stage().camera();
     assert!(camera.zoom() < 1.0, "{}", camera.zoom());
@@ -162,7 +206,7 @@ fn an_insulted_referee_has_the_coach_and_the_player_dragged_away() {
     assert!((rig.show.stage().alpha(fouler.node()) - 1.0).abs() < 1e-9);
     assert_eq!(people(&rig), before + 2, "the referee and the bag");
     seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
-    rig.watch((100, 20.0), String::new);
+    rig.watch((150, 20.0), String::new);
     assert_eq!(people(&rig), before);
 }
 

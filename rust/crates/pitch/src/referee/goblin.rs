@@ -1,8 +1,18 @@
-use super::clips::{Clip, once, round};
+use super::clips::Gait;
 
 pub(super) const WHO: &str = "goblin";
-pub(super) const DASH: Clip = round("dash", 10, 50.0);
-pub(super) const CROUCH: Clip = once("crouch", 1, 550.0);
-pub(super) const DRAG: Clip = round("drag", 10, 1000.0 / 17.0);
-#[cfg(test)]
-pub(super) const ALL: [Clip; 3] = [DASH, CROUCH, DRAG];
+pub(super) const DASH: Gait = Gait {
+    name: "dash",
+    frames: 10,
+    stride: 90.0,
+};
+pub(super) const CROUCH: Gait = Gait {
+    name: "crouch",
+    frames: 1,
+    stride: 1.0,
+};
+pub(super) const DRAG: Gait = Gait {
+    name: "drag",
+    frames: 10,
+    stride: 70.0,
+};

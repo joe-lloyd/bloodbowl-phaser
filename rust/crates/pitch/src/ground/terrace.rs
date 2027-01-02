@@ -26,6 +26,8 @@ const WIDTH: u8 = 6;
 const DEPTH: f64 = 2.9;
 const FLOOR_DEPTH: f64 = 5.0;
 const LABEL_DEPTH: f64 = 6.0;
+const DOOR_GAP: f64 = 0.2;
+const DOOR_STEP: f64 = 0.5;
 const LABEL_ANGLE: f64 = 26.565;
 
 #[derive(Clone, Copy)]
@@ -96,6 +98,23 @@ impl Terrace {
     fn corners(self) -> [Point; 4] {
         let width = f64::from(WIDTH);
         [(0.0, 0.0), (width, 0.0), (width, DEPTH), (0.0, DEPTH)].map(|(x, y)| self.at(x, y))
+    }
+
+    fn entrance(self) -> Entrance {
+        let beside = if self.direction < 0.0 {
+            -DOOR_GAP
+        } else {
+            f64::from(WIDTH) + DOOR_GAP
+        };
+        let first = Member {
+            role: Role::Coach,
+            index: 0,
+        };
+        Entrance {
+            tunnel: self.at(beside, DEPTH),
+            door: self.at(beside, -DOOR_STEP),
+            coach: self.slot(first),
+        }
     }
 
     fn slot(self, member: Member) -> Point {
@@ -289,8 +308,16 @@ fn inspect(show: &Show, node: Node, info: Json) -> (Node, Json) {
     (node, info)
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Entrance {
+    pub(crate) tunnel: Point,
+    pub(crate) door: Point,
+    pub(crate) coach: Point,
+}
+
 pub(super) struct Sideline {
     pub(super) team: TeamId,
+    pub(super) entrance: Entrance,
     pub(super) corners: Vec<Point>,
     pub(super) crew: Vec<(Node, Json)>,
 }
@@ -301,6 +328,7 @@ impl Sideline {
         let crew = crew_of(show, room, (team, bench, terrace, kit));
         Self {
             team: team.id,
+            entrance: terrace.entrance(),
             corners: terrace.corners().to_vec(),
             crew,
         }
