@@ -1,0 +1,22 @@
+clan_moulder_throtling m
+doom_diver f m
+dustgoblin_goblin f m
+fun_hoppa x
+fungus_flinga x
+gnoblar m
+gnome_illusionist f m
+gnome_lineman f m
+goblin_bruiser f m
+goblin_lineman f m
+goblin_underworld f m
+halfling_catcher f m
+halfling_hopeful f m
+human_halfling_hopeful f m
+night_goblin_goblin_lineman f m
+old_world_alliance_halfling_hopeful f m
+ooligan f m
+orc_goblin_lineman f m
+renegade_goblin f m
+snotling x
+snotling_underworld x
+stilty_runna x
