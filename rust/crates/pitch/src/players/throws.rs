@@ -1,7 +1,13 @@
 use core::cell::Cell;
 
 use domain::{
-    events::PlayerMoved, game::Match, ids::PlayerId, square::Square, state::words::Status,
+    events::PlayerMoved,
+    game::Match,
+    ids::PlayerId,
+    rules::pitch_squares::{is_on_pitch, obstacle_kind_at},
+    square::Square,
+    state::{player::Player, words::Status},
+    variants::ObstacleKind,
 };
 
 const SHORTEST_LOOP: i32 = 2;
@@ -14,6 +20,11 @@ impl LastThrown {
     pub(super) fn note(&self, moved: &PlayerMoved) {
         let thrown = moved.thrown == Some(true);
         self.0.set(thrown.then_some(moved.player));
+    }
+
+    pub(super) fn is_lost(&self, player: &Player) -> bool {
+        let is_up = player.at.is_some() && player.is(Status::Active);
+        !is_up && self.0.get() == Some(player.id)
     }
 
     pub(super) fn forget(&self, player: PlayerId) -> bool {
@@ -47,6 +58,14 @@ pub(super) fn can_still_score(game: &Match, moved: &PlayerMoved) -> bool {
         && !game.turn.activated.contains(&moved.player);
     is_ready
         && moved.from.distance(moved.to) >= SHORTEST_LOOP
-        && domain::rules::pitch_squares::is_on_pitch(&game.format, moved.to)
+        && is_on_pitch(&game.format, moved.to)
         && is_near_goal(game, moved.player, moved.to)
+}
+
+pub(super) fn awaits_landing(game: &Match, moved: &PlayerMoved) -> bool {
+    let is_taken = |player: &Player| player.id != moved.player && player.at == Some(moved.to);
+    moved.thrown == Some(true)
+        && is_on_pitch(&game.format, moved.to)
+        && obstacle_kind_at(&game.format, moved.to) != Some(ObstacleKind::SewerPit)
+        && !game.players.iter().any(is_taken)
 }

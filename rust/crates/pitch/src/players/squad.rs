@@ -185,6 +185,7 @@ impl Players {
                 sprite.set_carrying_ball(false);
                 continue;
             };
+            sprite.stop_hanging();
             sprite.set_position(self.pitch.get_pixel_position(square));
             sprite.update_status();
             sprite.set_activated(game.turn.activated.contains(id));

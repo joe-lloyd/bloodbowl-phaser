@@ -64,6 +64,9 @@ impl PlayerSprite {
     }
 
     pub(super) fn change_status(&self, start: Start) {
+        if self.is_down() || !self.is_on_pitch() {
+            self.stop_hanging();
+        }
         if let Some(pose) = self.standing.dugout_pose.get() {
             self.show_dugout_pose(pose, start);
             return;
@@ -123,6 +126,7 @@ impl PlayerSprite {
     }
 
     pub fn reset_orientation(&self) {
+        self.stop_hanging();
         self.stage().set_angle(self.figure, 0.0);
         self.set_facing(self.home_facing);
         if !self.is_down() {

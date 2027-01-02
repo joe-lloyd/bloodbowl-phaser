@@ -1,18 +1,24 @@
 use alloc::{rc::Rc, vec::Vec};
 use core::f64::consts::TAU;
 
-use super::{Moved, PlayerSprite, Start};
+use super::{
+    Moved, PlayerSprite, Start,
+    hover::{Entry, Hover},
+};
 use crate::{
     figures::{Clip, Pose},
     maths::{cos, hypot, lerp, sin},
     players::{
-        motion::{JumpStyle, jump_duration, jump_pose},
+        motion::{DIVING_POSE, JumpStyle, LEANING_POSE, jump_duration, jump_pose},
         trail::BallTrail,
     },
     stage::{Point, Tween},
 };
 
 const THROW_MS: f64 = 650.0;
+const HANGS_AT: f64 = 0.9;
+const SPUN_BY: f64 = 0.74;
+const DIVES_FROM: f64 = 0.82;
 const TRAIL_MS: f64 = 420.0;
 const RUN_IN_THE_AIR: u32 = 3;
 
@@ -117,24 +123,40 @@ impl PlayerSprite {
         let trail = self.leave_trail(TRAIL_MS);
         self.set_flying(true);
         let from = self.position();
+        self.face(from, to);
+        let apex = Self::apex_of(from, to);
         let tumble = Tumble {
             from,
             to,
-            apex: Self::apex_of(from, to),
+            apex,
             centre: self.head_y.get() / 2.0,
             trail: Rc::clone(&trail),
         };
         trail.start_flight(Point::new(from.x, from.y + tumble.centre));
         let this = Rc::clone(&self);
-        let flight = Tween::count(0.0, 1.0).duration(THROW_MS);
+        let flight = Tween::count(0.0, HANGS_AT).duration(THROW_MS * HANGS_AT);
         let flight = flight.on_update(move |share| this.show_tumble(&tumble, share));
         let flown = self.stage().tween(flight).await;
         trail.end_flight();
         flown?;
-        self.stage().set_rotation(self.figure, 0.0);
-        self.stage().set_position(self.figure, 0.0, 0.0);
-        self.set_flying(false);
+        self.hang(Hover {
+            at: self.position(),
+            to,
+            lift: 4.0 * apex * HANGS_AT * (1.0 - HANGS_AT),
+            sink: 0.0,
+            entry: Entry::Tumbled,
+        });
         Ok(())
+    }
+
+    fn dive_pose(&self, share: f64) -> Option<Pose> {
+        let index = if share < DIVES_FROM {
+            LEANING_POSE
+        } else {
+            DIVING_POSE
+        };
+        let is_diving = share >= SPUN_BY && self.has_animation(Clip::Plant);
+        is_diving.then(|| Pose::new(Clip::Plant, self.facing(), index))
     }
 
     fn show_tumble(&self, tumble: &Tumble, share: f64) {
@@ -145,12 +167,14 @@ impl PlayerSprite {
             centre,
             trail,
         } = tumble;
-        let turn = TAU * share;
+        let turn = TAU * (share / SPUN_BY).min(1.0);
         let lift = -4.0 * apex * share * (1.0 - share);
         let at = Point::new(lerp(from.x, to.x, share), lerp(from.y, to.y, share));
         self.set_position(at);
+        self.lift_markers(-lift);
+        self.act.held.set(self.dive_pose(share));
         let stage = self.stage();
-        stage.set_rotation(self.figure, turn);
+        stage.set_rotation(self.figure, if turn < TAU { turn } else { 0.0 });
         stage.set_position(
             self.figure,
             centre * sin(turn),
