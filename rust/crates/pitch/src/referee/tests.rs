@@ -6,6 +6,8 @@ use domain::{
         RefereeScene, RefereeVerdict,
     },
     square::Square,
+    state::words::Venue,
+    variants::Format,
 };
 
 use super::{
@@ -176,6 +178,19 @@ fn seconds_shown(rig: &Rig, (call, id): (RefereeCall, &str)) -> f64 {
     panic!("{id} was never shown");
 }
 
+fn insult_the_referee(rig: &Rig, place: &str) {
+    let calls = [
+        (RefereeCall::Called(scene("called")), "called"),
+        (RefereeCall::Arguing(scene("arguing")), "arguing"),
+        (RefereeCall::Bribing(scene("bribing")), "bribing"),
+        (bribed(false), "bribed"),
+    ];
+    for (call, id) in calls {
+        let seconds = seconds_shown(rig, (call, id));
+        assert!(seconds < 8.5, "{id} in {place} took {seconds}");
+    }
+}
+
 fn people(rig: &Rig) -> usize {
     let stage = rig.show.stage();
     stage.children(stage.world()).len()
@@ -224,6 +239,27 @@ fn an_insulted_referee_has_the_coach_and_the_player_dragged_away() {
 }
 
 #[test]
+fn everyone_finds_the_way_in_every_venue() {
+    let venues = [
+        Venue::Street,
+        Venue::Beach,
+        Venue::GutterStreet,
+        Venue::GutterSewer,
+        Venue::Deathbowl,
+    ];
+    for venue in venues {
+        let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
+        rig.change(|game| game.format = Format::of(None, Some(venue)));
+        open_stadium(&rig);
+        let before = people(&rig);
+        insult_the_referee(&rig, &format!("{venue:?}"));
+        seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
+        rig.watch((150, 20.0), String::new);
+        assert_eq!(people(&rig), before, "{venue:?}");
+    }
+}
+
+#[test]
 fn the_coach_leaves_his_place_at_the_sideline_and_is_back_there_afterwards() {
     let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
     rig.change(|game| {
@@ -247,16 +283,7 @@ fn the_coach_leaves_his_place_at_the_sideline_and_is_back_there_afterwards() {
 fn a_foul_in_the_far_corner_is_over_before_the_match_stops_waiting() {
     for corner in [(0, 10), (19, 10), (19, 0), (0, 0)] {
         let rig = stand_with(corner);
-        let calls = [
-            (RefereeCall::Called(scene("called")), "called"),
-            (RefereeCall::Arguing(scene("arguing")), "arguing"),
-            (RefereeCall::Bribing(scene("bribing")), "bribing"),
-            (bribed(false), "bribed"),
-        ];
-        for (call, id) in calls {
-            let seconds = seconds_shown(&rig, (call, id));
-            assert!(seconds < 8.5, "{id} from {corner:?} took {seconds}");
-        }
+        insult_the_referee(&rig, &format!("{corner:?}"));
         let fouler = rig.players.sprite(player(0)).unwrap();
         let Square { y, .. } = pixel_to_grid(fouler.position());
         assert!(y < 0, "dragged to {:?}", fouler.position());
