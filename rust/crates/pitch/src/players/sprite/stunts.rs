@@ -34,7 +34,8 @@ impl PlayerSprite {
         let to = path.last().copied().unwrap_or(from);
         self.face(from, to);
         let ground = hypot(to.x - from.x, 2.0 * (to.y - from.y));
-        if ground < 1.0 || !self.has_animation(Clip::Loop) {
+        let may_loop = self.has_animation(Clip::Loop) && !self.show.device().has_reduced_motion;
+        if ground < 1.0 || !may_loop {
             return self.animate_throw(path).await;
         }
         let trail = self.leave_trail(TRAIL_MS);
