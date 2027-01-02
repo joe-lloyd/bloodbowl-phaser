@@ -22,7 +22,7 @@ use crate::{
 
 pub const ARGUE_DECISION: &str = "Argue the Call";
 
-const SCENE_SHOWN_MS: u32 = 10_000;
+const SCENE_SHOWN_MS: u32 = 15_000;
 const BRIBERY: &str = "Bribery and Corruption";
 
 #[derive(Clone, Copy)]
