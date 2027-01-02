@@ -12,7 +12,7 @@ import {
 
 export const ARGUE_DECISION = "Argue the Call";
 
-const SCENE_TIMEOUT_MS = 10_000;
+const SCENE_TIMEOUT_MS = 15_000;
 
 type SendOffResult = "swayed" | "bribed" | "sent-off";
 
