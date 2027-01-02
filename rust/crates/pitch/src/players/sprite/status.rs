@@ -11,10 +11,19 @@ use crate::{
 const PASS_RELEASE_FRAME: u32 = 8;
 const ACTIVATED_ALPHA: f64 = 0.55;
 const FROG_SCALE: f64 = 0.55;
-const DROPPED_BALL: Point = Point::new(20.0, -3.0);
+const DROPPED_ASIDE: f64 = 22.0;
+const DROPPED_Y: f64 = 3.0;
 
 fn has_planted(pose: Pose) -> bool {
     pose.clip == Clip::Plant && pose.index >= PLANTED_POSE
+}
+
+const fn dropped_ball(facing: Facing) -> Point {
+    let aside = match facing {
+        Facing::Ne | Facing::E | Facing::Se => -DROPPED_ASIDE,
+        Facing::S | Facing::Sw | Facing::W | Facing::Nw | Facing::N => DROPPED_ASIDE,
+    };
+    Point::new(aside, DROPPED_Y)
 }
 
 impl PlayerSprite {
@@ -169,8 +178,8 @@ impl PlayerSprite {
     #[must_use]
     pub fn hand(&self, rest: Point) -> Point {
         let shown = self.act.shown.get();
-        if shown.is_some_and(has_planted) {
-            return DROPPED_BALL;
+        if let Some(pose) = shown.filter(|pose| has_planted(*pose)) {
+            return dropped_ball(pose.facing);
         }
         let grip = shown.and_then(|pose| self.grip_at(pose));
         grip.unwrap_or_else(|| {

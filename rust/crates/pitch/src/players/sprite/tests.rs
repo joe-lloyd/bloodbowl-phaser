@@ -448,7 +448,7 @@ fn the_ball_drops_to_the_grass_when_the_face_does() {
     for _ in 0..5 {
         rig.show.step(50.0);
     }
-    assert_eq!(sprite.hand(rest), Point::new(20.0, -3.0));
+    assert_eq!(sprite.hand(rest), Point::new(-22.0, 3.0));
 }
 
 #[test]
