@@ -155,13 +155,11 @@ const stunts = Object.entries(STUNTS).map(([clip, count]) => {
   return { clips: { [clip]: count }, file: `${clip}${LAYER_FILE}`, list, bodies: new Set(bodies) };
 });
 
-function checkStunts(dir: string, base: LayerData): string[] {
-  return stunts.flatMap(({ clips, file: name, list, bodies }) => {
-    const file = path.join(dir, name);
-    const isListed = bodies.has(path.relative(SPRITES, dir));
-    if (existsSync(file) !== isListed) return [`${file}: ${isListed ? "missing, but listed" : "not listed"} in ${list}`];
-    return isListed ? checkMoves(file, clips, base) : [];
-  });
+function checkStunt(dir: string, base: LayerData, stunt: (typeof stunts)[number]): string[] {
+  const file = path.join(dir, stunt.file);
+  const isListed = stunt.bodies.has(path.relative(SPRITES, dir));
+  if (existsSync(file) !== isListed) return [`${file}: ${isListed ? "missing, but listed" : "not listed"} in ${stunt.list}`];
+  return isListed ? checkMoves(file, stunt.clips, base) : [];
 }
 
 const holdsItsSize = (file: string) => (readFileSync(file)[4] ?? 0) >> 5 > 0;
@@ -191,7 +189,7 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   return [
     ...smoothPixels(base),
     ...checkMoves(path.join(dir, `dodge${LAYER_FILE}`), { ...DODGE_CLIPS, ...PUSH_CLIPS }, base.layer),
-    ...checkStunts(dir, base.layer),
+    ...stunts.flatMap((stunt) => checkStunt(dir, base.layer, stunt)),
     ...smoothPixels(heroMotion),
     ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
     ...samePortrait(hero, heroMotion, STILL),
