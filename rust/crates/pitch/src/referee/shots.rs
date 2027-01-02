@@ -43,9 +43,8 @@ impl Shots {
     }
 
     pub(super) fn follow(&self, body: Node) {
-        if self.let_go() {
-            self.camera.follow(body);
-        }
+        self.let_go();
+        self.camera.follow(body);
     }
 
     pub(super) fn let_go(&self) -> bool {

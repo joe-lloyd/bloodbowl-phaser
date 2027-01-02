@@ -23,6 +23,7 @@ use crate::{
     figures::Facing,
     ground::Scenery,
     iso::pixel_to_grid,
+    maths::hypot,
     rig::{Art2d, Rig, player},
     show::Device,
     stage::Point,
@@ -158,12 +159,12 @@ fn stand_with(fouler: (i8, i8)) -> Rig {
     rig
 }
 
-fn open_stadium(rig: &Rig) -> Rc<Scenery> {
+fn open_stadium(rig: &Rig) -> (Rc<Scenery>, Rc<CameraController>) {
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
     Referee::install(&rig.players, (&camera, &scenery));
     rig.watch((5, 20.0), String::new);
-    scenery
+    (scenery, camera)
 }
 
 fn seconds_shown(rig: &Rig, (call, id): (RefereeCall, &str)) -> f64 {
@@ -266,7 +267,7 @@ fn the_coach_leaves_his_place_at_the_sideline_and_is_back_there_afterwards() {
         let card = Arc::make_mut(&mut game.teams[0].card);
         card.coaches = 1;
     });
-    let scenery = open_stadium(&rig);
+    let (scenery, _) = open_stadium(&rig);
     let seat = scenery.crew_of(scene("").team).next().unwrap();
     let is_seated = || rig.show.stage().is_visible(seat);
     seconds_shown(&rig, (RefereeCall::Called(scene("called")), "called"));
@@ -288,6 +289,26 @@ fn a_foul_in_the_far_corner_is_over_before_the_match_stops_waiting() {
         let Square { y, .. } = pixel_to_grid(fouler.position());
         assert!(y < 0, "dragged to {:?}", fouler.position());
     }
+}
+
+#[test]
+fn the_camera_travels_with_a_dragged_player_at_the_zoom_the_coach_chose() {
+    let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
+    rig.show.set_device(Device {
+        is_phone: true,
+        ..rig.show.device()
+    });
+    let (_, camera) = open_stadium(&rig);
+    camera.zoom_at(Point::new(500.0, 400.0), 8.0);
+    camera.release();
+    let zoom = rig.show.stage().camera().zoom();
+    insult_the_referee(&rig, "a zoomed match");
+    assert!(rig.show.stage().frame().is_some());
+    let player = rig.players.sprite(player(0)).unwrap().position();
+    let middle = rig.show.stage().camera().midpoint();
+    assert!((rig.show.stage().camera().zoom() - zoom).abs() < 1e-9);
+    let away = hypot(middle.x - player.x, middle.y - player.y);
+    assert!(away < 150.0, "{middle:?} {player:?}");
 }
 
 #[test]
