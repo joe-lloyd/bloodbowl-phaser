@@ -24,6 +24,11 @@ impl PlayerSprite {
         self.hover.set(Some(hover));
     }
 
+    #[must_use]
+    pub fn is_hanging(&self) -> bool {
+        self.hover.get().is_some()
+    }
+
     pub fn stop_hanging(&self) {
         if let Some(hover) = self.hover.take() {
             self.set_position(hover.to);

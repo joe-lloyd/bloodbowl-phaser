@@ -415,6 +415,7 @@ fn a_loop_goes_over_backwards_and_hangs_until_the_landing_is_known() {
     assert!(flight.iter().any(is_over), "{flight:?}");
     assert!(flight[45].starts_with("loop/e/11"), "{}", flight[45]);
     assert_eq!(flight[45], flight[59]);
+    assert!(!flight[59].contains(" 594.0 "), "{}", flight[59]);
     assert_eq!(rig.told(), ["playerMoved", "shown move"]);
     rig.show.tell(&lands_safely());
     let landed = rig.watch((10, 50.0), || seen_in_the_air(&sprite));

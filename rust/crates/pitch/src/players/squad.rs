@@ -122,7 +122,7 @@ impl Players {
     fn place_player_sprite(&self, player: &Player, square: Square) {
         let at = self.pitch.get_pixel_position(square);
         if let Some(sprite) = self.sprite(player.id) {
-            if !sprite.is_moving() {
+            if !sprite.is_moving() && !sprite.is_hanging() {
                 sprite.set_position(at);
             }
             sprite.set_visible(true);
