@@ -4,34 +4,34 @@ use core::cell::{Cell, RefCell};
 use domain::{
     events::{Event, PitchCue},
     ids::TeamId,
-    square::Square,
 };
 
 use super::{
-    actor::{Actor, Costume, Fade, Hand, Trip},
+    actor::{Actor, Costume, Fade, Run, Trip},
     clips::{BAG, Clip, beat},
-    coach, goblin,
+    coach,
+    drag::{Body, Fallen, time_for},
+    goblin,
     marks::{burst, toss, whistle_lines},
     official,
+    quarters::Quarters,
+    route::Route,
+    shots::Shots,
     spots::{Spots, aside},
 };
 use crate::{
     figures::facing_for_step,
     players::PlayerSprite,
     show::Show,
-    stage::{Ease, Node, Playing, Point, Prop, TextureId, Tween},
-    tasks::Stopped,
+    stage::{Node, Playing, Point, Prop, TextureId, Tween},
+    tasks::{Stopped, Task},
 };
 
-const COMES_MS: f64 = 1200.0;
-const COACH_COMES_MS: f64 = 1500.0;
+const RUN: (f64, f64) = (0.3, 2600.0);
+const COMES_CLOSER_MS: f64 = 650.0;
+const LISTENS_MS: f64 = 200.0;
 const HIT_MS: f64 = 310.0;
 const KNOCKED: f64 = 13.0;
-const GRAB: f64 = 40.0;
-const HAUL: f64 = 92.0;
-const GOBLIN_RUN: f64 = 96.0;
-const HAUL_MS: f64 = 1500.0;
-const FADE_MS: f64 = 220.0;
 const SCALE: f64 = 0.5;
 
 type Moved = Result<(), Stopped>;
@@ -40,49 +40,62 @@ pub(super) struct Court {
     show: Show,
     texture: TextureId,
     spots: Spots,
+    shots: Shots,
+    quarters: Quarters,
     team: TeamId,
     player: Rc<PlayerSprite>,
     referee: Rc<Actor>,
     coach: RefCell<Option<Rc<Actor>>>,
+    empty_seat: Cell<Option<Node>>,
     bag: Cell<Option<Node>>,
     goblins: RefCell<Vec<Rc<Actor>>>,
 }
 
-fn haul(from: Point, hand: Hand) -> Trip {
-    Trip {
-        to: aside(from, hand, (HAUL, 0.0)),
-        ms: beat(HAUL_MS),
-        fade: Fade::Out,
-    }
+pub(super) struct Called {
+    pub(super) player: Rc<PlayerSprite>,
+    pub(super) team: TeamId,
+    pub(super) spots: Spots,
+    pub(super) shots: Shots,
+    pub(super) quarters: Quarters,
 }
 
 impl Court {
-    pub(super) fn open(
-        show: &Show,
-        texture: TextureId,
-        (player, team, spots): (Rc<PlayerSprite>, TeamId, Spots),
-    ) -> Rc<Self> {
+    pub(super) fn open(show: &Show, texture: TextureId, called: Called) -> Rc<Self> {
+        let Called {
+            player,
+            team,
+            spots,
+            shots,
+            quarters,
+        } = called;
         let costume = Costume {
             who: official::WHO,
             texture,
             kit: None,
         };
-        let start = (spots.referee_wings(), spots.hand);
+        let start = quarters.referee_comes(spots.referee).start();
         Rc::new(Self {
-            referee: Actor::enter(show, costume, start),
+            referee: Actor::enter(show, costume, (start, spots.hand)),
             show: show.clone(),
             texture,
             spots,
+            shots,
+            quarters,
             team,
             player,
             coach: RefCell::default(),
+            empty_seat: Cell::default(),
             bag: Cell::default(),
             goblins: RefCell::default(),
         })
     }
 
-    pub(super) fn squares(&self) -> [Square; 3] {
-        self.spots.squares()
+    async fn watch_run(&self, (route, ms): (&Route, f64)) {
+        if ms > COMES_CLOSER_MS {
+            self.shots.medium(route);
+            self.show.stage().wait(ms - COMES_CLOSER_MS).await;
+        }
+        self.shots.close();
     }
 
     async fn beat(&self, ms: f64) {
@@ -94,12 +107,16 @@ impl Court {
     }
 
     pub(super) async fn show_red_card(&self) -> Moved {
-        let comes = Trip {
-            to: self.spots.referee,
-            ms: beat(COMES_MS),
+        let route = self.quarters.referee_comes(self.spots.referee);
+        let ms = time_for(&route, RUN);
+        let comes = self.referee.run(Run {
+            gait: &official::RUN,
+            route: route.clone(),
+            ms,
             fade: Fade::In,
-        };
-        self.referee.go(&official::COMES, comes).await?;
+        });
+        self.watch_run((&route, ms)).await;
+        comes.await?;
         if let Some(facing) = facing_for_step(self.spots.player, self.spots.referee) {
             self.player.set_facing(facing);
         }
@@ -110,29 +127,48 @@ impl Court {
         shown.await
     }
 
+    fn enter(&self, who: &'static str, at: Point) -> Rc<Actor> {
+        let costume = Costume {
+            who,
+            texture: self.texture,
+            kit: Some(self.show.kit_of(self.team)),
+        };
+        Actor::enter(&self.show, costume, (at, self.spots.hand))
+    }
+
     async fn bring_coach(&self) -> Result<Rc<Actor>, Stopped> {
         let here = self.coach.borrow().clone();
         if let Some(coach) = here {
             return Ok(coach);
         }
-        let costume = Costume {
-            who: coach::WHO,
-            texture: self.texture,
-            kit: Some(self.show.kit_of(self.team)),
-        };
-        let start = (self.spots.coach_wings(), self.spots.hand);
-        let coach = Actor::enter(&self.show, costume, start);
+        let route = self.quarters.coach_comes(self.team, self.spots.coach);
+        let coach = self.enter(coach::WHO, route.start());
         self.coach.replace(Some(Rc::clone(&coach)));
-        let comes = Trip {
-            to: self.spots.coach,
-            ms: beat(COACH_COMES_MS),
-            fade: Fade::In,
-        };
-        let arrives = coach.go(&coach::COMES, comes);
-        self.beat(COACH_COMES_MS - 250.0).await;
+        let ms = time_for(&route, RUN);
+        let comes = coach.run(Run {
+            gait: &coach::RUN,
+            route: route.clone(),
+            ms,
+            fade: self.leave_seat(),
+        });
+        self.watch_run((&route, ms)).await;
+        self.show
+            .stage()
+            .wait(ms.min(COMES_CLOSER_MS) - LISTENS_MS)
+            .await;
         self.referee.act(&official::LISTEN);
-        arrives.await?;
+        comes.await?;
         Ok(coach)
+    }
+
+    fn leave_seat(&self) -> Fade {
+        let seat = self.quarters.seated_coach(self.team);
+        self.empty_seat.set(seat);
+        let Some(seat) = seat else {
+            return Fade::In;
+        };
+        self.show.stage().set_visible(seat, false);
+        Fade::None
     }
 
     pub(super) async fn argue(&self) -> Moved {
@@ -160,7 +196,6 @@ impl Court {
         let cheers = Trip {
             to: coach.position(),
             ms: beat(2.0 * 1400.0),
-            fade: Fade::None,
         };
         coach.go(&coach::CHEER, cheers);
         let cheer = Rc::clone(&self.player).play_celebrate_animation();
@@ -186,7 +221,6 @@ impl Court {
         let lunge = Trip {
             to,
             ms: beat(250.0),
-            fade: Fade::None,
         };
         let swings = self.referee.go(clip, lunge);
         self.beat(HIT_MS).await;
@@ -208,15 +242,27 @@ impl Court {
         self.referee.act(&official::INSULTED).await?;
         let beside = self.spots.beside_coach();
         let first = self.swing(&official::PUNCH, beside).await;
-        let coach_falls = self.fell_coach(&coach);
+        let falls = self.fell_coach(&coach);
+        let coach = self.fallen_coach(coach);
+        let coach_goes = self.have_dragged(coach, falls);
         first.await?;
+        let player_goes = self.punch_player().await?;
+        player_goes.await;
+        self.player.set_visible(false);
+        coach_goes.await;
+        self.send_coach_home();
+        Ok(())
+    }
+
+    async fn punch_player(&self) -> Result<Task, Stopped> {
         let beside = self.spots.beside_player();
         let second = self.swing(&official::TURN, beside).await;
-        self.fell_player().await?;
+        let player = self.fallen_player();
+        let player_goes = self.have_dragged(player, self.fell_player());
         second.await?;
         self.referee.act(&official::DUST);
-        coach_falls.await?;
-        self.drag_both_off(coach).await
+        self.shots.follow(self.player.node());
+        Ok(player_goes)
     }
 
     fn fell_coach(&self, coach: &Rc<Actor>) -> Playing {
@@ -224,111 +270,86 @@ impl Court {
         burst(self.show.stage(), coach.head());
         self.drop_bag(aside(coach.head(), hand, (-10.0, 18.0)));
         let falls = Trip {
-            to: aside(self.spots.coach, hand, (KNOCKED, 0.0)),
+            to: self.coach_lies(),
             ms: beat(450.0),
-            fade: Fade::None,
         };
         coach.go(&coach::FALL, falls)
     }
 
-    async fn fell_player(&self) -> Moved {
+    fn coach_lies(&self) -> Point {
+        aside(self.spots.coach, self.spots.hand, (KNOCKED, 0.0))
+    }
+
+    fn player_lies(&self) -> Point {
+        aside(self.spots.player, self.spots.hand, (-KNOCKED, 0.0))
+    }
+
+    fn fallen_coach(&self, coach: Rc<Actor>) -> Fallen {
+        Fallen {
+            body: Body::Coach(coach),
+            feet: self.spots.hand.other().facing(),
+            home: self.quarters.coach_dragged(self.team, self.coach_lies()),
+        }
+    }
+
+    fn fallen_player(&self) -> Fallen {
+        Fallen {
+            body: Body::Player(Rc::clone(&self.player)),
+            feet: self.spots.hand.facing(),
+            home: self.quarters.player_dragged(self.team, self.player_lies()),
+        }
+    }
+
+    fn fell_player(&self) -> impl Future<Output = Moved> + 'static {
         let player = &self.player;
         let at = player.position();
         let head = Point::new(at.x, at.y + player.head_offset());
         burst(self.show.stage(), head);
-        let down = aside(at, self.spots.hand, (-KNOCKED, 0.0));
-        Rc::clone(player).knock_over(down).await
+        Rc::clone(player).knock_over(self.player_lies())
     }
 
-    async fn drag_both_off(self: Rc<Self>, coach: Rc<Actor>) -> Moved {
-        let (stage, hand) = (self.show.stage(), self.spots.hand);
-        let this = Rc::clone(&self);
-        let hauled = stage.spawn(async move {
-            let lies = coach.position();
-            let goblin = this.send_goblin((lies, hand)).await?;
-            let drags = this.drag(&goblin, (lies, hand));
-            let away = haul(lies, hand);
-            coach.go(&coach::DRAGGED, away);
-            drags.await
-        });
-        let player = &self.player;
-        let (lies, other) = (player.position(), hand.other());
-        let goblin = self.send_goblin((lies, other)).await?;
-        let drags = self.drag(&goblin, (lies, other));
-        self.slide_off(haul(lies, other));
-        drags.await?;
-        hauled.await;
-        self.send_coach_home();
-        player.set_visible(false);
-        stage.set_alpha(player.node(), 1.0);
-        Ok(())
+    fn have_dragged(&self, fallen: Fallen, falls: impl Future<Output = Moved> + 'static) -> Task {
+        let stage = self.show.stage();
+        let falls = stage.spawn(falls);
+        let (goblin, dash) = self.send_goblin(&fallen);
+        let show = self.show.clone();
+        stage.spawn(async move {
+            dash.await?;
+            falls.await;
+            fallen.haul(&show, Rc::clone(&goblin)).await?;
+            goblin.leave();
+            Ok(())
+        })
     }
 
-    fn slide_off(&self, Trip { to, ms, .. }: Trip) {
-        let (stage, node) = (self.show.stage(), self.player.node());
-        stage.tween(
-            Tween::of(node)
-                .to(Prop::X, to.x)
-                .duration(ms)
-                .ease(Ease::Linear),
-        );
-        let fade = Tween::of(node).to(Prop::Alpha, 0.0).duration(FADE_MS);
-        stage.tween(fade.delay(ms - FADE_MS));
-    }
-
-    async fn send_goblin(&self, (lies, hand): (Point, Hand)) -> Result<Rc<Actor>, Stopped> {
-        let grab = aside(lies, hand, (GRAB, 0.0));
-        let costume = Costume {
-            who: goblin::WHO,
-            texture: self.texture,
-            kit: Some(self.show.kit_of(self.team)),
-        };
-        let wings = aside(grab, hand, (GOBLIN_RUN, 0.0));
-        let goblin = Actor::enter(&self.show, costume, (wings, hand.other()));
+    fn send_goblin(&self, fallen: &Fallen) -> (Rc<Actor>, Playing) {
+        let route = self.quarters.goblin_comes(self.team, fallen.grab());
+        let goblin = self.enter(goblin::WHO, route.start());
         self.goblins.borrow_mut().push(Rc::clone(&goblin));
-        let dash = Trip {
-            to: grab,
-            ms: beat(820.0),
-            fade: Fade::In,
-        };
-        goblin.go(&goblin::DASH, dash).await?;
-        goblin.set_hand(hand);
-        goblin.act(&goblin::CROUCH).await?;
-        Ok(goblin)
+        let dash = Fallen::dash(&goblin, route);
+        (goblin, dash)
     }
 
-    fn drag(&self, goblin: &Rc<Actor>, (lies, hand): (Point, Hand)) -> Playing {
-        let grab = aside(lies, hand, (GRAB, 0.0));
-        let drags = goblin.go(&goblin::DRAG, haul(grab, hand));
-        self.dismiss(goblin, drags.clone());
-        drags
-    }
-
-    fn dismiss(&self, actor: &Rc<Actor>, goes: Playing) {
-        let actor = Rc::clone(actor);
+    fn walk_off(&self, actor: &Rc<Actor>, run: Run) -> Task {
+        let (actor, goes) = (Rc::clone(actor), actor.run(run));
         self.show.stage().spawn(async move {
             let result = goes.await;
             actor.leave();
             result
-        });
+        })
     }
 
-    fn walk_off(&self, actor: &Rc<Actor>, (clip, to): (&'static Clip, Point)) {
-        let goes = actor.go(
-            clip,
-            Trip {
-                to,
-                ms: beat(COMES_MS),
-                fade: Fade::Out,
-            },
-        );
-        self.dismiss(actor, goes);
+    fn fill_seat(&self) {
+        if let Some(seat) = self.empty_seat.take() {
+            self.show.stage().set_visible(seat, true);
+        }
     }
 
     fn send_coach_home(&self) {
         if let Some(coach) = self.coach.take() {
             coach.leave();
         }
+        self.fill_seat();
     }
 
     fn send_goblins_home(&self) {
@@ -337,20 +358,49 @@ impl Court {
         }
     }
 
-    pub(super) fn close(&self) {
+    pub(super) fn close(self: Rc<Self>) {
         self.send_goblins_home();
-        let stage = self.show.stage();
-        self.walk_off(&self.referee, (&official::GOES, self.spots.referee_wings()));
+        self.shots.step_back();
+        self.walk_referee_off();
         if let Some(coach) = self.coach.take() {
-            self.walk_off(&coach, (&coach::GOES, self.spots.coach_wings()));
+            self.walk_coach_off(&coach);
         }
+        let stage = self.show.stage();
         if let Some(bag) = self.bag.take() {
             let fade = Tween::of(bag).to(Prop::Alpha, 0.0).duration(600.0);
             stage.tween(fade.then_destroy());
         }
     }
 
+    fn walk_referee_off(&self) {
+        let route = self.quarters.referee_comes(self.referee.position()).back();
+        let run = Run {
+            gait: &official::RUN,
+            ms: time_for(&route, RUN),
+            route,
+            fade: Fade::Out,
+        };
+        self.walk_off(&self.referee, run);
+    }
+
+    fn walk_coach_off(self: &Rc<Self>, coach: &Rc<Actor>) {
+        let route = self.quarters.coach_comes(self.team, coach.position());
+        let seat = self.empty_seat.get();
+        let run = Run {
+            gait: &coach::RUN,
+            ms: time_for(&route, RUN),
+            route: route.back(),
+            fade: seat.map_or(Fade::Out, |_| Fade::None),
+        };
+        let (this, goes) = (Rc::clone(self), self.walk_off(coach, run));
+        self.show.stage().spawn(async move {
+            goes.await;
+            this.fill_seat();
+        });
+    }
+
     pub(super) fn clear(&self) {
+        self.shots.let_go();
         self.referee.leave();
         self.send_coach_home();
         self.send_goblins_home();

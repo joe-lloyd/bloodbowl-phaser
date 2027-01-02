@@ -12,7 +12,7 @@ use super::{
     crew::CrewRoom,
     crowd::{Act, Extra, crowd_of, shelter_spots},
     grounds::Grounds,
-    terrace::Sideline,
+    terrace::{Entrance, Sideline},
     venue::VenueArt,
 };
 use crate::{
@@ -118,6 +118,11 @@ impl Scenery {
     pub(crate) fn crew_of(&self, team: TeamId) -> impl Iterator<Item = Node> {
         let sides = self.sidelines.iter().filter(move |side| side.team == team);
         sides.flat_map(|side| side.crew.iter().map(|(node, _)| *node))
+    }
+
+    pub(crate) fn entrance(&self, team: TeamId) -> Option<Entrance> {
+        let side = self.sidelines.iter().find(|side| side.team == team);
+        side.map(|side| side.entrance)
     }
 
     #[must_use]

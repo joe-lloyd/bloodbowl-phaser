@@ -40,6 +40,7 @@ const LEAST_ZOOM_SHARE: f64 = 0.8;
 const SAME_ZOOM: f64 = 0.001;
 const MOST_ZOOM: f64 = 4.0;
 const CLOSE_UP_ZOOM: f64 = 1.1;
+const MEDIUM_ZOOM: f64 = 0.7;
 const GRIP_SLACK_PX: f64 = 8.0;
 const WHOLE_PITCH: Border = Border {
     pad: 1.06,
@@ -510,6 +511,18 @@ impl CameraController {
         }
         self.held_zoom.set(Some(CLOSE_UP_ZOOM));
         self.fit_squares(squares, duration);
+        true
+    }
+
+    #[must_use]
+    pub fn medium_shot(self: &Rc<Self>, points: &[Point], duration: f64) -> bool {
+        if self.keeps_coach_zoom() || self.is_manual.get() {
+            return false;
+        }
+        let fit = fit_zoom(&point_box(points), &self.clear_area_now());
+        let zoom = fit.clamp(MEDIUM_ZOOM, CLOSE_UP_ZOOM);
+        self.held_zoom.set(Some(zoom));
+        self.fit_points(points, duration);
         true
     }
 

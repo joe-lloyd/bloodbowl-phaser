@@ -5,8 +5,6 @@ use crate::{iso::pixel_to_grid, maths::hypot, stage::Point};
 
 const REFEREE: f64 = 47.0;
 const COACH: [(f64, f64); 3] = [(85.0, 0.0), (90.0, 20.0), (90.0, -20.0)];
-const REFEREE_RUN: f64 = 91.0;
-const COACH_RUN: f64 = 108.0;
 const REACH: f64 = 27.0;
 const ROOM: f64 = 40.0;
 
@@ -60,16 +58,12 @@ impl Spots {
         if more > room { across } else { spots }
     }
 
+    pub(super) const fn points(&self) -> [Point; 3] {
+        [self.player, self.referee, self.coach]
+    }
+
     pub(super) fn squares(&self) -> [Square; 3] {
-        [self.player, self.referee, self.coach].map(pixel_to_grid)
-    }
-
-    pub(super) fn referee_wings(&self) -> Point {
-        aside(self.referee, self.hand, (REFEREE_RUN, 12.0))
-    }
-
-    pub(super) fn coach_wings(&self) -> Point {
-        aside(self.coach, self.hand, (COACH_RUN, 12.0))
+        self.points().map(pixel_to_grid)
     }
 
     pub(super) fn beside_coach(&self) -> Point {

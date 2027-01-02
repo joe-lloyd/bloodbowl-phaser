@@ -25,9 +25,12 @@ const fn is_new(game: &Match) -> bool {
     game.turn.number == 0 && matches!(game.phase, Phase::Setup | Phase::SandboxIdle)
 }
 
-fn install_bystanders(players: &Rc<Players>, ball: &Rc<Ball>, camera: &Rc<CameraController>) {
+fn install_bystanders(
+    (players, ball): (&Rc<Players>, &Rc<Ball>),
+    (camera, scenery): (&Rc<CameraController>, &Rc<Scenery>),
+) {
     crowd::install(players, ball, camera);
-    Referee::install(players, camera);
+    Referee::install(players, (camera, scenery));
 }
 
 async fn open(show: Show, scenery: Rc<Scenery>, camera: Rc<CameraController>) {
@@ -71,7 +74,7 @@ impl Board {
         table.wire();
         let freeze = Freeze::new(show);
         Walls::install(show, &camera);
-        install_bystanders(&players, &ball, &camera);
+        install_bystanders((&players, &ball), (&camera, &scenery));
         Callouts::install(show, &players, &camera);
         Phases::install(show);
         MatchCamera::follow(

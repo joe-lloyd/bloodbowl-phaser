@@ -2,19 +2,23 @@ mod actor;
 mod clips;
 mod coach;
 mod court;
+mod drag;
 mod goblin;
 mod marks;
 mod official;
+mod quarters;
+mod route;
+mod shots;
 mod spots;
 
 use alloc::{borrow::ToOwned as _, rc::Rc, vec::Vec};
-use core::cell::{Cell, RefCell};
+use core::cell::RefCell;
 
 use domain::events::{Event, RefereeCall, RefereeScene};
 
 use crate::{
     camera::CameraController,
-    ground::CrewRoom,
+    ground::{CrewRoom, Scenery},
     iso::grid_point_to_pixel,
     playback::race,
     players::{PlayerSprite, Players},
@@ -22,13 +26,14 @@ use crate::{
     stage::{Point, TextureId},
     tasks::{Moment, Stopped},
 };
-use court::Court;
+use court::{Called, Court};
+use quarters::Quarters;
+use shots::Shots;
 use spots::Spots;
 
 const KEY: &str = "referee";
 const ATLAS: &str = "/sprites/referee/send-off.json";
 const PICTURE: &str = "/sprites/referee/send-off.webp";
-const CLOSER_MS: f64 = 500.0;
 const LONGEST_LOAD_MS: f64 = 3000.0;
 
 type Moved = Result<(), Stopped>;
@@ -37,23 +42,26 @@ pub(crate) struct Referee {
     show: Show,
     players: Rc<Players>,
     camera: Rc<CameraController>,
+    quarters: Quarters,
     court: RefCell<Option<Rc<Court>>>,
     loaded: RefCell<Option<Moment>>,
     next: RefCell<Moment>,
-    is_close_up: Cell<bool>,
 }
 
 impl Referee {
-    pub(crate) fn install(players: &Rc<Players>, camera: &Rc<CameraController>) {
+    pub(crate) fn install(
+        players: &Rc<Players>,
+        (camera, scenery): (&Rc<CameraController>, &Rc<Scenery>),
+    ) {
         let show = &players.show;
         let referee = Rc::new(Self {
             show: show.clone(),
             players: Rc::clone(players),
             camera: Rc::clone(camera),
+            quarters: Quarters::new(show, scenery),
             court: RefCell::default(),
             loaded: RefCell::default(),
             next: RefCell::default(),
-            is_close_up: Cell::default(),
         });
         let this = Rc::clone(&referee);
         on!(show, Handlers, Event::RefereeCall(call) => this.hear(call));
@@ -85,17 +93,8 @@ impl Referee {
         }
     }
 
-    fn step_back(&self) -> bool {
-        let was_close_up = self.is_close_up.replace(false);
-        if was_close_up {
-            self.camera.let_go_of_zoom();
-        }
-        was_close_up
-    }
-
     fn clear(&self) {
         self.next.take().fire();
-        self.step_back();
         if let Some(court) = self.court.take() {
             court.clear();
         }
@@ -131,9 +130,6 @@ impl Referee {
             RefereeCall::Bribed(_) => court.punch().await,
             RefereeCall::Outcome(_) => {
                 self.court.take();
-                if self.step_back() {
-                    self.camera.fit_squares(&court.squares(), CLOSER_MS);
-                }
                 court.close();
                 Ok(())
             }
@@ -150,7 +146,6 @@ impl Referee {
     }
 
     async fn call(&self, scene: &RefereeScene) -> Moved {
-        self.step_back();
         if let Some(last) = self.court.take() {
             last.clear();
         }
@@ -163,9 +158,14 @@ impl Referee {
             return Ok(());
         };
         let spots = Spots::find(player.position(), self.middle(), &self.others(&player));
-        let is_close_up = self.camera.close_up(&spots.squares(), CLOSER_MS);
-        self.is_close_up.set(is_close_up);
-        let court = Court::open(&self.show, texture, (player, scene.team, spots));
+        let called = Called {
+            player,
+            team: scene.team,
+            shots: Shots::of(&self.camera, &spots),
+            spots,
+            quarters: self.quarters.clone(),
+        };
+        let court = Court::open(&self.show, texture, called);
         self.court.replace(Some(Rc::clone(&court)));
         court.show_red_card().await
     }
