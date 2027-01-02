@@ -13,6 +13,7 @@ mod motion;
 mod placement;
 mod sprite;
 mod squad;
+mod throws;
 mod trail;
 
 pub use boxes::{Boxes, Leaving, TakeOff};

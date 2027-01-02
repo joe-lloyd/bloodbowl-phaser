@@ -19,6 +19,7 @@ use super::{
     motion::{CHAIN_PUSH_DELAY_MS, DodgeMotion, JumpStyle, jump_style_of},
     sprite::{Moved, PlayerSprite},
     squad::Players,
+    throws::{LastThrown, can_still_score},
 };
 use crate::{
     ground::Leave,
@@ -38,11 +39,13 @@ pub(super) struct Actions {
     follow_up: Rc<FollowUpAnswer>,
     barged: RefCell<BTreeSet<PlayerId>>,
     spilled: RefCell<BTreeSet<PlayerId>>,
+    last_thrown: LastThrown,
 }
 
 enum Manner {
     Staggers,
     Flies,
+    Loops,
     Jumps(JumpStyle),
     Runs(Option<DodgeMotion>),
 }
@@ -75,6 +78,7 @@ async fn move_sprite(sprite: Sprite, path: Vec<Point>, manner: Manner) -> Moved 
         (Manner::Staggers, Some(to)) => sprite.animate_stagger(to).await,
         (Manner::Staggers | Manner::Runs(_), None) => Ok(()),
         (Manner::Flies, _) => sprite.animate_throw(path).await,
+        (Manner::Loops, _) => sprite.animate_loop(path).await,
         (Manner::Jumps(style), _) => sprite.animate_jump(path, style).await,
         (Manner::Runs(dodge), _) => sprite.animate_movement(path, dodge).await,
     }
@@ -100,11 +104,13 @@ impl Actions {
             players: Rc::clone(players),
             barged: RefCell::default(),
             spilled: RefCell::default(),
+            last_thrown: LastThrown::default(),
         });
         act!(actions, Event::PlayerMoved(moved) => handle_player_move(moved));
         act!(actions, Event::PlayerStepStarted(step) => start_step(step));
         act!(actions, Event::PlayerStepHeld(step) => hold_step(step.player));
         act!(actions, Event::PlayerThrowGesture(gesture) => show_gesture(gesture));
+        act!(actions, Event::ThrowTeammateLanded(landed) => land_on_feet(landed.thrown));
         let this = Rc::clone(actions);
         on!(actions.show, Handlers, Event::FoulKick(kick) => this.kick_player_down(kick));
         act!(actions, Event::BlockDiceKept(kept) => throw_block(kept));
@@ -199,6 +205,10 @@ impl Actions {
         let Some(sprite) = self.sprite(fallen.player) else {
             return;
         };
+        if self.last_thrown.forget(fallen.player) {
+            self.land_on_face(&sprite);
+            return;
+        }
         if fallen.spill != Some(true) {
             let settled = self.after_step(&sprite);
             self.show.stage().spawn(async move {
@@ -207,8 +217,12 @@ impl Actions {
             });
             return;
         }
+        self.spill(&sprite);
+    }
+
+    fn spill(self: &Rc<Self>, sprite: &Sprite) {
         let (this, landed) = (Rc::clone(self), self.dice_landed());
-        let fallen = Rc::clone(&sprite);
+        let fallen = Rc::clone(sprite);
         sprite.move_next(async move {
             landed.await;
             let has_spilled = this.spilled.borrow_mut().remove(&fallen.id());
@@ -217,6 +231,23 @@ impl Actions {
                 let here = Vec::from([fallen.position()]);
                 let spilling = Rc::clone(&fallen);
                 spilling.animate_movement(here, Some(spill)).await?;
+            }
+            fallen.update_status();
+            Ok(())
+        });
+    }
+
+    fn land_on_feet(&self, thrown: PlayerId) {
+        self.last_thrown.forget(thrown);
+    }
+
+    fn land_on_face(&self, sprite: &Sprite) {
+        let (landed, fallen) = (self.dice_landed(), Rc::clone(sprite));
+        let is_still = self.show.device().has_reduced_motion;
+        sprite.move_next(async move {
+            landed.await;
+            if !is_still {
+                Rc::clone(&fallen).face_plant().await?;
             }
             fallen.update_status();
             Ok(())
@@ -293,6 +324,7 @@ impl Actions {
     }
 
     fn handle_player_move(self: &Rc<Self>, moved: &PlayerMoved) {
+        self.last_thrown.note(moved);
         let played = self.hold_push(moved);
         let Some(sprite) = self.sprite(moved.player) else {
             self.players.refresh_dugouts();
@@ -374,6 +406,8 @@ impl Actions {
         }
         if walk.shoved.is_some() {
             Manner::Staggers
+        } else if is_thrown && can_still_score(&game, moved) {
+            Manner::Loops
         } else if is_thrown {
             Manner::Flies
         } else if let Some(jumper) = jumper {

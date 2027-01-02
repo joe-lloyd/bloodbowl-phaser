@@ -9,7 +9,11 @@ use pitch::{
 use crate::text::parse;
 
 const FIGURES: &str = include_str!("../../../data/figures.txt");
-const KICKS: &str = include_str!("../../../data/kicks.txt");
+const STUNTS: [(&str, &str); 3] = [
+    ("kick", include_str!("../../../data/kicks.txt")),
+    ("loop", include_str!("../../../data/loops.txt")),
+    ("plant", include_str!("../../../data/plants.txt")),
+];
 const POSITIONS: &str = "positions";
 
 fn lines() -> &'static BTreeMap<&'static str, &'static str> {
@@ -121,12 +125,12 @@ fn figure(json: &Json) -> Option<Figure> {
         has_pass_grip: matches!(json.get("passGrip"), Some(Json::Flag(true))),
         grips: sockets(json.get("grips")).unwrap_or_default(),
         female_grips: sockets(json.get("femaleGrips")),
-        kicks: Vec::new(),
+        stunts: Vec::new(),
     })
 }
 
-fn kicks_of(model: &str) -> Vec<String> {
-    let bodies = KICKS.lines().find_map(|line| {
+fn bodies_in(list: &str, model: &str) -> Vec<String> {
+    let bodies = list.lines().find_map(|line| {
         let (name, bodies) = line.split_once(' ')?;
         (name == model).then(|| bodies.split(' ').map(str::to_owned).collect())
     });
@@ -136,7 +140,9 @@ fn kicks_of(model: &str) -> Vec<String> {
 fn load(model: &str) -> Option<Figure> {
     let line = lines().get(model)?;
     Some(Figure {
-        kicks: kicks_of(model),
+        stunts: STUNTS
+            .map(|(stunt, list)| (stunt, bodies_in(list, model)))
+            .into(),
         ..figure(&parse(line).ok()?)?
     })
 }
@@ -197,10 +203,13 @@ mod tests {
     }
 
     #[test]
-    fn a_model_knows_which_of_its_bodies_can_kick() {
+    fn a_model_knows_which_stunts_each_of_its_bodies_can_do() {
         let figures = figures();
-        assert_eq!(figures.figure("human_lineman").kicks, ["f", "m"]);
-        assert_eq!(figures.figure("bull_centaur").kicks.len(), 0);
+        let stunts = |model: &str, body| figures.figure(model).stunts_of(body);
+        assert_eq!(stunts("human_lineman", "f"), ["kick"]);
+        assert_eq!(stunts("doom_diver", "m"), ["kick", "loop", "plant"]);
+        assert_eq!(stunts("snotling", "x"), ["kick", "plant"]);
+        assert_eq!(stunts("bull_centaur", "m").len(), 0);
     }
 
     #[test]

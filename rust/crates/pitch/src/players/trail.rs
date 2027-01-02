@@ -12,7 +12,7 @@ const TAIL_COLOR: u32 = 0x00ed_cd8f;
 const POINT_SPACING: f64 = 9.0;
 const BALL_CLEARANCE: f64 = 9.0;
 const LIFETIME_MS: f64 = 420.0;
-const FADE_MS: f64 = LIFETIME_MS * 0.4;
+const FADING: f64 = 0.4;
 
 #[derive(Clone, Copy)]
 struct TrailPoint {
@@ -25,10 +25,11 @@ pub struct BallTrail {
     graphics: Node,
     flights: RefCell<Vec<Vec<TrailPoint>>>,
     ball_at: Cell<Option<Point>>,
+    lifetime: Cell<f64>,
 }
 
-fn opacity(point: TrailPoint, now: f64) -> f64 {
-    ((LIFETIME_MS - (now - point.born)) / FADE_MS).clamp(0.0, 1.0)
+fn opacity(point: TrailPoint, now: f64, lifetime: f64) -> f64 {
+    ((lifetime - (now - point.born)) / (lifetime * FADING)).clamp(0.0, 1.0)
 }
 
 fn touches_ball((from, to): (Point, Point), ball: Point) -> bool {
@@ -49,6 +50,7 @@ impl BallTrail {
             graphics,
             flights: RefCell::default(),
             ball_at: Cell::default(),
+            lifetime: Cell::new(LIFETIME_MS),
         }
     }
 
@@ -61,6 +63,10 @@ impl BallTrail {
             at,
             born: self.show.stage().now(),
         }
+    }
+
+    pub fn set_lifetime(&self, lifetime: f64) {
+        self.lifetime.set(lifetime);
     }
 
     pub fn start_flight(&self, at: Point) {
@@ -95,7 +101,11 @@ impl BallTrail {
         let now = self.show.stage().now();
         let mut flights = self.flights.borrow_mut();
         let current = self.ball_at.get().and_then(|_| flights.pop());
-        flights.retain(|flight| flight.iter().any(|point| opacity(*point, now) > 0.0));
+        flights.retain(|flight| {
+            flight
+                .iter()
+                .any(|point| opacity(*point, now, self.lifetime.get()) > 0.0)
+        });
         flights.extend(current);
         drop(flights);
         self.draw();
@@ -115,7 +125,7 @@ impl BallTrail {
     }
 
     fn draw_segment(&self, pen: &mut Pen, [from, to]: &[TrailPoint; 2], now: f64) {
-        let opacity = opacity(*to, now);
+        let opacity = opacity(*to, now, self.lifetime.get());
         let ball = self.ball_at.get();
         if opacity == 0.0 || ball.is_some_and(|ball| touches_ball((from.at, to.at), ball)) {
             return;

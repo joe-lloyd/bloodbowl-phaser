@@ -12,13 +12,15 @@ galleries. The export scripts live outside this repository. Their
 `HANDOFF.md` explains how to run them. The manifest marks these models
 with `"palette": "smooth"`.
 
-Each smooth body has six files, and most have a seventh, in `public/sprites/bloodbowl/<model>/layered/<body>/`.
+Each smooth body has six files, and some have up to three more, in `public/sprites/bloodbowl/<model>/layered/<body>/`.
 
 | File | Frames | Used by |
 | --- | --- | --- |
 | `base.layer` | 78 idle, 20 run, 16 block, 18 pass, 16 fall and 21 cheer frames per facing | The match |
 | `dodge.layer` | 6 dodge, 5 swing, 8 forward fall (`spill`), 6 barge and 6 stagger frames per facing | Matches with motion enabled |
 | `kick.layer` | 7 `kick` frames per facing. `rust/data/kicks.txt` lists the bodies that have one; the others tilt | A foul, in matches with motion enabled |
+| `loop.layer` | 32 `loop` frames per facing, one per 11.25° of a full turn. `rust/data/loops.txt` lists the bodies | The Doom Diver's loop when he lands within a run of the end zone, in matches with motion enabled |
+| `plant.layer` | 8 `plant` frames per facing. `rust/data/plants.txt` lists the bodies; the others use `spill` | A thrown player who fails to land, in matches with motion enabled |
 | `portrait/base.layer` | `idle/se/0` and `idle/e/0` | Menu stills |
 | `portrait/motion.layer` | Every `idle/se` and `idle/e` frame | Menus on hover, focus or live art |
 | `portrait/hero.layer` | `idle/se/0` at density 6 | Player page still |

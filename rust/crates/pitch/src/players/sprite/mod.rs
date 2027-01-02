@@ -6,6 +6,7 @@ mod kicks;
 mod pushes;
 mod status;
 mod steps;
+mod stunts;
 
 use alloc::{rc::Rc, string::String};
 use core::cell::{Cell, OnceCell, RefCell};
@@ -125,7 +126,9 @@ const fn base_fps(clip: Clip) -> f64 {
         | Clip::Spill
         | Clip::Barge
         | Clip::Stagger
-        | Clip::Kick => 0.0,
+        | Clip::Kick
+        | Clip::Loop
+        | Clip::Plant => 0.0,
     }
 }
 
