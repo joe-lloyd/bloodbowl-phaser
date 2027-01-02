@@ -35,7 +35,7 @@ pub struct Sheet {
     pub frame: f64,
     pub density: f64,
     pub names: Vec<String>,
-    pub has_kick: bool,
+    pub stunts: Vec<&'static str>,
 }
 
 pub(super) struct Easel {
@@ -100,12 +100,12 @@ impl Sheet {
         }
     }
 
-    fn moves(&self, device: Device) -> &'static [&'static str] {
-        match (device.has_reduced_motion, self.has_kick) {
-            (true, _) => &[],
-            (false, false) => &["dodge"],
-            (false, true) => &["dodge", "kick"],
+    fn moves(&self, device: Device) -> Vec<&'static str> {
+        if device.has_reduced_motion {
+            return Vec::new();
         }
+        let stunts = self.stunts.iter().copied();
+        ["dodge"].into_iter().chain(stunts).collect()
     }
 
     fn smooth_job(&self, scale: Scale, moves: &[&str]) -> PaintJob {
@@ -321,7 +321,7 @@ impl Easel {
         let moves = sheet.moves(self.device.get());
         let (job, scale) = match classic_palette(&sheet.model) {
             Some(palette) => (sheet.classic_job(palette), Scale::FULL),
-            None => (sheet.smooth_job(scale, moves), scale),
+            None => (sheet.smooth_job(scale, &moves), scale),
         };
         let painted = if let Some(worker) = self.files.paint(&job)
             && let Ok(painted) = worker.await

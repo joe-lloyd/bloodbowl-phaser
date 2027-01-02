@@ -106,7 +106,7 @@ fn sheet() -> Sheet {
         frame: 32.0,
         density: 2.0,
         names: vec!["idle/s/0".into(), "idle/s/1".into(), "fall/s/0".into()],
-        has_kick: false,
+        stunts: vec![],
     }
 }
 
@@ -160,17 +160,17 @@ fn a_look_stands_at_once_and_gets_its_animations_later() {
 }
 
 #[test]
-fn a_look_asks_for_its_kick_only_when_it_has_one_and_may_move() {
+fn a_look_asks_for_its_stunts_only_when_it_has_them_and_may_move() {
     let still = Device {
         has_reduced_motion: true,
         ..PHONE
     };
     let kicker = Sheet {
-        has_kick: true,
+        stunts: vec!["kick", "plant"],
         ..sheet()
     };
     assert_eq!(sheet().moves(PHONE), ["dodge"]);
-    assert_eq!(kicker.moves(PHONE), ["dodge", "kick"]);
+    assert_eq!(kicker.moves(PHONE), ["dodge", "kick", "plant"]);
     assert_eq!(kicker.moves(still).len(), 0);
 }
 

@@ -348,3 +348,111 @@ fn the_trail_of_a_player_thrown_off_the_pitch_fades_away() {
     }
     assert_eq!(trail.tick(), Motion::Still);
 }
+
+fn throw(from: (i8, i8), to: (i8, i8)) -> Event {
+    Event::PlayerMoved(PlayerMoved {
+        thrown: Some(true),
+        ..walk(from, &[to])
+    })
+}
+
+fn clip_in_the_air((to, has_moved): ((i8, i8), bool)) -> String {
+    let rig = Rig::new(&[(0, (10, 5))], Art2d::Whole);
+    rig.put(0, (to, Status::Active));
+    rig.change(|game| {
+        let moved = has_moved.then_some(player(0));
+        game.turn.activated.extend(moved);
+    });
+    rig.show.tell(&throw((10, 5), to));
+    let seen = watch(&rig, (9, 50.0));
+    seen[8].split('/').next().unwrap().into()
+}
+
+#[test]
+fn a_flyer_loops_only_when_he_can_still_run_in() {
+    assert_eq!(clip_in_the_air(((17, 5), false)), "loop");
+    assert_eq!(clip_in_the_air(((17, 5), true)), "idle");
+    assert_eq!(clip_in_the_air(((14, 5), false)), "idle");
+    assert_eq!(clip_in_the_air(((11, 5), false)), "idle");
+}
+
+#[test]
+fn a_loop_goes_over_backwards_and_ends_on_the_landing_square() {
+    let rig = Rig::new(&[(0, (10, 5))], Art2d::Whole);
+    rig.put(0, ((17, 5), Status::Active));
+    rig.show.tell(&throw((10, 5), (17, 5)));
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let badge = || {
+        let (stage, figure) = (sprite.stage(), sprite.figure);
+        stage.position(sprite.markers.carrier_badge).y - stage.position(figure).y
+    };
+    let before = badge();
+    let drift = core::cell::Cell::new(0.0_f64);
+    let flight = rig.watch((43, 50.0), || {
+        drift.set(drift.get().max((badge() - before).abs()));
+        seen_in_the_air(&sprite)
+    });
+    assert!(drift.get() < 4.0, "{}", drift.get());
+    let is_over = |line: &String| line.starts_with("loop/e/24") && line.contains("lift 18");
+    assert!(flight.iter().any(is_over), "{flight:?}");
+    let landed = flight.last().unwrap();
+    assert!(landed.starts_with("idle/e/"), "{landed}");
+    assert!(
+        landed.ends_with("594.0 569.2 lift 0.0 tilt 0.0 tall 1.000"),
+        "{landed}"
+    );
+    assert!((badge() - before).abs() < 1e-9);
+    assert_eq!(rig.told(), ["playerMoved", "shown move"]);
+}
+
+fn fall_after_a_throw(extras: Art2d) -> Vec<String> {
+    let rig = Rig::new(&[(0, (5, 5))], extras);
+    rig.put(0, ((7, 5), Status::Prone));
+    rig.show.tell(&throw((5, 5), (7, 5)));
+    let fallen = PlayerKnockedDown {
+        player: player(0),
+        spill: None,
+    };
+    rig.show.tell(&Event::PlayerKnockedDown(fallen));
+    let lines = watch(&rig, (40, 50.0));
+    assert_eq!(rig.told()[2..], ["shown move", "cue land"]);
+    lines
+}
+
+fn clips(lines: &[String]) -> Vec<&str> {
+    let mut clips: Vec<&str> = lines
+        .iter()
+        .filter_map(|line| line.split('/').next())
+        .collect();
+    clips.dedup();
+    clips
+}
+
+#[test]
+fn a_thrown_player_who_fails_to_land_plants_his_face_and_stays_down() {
+    let lines = fall_after_a_throw(Art2d::Whole);
+    assert_eq!(clips(&lines)[1..], ["plant"]);
+    assert!(lines.last().unwrap().starts_with("plant/"));
+    assert!(lines.last().unwrap().contains("/7 "));
+}
+
+#[test]
+fn the_ball_drops_to_the_grass_when_the_face_does() {
+    let rig = Rig::new(&[(0, (5, 5))], Art2d::Whole);
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let rest = Point::new(0.0, -25.7);
+    sprite.move_next(alloc::rc::Rc::clone(&sprite).face_plant());
+    rig.show.step(50.0);
+    rig.show.step(50.0);
+    assert_eq!(sprite.hand(rest).x, 0.0);
+    for _ in 0..5 {
+        rig.show.step(50.0);
+    }
+    assert_eq!(sprite.hand(rest), Point::new(-22.0, 3.0));
+}
+
+#[test]
+fn a_body_without_the_face_plant_still_falls_forward() {
+    let lines = fall_after_a_throw(Art2d::WithoutExtras);
+    assert_eq!(clips(&lines)[1..], ["run", "fall"]);
+}

@@ -13,6 +13,7 @@ use crate::{
 };
 
 const THROW_MS: f64 = 650.0;
+const TRAIL_MS: f64 = 420.0;
 const RUN_IN_THE_AIR: u32 = 3;
 
 struct Jump {
@@ -98,20 +99,28 @@ impl PlayerSprite {
         self.act.held.set(air.filter(|_| pose.is_airborne));
     }
 
+    pub(super) fn leave_trail(&self, lifetime: f64) -> Rc<BallTrail> {
+        let new = || Rc::new(BallTrail::new(&self.show));
+        let trail = Rc::clone(self.trail.get_or_init(new));
+        trail.set_lifetime(lifetime);
+        trail
+    }
+
+    pub(super) fn apex_of(from: Point, to: Point) -> f64 {
+        (hypot(to.x - from.x, to.y - from.y) * 0.4).clamp(30.0, 70.0)
+    }
+
     pub async fn animate_throw(self: Rc<Self>, path: Vec<Point>) -> Moved {
         let Some(to) = path.last().copied() else {
             return Ok(());
         };
-        let trail = Rc::clone(
-            self.trail
-                .get_or_init(|| Rc::new(BallTrail::new(&self.show))),
-        );
+        let trail = self.leave_trail(TRAIL_MS);
         self.set_flying(true);
         let from = self.position();
         let tumble = Tumble {
             from,
             to,
-            apex: (hypot(to.x - from.x, to.y - from.y) * 0.4).clamp(30.0, 70.0),
+            apex: Self::apex_of(from, to),
             centre: self.head_y.get() / 2.0,
             trail: Rc::clone(&trail),
         };

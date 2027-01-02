@@ -34,7 +34,7 @@ impl PlayerSprite {
     pub fn sheet(&self) -> Sheet {
         let look = self.look.clone();
         Sheet {
-            has_kick: self.art.kicks.contains(&look.body),
+            stunts: self.art.stunts_of(&look.body),
             key: self.key.clone(),
             model: look.model,
             body: look.body,
@@ -121,7 +121,7 @@ impl PlayerSprite {
                 stage.set_position(*sprite, shift.x, shift.y);
             }
             Some(Body::Token(token)) => {
-                let lies = matches!(pose.clip, Clip::Fall | Clip::Spill);
+                let lies = matches!(pose.clip, Clip::Fall | Clip::Spill | Clip::Plant);
                 stage.set_scale_xy(*token, 1.0, if lies { 0.5 } else { 1.0 });
             }
             None => {}

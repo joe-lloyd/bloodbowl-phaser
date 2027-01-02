@@ -145,21 +145,21 @@ function samePortrait(portrait: Packed, source: Packed, samples: readonly number
   return same ? [] : [`${portrait.file}: not the idle/se and idle/e frames of ${source.file}. ${REINSTALL}`];
 }
 
-const KICK_FILE = `kick${LAYER_FILE}`;
-const KICK_CLIPS = { kick: 7 };
-const KICK_LIST = "rust/data/kicks.txt";
-const kickers = new Set(
-  readFileSync(path.join(ROOT, KICK_LIST), "utf8").trim().split("\n").flatMap((line) => {
-    const [model, ...bodies] = line.split(" ");
-    return bodies.map((body) => path.join(model ?? "", "layered", body));
-  })
-);
+const STUNTS = { kick: 7, loop: 32, plant: 8 };
+const stunts = Object.entries(STUNTS).map(([clip, count]) => {
+  const list = `rust/data/${clip}s.txt`;
+  const bodies = readFileSync(path.join(ROOT, list), "utf8").trim().split("\n").flatMap((line) => {
+    const [model, ...names] = line.split(" ");
+    return names.map((body) => path.join(model ?? "", "layered", body));
+  });
+  return { clips: { [clip]: count }, file: `${clip}${LAYER_FILE}`, list, bodies: new Set(bodies) };
+});
 
-function checkKick(dir: string, base: LayerData): string[] {
-  const file = path.join(dir, KICK_FILE);
-  const isListed = kickers.has(path.relative(SPRITES, dir));
-  if (existsSync(file) !== isListed) return [`${file}: ${isListed ? "missing, but listed" : "not listed"} in ${KICK_LIST}`];
-  return isListed ? checkMoves(file, KICK_CLIPS, base) : [];
+function checkStunt(dir: string, base: LayerData, stunt: (typeof stunts)[number]): string[] {
+  const file = path.join(dir, stunt.file);
+  const isListed = stunt.bodies.has(path.relative(SPRITES, dir));
+  if (existsSync(file) !== isListed) return [`${file}: ${isListed ? "missing, but listed" : "not listed"} in ${stunt.list}`];
+  return isListed ? checkMoves(file, stunt.clips, base) : [];
 }
 
 const holdsItsSize = (file: string) => (readFileSync(file)[4] ?? 0) >> 5 > 0;
@@ -189,7 +189,7 @@ function checkSmoothBody(dir: string, idle: number): string[] {
   return [
     ...smoothPixels(base),
     ...checkMoves(path.join(dir, `dodge${LAYER_FILE}`), { ...DODGE_CLIPS, ...PUSH_CLIPS }, base.layer),
-    ...checkKick(dir, base.layer),
+    ...stunts.flatMap((stunt) => checkStunt(dir, base.layer, stunt)),
     ...smoothPixels(heroMotion),
     ...(heroNames.join(",") === heroFrames.join(",") ? [] : [`${heroMotion.file}: not every idle/se frame. ${REINSTALL}`]),
     ...samePortrait(hero, heroMotion, STILL),
@@ -256,12 +256,12 @@ function filesOnDisk(dir: string): string[] {
     .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
 }
 
-const isKick = (file: string) => file.endsWith(`/${KICK_FILE}`);
+const isStunt = (file: string) => stunts.some((stunt) => file.endsWith(`/${stunt.file}`));
 
 function checkFiles(dir: string, art: LayeredModel | undefined): string[] {
   const expected = art ? expectedFiles(art) : new Set<string>();
   const found = new Set(filesOnDisk(dir));
-  const stray = [...found].filter((file) => !expected.has(file) && !isKick(file)).map((file) => `${dir}/${file}: not a layer the manifest lists`);
+  const stray = [...found].filter((file) => !expected.has(file) && !isStunt(file)).map((file) => `${dir}/${file}: not a layer the manifest lists`);
   const missing = [...expected].filter((file) => !found.has(file)).map((file) => `${dir}/${file}: missing`);
   return [...stray, ...missing];
 }

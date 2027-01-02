@@ -4,12 +4,27 @@ use super::{DugoutPose, PlayerSprite, Start};
 use crate::{
     figures::{Clip, Facing, Pose},
     maths::{cos, sin},
+    players::motion::PLANTED_POSE,
     stage::{Point, Stroke},
 };
 
 const PASS_RELEASE_FRAME: u32 = 8;
 const ACTIVATED_ALPHA: f64 = 0.55;
 const FROG_SCALE: f64 = 0.55;
+const DROPPED_ASIDE: f64 = 22.0;
+const DROPPED_Y: f64 = 3.0;
+
+fn has_planted(pose: Pose) -> bool {
+    pose.clip == Clip::Plant && pose.index >= PLANTED_POSE
+}
+
+const fn dropped_ball(facing: Facing) -> Point {
+    let aside = match facing {
+        Facing::Ne | Facing::E | Facing::Se => -DROPPED_ASIDE,
+        Facing::S | Facing::Sw | Facing::W | Facing::Nw | Facing::N => DROPPED_ASIDE,
+    };
+    Point::new(aside, DROPPED_Y)
+}
 
 impl PlayerSprite {
     pub fn set_dugout_pose(&self, pose: DugoutPose, start: Start) {
@@ -162,7 +177,11 @@ impl PlayerSprite {
 
     #[must_use]
     pub fn hand(&self, rest: Point) -> Point {
-        let grip = self.act.shown.get().and_then(|pose| self.grip_at(pose));
+        let shown = self.act.shown.get();
+        if let Some(pose) = shown.filter(|pose| has_planted(*pose)) {
+            return dropped_ball(pose.facing);
+        }
+        let grip = shown.and_then(|pose| self.grip_at(pose));
         grip.unwrap_or_else(|| {
             let figure = self.stage().position(self.figure);
             Point::new(rest.x + figure.x, rest.y + figure.y)

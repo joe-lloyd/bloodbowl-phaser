@@ -46,7 +46,7 @@ pub struct Figure {
     pub has_pass_grip: bool,
     pub grips: Sockets,
     pub female_grips: Option<Sockets>,
-    pub kicks: Vec<String>,
+    pub stunts: Vec<(&'static str, Vec<String>)>,
 }
 
 impl Default for Figure {
@@ -70,12 +70,21 @@ impl Default for Figure {
             has_pass_grip: false,
             grips: Sockets::new(),
             female_grips: None,
-            kicks: Vec::new(),
+            stunts: Vec::new(),
         }
     }
 }
 
 impl Figure {
+    #[must_use]
+    pub fn stunts_of(&self, body: &str) -> Vec<&'static str> {
+        let stunts = self.stunts.iter();
+        stunts
+            .filter(|(_, bodies)| bodies.iter().any(|one| one == body))
+            .map(|(stunt, _)| *stunt)
+            .collect()
+    }
+
     #[must_use]
     pub fn count(&self, clip: Clip) -> u32 {
         self.counts.get(&clip).copied().unwrap_or(0)

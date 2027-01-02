@@ -29,12 +29,14 @@ use crate::{
     tasks::Moment,
 };
 
-const EXTRA_CLIPS: [(Clip, u32); 5] = [
+const EXTRA_CLIPS: [(Clip, u32); 7] = [
     (Clip::Dodge, 6),
     (Clip::Swing, 5),
     (Clip::Spill, 8),
     (Clip::Barge, 6),
     (Clip::Stagger, 6),
+    (Clip::Loop, 32),
+    (Clip::Plant, 8),
 ];
 
 struct Shelf(Stage);
