@@ -1,8 +1,11 @@
 use alloc::{format, string::String, vec::Vec};
 
-use domain::events::{
-    Event, RefereeArgued, RefereeBribed, RefereeCall, RefereeCause, RefereeOutcome, RefereeScene,
-    RefereeVerdict,
+use domain::{
+    events::{
+        Event, RefereeArgued, RefereeBribed, RefereeCall, RefereeCause, RefereeOutcome,
+        RefereeScene, RefereeVerdict,
+    },
+    square::Square,
 };
 
 use super::{
@@ -17,6 +20,7 @@ use crate::{
     camera::CameraController,
     figures::Facing,
     ground::Scenery,
+    iso::pixel_to_grid,
     rig::{Art2d, Rig, player},
     show::Device,
     stage::Point,
@@ -143,7 +147,11 @@ fn outcome(result: RefereeVerdict) -> RefereeCall {
 }
 
 fn stand() -> Rig {
-    let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
+    stand_with((8, 5))
+}
+
+fn stand_with(fouler: (i8, i8)) -> Rig {
+    let rig = Rig::new(&[(0, fouler), (1, (12, 3))], Art2d::Whole);
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
     Referee::install(&rig.players, (&camera, &scenery));
@@ -208,6 +216,26 @@ fn an_insulted_referee_has_the_coach_and_the_player_dragged_away() {
     seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
     rig.watch((150, 20.0), String::new);
     assert_eq!(people(&rig), before);
+}
+
+#[test]
+fn a_foul_in_the_far_corner_is_over_before_the_match_stops_waiting() {
+    for corner in [(0, 10), (19, 10), (19, 0), (0, 0)] {
+        let rig = stand_with(corner);
+        let calls = [
+            (RefereeCall::Called(scene("called")), "called"),
+            (RefereeCall::Arguing(scene("arguing")), "arguing"),
+            (RefereeCall::Bribing(scene("bribing")), "bribing"),
+            (bribed(false), "bribed"),
+        ];
+        for (call, id) in calls {
+            let seconds = seconds_shown(&rig, (call, id));
+            assert!(seconds < 8.5, "{id} from {corner:?} took {seconds}");
+        }
+        let fouler = rig.players.sprite(player(0)).unwrap();
+        let Square { y, .. } = pixel_to_grid(fouler.position());
+        assert!(y < 0, "dragged to {:?}", fouler.position());
+    }
 }
 
 #[test]
