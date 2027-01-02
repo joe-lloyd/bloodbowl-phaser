@@ -382,16 +382,27 @@ fn a_loop_goes_over_backwards_and_ends_on_the_landing_square() {
     rig.put(0, ((17, 5), Status::Active));
     rig.show.tell(&throw((10, 5), (17, 5)));
     let sprite = rig.players.sprite(player(0)).unwrap();
-    let flight = rig.watch((43, 50.0), || seen_in_the_air(&sprite));
-    let at_the_top = flight.iter().find(|line| line.starts_with("loop/e/24"));
-    let at_the_top = at_the_top.unwrap();
-    assert!(at_the_top.contains("lift 18"), "{at_the_top}");
+    let badge = || {
+        let (stage, figure) = (sprite.stage(), sprite.figure);
+        stage.position(sprite.markers.carrier_badge).y - stage.position(figure).y
+    };
+    let before = badge();
+    let drift = core::cell::Cell::new(0.0_f64);
+    let flight = rig.watch((43, 50.0), || {
+        drift.set(drift.get().max((badge() - before).abs()));
+        seen_in_the_air(&sprite)
+    });
+    assert!(drift.get() < 4.0, "{}", drift.get());
+    let top = flight.iter().find(|line| line.starts_with("loop/e/24"));
+    let top = top.unwrap();
+    assert!(top.contains("lift 18"), "{top}");
     let landed = flight.last().unwrap();
     assert!(landed.starts_with("idle/e/"), "{landed}");
     assert!(
         landed.ends_with("594.0 569.2 lift 0.0 tilt 0.0 tall 1.000"),
         "{landed}"
     );
+    assert!((badge() - before).abs() < 1e-9);
     assert_eq!(rig.told(), ["playerMoved", "shown move"]);
 }
 

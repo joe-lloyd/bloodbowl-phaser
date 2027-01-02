@@ -53,10 +53,15 @@ impl PlayerSprite {
         let flown = self.stage().tween(count).await;
         trail.end_flight();
         flown?;
+        self.touch_down();
+        Ok(())
+    }
+
+    fn touch_down(&self) {
         self.act.held.set(None);
         self.stage().set_position(self.figure, 0.0, 0.0);
+        self.lift_markers(0.0);
         self.set_flying(false);
-        Ok(())
     }
 
     fn show_loop(&self, flight: &Loop, elapsed: f64) {
@@ -74,9 +79,15 @@ impl PlayerSprite {
         let drop = BODY_IN_PICTURE - BODY_ABOVE_GROUND;
         self.stage()
             .set_position(self.figure, 0.0, drop - pose.lift);
+        self.lift_markers(pose.lift);
         let frame = Pose::new(Clip::Loop, self.facing(), pose.frame);
         self.act.held.set(Some(frame));
         trail.add_point(Point::new(at.x, at.y - pose.lift - BODY_ABOVE_GROUND));
+    }
+
+    fn lift_markers(&self, lift: f64) {
+        self.markers
+            .move_to_head(self.stage(), self.head_offset() - lift);
     }
 
     pub async fn face_plant(self: Rc<Self>) -> Moved {
