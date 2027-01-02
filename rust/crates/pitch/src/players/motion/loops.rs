@@ -5,17 +5,16 @@ use crate::maths::{cos, floor, lerp, sin, whole};
 const RISE_MS: f64 = 430.0;
 const ROUND_MS: f64 = 1000.0;
 const GLIDE_MS: f64 = 520.0;
+const HANGS_AT: f64 = 0.85;
 const RADIUS: f64 = 66.0;
 const UP: f64 = 0.866;
 const FASTER_AT_THE_FOOT: f64 = 0.38;
 const CLIMB: f64 = 0.7;
 const TAKE_OFF_MS: f64 = 150.0;
-const FLARE_FROM: f64 = 0.17;
-const FLARED_AT: f64 = 0.92;
 const LANDING_LEAN: f64 = -0.2;
 const LOOP_FRAMES: i32 = 32;
 
-pub(crate) const LOOP_MS: f64 = RISE_MS + ROUND_MS + GLIDE_MS;
+pub(crate) const LOOP_MS: f64 = RISE_MS + ROUND_MS + GLIDE_MS * HANGS_AT;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LoopPose {
@@ -60,13 +59,17 @@ fn turn_at(elapsed: f64) -> Turn {
             lean: FRAC_PI_2 - round,
         };
     }
-    let glided = ((elapsed - RISE_MS - ROUND_MS) / GLIDE_MS).min(1.0);
-    let flare = smooth((glided - FLARE_FROM) / (FLARED_AT - FLARE_FROM));
+    let glided = ((elapsed - RISE_MS - ROUND_MS) / GLIDE_MS).min(HANGS_AT);
     Turn {
         share: f64::midpoint(1.0, glided),
         round: 0.0,
-        lean: lerp(FRAC_PI_2 + CLIMB * glided, LANDING_LEAN, flare),
+        lean: FRAC_PI_2 + CLIMB * glided,
     }
+}
+
+pub(crate) fn flip_to_feet(share: f64) -> u32 {
+    let dive = FRAC_PI_2 + CLIMB * HANGS_AT;
+    frame_of(lerp(dive, LANDING_LEAN, smooth(share)))
 }
 
 pub(crate) fn loop_pose(elapsed: f64, apex: f64) -> LoopPose {
@@ -82,10 +85,10 @@ pub(crate) fn loop_pose(elapsed: f64, apex: f64) -> LoopPose {
 
 #[cfg(test)]
 mod tests {
-    use super::{LOOP_MS, RISE_MS, ROUND_MS, loop_pose};
+    use super::{LOOP_MS, RISE_MS, ROUND_MS, flip_to_feet, loop_pose};
 
     #[test]
-    fn he_rises_goes_once_over_backwards_and_comes_down_feet_first() {
+    fn he_goes_once_over_backwards_hangs_head_first_and_can_still_find_his_feet() {
         let at = |elapsed| loop_pose(elapsed, 70.0);
         assert_eq!((at(0.0).share, at(0.0).lift, at(0.0).frame), (0.0, 0.0, 0));
         let (foot, top) = (at(RISE_MS), at(RISE_MS + ROUND_MS / 2.0));
@@ -94,15 +97,16 @@ mod tests {
         assert!(top.lift > 184.0);
         assert!(top.ahead.abs() < 1e-9);
         assert_eq!(top.frame, 24);
-        let down = at(LOOP_MS);
-        assert!((down.share - 1.0).abs() < 1e-9);
-        assert!(down.lift.abs() < 1e-9);
-        assert_eq!(down.frame, 31);
+        let hangs = at(LOOP_MS);
+        assert!((0.9..0.95).contains(&hangs.share));
+        assert!((15.0..25.0).contains(&hangs.lift));
+        assert_eq!((hangs.frame, flip_to_feet(0.0)), (11, 11));
+        assert_eq!(flip_to_feet(1.0), 31);
     }
 
     #[test]
     fn no_step_of_the_flight_skips_more_than_two_pictures() {
-        let frames = (0..=117).map(|step| loop_pose(f64::from(step) * 1000.0 / 60.0, 70.0).frame);
+        let frames = (0..=112).map(|step| loop_pose(f64::from(step) * 1000.0 / 60.0, 70.0).frame);
         let frames: alloc::vec::Vec<u32> = frames.collect();
         let steps = frames.array_windows();
         let skips = steps.map(|[from, to]| (to + 32 - from) % 32);

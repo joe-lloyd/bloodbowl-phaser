@@ -19,7 +19,7 @@ use super::{
     motion::{CHAIN_PUSH_DELAY_MS, DodgeMotion, JumpStyle, jump_style_of},
     sprite::{Moved, PlayerSprite},
     squad::Players,
-    throws::{LastThrown, can_still_score},
+    throws::{LastThrown, awaits_landing, can_still_score},
 };
 use crate::{
     ground::Leave,
@@ -147,6 +147,10 @@ impl Actions {
 
     fn change_status(self: &Rc<Self>, player: &Player) {
         let (id, is_placed) = (player.id, player.at.is_some());
+        if self.last_thrown.is_lost(player) {
+            self.last_thrown.forget(id);
+            self.players.pitch.clear_ball_landing(Leave::Faded);
+        }
         if self.players.in_crowd.borrow_mut().remove(&id).is_some() {
             self.settle(id);
             return;
@@ -237,15 +241,26 @@ impl Actions {
         });
     }
 
-    fn land_on_feet(&self, thrown: PlayerId) {
+    fn land_on_feet(self: &Rc<Self>, thrown: PlayerId) {
         self.last_thrown.forget(thrown);
+        let Some(sprite) = self.sprite(thrown) else {
+            return;
+        };
+        let (this, rolled, lander) = (Rc::clone(self), self.dice_landed(), Rc::clone(&sprite));
+        sprite.move_next(async move {
+            rolled.await;
+            lander.land_on_feet().await?;
+            this.players.pitch.clear_ball_landing(Leave::Landed);
+            Ok(())
+        });
     }
 
-    fn land_on_face(&self, sprite: &Sprite) {
-        let (landed, fallen) = (self.dice_landed(), Rc::clone(sprite));
+    fn land_on_face(self: &Rc<Self>, sprite: &Sprite) {
+        let (this, landed, fallen) = (Rc::clone(self), self.dice_landed(), Rc::clone(sprite));
         let is_still = self.show.device().has_reduced_motion;
         sprite.move_next(async move {
             landed.await;
+            this.players.pitch.clear_ball_landing(Leave::Landed);
             if !is_still {
                 Rc::clone(&fallen).face_plant().await?;
             }
@@ -424,16 +439,24 @@ impl Actions {
             self.show.tell(&Event::PitchCue(PitchCue::Contact));
         }
         let manner = self.manner_of(&walk);
-        move_sprite(walk.sprite, walk.path, manner).await?;
+        let hangs = awaits_landing(&self.show.seen(), &walk.moved);
+        move_sprite(Rc::clone(&walk.sprite), walk.path, manner).await?;
+        if !hangs {
+            walk.sprite.land_on_feet().await?;
+            self.forget_landing(&walk.moved);
+        }
         Ok(walk.moved)
+    }
+
+    fn forget_landing(&self, moved: &PlayerMoved) {
+        if moved.thrown == Some(true) {
+            self.players.pitch.clear_ball_landing(Leave::Landed);
+        }
     }
 
     fn arrive(&self, moved: &PlayerMoved) {
         if moved.dodge.is_some() {
             self.players.pitch.set_path_behind_players(false);
-        }
-        if moved.thrown == Some(true) {
-            self.players.pitch.clear_ball_landing(Leave::Landed);
         }
         self.players.refresh_dugouts();
         self.acknowledge(moved);

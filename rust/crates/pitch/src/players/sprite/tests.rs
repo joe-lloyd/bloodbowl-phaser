@@ -4,7 +4,7 @@ use domain::{
     commands::{Command, Nothing},
     events::{
         DodgeStep, Event, PlayerKnockedDown, PlayerMoved, PlayerStepHeld, PlayerStepStarted,
-        PushedBy,
+        PushedBy, ThrowTeammateLanded,
     },
     game::Voice,
     ids::TeamId,
@@ -376,8 +376,17 @@ fn a_flyer_loops_only_when_he_can_still_run_in() {
     assert_eq!(clip_in_the_air(((11, 5), false)), "idle");
 }
 
+fn lands_safely() -> Event {
+    Event::ThrowTeammateLanded(ThrowTeammateLanded {
+        thrower: player(1),
+        thrown: player(0),
+        safe_landing: true,
+        superb_throw: false,
+    })
+}
+
 #[test]
-fn a_loop_goes_over_backwards_and_ends_on_the_landing_square() {
+fn the_badge_stays_over_his_head_through_the_loop() {
     let rig = Rig::new(&[(0, (10, 5))], Art2d::Whole);
     rig.put(0, ((17, 5), Status::Active));
     rig.show.tell(&throw((10, 5), (17, 5)));
@@ -388,34 +397,60 @@ fn a_loop_goes_over_backwards_and_ends_on_the_landing_square() {
     };
     let before = badge();
     let drift = core::cell::Cell::new(0.0_f64);
-    let flight = rig.watch((43, 50.0), || {
+    rig.watch((60, 50.0), || {
         drift.set(drift.get().max((badge() - before).abs()));
-        seen_in_the_air(&sprite)
+        String::new()
     });
     assert!(drift.get() < 4.0, "{}", drift.get());
+}
+
+#[test]
+fn a_loop_goes_over_backwards_and_hangs_until_the_landing_is_known() {
+    let rig = Rig::new(&[(0, (10, 5)), (0, (9, 5))], Art2d::Whole);
+    rig.put(0, ((17, 5), Status::Active));
+    rig.show.tell(&throw((10, 5), (17, 5)));
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    let flight = rig.watch((60, 50.0), || seen_in_the_air(&sprite));
     let is_over = |line: &String| line.starts_with("loop/e/24") && line.contains("lift 18");
     assert!(flight.iter().any(is_over), "{flight:?}");
-    let landed = flight.last().unwrap();
-    assert!(landed.starts_with("idle/e/"), "{landed}");
-    assert!(
-        landed.ends_with("594.0 569.2 lift 0.0 tilt 0.0 tall 1.000"),
-        "{landed}"
-    );
-    assert!((badge() - before).abs() < 1e-9);
+    assert!(flight[45].starts_with("loop/e/11"), "{}", flight[45]);
+    assert_eq!(flight[45], flight[59]);
+    assert!(!flight[59].contains(" 594.0 "), "{}", flight[59]);
     assert_eq!(rig.told(), ["playerMoved", "shown move"]);
+    rig.show.tell(&lands_safely());
+    let landed = rig.watch((10, 50.0), || seen_in_the_air(&sprite));
+    assert!(landed[9].starts_with("idle/e/"), "{}", landed[9]);
+    let on_the_square = "594.0 569.2 lift 0.0 tilt 0.0 tall 1.000";
+    assert!(landed[9].ends_with(on_the_square), "{}", landed[9]);
+}
+
+#[test]
+fn a_player_thrown_at_somebody_does_not_wait_for_a_landing() {
+    let rig = Rig::new(&[(0, (5, 5)), (1, (9, 5))], Art2d::Whole);
+    rig.put(0, ((9, 5), Status::Active));
+    rig.show.tell(&throw((5, 5), (9, 5)));
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    watch(&rig, (25, 50.0));
+    assert!(sprite.hover.get().is_none());
+    assert!(watch(&rig, (1, 50.0))[0].starts_with("idle/"));
 }
 
 fn fall_after_a_throw(extras: Art2d) -> Vec<String> {
     let rig = Rig::new(&[(0, (5, 5))], extras);
-    rig.put(0, ((7, 5), Status::Prone));
+    rig.put(0, ((7, 5), Status::Active));
     rig.show.tell(&throw((5, 5), (7, 5)));
+    watch(&rig, (20, 50.0));
+    let sprite = rig.players.sprite(player(0)).unwrap();
+    assert!(sprite.hover.get().is_some());
+    rig.put(0, ((7, 5), Status::Prone));
     let fallen = PlayerKnockedDown {
         player: player(0),
         spill: None,
     };
     rig.show.tell(&Event::PlayerKnockedDown(fallen));
-    let lines = watch(&rig, (40, 50.0));
-    assert_eq!(rig.told()[2..], ["shown move", "cue land"]);
+    let lines = watch(&rig, (30, 50.0));
+    assert!(lines[29].ends_with(" 99.0 321.7"), "{}", lines[29]);
+    assert_eq!(rig.told()[3..], ["cue land"]);
     lines
 }
 
@@ -431,7 +466,7 @@ fn clips(lines: &[String]) -> Vec<&str> {
 #[test]
 fn a_thrown_player_who_fails_to_land_plants_his_face_and_stays_down() {
     let lines = fall_after_a_throw(Art2d::Whole);
-    assert_eq!(clips(&lines)[1..], ["plant"]);
+    assert_eq!(clips(&lines), ["plant"]);
     assert!(lines.last().unwrap().starts_with("plant/"));
     assert!(lines.last().unwrap().contains("/7 "));
 }

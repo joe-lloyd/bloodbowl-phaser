@@ -122,7 +122,7 @@ impl Players {
     fn place_player_sprite(&self, player: &Player, square: Square) {
         let at = self.pitch.get_pixel_position(square);
         if let Some(sprite) = self.sprite(player.id) {
-            if !sprite.is_moving() {
+            if !sprite.is_moving() && !sprite.is_hanging() {
                 sprite.set_position(at);
             }
             sprite.set_visible(true);
@@ -185,6 +185,7 @@ impl Players {
                 sprite.set_carrying_ball(false);
                 continue;
             };
+            sprite.stop_hanging();
             sprite.set_position(self.pitch.get_pixel_position(square));
             sprite.update_status();
             sprite.set_activated(game.turn.activated.contains(id));

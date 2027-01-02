@@ -2,7 +2,9 @@ mod air;
 mod body;
 mod deeds;
 mod dress;
+mod hover;
 mod kicks;
+mod landing;
 mod pushes;
 mod status;
 mod steps;
@@ -18,7 +20,7 @@ use domain::{
     state::{player::Player, words::Status},
 };
 
-use self::body::Body;
+use self::{body::Body, hover::Hover};
 use super::{
     looks::{Look, Wardrobe},
     markers::{Markers, Rings},
@@ -112,6 +114,7 @@ pub struct PlayerSprite {
     motion: RefCell<Option<Task>>,
     queued_moves: Rc<Cell<u32>>,
     trail: OnceCell<Rc<BallTrail>>,
+    hover: Cell<Option<Hover>>,
 }
 
 const fn base_fps(clip: Clip) -> f64 {
@@ -182,6 +185,7 @@ impl PlayerSprite {
             motion: RefCell::default(),
             queued_moves: Rc::default(),
             trail: OnceCell::new(),
+            hover: Cell::default(),
             show: show.clone(),
         });
         stage.set_name(node, &alloc::format!("player-{}", player.card.key));
