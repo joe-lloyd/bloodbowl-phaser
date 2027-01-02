@@ -1,4 +1,4 @@
-use alloc::{format, string::String, vec::Vec};
+use alloc::{format, rc::Rc, string::String, sync::Arc, vec::Vec};
 
 use domain::{
     events::{
@@ -152,11 +152,16 @@ fn stand() -> Rig {
 
 fn stand_with(fouler: (i8, i8)) -> Rig {
     let rig = Rig::new(&[(0, fouler), (1, (12, 3))], Art2d::Whole);
+    open_stadium(&rig);
+    rig
+}
+
+fn open_stadium(rig: &Rig) -> Rc<Scenery> {
     let scenery = Scenery::new(&rig.show);
     let camera = CameraController::new(&rig.show, scenery.grounds());
     Referee::install(&rig.players, (&camera, &scenery));
     rig.watch((5, 20.0), String::new);
-    rig
+    scenery
 }
 
 fn seconds_shown(rig: &Rig, (call, id): (RefereeCall, &str)) -> f64 {
@@ -216,6 +221,26 @@ fn an_insulted_referee_has_the_coach_and_the_player_dragged_away() {
     seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
     rig.watch((150, 20.0), String::new);
     assert_eq!(people(&rig), before);
+}
+
+#[test]
+fn the_coach_leaves_his_place_at_the_sideline_and_is_back_there_afterwards() {
+    let rig = Rig::new(&[(0, (8, 5)), (1, (12, 3))], Art2d::Whole);
+    rig.change(|game| {
+        let card = Arc::make_mut(&mut game.teams[0].card);
+        card.coaches = 1;
+    });
+    let scenery = open_stadium(&rig);
+    let seat = scenery.crew_of(scene("").team).next().unwrap();
+    let is_seated = || rig.show.stage().is_visible(seat);
+    seconds_shown(&rig, (RefereeCall::Called(scene("called")), "called"));
+    assert!(is_seated());
+    seconds_shown(&rig, (RefereeCall::Arguing(scene("arguing")), "arguing"));
+    assert!(!is_seated());
+    seconds_shown(&rig, (outcome(RefereeVerdict::SentOff), "outcome"));
+    assert!(!is_seated());
+    rig.watch((150, 20.0), String::new);
+    assert!(is_seated());
 }
 
 #[test]

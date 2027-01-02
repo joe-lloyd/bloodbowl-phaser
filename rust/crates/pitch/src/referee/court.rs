@@ -92,7 +92,7 @@ impl Court {
 
     async fn watch_run(&self, (route, ms): (&Route, f64)) {
         if ms > COMES_CLOSER_MS {
-            self.shots.wide(&[route]);
+            self.shots.medium(route);
             self.show.stage().wait(ms - COMES_CLOSER_MS).await;
         }
         self.shots.close();
@@ -244,10 +244,9 @@ impl Court {
         let first = self.swing(&official::PUNCH, beside).await;
         let falls = self.fell_coach(&coach);
         let coach = self.fallen_coach(coach);
-        let coach_home = coach.home.clone();
         let coach_goes = self.have_dragged(coach, falls);
         first.await?;
-        let player_goes = self.punch_player(&coach_home).await?;
+        let player_goes = self.punch_player().await?;
         player_goes.await;
         self.player.set_visible(false);
         coach_goes.await;
@@ -255,15 +254,14 @@ impl Court {
         Ok(())
     }
 
-    async fn punch_player(&self, coach_home: &Route) -> Result<Task, Stopped> {
+    async fn punch_player(&self) -> Result<Task, Stopped> {
         let beside = self.spots.beside_player();
         let second = self.swing(&official::TURN, beside).await;
         let player = self.fallen_player();
-        let player_home = player.home.clone();
         let player_goes = self.have_dragged(player, self.fell_player());
         second.await?;
         self.referee.act(&official::DUST);
-        self.shots.wide(&[coach_home, &player_home]);
+        self.shots.follow(self.player.node());
         Ok(player_goes)
     }
 
